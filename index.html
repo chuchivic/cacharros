@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piscina de voxels</title>
+<meta name="claude:search" content="Simulador de fluidos 3D en el navegador: una piscina llena de miles de voxels diminutos que se comportan como agua. Puedes arrastrar la piscina, inclinarla, agitarla, provocar terremotos, géiseres y remolinos, o meter la mano en el agua. Estilo nocturno con agua turquesa, cubitos brillantes y sombras. Parecido a una simulación FLIP, un sandbox de agua o un juguete de física.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061a22;--panel:rgba(7,30,40,.86);--ink:#e8f8fb;--mute:#9cc3cc;--aqua:#3fd0e6;--acc:#ff7a59;--line:rgba(160,230,245,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#0d3442 0%,var(--bg) 60%);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:60vw}
+h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+#stats{margin-top:6px;color:var(--mute);font-size:14px}
+#stats b{color:var(--aqua);font-weight:500}
+#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:46vw;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:16px;pointer-events:none}
+</style>
+<div id="stage"></div>
+<div id="load">Llenando la piscina…</div>
+<header>
+  <h1>Piscina de voxels</h1>
+  <div id="stats">&nbsp;</div>
+</header>
+<p id="hint"></p>
+
+<style>
+aside{position:fixed;right:14px;top:14px;bottom:14px;width:300px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;transition:transform .25s}
+aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(0,0,0,.25);border-radius:11px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--aqua);color:#04212b;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid button,.chips button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;min-height:44px;cursor:pointer;font-size:14px;padding:4px 6px}
+.grid button:hover,.chips button:hover{background:rgba(63,208,230,.14)}
+.grid button.hot{background:var(--acc);border-color:var(--acc);color:#2a0d05;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;padding:4px 11px}
+.chips button[aria-pressed=true]{border-color:var(--aqua);background:rgba(63,208,230,.18)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+label.rng output{color:var(--aqua);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--aqua);height:28px}
+select{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:6px}
+.row button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;min-height:42px;cursor:pointer}
+#toggle{display:none;position:fixed;right:14px;bottom:14px;z-index:3;border:0;background:var(--aqua);color:#04212b;border-radius:999px;min-height:46px;padding:0 18px;font-weight:500;cursor:pointer}
+kbd{font:12px Rubik,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink)}
+@media (max-width:760px){
+  aside{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:46vh;border-radius:16px}
+  aside.closed{transform:translateY(calc(100% + 20px))}
+  #toggle{display:block}
+  #hint{display:none}
+  header{max-width:none;right:18px}
+}
+</style>
+<button id="toggle" aria-expanded="true" aria-controls="panel">Controles</button>
+<aside id="panel">
+  <section>
+    <h2>Al arrastrar</h2>
+    <div class="seg" id="modes">
+      <button data-m="move" aria-pressed="true">Mover</button>
+      <button data-m="tilt" aria-pressed="false">Inclinar</button>
+      <button data-m="hand" aria-pressed="false">Mano</button>
+      <button data-m="cam" aria-pressed="false">Cámara</button>
+    </div>
+  </section>
+  <section>
+    <h2>Acciones</h2>
+    <div class="grid" id="acts">
+      <button data-a="shake" class="hot">Agitar</button>
+      <button data-a="quake">Terremoto</button>
+      <button data-a="jump">Salto</button>
+      <button data-a="swirl">Remolino</button>
+      <button data-a="geyser">Géiser</button>
+      <button data-a="wave">Ola</button>
+    </div>
+  </section>
+  <section>
+    <h2>Escena</h2>
+    <div class="chips" id="scenes">
+      <button data-s="calma" aria-pressed="true">Calma</button>
+      <button data-s="presa" aria-pressed="false">Presa</button>
+      <button data-s="doble" aria-pressed="false">Doble presa</button>
+      <button data-s="gota" aria-pressed="false">Gota gigante</button>
+      <button data-s="torre" aria-pressed="false">Torre</button>
+    </div>
+  </section>
+  <section>
+    <h2>Color del agua</h2>
+    <div class="chips" id="colors">
+      <button data-c="agua" aria-pressed="true"><span class="sw" style="background:linear-gradient(90deg,#0b4f8f,#25c6e6,#eafcff)"></span>Agua</button>
+      <button data-c="capas" aria-pressed="false"><span class="sw" style="background:linear-gradient(90deg,#ff5d5d,#ffd84a,#3fd06b,#3fa8ff,#b06bff)"></span>Arcoíris</button>
+      <button data-c="tinta" aria-pressed="false"><span class="sw" style="background:linear-gradient(90deg,#ff7a59 50%,#3fd0e6 50%)"></span>Tinta</button>
+      <button data-c="lava" aria-pressed="false"><span class="sw" style="background:linear-gradient(90deg,#5a0a05,#ff5a1a,#ffe27a)"></span>Lava</button>
+    </div>
+  </section>
+  <section style="display:grid;gap:10px">
+    <label class="rng">Gravedad <output id="gO"></output><input id="g" type="range" min="2" max="25" step="0.1" value="9.8"></label>
+    <label class="rng">Salpicadura <output id="flipO"></output><input id="flip" type="range" min="0.5" max="0.99" step="0.01" value="0.92"></label>
+    <label class="rng">Tamaño del voxel <output id="sizeO"></output><input id="size" type="range" min="0.5" max="1.4" step="0.05" value="0.95"></label>
+  </section>
+  <section>
+    <h2>Calidad (número de voxels)</h2>
+    <select id="quality">
+      <option value="auto">Automática</option>
+      <option value="0">Ligera</option>
+      <option value="1">Media</option>
+      <option value="2">Alta</option>
+      <option value="3">Ultra</option>
+    </select>
+  </section>
+  <div class="row">
+    <button id="pause">Pausa</button>
+    <button id="center">Centrar</button>
+    <button id="reset">Reiniciar</button>
+  </div>
+  <p style="margin:0;color:var(--mute);font-size:13px">Teclado: <kbd>WASD</kbd> empuja · <kbd>Espacio</kbd> agita · <kbd>Q</kbd> terremoto · <kbd>R</kbd> reinicia · clic derecho gira la cámara · rueda: zoom</p>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---- Fluido 3D FLIP/PIC ----
+const FLUID = 0, AIR = 1, SOLID = 2;
+class Fluid3D {
+  constructor(o) {
+    this.W = o.W; this.H = o.H; this.D = o.D;
+    const h = o.W / o.res; this.h = h; this.hInv = 1 / h;
+    const nx = o.res + 2, ny = Math.round(o.H / h) + 2, nz = Math.round(o.D / h) + 2;
+    this.nx = nx; this.ny = ny; this.nz = nz;
+    const n = nx * ny * nz; this.n = n;
+    const F = () => new Float32Array(n);
+    this.u = F(); this.v = F(); this.w = F();
+    this.du = F(); this.dv = F(); this.dw = F();
+    this.pu = F(); this.pv = F(); this.pw = F();
+    this.s = F(); this.dens = F(); this.type = new Uint8Array(n);
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const solid = i == 0 || j == 0 || k == 0 || i == nx - 1 || j == ny - 1 || k == nz - 1;
+      this.s[i + nx * (j + ny * k)] = solid ? 0 : 1;
+    }
+    this.r = (o.spacing || 0.62) * h / 2;
+    this.cx = nx * h / 2; this.cy = ny * h / 2; this.cz = nz * h / 2;
+    // hash de partículas
+    this.pInv = 1 / (2.2 * this.r);
+    this.pnx = Math.floor(nx * h * this.pInv) + 1;
+    this.pny = Math.floor(ny * h * this.pInv) + 1;
+    this.pnz = Math.floor(nz * h * this.pInv) + 1;
+    this.pn = this.pnx * this.pny * this.pnz;
+    this.cnt = new Int32Array(this.pn + 1);
+    this.np = 0; this.rest = 0;
+    this.Wt = new Float32Array(8); this.Ni = new Int32Array(8);
+  }
+  // escenas: devuelve lista de cajas en metros interiores
+  reset(scene, budget) {
+    const W = this.W, H = this.H, D = this.D, sp = 2 * this.r;
+    let boxes;
+    const lvl = 0.4 * H;
+    if (scene == 'presa') boxes = [[0, 0.42 * W, 0, 0.9 * H, 0, D]];
+    else if (scene == 'doble') boxes = [[0, 0.24 * W, 0, 0.82 * H, 0, D], [0.76 * W, W, 0, 0.82 * H, 0, D]];
+    else if (scene == 'gota') boxes = [[0, W, 0, 0.24 * H, 0, D], [0.33 * W, 0.67 * W, 0.5 * H, 0.98 * H, 0.18 * D, 0.82 * D]];
+    else if (scene == 'torre') boxes = [[0, W, 0, 0.18 * H, 0, D], [0.36 * W, 0.64 * W, 0.18 * H, 0.98 * H, 0.2 * D, 0.8 * D]];
+    else boxes = [[0, W, 0, lvl, 0, D]];
+    const pts = [];
+    const m = this.r + 1e-4;
+    for (const b of boxes) {
+      for (let x = b[0] + m; x <= b[1] - m; x += sp)
+        for (let y = b[2] + m; y <= b[3] - m; y += sp * 0.98)
+          for (let z = b[4] + m; z <= b[5] - m; z += sp) pts.push(x, y, z);
+    }
+    let np = pts.length / 3;
+    if (budget && np > budget) np = budget;
+    this.np = np;
+    this.pos = new Float32Array(3 * np); this.vel = new Float32Array(3 * np);
+    this.org = new Float32Array(3 * np); // posición inicial normalizada (para colores)
+    this.pcell = new Int32Array(np); this.ids = new Int32Array(np);
+    const h = this.h;
+    for (let i = 0; i < np; i++) {
+      const j = 0.15 * this.r;
+      const x = pts[3 * i] + (Math.random() - .5) * j, y = pts[3 * i + 1] + (Math.random() - .5) * j, z = pts[3 * i + 2] + (Math.random() - .5) * j;
+      this.pos[3 * i] = x + h; this.pos[3 * i + 1] = y + h; this.pos[3 * i + 2] = z + h;
+      this.org[3 * i] = x / W; this.org[3 * i + 1] = y / H; this.org[3 * i + 2] = z / D;
+    }
+    this.u.fill(0); this.v.fill(0); this.w.fill(0);
+    this.rest = 0;
+  }
+  integrate(dt, f) {
+    const { np, pos, vel, cx, cy, cz } = this;
+    const gx = f.gx - f.ax, gy = f.gy - f.ay, gz = f.gz - f.az;
+    const wx = f.wx, wy = f.wy, wz = f.wz, ax = f.alx, ay = f.aly, az = f.alz;
+    const rot = (wx * wx + wy * wy + wz * wz + ax * ax + ay * ay + az * az) > 1e-8;
+    const damp = f.damp || 1;
+    for (let i = 0; i < np; i++) {
+      const i3 = 3 * i;
+      let vx = vel[i3], vy = vel[i3 + 1], vz = vel[i3 + 2];
+      let fx = gx, fy = gy, fz = gz;
+      if (rot) {
+        const rx = pos[i3] - cx, ry = pos[i3 + 1] - cy, rz = pos[i3 + 2] - cz;
+        // -alfa x r
+        fx -= ay * rz - az * ry; fy -= az * rx - ax * rz; fz -= ax * ry - ay * rx;
+        // -2 w x v
+        fx -= 2 * (wy * vz - wz * vy); fy -= 2 * (wz * vx - wx * vz); fz -= 2 * (wx * vy - wy * vx);
+        // -w x (w x r)
+        const tx = wy * rz - wz * ry, ty = wz * rx - wx * rz, tz = wx * ry - wy * rx;
+        fx -= wy * tz - wz * ty; fy -= wz * tx - wx * tz; fz -= wx * ty - wy * tx;
+      }
+      vx = (vx + fx * dt) * damp; vy = (vy + fy * dt) * damp; vz = (vz + fz * dt) * damp;
+      vel[i3] = vx; vel[i3 + 1] = vy; vel[i3 + 2] = vz;
+      pos[i3] += vx * dt; pos[i3 + 1] += vy * dt; pos[i3 + 2] += vz * dt;
+    }
+  }
+  pushApart(iters) {
+    const { np, pInv, pnx, pny, pnz, pn, cnt, pcell, ids } = this;
+    let pos = this.pos;
+    cnt.fill(0);
+    for (let i = 0; i < np; i++) {
+      let xi = Math.floor(pos[3 * i] * pInv), yi = Math.floor(pos[3 * i + 1] * pInv), zi = Math.floor(pos[3 * i + 2] * pInv);
+      xi = xi < 0 ? 0 : xi >= pnx ? pnx - 1 : xi; yi = yi < 0 ? 0 : yi >= pny ? pny - 1 : yi; zi = zi < 0 ? 0 : zi >= pnz ? pnz - 1 : zi;
+      const c = xi + pnx * (yi + pny * zi); pcell[i] = c; cnt[c]++;
+    }
+    let acc = 0;
+    for (let c = 0; c < pn; c++) { acc += cnt[c]; cnt[c] = acc; }
+    cnt[pn] = acc;
+    for (let i = 0; i < np; i++) { const c = pcell[i]; cnt[c]--; ids[cnt[c]] = i; }
+    // reordenar partículas por celda: mejora mucho la caché
+    if (!this.tmp || this.tmp.length != 3 * np) { this.tmp = new Float32Array(3 * np); this.tmpc = new Int32Array(np); }
+    for (const key of ['pos', 'vel', 'org']) {
+      const a = this[key], t = this.tmp;
+      for (let q = 0; q < np; q++) { const o = 3 * ids[q]; t[3 * q] = a[o]; t[3 * q + 1] = a[o + 1]; t[3 * q + 2] = a[o + 2]; }
+      this.tmp = a; this[key] = t;
+    }
+    for (let q = 0; q < np; q++) this.tmpc[q] = pcell[ids[q]];
+    pcell.set(this.tmpc);
+    for (let q = 0; q < np; q++) ids[q] = q;
+    pos = this.pos;
+    const md = 2 * this.r, md2 = md * md, sxy = pnx * pny;
+    for (let it = 0; it < iters; it++) {
+      for (let i = 0; i < np; i++) {
+        const i3 = 3 * i;
+        let px = pos[i3], py = pos[i3 + 1], pz = pos[i3 + 2];
+        const c0 = pcell[i];
+        const zi = (c0 / sxy) | 0, rem = c0 - zi * sxy, yi = (rem / pnx) | 0, xi = rem - yi * pnx;
+        const x0 = xi > 0 ? xi - 1 : 0, x1 = xi < pnx - 1 ? xi + 1 : xi;
+        const y0 = yi > 0 ? yi - 1 : 0, y1 = yi < pny - 1 ? yi + 1 : yi;
+        const z0 = zi > 0 ? zi - 1 : 0, z1 = zi < pnz - 1 ? zi + 1 : zi;
+        for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) {
+          const base = pnx * (y + pny * z);
+          const a = cnt[base + x0], b = cnt[base + x1 + 1];
+          for (let q = a; q < b; q++) {
+            const id = ids[q]; if (id == i) continue;
+            const j3 = 3 * id;
+            let dx = pos[j3] - px, dy = pos[j3 + 1] - py, dz = pos[j3 + 2] - pz;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > md2 || d2 == 0) continue;
+            const d = Math.sqrt(d2), s = 0.5 * (md - d) / d;
+            dx *= s; dy *= s; dz *= s;
+            px -= dx; py -= dy; pz -= dz;
+            pos[j3] += dx; pos[j3 + 1] += dy; pos[j3 + 2] += dz;
+          }
+        }
+        pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz;
+      }
+    }
+  }
+  collide() {
+    const { np, pos, vel, h, r, nx, ny, nz } = this;
+    const lo = h + r, hx = (nx - 1) * h - r, hy = (ny - 1) * h - r, hz = (nz - 1) * h - r;
+    for (let i = 0; i < np; i++) {
+      const i3 = 3 * i;
+      let x = pos[i3]; if (x < lo) { pos[i3] = lo; vel[i3] = 0; } else if (x > hx) { pos[i3] = hx; vel[i3] = 0; }
+      let y = pos[i3 + 1]; if (y < lo) { pos[i3 + 1] = lo; vel[i3 + 1] = 0; } else if (y > hy) { pos[i3 + 1] = hy; vel[i3 + 1] = 0; }
+      let z = pos[i3 + 2]; if (z < lo) { pos[i3 + 2] = lo; vel[i3 + 2] = 0; } else if (z > hz) { pos[i3 + 2] = hz; vel[i3 + 2] = 0; }
+    }
+  }
+  // pesos trilineales en una malla desplazada (dx,dy,dz)
+  weights(x, y, z, dx, dy, dz) {
+    const h = this.h, hInv = this.hInv, nx = this.nx, ny = this.ny, nz = this.nz, Wt = this.Wt, Ni = this.Ni;
+    const xm = (nx - 1) * h, ym = (ny - 1) * h, zm = (nz - 1) * h;
+    if (x < h) x = h; else if (x > xm) x = xm;
+    if (y < h) y = h; else if (y > ym) y = ym;
+    if (z < h) z = h; else if (z > zm) z = zm;
+    x = (x - dx) * hInv; y = (y - dy) * hInv; z = (z - dz) * hInv;
+    let x0 = x | 0, y0 = y | 0, z0 = z | 0;
+    if (x0 > nx - 2) x0 = nx - 2; if (y0 > ny - 2) y0 = ny - 2; if (z0 > nz - 2) z0 = nz - 2;
+    const tx = x - x0, ty = y - y0, tz = z - z0;
+    const SY = nx, SZ = nx * ny;
+    const ox = x0 + 1 < nx - 1 ? 1 : 0, oy = y0 + 1 < ny - 1 ? SY : 0, oz = z0 + 1 < nz - 1 ? SZ : 0;
+    const sx = 1 - tx, sy = 1 - ty, sz = 1 - tz, b = x0 + SY * y0 + SZ * z0;
+    const a0 = sy * sz, a1 = ty * sz, a2 = sy * tz, a3 = ty * tz;
+    Wt[0] = sx * a0; Ni[0] = b;
+    Wt[1] = tx * a0; Ni[1] = b + ox;
+    Wt[2] = sx * a1; Ni[2] = b + oy;
+    Wt[3] = tx * a1; Ni[3] = b + ox + oy;
+    Wt[4] = sx * a2; Ni[4] = b + oz;
+    Wt[5] = tx * a2; Ni[5] = b + ox + oz;
+    Wt[6] = sx * a3; Ni[6] = b + oy + oz;
+    Wt[7] = tx * a3; Ni[7] = b + ox + oy + oz;
+  }
+  transfer(toGrid, flip) {
+    const { np, pos, vel, h, hInv, nx, ny, nz, type, s, Wt, Ni } = this;
+    const h2 = h / 2, SY = nx, SZ = nx * ny;
+    if (toGrid) {
+      this.u.fill(0); this.v.fill(0); this.w.fill(0);
+      this.du.fill(0); this.dv.fill(0); this.dw.fill(0);
+      for (let c = 0; c < this.n; c++) type[c] = s[c] == 0 ? SOLID : AIR;
+      for (let i = 0; i < np; i++) {
+        let xi = Math.floor(pos[3 * i] * hInv), yi = Math.floor(pos[3 * i + 1] * hInv), zi = Math.floor(pos[3 * i + 2] * hInv);
+        xi = Math.max(0, Math.min(nx - 1, xi)); yi = Math.max(0, Math.min(ny - 1, yi)); zi = Math.max(0, Math.min(nz - 1, zi));
+        const c = xi + SY * yi + SZ * zi;
+        if (type[c] == AIR) type[c] = FLUID;
+      }
+    }
+    const F = [this.u, this.v, this.w], P = [this.pu, this.pv, this.pw], Dd = [this.du, this.dv, this.dw], OFF = [1, SY, SZ];
+    for (let comp = 0; comp < 3; comp++) {
+      const dx = comp == 0 ? 0 : h2, dy = comp == 1 ? 0 : h2, dz = comp == 2 ? 0 : h2;
+      const f = F[comp], pf = P[comp], d = Dd[comp], off = OFF[comp];
+      for (let i = 0; i < np; i++) {
+        const i3 = 3 * i;
+        this.weights(pos[i3], pos[i3 + 1], pos[i3 + 2], dx, dy, dz);
+        if (toGrid) {
+          const pv = vel[i3 + comp];
+          for (let q = 0; q < 8; q++) { const n = Ni[q], wq = Wt[q]; f[n] += pv * wq; d[n] += wq; }
+        } else {
+          let sw = 0, pic = 0, corr = 0;
+          for (let q = 0; q < 8; q++) {
+            const n = Ni[q];
+            if (type[n] != AIR || type[n - off] != AIR) { const wq = Wt[q]; sw += wq; pic += wq * f[n]; corr += wq * (f[n] - pf[n]); }
+          }
+          if (sw > 0) {
+            const pv = vel[i3 + comp];
+            pic /= sw; corr /= sw;
+            vel[i3 + comp] = (1 - flip) * pic + flip * (pv + corr);
+          }
+        }
+      }
+      if (toGrid) for (let c = 0; c < this.n; c++) if (d[c] > 0) f[c] /= d[c];
+    }
+    if (toGrid) {
+      const { u, v, w } = this;
+      for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const c = i + SY * j + SZ * k, sol = type[c] == SOLID;
+        if (sol || (i > 0 && type[c - 1] == SOLID)) u[c] = 0;
+        if (sol || (j > 0 && type[c - SY] == SOLID)) v[c] = 0;
+        if (sol || (k > 0 && type[c - SZ] == SOLID)) w[c] = 0;
+      }
+    }
+  }
+  density() {
+    const { np, pos, h, dens, type, Wt, Ni } = this;
+    const h2 = h / 2;
+    dens.fill(0);
+    for (let i = 0; i < np; i++) {
+      this.weights(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2], h2, h2, h2);
+      for (let q = 0; q < 8; q++) dens[Ni[q]] += Wt[q];
+    }
+    if (this.rest == 0) {
+      let sum = 0, c = 0;
+      for (let n = 0; n < this.n; n++) if (type[n] == FLUID) { sum += dens[n]; c++; }
+      if (c > 0) this.rest = sum / c;
+    }
+  }
+  solve(iters, over) {
+    const { nx, ny, nz, u, v, w, s, type, dens, rest } = this;
+    this.pu.set(u); this.pv.set(v); this.pw.set(w);
+    const SY = nx, SZ = nx * ny;
+    for (let it = 0; it < iters; it++) {
+      for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) {
+        let c = 1 + SY * j + SZ * k;
+        for (let i = 1; i < nx - 1; i++, c++) {
+          if (type[c] != FLUID) continue;
+          const a0 = s[c - 1], a1 = s[c + 1], b0 = s[c - SY], b1 = s[c + SY], e0 = s[c - SZ], e1 = s[c + SZ];
+          const ss = a0 + a1 + b0 + b1 + e0 + e1;
+          if (ss == 0) continue;
+          let div = u[c + 1] - u[c] + v[c + SY] - v[c] + w[c + SZ] - w[c];
+          if (rest > 0) { const comp = dens[c] - rest; if (comp > 0) div -= comp; }
+          const p = -div / ss * over;
+          u[c] -= a0 * p; u[c + 1] += a1 * p;
+          v[c] -= b0 * p; v[c + SY] += b1 * p;
+          w[c] -= e0 * p; w[c + SZ] += e1 * p;
+        }
+      }
+    }
+  }
+  step(dt, f, o) {
+    this.integrate(dt, f);
+    this.pushApart(o.sep);
+    this.collide();
+    this.transfer(true);
+    this.density();
+    this.solve(o.iters, 1.9);
+    this.transfer(false, o.flip);
+  }
+  // ---- interacciones (velocidades en marco local) ----
+  forEachNear(x, y, z, R, fn) {
+    const { np, pos } = this, R2 = R * R;
+    for (let i = 0; i < np; i++) {
+      const dx = pos[3 * i] - x, dy = pos[3 * i + 1] - y, dz = pos[3 * i + 2] - z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < R2) fn(i, dx, dy, dz, Math.sqrt(d2));
+    }
+  }
+  swirl(str) {
+    const { np, pos, vel, cx, cz } = this;
+    for (let i = 0; i < np; i++) {
+      const rx = pos[3 * i] - cx, rz = pos[3 * i + 2] - cz, d = Math.hypot(rx, rz) + 0.05;
+      const k = str * Math.min(1, d / 0.4);
+      vel[3 * i] += -rz / d * k; vel[3 * i + 2] += rx / d * k;
+      vel[3 * i] -= rx * 0.6; vel[3 * i + 2] -= rz * 0.6;
+    }
+  }
+  geyser(str, R) {
+    const { np, pos, vel, cx, cz, h } = this;
+    for (let i = 0; i < np; i++) {
+      const rx = pos[3 * i] - cx, rz = pos[3 * i + 2] - cz, d = Math.hypot(rx, rz);
+      if (d < R && pos[3 * i + 1] < h + 0.22) { vel[3 * i + 1] += str * (1 - d / R); vel[3 * i] += rx * 2; vel[3 * i + 2] += rz * 2; }
+    }
+  }
+  splash(x, y, z, R, str) {
+    const vel = this.vel;
+    this.forEachNear(x, y, z, R, (i, dx, dy, dz, d) => {
+      const k = str * (1 - d / R) / (d + 0.02);
+      vel[3 * i] += dx * k; vel[3 * i + 1] += (dy - 0.6 * d) * k; vel[3 * i + 2] += dz * k;
+    });
+  }
+  topAt(x, z, R) { // altura de la superficie cerca de (x,z)
+    const { np, pos } = this; let top = this.h, R2 = R * R;
+    for (let i = 0; i < np; i++) {
+      const dx = pos[3 * i] - x, dz = pos[3 * i + 2] - z;
+      if (dx * dx + dz * dz < R2 && pos[3 * i + 1] > top) top = pos[3 * i + 1];
+    }
+    return top;
+  }
+}
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HINTS = {
+  move: 'Arrastra para desplazar la piscina: lánzala rápido y mira cómo chapotea.',
+  tilt: 'Arrastra para inclinar la piscina; al soltar vuelve a nivelarse.',
+  hand: 'Toca el agua para salpicar o arrastra para remover con la mano.',
+  cam: 'Arrastra para girar la cámara. Rueda o pellizco para acercar.'
+};
+const QUAL = [{ res: 24, n: 'Ligera' }, { res: 32, n: 'Media' }, { res: 40, n: 'Alta' }, { res: 50, n: 'Ultra' }];
+const S = { mode: 'move', color: 'agua', scene: 'calma', g: 9.8, flip: 0.92, size: 0.95, quality: 'auto', level: 1, paused: false };
+
+if (!window.THREE) { $('load').textContent = 'No se pudo cargar el motor 3D. Recarga la página.'; throw new Error('three'); }
+const V3 = THREE.Vector3;
+
+// ---------- escena ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x061a22, 7, 16);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
+
+scene.add(new THREE.HemisphereLight(0xa8ecff, 0x06141a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff1dc, 1.35);
+sun.position.set(-2.6, 5.5, 3.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 14 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.015;
+scene.add(sun);
+const rim = new THREE.PointLight(0x3fd0e6, 0.9, 9); rim.position.set(2.8, 1.6, -2.4); scene.add(rim);
+
+function canvasTex(w, h, draw, rx, ry) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+  return t;
+}
+// suelo de terraza
+const deckTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#0d2b36'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#08202a'; g.lineWidth = 6;
+  for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * w / 2, 0); g.lineTo(i * w / 2, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 2); g.lineTo(w, i * h / 2); g.stroke(); }
+}, 14, 14);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const tank = new THREE.Group(); scene.add(tank);
+let sim, mesh, tankParts = [];
+const PLINTH = 0.14;
+
+function buildTank() {
+  tankParts.forEach(o => { tank.remove(o); o.geometry && o.geometry.dispose(); });
+  tankParts = [];
+  const h = sim.h, Wi = (sim.nx - 2) * h, Hi = (sim.ny - 2) * h, Di = (sim.nz - 2) * h;
+  const add = o => { tank.add(o); tankParts.push(o); return o; };
+  const tiles = canvasTex(256, 256, (g, w, hh) => {
+    g.fillStyle = '#d7f3f7'; g.fillRect(0, 0, w, hh);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      const l = 82 + ((i * 7 + j * 13) % 5) * 2.4;
+      g.fillStyle = `hsl(188,55%,${l}%)`; g.fillRect(i * 32 + 2, j * 32 + 2, 28, 28);
+    }
+  }, Wi * 2.2, Di * 2.2);
+  const bottom = add(new THREE.Mesh(new THREE.PlaneGeometry(Wi, Di), new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.45 })));
+  bottom.rotation.x = -Math.PI / 2; bottom.position.y = -Hi / 2 + 0.001; bottom.receiveShadow = true;
+  // franja de profundidad pintada en el fondo
+  const lane = add(new THREE.Mesh(new THREE.PlaneGeometry(Wi * 0.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x0f4f6b, roughness: 0.5 })));
+  lane.rotation.x = -Math.PI / 2; lane.position.y = -Hi / 2 + 0.002; lane.receiveShadow = true;
+  const glassG = new THREE.BoxGeometry(Wi, Hi, Di);
+  const glass = add(new THREE.Mesh(glassG, new THREE.MeshPhysicalMaterial({ color: 0xbfeeff, transparent: true, opacity: 0.09, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide })));
+  glass.renderOrder = 2;
+  const edges = add(new THREE.LineSegments(new THREE.EdgesGeometry(glassG), new THREE.LineBasicMaterial({ color: 0xcff6ff, transparent: true, opacity: 0.55 })));
+  edges.renderOrder = 3;
+  // bordillo de piedra
+  const stone = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.75 });
+  const t = 0.07, y = Hi / 2 + t / 2;
+  [[Wi + 2 * t, 0, Di / 2 + t / 2, Wi + 2 * t, t], [Wi + 2 * t, 0, -Di / 2 - t / 2, Wi + 2 * t, t], [t, Wi / 2 + t / 2, 0, t, Di], [t, -Wi / 2 - t / 2, 0, t, Di]].forEach(([w, x, z, ww, dd]) => {
+    const m = add(new THREE.Mesh(new THREE.BoxGeometry(ww, t, dd), stone));
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  });
+  const base = add(new THREE.Mesh(new THREE.BoxGeometry(Wi + 0.2, PLINTH, Di + 0.2), new THREE.MeshStandardMaterial({ color: 0x14323d, roughness: 0.6 })));
+  base.position.y = -Hi / 2 - PLINTH / 2; base.castShadow = true; base.receiveShadow = true;
+  tank.userData.Hi = Hi;
+}
+
+function buildMesh() {
+  if (mesh) { tank.remove(mesh); mesh.geometry.dispose(); }
+  const np = sim.np, s = 2 * sim.r;
+  const geo = new THREE.BoxGeometry(s, s, s);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.05 });
+  mesh = new THREE.InstancedMesh(geo, mat, np);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(np * 3), 3);
+  mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const a = mesh.instanceMatrix.array;
+  for (let i = 0; i < np; i++) { const o = 16 * i; a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1; }
+  mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+  tank.add(mesh);
+  applySize();
+}
+function applySize() { if (mesh) mesh.geometry.scale(1, 1, 1), mesh.scale.setScalar(1), mesh.userData.k = S.size; }
+
+// ---------- paletas ----------
+const LUT = new Float32Array(256 * 3);
+function hsl(h, s, l) { const c = new THREE.Color(); c.setHSL(h, s, l); c.convertSRGBToLinear(); return c; }
+for (let i = 0; i < 256; i++) { const c = hsl((i / 256) * 0.82, 0.85, 0.55); LUT[3 * i] = c.r; LUT[3 * i + 1] = c.g; LUT[3 * i + 2] = c.b; }
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+const PAL = {
+  agua: [lin('#08427a'), lin('#1aa9d6'), lin('#7fe6f5'), lin('#f4feff')],
+  lava: [lin('#3d0603'), lin('#c42a0c'), lin('#ff7a1a'), lin('#ffeaa0')],
+  tintaA: lin('#ff7a59'), tintaB: lin('#3fd0e6'), foam: lin('#ffffff')
+};
+function ramp(p, t, out) {
+  t = t < 0 ? 0 : t > 0.999 ? 0.999 : t;
+  const f = t * (p.length - 1), i = f | 0, k = f - i, a = p[i], b = p[i + 1];
+  out[0] = a.r + (b.r - a.r) * k; out[1] = a.g + (b.g - a.g) * k; out[2] = a.b + (b.b - a.b) * k;
+}
+const tmpc = [0, 0, 0];
+function updateInstances() {
+  const np = sim.np, pos = sim.pos, vel = sim.vel, org = sim.org;
+  const m = mesh.instanceMatrix.array, col = mesh.instanceColor.array;
+  const cx = sim.cx, cy = sim.cy, cz = sim.cz, k = S.size, Hi = tank.userData.Hi, y0 = sim.h;
+  const mode = S.color;
+  for (let i = 0; i < np; i++) {
+    const i3 = 3 * i, o = 16 * i;
+    m[o] = m[o + 5] = m[o + 10] = k;
+    m[o + 12] = pos[i3] - cx; m[o + 13] = pos[i3 + 1] - cy; m[o + 14] = pos[i3 + 2] - cz;
+    const sp = Math.sqrt(vel[i3] * vel[i3] + vel[i3 + 1] * vel[i3 + 1] + vel[i3 + 2] * vel[i3 + 2]);
+    const yn = (pos[i3 + 1] - y0) / Hi, shade = 0.55 + 0.6 * (yn > 1 ? 1 : yn);
+    let r, g, b;
+    if (mode == 'agua') { ramp(PAL.agua, sp / 3.2 + yn * 0.25, tmpc); r = tmpc[0]; g = tmpc[1]; b = tmpc[2]; }
+    else if (mode == 'lava') { ramp(PAL.lava, sp / 2.6 + yn * 0.35, tmpc); r = tmpc[0]; g = tmpc[1]; b = tmpc[2]; }
+    else if (mode == 'capas') { const q = (org[i3] * 255) | 0, L = 3 * (q < 0 ? 0 : q > 255 ? 255 : q); r = LUT[L]; g = LUT[L + 1]; b = LUT[L + 2]; }
+    else { const c = org[i3] < 0.5 ? PAL.tintaA : PAL.tintaB; r = c.r; g = c.g; b = c.b; }
+    if (mode != 'agua' && mode != 'lava') { const f = Math.min(1, sp / 4) * 0.6; r += (1 - r) * f; g += (1 - g) * f; b += (1 - b) * f; }
+    col[i3] = r * shade; col[i3 + 1] = g * shade; col[i3 + 2] = b * shade;
+  }
+  mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+}
+
+// ---------- simulación ----------
+function build(level) {
+  S.level = level;
+  sim = new Fluid3D({ W: 2.4, H: 1.1, D: 1.2, res: QUAL[level].res });
+  sim.reset(S.scene);
+  buildTank(); buildMesh();
+  stepMs = 0; frames = 0;
+}
+function resetScene(s) {
+  if (s) S.scene = s;
+  sim.reset(S.scene); buildMesh();
+  document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == S.scene));
+}
+
+// ---------- cinemática de la piscina ----------
+const T = {
+  p: new V3(), v: new V3(), tgt: new V3(), acc: new V3(),
+  ang: new V3(), angV: new V3(), angT: new V3(),
+  q: new THREE.Quaternion(), qPrev: new THREE.Quaternion(), w: new V3(), wPrev: new V3(), al: new V3()
+};
+const FX = { shake: 0, quake: 0, jump: 0, t: 0 };
+const qInv = new THREE.Quaternion(), e = new THREE.Euler(), off = new V3(), angOff = new V3(), dq = new THREE.Quaternion();
+function tankStep(dt) {
+  FX.t += dt; const t = FX.t;
+  off.set(0, 0, 0); angOff.set(0, 0, 0);
+  if (FX.shake > 0) { const k = Math.min(1, FX.shake / 0.5); off.x += 0.3 * k * Math.sin(t * 2 * Math.PI * 1.45); off.z += 0.09 * k * Math.sin(t * 2 * Math.PI * 0.9); FX.shake -= dt; }
+  if (FX.quake > 0) {
+    const k = Math.min(1, FX.quake / 0.6);
+    off.x += 0.07 * k * Math.sin(t * 31 + Math.sin(t * 7) * 3); off.z += 0.06 * k * Math.sin(t * 27.3 + 1); off.y += 0.035 * k * Math.abs(Math.sin(t * 19));
+    angOff.z += 0.05 * k * Math.sin(t * 17); angOff.x += 0.04 * k * Math.sin(t * 13 + 2); FX.quake -= dt;
+  }
+  if (FX.jump > 0) { off.y += 0.45; FX.jump -= dt; }
+  const kp = 170, cp = 2 * Math.sqrt(kp) * 0.85;
+  T.acc.copy(T.tgt).add(off).sub(T.p).multiplyScalar(kp).addScaledVector(T.v, -cp);
+  if (T.acc.length() > 45) T.acc.setLength(45);
+  T.v.addScaledVector(T.acc, dt); T.p.addScaledVector(T.v, dt);
+  if (T.p.y < 0) { T.p.y = 0; if (T.v.y < 0) T.v.y = 0; }
+  const kr = 70, cr = 2 * Math.sqrt(kr);
+  const aa = new V3().copy(T.angT).add(angOff).sub(T.ang).multiplyScalar(kr).addScaledVector(T.angV, -cr);
+  T.angV.addScaledVector(aa, dt); T.ang.addScaledVector(T.angV, dt);
+  T.qPrev.copy(T.q);
+  e.set(T.ang.x, 0, T.ang.z, 'XYZ'); T.q.setFromEuler(e);
+  dq.copy(T.qPrev).invert().multiply(T.q);
+  if (dq.w < 0) { dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+  T.wPrev.copy(T.w);
+  T.w.set(dq.x, dq.y, dq.z).multiplyScalar(2 / dt);
+  T.al.copy(T.w).sub(T.wPrev).divideScalar(dt);
+  if (T.al.length() > 40) T.al.setLength(40);
+}
+const gW = new V3(), aL = new V3();
+function forces() {
+  qInv.copy(T.q).invert();
+  gW.set(0, -S.g, 0).applyQuaternion(qInv);
+  aL.copy(T.acc).applyQuaternion(qInv);
+  return { gx: gW.x, gy: gW.y, gz: gW.z, ax: aL.x, ay: aL.y, az: aL.z, wx: T.w.x, wy: T.w.y, wz: T.w.z, alx: T.al.x, aly: T.al.y, alz: T.al.z };
+}
+
+// ---------- cámara ----------
+const cam = { th: 0.55, ph: 0.42, d: 5.2, look: new V3() };
+function placeCamera() {
+  cam.look.lerp(new V3(T.p.x * 0.5, 0.55 + T.p.y * 0.3, T.p.z * 0.5), 0.08);
+  camera.position.set(cam.look.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), cam.look.y + cam.d * Math.sin(cam.ph), cam.look.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
+  camera.lookAt(cam.look);
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  cam.dMin = w < 700 ? 4.4 : 3;
+  if (w < 700 && cam.d < 6.2) cam.d = 6.4;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// ---------- entrada ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ptrs = new Map(); let drag = null, pinch0 = 0, pinchD = 0;
+function setRay(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+function floorHit(ev) { setRay(ev); const p = new V3(); return ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p) ? p : null; }
+function waterHit(ev) { // punto en la superficie del agua, en coordenadas de la simulación
+  setRay(ev);
+  const inv = new THREE.Matrix4().copy(tank.matrixWorld).invert();
+  const r = ray.ray.clone().applyMatrix4(inv);
+  const lvl = -sim.cy + sim.h + 0.45 * (sim.ny - 2) * sim.h;
+  const p = new V3();
+  if (!r.intersectPlane(new THREE.Plane(new V3(0, 1, 0), -lvl), p)) return null;
+  const x = p.x + sim.cx, z = p.z + sim.cz;
+  if (x < sim.h || z < sim.h || x > (sim.nx - 1) * sim.h || z > (sim.nz - 1) * sim.h) return null;
+  return new V3(x, sim.topAt(x, z, 0.12), z);
+}
+const el = renderer.domElement;
+el.addEventListener('contextmenu', e => e.preventDefault());
+el.addEventListener('pointerdown', ev => {
+  el.setPointerCapture(ev.pointerId);
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchD = cam.d; drag = null; return; }
+  const m = ev.button == 2 || ev.shiftKey ? 'cam' : S.mode;
+  drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
+  if (m == 'move') { drag.f = floorHit(ev); drag.t = T.tgt.clone(); }
+  if (m == 'tilt') drag.a = T.angT.clone();
+  if (m == 'hand') { const w = waterHit(ev); if (w) { sim.splash(w.x, w.y - 0.04, w.z, 0.28, 2.2); drag.w = w; drag.tm = performance.now(); } }
+});
+el.addEventListener('pointermove', ev => {
+  if (!ptrs.has(ev.pointerId)) return;
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); cam.d = Math.max(cam.dMin, Math.min(11, pinchD * pinch0 / d)); return; }
+  if (!drag) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (drag.m == 'cam') { cam.th = drag.th - dx * 0.006; cam.ph = Math.max(0.08, Math.min(1.35, drag.ph + dy * 0.005)); }
+  else if (drag.m == 'move' && drag.f) {
+    const p = floorHit(ev); if (!p) return;
+    T.tgt.x = Math.max(-2, Math.min(2, drag.t.x + p.x - drag.f.x));
+    T.tgt.z = Math.max(-1.6, Math.min(1.6, drag.t.z + p.z - drag.f.z));
+  } else if (drag.m == 'tilt') {
+    const c = Math.cos(cam.th), s = Math.sin(cam.th);
+    const sx = dx * 0.005, sy = dy * 0.005;
+    T.angT.z = Math.max(-0.6, Math.min(0.6, drag.a.z - sx * c - sy * s * 0));
+    T.angT.x = Math.max(-0.6, Math.min(0.6, drag.a.x + sy * c + sx * s));
+  } else if (drag.m == 'hand') {
+    const w = waterHit(ev); if (!w) return;
+    const now = performance.now();
+    if (drag.w) {
+      const dt = Math.max(0.008, (now - drag.tm) / 1000);
+      let vx = (w.x - drag.w.x) / dt, vz = (w.z - drag.w.z) / dt; const L = Math.hypot(vx, vz); if (L > 7) { vx *= 7 / L; vz *= 7 / L; }
+      const vel = sim.vel;
+      sim.forEachNear(w.x, w.y - 0.08, w.z, 0.2, (i, a, b, c, d) => { const k = 0.35 * (1 - d / 0.2); vel[3 * i] += (vx - vel[3 * i]) * k; vel[3 * i + 2] += (vz - vel[3 * i + 2]) * k; });
+    }
+    drag.w = w; drag.tm = now;
+  }
+});
+const up = ev => { ptrs.delete(ev.pointerId); if (drag && drag.m == 'tilt') T.angT.set(0, 0, 0); drag = null; };
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(cam.dMin, Math.min(11, cam.d * (1 + ev.deltaY * 0.001))); }, { passive: false });
+
+const ACT = {
+  shake: () => FX.shake = 3,
+  quake: () => FX.quake = 2.6,
+  jump: () => FX.jump = 0.22,
+  swirl: () => sim.swirl(2.6),
+  geyser: () => sim.geyser(7.5, 0.32),
+  wave: () => { const { np, pos, vel, cx, W } = sim; for (let i = 0; i < np; i++) if (pos[3 * i] < cx - W * 0.22) { vel[3 * i] += 2.6; vel[3 * i + 1] += 0.6; } }
+};
+addEventListener('keydown', ev => {
+  if (ev.target.closest && ev.target.closest('select,input')) return;
+  const k = ev.key.toLowerCase(), st = 0.4;
+  const c = Math.cos(cam.th), s = Math.sin(cam.th);
+  const push = (fx, fz) => { T.tgt.x = Math.max(-2, Math.min(2, T.tgt.x + (fx * c + fz * s) * st)); T.tgt.z = Math.max(-1.6, Math.min(1.6, T.tgt.z + (-fx * s + fz * c) * st)); };
+  if (k == 'arrowleft' || k == 'a') push(-1, 0);
+  else if (k == 'arrowright' || k == 'd') push(1, 0);
+  else if (k == 'arrowup' || k == 'w') push(0, -1);
+  else if (k == 'arrowdown' || k == 's') push(0, 1);
+  else if (k == ' ') ACT.shake();
+  else if (k == 'q') ACT.quake();
+  else if (k == 'r') resetScene();
+  else if (k == 'p') togglePause();
+  else if ('12345'.includes(k) && k) resetScene(['calma', 'presa', 'doble', 'gota', 'torre'][+k - 1]);
+  else return;
+  ev.preventDefault();
+});
+
+// ---------- panel ----------
+function setMode(m) { S.mode = m; document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); $('hint').textContent = HINTS[m] + ' Clic derecho o Mayús + arrastrar gira la cámara.'; snap(); }
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+$('acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ACT[b.dataset.a](); });
+$('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { resetScene(b.dataset.s); snap(); } });
+function setColor(c) { S.color = c; document.querySelectorAll('#colors button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c == c)); snap(); }
+$('colors').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setColor(b.dataset.c); });
+const fmt = { g: v => (+v).toFixed(1) + ' m/s²', flip: v => Math.round(v * 100) + '%', size: v => Math.round(v * 100) + '%' };
+['g', 'flip', 'size'].forEach(id => {
+  const inp = $(id), out = $(id + 'O');
+  const f = () => { S[id] = +inp.value; out.textContent = fmt[id](inp.value); snap(); };
+  inp.addEventListener('input', f); f();
+});
+$('quality').addEventListener('change', e => { S.quality = e.target.value; if (S.quality != 'auto') build(+S.quality); else autoTries = 0; snap(); });
+function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
+$('pause').addEventListener('click', togglePause);
+$('center').addEventListener('click', () => { T.tgt.set(0, 0, 0); T.angT.set(0, 0, 0); });
+$('reset').addEventListener('click', () => resetScene());
+$('toggle').addEventListener('click', () => { const c = $('panel').classList.toggle('closed'); $('toggle').setAttribute('aria-expanded', !c); $('toggle').textContent = c ? 'Controles' : 'Ocultar'; });
+if (innerWidth < 760) { $('panel').classList.add('closed'); $('toggle').setAttribute('aria-expanded', 'false'); }
+
+function snap() { const { mode, color, scene, g, flip, size, quality } = S; window.claude?.hot?.snapshot?.(() => ({ mode, color, scene, g, flip, size, quality })); }
+
+// ---------- bucle ----------
+let stepMs = 0, frames = 0, autoTries = 0, last = performance.now(), acc = 0, fpsT = 0, fpsN = 0, fps = 60;
+const DT = 1 / 60;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let real = (now - last) / 1000; last = now; if (real > 0.1) real = 0.1;
+  fpsT += real; fpsN++;
+  if (fpsT > 0.5) { fps = fpsN / fpsT; fpsT = 0; fpsN = 0; $('stats').innerHTML = `<b>${sim.np.toLocaleString('es-ES')}</b> voxels · ${QUAL[S.level].n} · ${Math.round(fps)} fps`; }
+  if (!S.paused) {
+    acc += real; let n = 0;
+    while (acc >= DT && n < 2) {
+      tankStep(DT);
+      const t0 = performance.now();
+      sim.step(DT, forces(), { sep: 1, iters: 22, flip: S.flip });
+      const ms = performance.now() - t0;
+      stepMs = frames ? stepMs * 0.92 + ms * 0.08 : ms; frames++;
+      acc -= DT; n++;
+      if (ms > 20) { acc = 0; break; }
+    }
+    if (acc > DT * 2) acc = 0;
+    if (S.quality == 'auto' && frames > 70 && autoTries < 3) {
+      if (stepMs > 19 && S.level > 0) { autoTries++; build(S.level - 1); }
+      else if (stepMs < 7.5 && S.level < 3 && autoTries < 2) { autoTries++; build(S.level + 1); }
+      else if (frames > 140) autoTries = 9;
+    }
+  }
+  tank.position.set(T.p.x, (tank.userData.Hi / 2) + PLINTH + T.p.y, T.p.z);
+  tank.quaternion.copy(T.q);
+  updateInstances();
+  placeCamera();
+  renderer.render(scene, camera);
+}
+function start(d) {
+  d = d || {};
+  for (const k of ['mode', 'color', 'scene', 'quality']) if (d[k]) S[k] = d[k];
+  for (const k of ['g', 'flip', 'size']) if (typeof d[k] == 'number') { S[k] = d[k]; $(k).value = d[k]; $(k + 'O').textContent = fmt[k](d[k]); }
+  $('quality').value = S.quality;
+  setMode(S.mode); setColor(S.color);
+  build(S.quality == 'auto' ? 1 : +S.quality);
+  resetScene(S.scene);
+  resize();
+  $('load').remove();
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
