@@ -57,19 +57,24 @@ select{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .row{display:flex;gap:6px}
 .row button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;min-height:42px;cursor:pointer}
-#toggle{display:none;position:fixed;right:14px;bottom:14px;z-index:3;border:0;background:var(--aqua);color:#04212b;border-radius:999px;min-height:46px;padding:0 18px;font-weight:500;cursor:pointer}
+#toggle{display:none;border:0;background:rgba(255,255,255,.08);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
 kbd{font:12px Rubik,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink)}
 @media (max-width:760px){
-  aside{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:46vh;border-radius:16px}
-  aside.closed{transform:translateY(calc(100% + 20px))}
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:55vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
+  aside h2{display:none}
+  aside.closed>:not(.keep){display:none}
+  .seg button{min-height:38px}
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .grid button{font-size:12px;min-height:40px;padding:2px}
   #toggle{display:block}
   #hint{display:none}
-  header{max-width:none;right:18px}
+  header{left:14px;top:10px;max-width:none;right:14px}
+  h1{font-size:24px}
+  #stats{font-size:13px;margin-top:2px}
 }
 </style>
-<button id="toggle" aria-expanded="true" aria-controls="panel">Controles</button>
 <aside id="panel">
-  <section>
+  <section class="keep">
     <h2>Al arrastrar</h2>
     <div class="seg" id="modes">
       <button data-m="move" aria-pressed="true">Mover</button>
@@ -78,7 +83,7 @@ kbd{font:12px Rubik,sans-serif;border:1px solid var(--line);border-radius:5px;pa
       <button data-m="cam" aria-pressed="false">Cámara</button>
     </div>
   </section>
-  <section>
+  <section class="keep">
     <h2>Acciones</h2>
     <div class="grid" id="acts">
       <button data-a="shake" class="hot">Agitar</button>
@@ -89,6 +94,7 @@ kbd{font:12px Rubik,sans-serif;border:1px solid var(--line);border-radius:5px;pa
       <button data-a="wave">Ola</button>
     </div>
   </section>
+  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: escenas, colores y ajustes</button></div>
   <section>
     <h2>Escena</h2>
     <div class="chips" id="scenes">
@@ -461,8 +467,10 @@ const V3 = THREE.Vector3;
 
 // ---------- escena ----------
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const MOB = Math.min(innerWidth, innerHeight) <= 760;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOB ? 1.5 : 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -477,7 +485,7 @@ scene.add(new THREE.HemisphereLight(0xa8ecff, 0x06141a, 0.75));
 const sun = new THREE.DirectionalLight(0xfff1dc, 1.35);
 sun.position.set(-2.6, 5.5, 3.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(MOB ? 1024 : 2048, MOB ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 14 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.015;
 scene.add(sun);
@@ -650,20 +658,34 @@ function forces() {
 }
 
 // ---------- cámara ----------
-const cam = { th: 0.55, ph: 0.42, d: 5.2, look: new V3() };
+const cam = { th: 0.55, ph: 0.42, d: 5.2, dMin: 3, dMax: 11, fit: 5.2, look: new V3() };
 function placeCamera() {
   cam.look.lerp(new V3(T.p.x * 0.5, 0.55 + T.p.y * 0.3, T.p.z * 0.5), 0.08);
   camera.position.set(cam.look.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), cam.look.y + cam.d * Math.sin(cam.ph), cam.look.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
   camera.lookAt(cam.look);
 }
+// encuadre: centra la piscina en la zona libre (sin panel ni título) y ajusta la distancia para que quepa entera
+let lastPortrait = null;
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h;
-  cam.dMin = w < 700 ? 4.4 : 3;
-  if (w < 700 && cam.d < 6.2) cam.d = 6.4;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (!W || !H) return;
+  renderer.setSize(W, H, false); camera.aspect = W / H;
+  const pr = $('panel').getBoundingClientRect(), mob = W <= 760, top = mob ? 64 : 0;
+  let fw = W, fh = H - top, ox = 0, oy = -top / 2;
+  if (mob) { const ph = Math.max(0, H - pr.top); fh = H - ph - top; oy = (ph - top) / 2; }
+  else { const pw = Math.max(0, W - pr.left + 10); fw = W - pw; ox = pw / 2; }
+  camera.setViewOffset(W, H, ox, oy, W, H);
   camera.updateProjectionMatrix();
+  const portrait = fw / fh < 0.95;
+  if (portrait !== lastPortrait) { cam.ph = portrait ? 0.78 : 0.42; lastPortrait = portrait; }
+  const tv = Math.tan(camera.fov * Math.PI / 360), R = 1.62;
+  const dW = R / (tv * fw / H), dH = R * (0.55 + 0.45 * Math.sin(cam.ph)) / (tv * fh / H);
+  cam.fit = Math.max(dW, dH) * 1.08;
+  cam.d = cam.fit; cam.dMin = cam.fit * 0.5; cam.dMax = cam.fit * 2;
+  scene.fog.near = cam.fit * 1.1; scene.fog.far = cam.fit * 3.2;
 }
 addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('panel'));
 
 // ---------- entrada ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -700,7 +722,7 @@ el.addEventListener('pointerdown', ev => {
 el.addEventListener('pointermove', ev => {
   if (!ptrs.has(ev.pointerId)) return;
   ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); cam.d = Math.max(cam.dMin, Math.min(11, pinchD * pinch0 / d)); return; }
+  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); cam.d = Math.max(cam.dMin, Math.min(cam.dMax, pinchD * pinch0 / d)); return; }
   if (!drag) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
   if (drag.m == 'cam') { cam.th = drag.th - dx * 0.006; cam.ph = Math.max(0.08, Math.min(1.35, drag.ph + dy * 0.005)); }
@@ -727,7 +749,7 @@ el.addEventListener('pointermove', ev => {
 });
 const up = ev => { ptrs.delete(ev.pointerId); if (drag && drag.m == 'tilt') T.angT.set(0, 0, 0); drag = null; };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(cam.dMin, Math.min(11, cam.d * (1 + ev.deltaY * 0.001))); }, { passive: false });
+el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(cam.dMin, Math.min(cam.dMax, cam.d * (1 + ev.deltaY * 0.001))); }, { passive: false });
 
 const ACT = {
   shake: () => FX.shake = 3,
@@ -773,8 +795,9 @@ function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused
 $('pause').addEventListener('click', togglePause);
 $('center').addEventListener('click', () => { T.tgt.set(0, 0, 0); T.angT.set(0, 0, 0); });
 $('reset').addEventListener('click', () => resetScene());
-$('toggle').addEventListener('click', () => { const c = $('panel').classList.toggle('closed'); $('toggle').setAttribute('aria-expanded', !c); $('toggle').textContent = c ? 'Controles' : 'Ocultar'; });
-if (innerWidth < 760) { $('panel').classList.add('closed'); $('toggle').setAttribute('aria-expanded', 'false'); }
+const TG = ['Más opciones: escenas, colores y ajustes', 'Menos opciones'];
+$('toggle').addEventListener('click', () => { const c = $('panel').classList.toggle('closed'); $('toggle').setAttribute('aria-expanded', !c); $('toggle').textContent = TG[c ? 0 : 1]; });
+$('panel').classList.add('closed');
 
 function snap() { const { mode, color, scene, g, flip, size, quality } = S; window.claude?.hot?.snapshot?.(() => ({ mode, color, scene, g, flip, size, quality })); }
 
