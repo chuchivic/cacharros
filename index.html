@@ -202,7 +202,7 @@ vec3 skyCol(vec3 d){
   float y = d.y;
   vec3 c = mix(uHorizon, uZenith, pow(clamp(y,0.0,1.0), 0.42));
   float s = max(dot(d, uSun), 0.0);
-  c += uSunCol * (pow(s, 900.0)*30.0 + pow(s, 40.0)*0.25 + pow(s, 5.0)*0.10);
+  c += uSunCol * (pow(s, 900.0)*30.0 + pow(s, 60.0)*0.16 + pow(s, 6.0)*0.04);
   if (y > 0.0) {
     vec2 p = d.xz / (y + 0.06) * 0.9 + vec2(uTime*0.004, uTime*0.002);
     float n = fbm(p*1.4) * 0.65 + fbm(p*4.0) * 0.35;
@@ -216,15 +216,15 @@ vec3 skyCol(vec3 d){
   }
   return c;
 }
-vec3 skyHor(vec3 d){ vec3 c = mix(uHorizon, uZenith, pow(clamp(d.y,0.0,1.0), 0.42)); float s = max(dot(d, uSun), 0.0); return c + uSunCol*(pow(s,40.0)*0.25 + pow(s,5.0)*0.1); }
+vec3 skyHor(vec3 d){ vec3 c = mix(uHorizon, uZenith, pow(clamp(d.y,0.0,1.0), 0.42)); float s = max(dot(d, uSun), 0.0); return c + uSunCol*(pow(s,60.0)*0.16 + pow(s,6.0)*0.04); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 toScreen(vec3 c){ vec3 m = aces(c*0.72); float l = dot(m, vec3(0.2126,0.7152,0.0722)); m = mix(vec3(l), m, 1.18); return pow(clamp(m,0.0,1.0), vec3(1.0/2.2)); }
 `;
 
 // ----------------------- Luces -----------------------
 const LIGHTS = {
-  dia:      { elev: 52, az: 200, sun: [1.0, 0.96, 0.9, 3.4], zen: [0.04, 0.2, 0.55], hor: [0.42, 0.63, 0.84], cloud: [1.05, 1.06, 1.1], cloudy: 0.3, deep: [0.0, 0.05, 0.085], tur: [0.0, 0.42, 0.44] },
-  tarde:    { elev: 24, az: 215, sun: [1.0, 0.9, 0.74, 3.2], zen: [0.05, 0.2, 0.5], hor: [0.5, 0.64, 0.78], cloud: [1.05, 1.0, 0.96], cloudy: 0.32, deep: [0.0, 0.045, 0.08], tur: [0.0, 0.38, 0.42] },
+  dia:      { elev: 52, az: 200, sun: [1.0, 0.96, 0.9, 3.4], zen: [0.04, 0.2, 0.55], hor: [0.42, 0.63, 0.84], cloud: [1.05, 1.06, 1.1], cloudy: 0.3, deep: [0.0, 0.065, 0.11], tur: [0.0, 0.5, 0.52] },
+  tarde:    { elev: 24, az: 215, sun: [1.0, 0.9, 0.74, 3.2], zen: [0.05, 0.2, 0.5], hor: [0.5, 0.64, 0.78], cloud: [1.05, 1.0, 0.96], cloudy: 0.32, deep: [0.0, 0.06, 0.1], tur: [0.0, 0.46, 0.5] },
   ocaso:    { elev: 5, az: 235, sun: [1.0, 0.55, 0.26, 2.6], zen: [0.08, 0.14, 0.33], hor: [0.95, 0.58, 0.38], cloud: [0.95, 0.62, 0.48], cloudy: 0.35, deep: [0.01, 0.03, 0.06], tur: [0.05, 0.25, 0.30] },
   tormenta: { elev: 35, az: 200, sun: [0.75, 0.78, 0.82, 1.0], zen: [0.26, 0.29, 0.33], hor: [0.5, 0.54, 0.57], cloud: [0.55, 0.58, 0.62], cloudy: 1.0, deep: [0.008, 0.04, 0.05], tur: [0.03, 0.24, 0.24] }
 };
@@ -350,7 +350,7 @@ varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstner(vec2 p, out float hsum){
   vec3 o = vec3(0.0); hsum = 0.0;
   for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.95/(k*A*6.0 + 1e-4);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.55/(k*A*6.0 + 1e-4);
     o.xz += min(Q,1.0)*A*d*cos(ph); o.y += A*sin(ph); }
   hsum = o.y; return o;
 }
@@ -380,7 +380,7 @@ varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstnerN(vec2 p, out float J){
   vec2 dh = vec2(0.0); float fold = 0.0;
   for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.95/(k*A*6.0 + 1e-4), 1.0);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.55/(k*A*6.0 + 1e-4), 1.0);
     dh += d*k*A*cos(ph); fold += Q*k*A*sin(ph); }
   J = 1.0 - fold;
   return vec3(-dh.x, 1.0 - fold*0.0, -dh.y);
@@ -487,7 +487,7 @@ void main(){
     vec3 Ls = normalize(uSun);
     // dispersión subsuperficial: la luz atraviesa las crestas finas y sale turquesa
     float sss = pow(clamp(dot(V, -normalize(Ls + N*0.6)), 0.0, 1.0), 3.0) * 0.8 + 0.2;
-    sss *= pow(hN, 2.2) * 1.6;
+    sss *= pow(hN, 2.0) * 2.4;
     float diff = clamp(dot(N, Ls), 0.0, 1.0);
     body = uDeep * (0.6 + 0.4*diff) + uTur * sss * (0.25 + 0.75*length(sunC)/3.0);
     body += uTur * 0.12 * (1.0 - NdV) * hN;
@@ -495,7 +495,7 @@ void main(){
   vec3 col = mix(body, refl, F);
   // reflejo del sol: brillo intenso y destellos
   float sd = max(dot(R, normalize(uSun)), 0.0);
-  col += sunC * (pow(sd, 1600.0) * 18.0 + pow(sd, 220.0) * 1.2 + pow(sd, 30.0) * 0.06) * (1.0 - uCloudy*0.7);
+  col += sunC * (pow(sd, 1800.0) * 16.0 + pow(sd, 320.0) * 0.6 + pow(sd, 45.0) * 0.025) * (1.0 - uCloudy*0.7);
   float glint = step(0.9985, hash2(floor(vGrid*34.0 + floor(uTime*10.0)*vec2(0.37,0.71)))) * pow(sd, 90.0) * fade;
   col += sunC * glint * 3.0 * (1.0 - uCloudy*0.8);
   // espuma: crestas que se pliegan + espuma de la simulación, con textura de encaje
@@ -581,7 +581,7 @@ function setScene(name) {
     poolGroup.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
     waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
-    cam.th = 0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
+    cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
     if (S.mode == 'move') setMode('cam');
   } else {
     if (sea) sea.visible = false; buildPool(); poolGroup.visible = true;
