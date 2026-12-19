@@ -88,6 +88,16 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     </div>
     <p class="info" id="info"></p>
   </section>
+  <section class="keep">
+    <h2>Definición de la tela <span id="defO" style="color:var(--sup)"></span></h2>
+    <div class="chips" id="defs">
+      <button data-d="0.6">Baja</button>
+      <button data-d="1">Normal</button>
+      <button data-d="1.4">Alta</button>
+      <button data-d="1.7">Muy alta</button>
+      <button data-d="2">Máxima</button>
+    </div>
+  </section>
   <div class="row keep">
     <button id="play" class="main">Pausa</button>
     <button id="reset">Reiniciar</button>
@@ -98,7 +108,6 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="2" step="0.05" value="0.35"></label>
     <label class="rng">Gravedad <output id="gravO"></output><input id="grav" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label class="rng">Resistencia del tejido <output id="tearO"></output><input id="tear" type="range" min="1.4" max="3.6" step="0.05" value="2.2"></label>
-    <label class="rng">Definición de la malla <output id="defO"></output><input id="def" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label class="rng">Precisión <output id="itersO"></output><input id="iters" type="range" min="3" max="16" step="1" value="10"></label>
   </section>
   <section style="display:grid;gap:2px">
@@ -185,7 +194,7 @@ class Cloth {
     this.m = A.length;
     this.a = Int32Array.from(A); this.b = Int32Array.from(B); this.rest = Float32Array.from(R); this.type = Uint8Array.from(T);
     this.alive = new Uint8Array(this.m).fill(1);
-    this.broken = 0;
+    this.broken = 0; this.strain = new Uint8Array(this.m);
   }
   quadOk(i, j) {
     const c = this.cols, al = this.alive;
@@ -216,7 +225,21 @@ class Cloth {
       px[k] = x[k]; py[k] = y[k]; pz[k] = z[k];
       x[k] += vx + ax * dt2; y[k] += vy + ay * dt2; z[k] += vz + az * dt2;
     }
-    if (f.grab) { x[gk] = f.grab.x; y[gk] = f.grab.y; z[gk] = f.grab.z; }
+    if (f.grab) {
+      // el punto agarrado se acerca al puntero poco a poco (como una mano) y arrastra suavemente a sus vecinos
+      const G = f.grab, lim = this.s * 0.45;
+      let dx = G.x - x[gk], dy = G.y - y[gk], dz = G.z - z[gk];
+      const L = Math.hypot(dx, dy, dz); if (L > lim) { dx *= lim / L; dy *= lim / L; dz *= lim / L; }
+      x[gk] += dx; y[gk] += dy; z[gk] += dz;
+      const c = this.cols, gi = gk % c, gj = (gk / c) | 0;
+      for (let oj = -2; oj <= 2; oj++) for (let oi = -2; oi <= 2; oi++) {
+        if (!oi && !oj) continue;
+        const ii = gi + oi, jj = gj + oj; if (ii < 0 || jj < 0 || ii >= c || jj >= this.rows) continue;
+        const k = jj * c + ii; if (pin[k]) continue;
+        const wgt = 0.35 / (oi * oi + oj * oj);
+        x[k] += dx * wgt; y[k] += dy * wgt; z[k] += dz * wgt;
+      }
+    }
     const { a, b, rest, alive, m, type } = this;
     const tear = f.tear;
     for (let it = 0; it < f.iters; it++) {
@@ -225,7 +248,11 @@ class Cloth {
         const p = a[e], q = b[e];
         const dx = x[q] - x[p], dy = y[q] - y[p], dz = z[q] - z[p];
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, r = rest[e];
-        if (d > r * tear && it == 0 && type[e] < 2) { this.kill(e); continue; }
+        // rotura por fatiga: sólo si el hilo sigue demasiado estirado tras relajarse, varios pasos seguidos
+        if (it == f.iters - 1 && type[e] < 2) {
+          if (d > r * tear) { if (++this.strain[e] >= 4) { this.kill(e); continue; } }
+          else if (this.strain[e]) this.strain[e]--;
+        }
         const wp = pin[p] || p == gk ? 0 : 1, wq = pin[q] || q == gk ? 0 : 1, w = wp + wq;
         if (!w) continue;
         const st = type[e] == 2 ? 0.35 : 1;
@@ -523,7 +550,10 @@ Shell.range('grav', v => Math.round(v * 100) + '%', v => { S.grav = v; snap(); }
 Shell.range('tear', v => v < 1.8 ? 'frágil' : v < 2.6 ? 'normal' : v < 3.2 ? 'fuerte' : 'muy fuerte', v => { S.tear = v; snap(); });
 const setIters = Shell.range('iters', v => v + ' pasadas', v => { S.iters = v; snap(); });
 let defT = 0;
-const setDef = Shell.range('def', v => { const b = innerWidth < 600 ? [34, 26] : [58, 40]; return Math.round(b[0] * v) + '×' + Math.round(b[1] * v) + ' hilos'; }, v => { S.def = v; snap(); clearTimeout(defT); defT = setTimeout(() => { if (!started) return; build(); }, 250); });
+const defText = v => { const b = innerWidth < 600 ? [34, 26] : [58, 40]; return '· ' + Math.round(b[0] * v) + '×' + Math.round(b[1] * v) + ' hilos'; };
+const setDefBtn = Shell.pick('defs', 'd', String(S.def), v => setDef(+v));
+function setDef(v, quiet) { S.def = v; setDefBtn(String(v)); $('defO').textContent = defText(v); snap(); if (!quiet && started) build(); }
+setDef(S.def, true);
 Shell.check('mesh', v => { S.mesh = v; snap(); });
 Shell.check('shadeOn', v => { S.shade = v; snap(); });
 addEventListener('keydown', ev => {
@@ -547,7 +577,7 @@ function frame(now) {
     acc += real; let n = 0;
     while (acc >= DT && n < 3) {
       T += DT;
-      cloth.step({ dt: DT, gx: 0, gy: 9.8 * S.grav * PXM, gz: 0, wind: windFn(), iters: Math.round(S.iters * Math.max(1, S.def)), tear: S.tear * (1 + 0.6 * Math.max(0, S.def - 1)), damp: 0.994, floor: floorY, grab, sphere });
+      cloth.step({ dt: DT, gx: 0, gy: 9.8 * S.grav * PXM, gz: 0, wind: windFn(), iters: Math.round(S.iters * Math.max(1, S.def)), tear: S.tear, damp: 0.994, floor: floorY, grab, sphere });
       acc -= DT; n++;
     }
     if (acc > DT * 3) acc = 0;
@@ -562,7 +592,7 @@ Shell.start(d => {
   setScene(S.scene); setMode(S.mode); $('hint').textContent = HINT[S.mode];
   if (typeof d.iters == 'number') setIters(d.iters); else setIters(S.iters);
   if (typeof d.windOn == 'boolean') setWindOn(d.windOn);
-  if (typeof d.def == 'number') { S.def = d.def; $('def').value = d.def; $('defO').textContent = (innerWidth < 600 ? [34, 26] : [58, 40]).map(n => Math.round(n * d.def)).join('×') + ' hilos'; }
+  if (typeof d.def == 'number') setDef([0.6, 1, 1.4, 1.7, 2].reduce((a, b) => Math.abs(b - d.def) < Math.abs(a - d.def) ? b : a), true);
   Shell.layout(onResize);
   started = true; build();
   requestAnimationFrame(t => { last = t; frame(t); });
