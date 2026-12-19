@@ -299,10 +299,10 @@ function makeRT(N) {
 const SIMV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const simU = {
   S: { value: null }, texel: { value: new THREE.Vector2() }, dt: { value: 0.004 }, dx: { value: new THREE.Vector2() }, H: { value: 1 }, accel: { value: new THREE.Vector2() },
-  walls: { value: 1 }, foamGen: { value: 1 }, drops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, nDrops: { value: 0 }
+  walls: { value: 1 }, foamGen: { value: 1 }, adv: { value: 0.25 }, drops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, nDrops: { value: 0 }
 };
 const velMat = new THREE.ShaderMaterial({ uniforms: simU, vertexShader: SIMV, fragmentShader: `
-precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx, accel; uniform float dt, walls, foamGen, H;
+precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx, accel; uniform float dt, walls, foamGen, H, adv;
 void main(){
   vec4 c = texture2D(S, vUv);
   vec4 l = texture2D(S, vUv - vec2(texel.x,0.)), r = texture2D(S, vUv + vec2(texel.x,0.));
@@ -311,6 +311,15 @@ void main(){
   float slope = length(grad);
   // (probada la advección semilagrangiana de la velocidad: en la malla colocada dejaba un pico inestable en un punto)
   vec2 vel = c.yz + dt * (-9.81*grad + accel);
+  // piscina: advección no lineal de la velocidad (u·∇u). Sin ella las ondas se cruzan como si fueran lineales y el frente
+  // nunca se empina; con ella la cresta se adelanta a su valle, el frente se frunce y las olas que chocan se deforman entre sí
+  // (diferencias contracorriente: las centradas dejaban agujas en la malla colocada. adv = 0,25: con 0,6 o más la malla colocada
+  // acaba llena de agujas tras varias sacudidas; con 0,25 aguanta agitar y ola gigante repetidas)
+  if (walls > 0.5 && adv > 0.0) {
+    vec4 dxm = (c - l) / dx.x, dxp = (r - c) / dx.x, dym = (c - d) / dx.y, dyp = (u - c) / dx.y;
+    vec2 ddx = c.y > 0.0 ? dxm.yz : dxp.yz, ddy = c.z > 0.0 ? dym.yz : dyp.yz;
+    vel -= adv * dt * (c.y * ddx + c.z * ddy);
+  }
   // viscosidad numérica (estabiliza la malla colocada); mucho más fuerte donde la pendiente es de ola rompiendo
   // (así el frente de un choque se queda en un escalón suave en vez de oscilar)
   float steep = walls > 0.5 ? smoothstep(0.12, 0.45, slope) : 0.0;
@@ -1492,7 +1501,8 @@ function buildPool() {
 }
 
 // ======================= Escena y cámara =======================
-const T = { p: new V3(), v: new V3(), tgt: new V3(), acc: new V3(), ang: new V3(), angV: new V3(), angT: new V3(), shake: 0, t: 0 };
+const T = { p: new V3(), v: new V3(), tgt: new V3(), acc: new V3(), ang: new V3(), angV: new V3(), angT: new V3(), shake: 0, t: 0, sa: 0, sp: 0 };
+function shakePool() { T.shake = 2.5; T.sa = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.6); T.sp = Math.random() * 6.28; }
 const cam = { th: 0.6, ph: 0.12, d: 26, look: new V3(0, 1, 0) };
 function setScene(name) {
   S.scene = name;
@@ -1539,7 +1549,9 @@ const q = new THREE.Quaternion(), qInv = new THREE.Quaternion(), e = new THREE.E
 function tankStep(dt) {
   T.t += dt;
   const off = new V3();
-  if (T.shake > 0) { const k = Math.min(1, T.shake / 0.5); off.x += 0.35 * k * Math.sin(T.t * 2 * Math.PI * 0.7); off.z += 0.12 * k * Math.sin(T.t * 2 * Math.PI * 0.45); T.shake -= dt; }
+  if (T.shake > 0) { // sacudida oblicua (el ángulo cambia cada vez) con una segunda frecuencia en el eje cruzado: el agua se mueve en dos dimensiones, no en una sola dirección
+    const k = Math.min(1, T.shake / 0.5), s1 = 0.35 * k * Math.sin(T.t * 2 * Math.PI * 0.7), s2 = 0.16 * k * Math.sin(T.t * 2 * Math.PI * 0.45 + T.sp);
+    off.x += s1 * Math.cos(T.sa) - s2 * Math.sin(T.sa); off.z += s1 * Math.sin(T.sa) + s2 * Math.cos(T.sa); T.shake -= dt; }
   const kp = 40, cp = 2 * Math.sqrt(kp) * 0.9;
   T.acc.copy(T.tgt).add(off).sub(T.p).multiplyScalar(kp).addScaledVector(T.v, -cp);
   T.v.addScaledVector(T.acc, dt); T.p.addScaledVector(T.v, dt);
@@ -1635,14 +1647,17 @@ el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(4, Ma
 function bigWave() {
   if (S.scene == 'mar') { for (let i = 0; i < 9; i++) addDrop(0.1 + i * 0.1, 0.12, 0.07, 3.2); }
   else if (S.scene == 'rocas') ROCK.surge = 14; // una serie de olas más grandes entra durante 14 s
-  else { T.angT.z = 0.1; setTimeout(() => T.angT.set(0, 0, 0), 450); }
+  else { // se inclina en diagonal y se suelta en dos tiempos: el frente nace oblicuo y rebota en dos paredes a la vez
+    const a = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.5);
+    T.angT.z = 0.1 * Math.cos(a); T.angT.x = 0.1 * Math.sin(a);
+    setTimeout(() => { T.angT.z = 0; }, 450); setTimeout(() => { T.angT.x = 0; }, 620); }
 }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,select')) return;
   const k = ev.key.toLowerCase();
   if (k == '1') setScene('mar'); else if (k == '2') setScene('piscina'); else if (k == '3') setScene('rocas');
   else if (k == 'o') bigWave(); else if (k == 'l') toggleRain();
-  else if (k == ' ') { if (S.scene == 'piscina') T.shake = 2.5; }
+  else if (k == ' ') { if (S.scene == 'piscina') shakePool(); }
   else if (k.startsWith('arrow') && S.scene == 'piscina') { const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; T.tgt.x = Math.max(-4, Math.min(4, T.tgt.x + d[0] * 0.7)); T.tgt.z = Math.max(-3, Math.min(3, T.tgt.z + d[1] * 0.7)); }
   else return;
   ev.preventDefault();
@@ -1655,7 +1670,7 @@ function setMode(m) { S.mode = m; setModeBtn(m); $('hint').textContent = HINT[m]
 Shell.pick('scenes', 's', S.scene, s => setScene(s));
 const setLightBtn = Shell.pick('lights', 'l', S.light, l => { setLight(l); setWaves(); snap(); });
 $('wave').addEventListener('click', bigWave);
-$('shake').addEventListener('click', () => { T.shake = 2.5; });
+$('shake').addEventListener('click', shakePool);
 function toggleRain() { S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 $('rain').addEventListener('click', toggleRain);
 const pct = v => Math.round(v * 100) + '%';
@@ -1666,7 +1681,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { simU, velMat, hMat, RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
