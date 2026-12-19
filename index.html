@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oleaje realista · Fase 0 · banco de fluido 3D (WebGPU)</title>
+<title>Oleaje realista · Fase 1 · fluido 3D (WebGPU)</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
-  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
   #hud{position:fixed;left:10px;top:10px;padding:8px 10px;background:rgba(5,12,18,.74);border:1px solid #1e3a4c;border-radius:6px;white-space:pre;max-width:96vw}
   #hud a,#hud button{color:#8fd3f4;background:none;border:1px solid #2c566e;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer;text-decoration:none;margin-right:6px}
   #hud a:hover,#hud button:hover{background:#12303f}
@@ -28,45 +28,56 @@
 <script>
 'use strict';
 /* ==========================================================================================
-   Oleaje realista · Fase 0 — banco de fluido 3D en WebGPU
-   FLIP afín en rejilla MAC (P2G con atomics i32 en punto fijo, presión Gauss-Seidel rojo-negro, G2P)
-   + dibujado en espacio de pantalla (SSF: profundidad, filtro bilateral, grosor, sombreado)
-   + referencia de coste de MLS-MPM (P2G de 27 nodos) + banco de medida con timestamps de GPU.
+   Oleaje realista · Fase 1 — fluido 3D en WebGPU dentro del presupuesto
+   FLIP afín en rejilla MAC (P2G con atomics i32, presión Gauss-Seidel rojo-negro global o por teselas con
+   memoria compartida, G2P) + orden de partículas por celda (ordenación por conteo cada N pasos)
+   + dibujado SSF solo de las partículas de superficie (lista construida en el G2P, drawIndirect),
+   grosor a 1/4 de resolución, ratón (fuerza aplicada en GPU a partir de la profundidad del fotograma anterior).
    Parámetros de URL: ?scene=presa|piscina  ?q=ligera|normal|alta  ?t=<s de simulación (congela)>
-     ?n= ?gx= ?gy= ?gz= ?iters= ?scale= ?blur= ?az= ?el= ?w= ?h=   ?bench=suite|ab
+     ?n= ?gx= ?gy= ?gz= ?iters= ?scale= ?blur= ?az= ?el= ?w= ?h=
+     ?surf=0|1 ?tsc=<escala del grosor> ?tsub=<submuestreo del grosor> ?pm=glob|coef|tile ?td= ?tk= ?sortN= ?mouse=0|1
+     ?bench=f1|ladder|press|sort|final
    Depuración: window.__oleaje
    ========================================================================================== */
 const Q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
-const O = window.__oleaje = { done: false, result: null, errors: [], cfg: null, fase: 0 };
+const O = window.__oleaje = { done: false, result: null, errors: [], cfg: null, fase: 1, mouse: { x: 0, y: 0, b: 0, on: 0 } };
 function logErr(m) { m = String(m); if (O.errors.length < 50) O.errors.push(m); console.error(m); const e = $('err'); e.style.display = 'block'; e.textContent = O.errors.slice(-5).join('\n'); }
 window.addEventListener('error', e => logErr('JS: ' + e.message));
 window.addEventListener('unhandledrejection', e => logErr('Promesa: ' + (e.reason && e.reason.stack || e.reason)));
 
 /* ---------------- configuración ---------------- */
 const PRESETS = {
-  ligera: { gx: 40, gy: 32, gz: 40, n: 60000,  iters: 15, scale: 0.5,  blur: 5 },
-  normal: { gx: 64, gy: 48, gz: 64, n: 200000, iters: 30, scale: 1.0,  blur: 8 },
-  alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 1.0,  blur: 10 },
+  ligera: { gx: 40, gy: 32, gz: 40, n: 60000,  iters: 15, scale: 0.5,  blur: 5,  td: 4, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
+  normal: { gx: 64, gy: 48, gz: 64, n: 200000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
+  alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
 };
+// Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
+const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true };
+const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
+const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
-const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'mpm', 'depth', 'thick', 'blur', 'shade'];
-const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
+const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'shade'];
+const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
 function mkCfg(ov = {}) {
   const q = ov.q || Q.get('q') || 'normal';
   const base = PRESETS[q] || PRESETS.normal;
   const num = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? +Q.get(k) : d);
+  const str = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) : d);
+  const flag = (k, d) => !!(ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) !== '0' : d);
   const bench = !!Q.get('bench');
   return {
     q, gx: num('gx', base.gx), gy: num('gy', base.gy), gz: num('gz', base.gz), n: num('n', base.n),
-    iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur),
+    iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
     az: num('az', 35), el: num('el', 22),
-    scene: ov.scene || Q.get('scene') || 'presa',
+    scene: str('scene', 'presa'), v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
-    sim: true, render: true, mode: 'full',
+    surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', FINAL.mouse),
+    synth: ov.synth !== undefined ? ov.synth : bench,     // ratón sintético (trayectoria fija) en el banco
+    sim: true, render: true,
   };
 }
 
@@ -84,8 +95,16 @@ struct Params { g: vec4u, d: vec4u, s: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,
 @group(0) @binding(7) var<storage, read_write> divg: array<f32>;
 @group(0) @binding(8) var<storage, read_write> pr: array<f32>;
 @group(0) @binding(9) var<uniform> col: vec4u;
-@group(0) @binding(10) var<storage, read_write> acc27: array<atomic<i32>>;   // referencia MPM: 4 por nodo (masa, momento xyz)
+@group(0) @binding(11) var<storage, read_write> coef: array<vec2f>;          // (1/nº vecinos no sólidos, rhs/nº) por celda fluida; (0,0) si no es fluido
+@group(0) @binding(12) var<storage, read_write> ms: array<vec4f>;            // ratón: [0]=(pos, activo) [1]=(vel, radio) [2]=(botón, 0,0,0)
+@group(0) @binding(13) var<storage, read_write> surfCnt: array<atomic<u32>>; // = búfer indirecto [4, nInstancias, 0, 0]
+@group(0) @binding(14) var<storage, read_write> surf: array<u32>;            // índices de partículas de superficie
+@group(0) @binding(15) var<storage, read_write> partsB: array<Part>;         // destino de la ordenación
+@group(0) @binding(16) var<storage, read_write> cellCnt: array<atomic<u32>>;
+@group(0) @binding(17) var<storage, read_write> cellStart: array<u32>;
+@group(0) @binding(18) var<storage, read_write> rank: array<u32>;
 
+override TK: u32 = 4u;
 const FP: f32 = 16384.0;
 
 fn nid(x: u32, y: u32, z: u32) -> u32 { return x + P.d.x * (y + P.d.y * z); }
@@ -97,6 +116,45 @@ fn compOff(c: u32) -> vec3f {
 fn rowOf(p: Part, c: u32) -> vec3f { if (c == 0u) { return p.cx.xyz; } if (c == 1u) { return p.cy.xyz; } return p.cz.xyz; }
 fn velOf(p: Part, c: u32) -> f32 { if (c == 0u) { return p.vel.x; } if (c == 1u) { return p.vel.y; } return p.vel.z; }
 
+// ---- orden de partículas por celda (ordenación por conteo) ----
+@compute @workgroup_size(64)
+fn sort_count(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= P.g.w) { return; }
+  let c = vec3u(floor(parts[i].pos.xyz));
+  rank[i] = atomicAdd(&cellCnt[nid(c.x, c.y, c.z)], 1u);
+}
+var<workgroup> wsum: array<u32, 256>;
+@compute @workgroup_size(256)
+fn sort_scan(@builtin(local_invocation_index) t: u32) {
+  let total = P.d.w;
+  let chunk = (total + 255u) / 256u;
+  let lo = min(t * chunk, total);
+  let hi = min(lo + chunk, total);
+  var s = 0u;
+  for (var j = lo; j < hi; j++) { s += atomicLoad(&cellCnt[j]); }
+  wsum[t] = s;
+  workgroupBarrier();
+  for (var off = 1u; off < 256u; off = off << 1u) {
+    var v = 0u;
+    if (t >= off) { v = wsum[t - off]; }
+    workgroupBarrier();
+    wsum[t] += v;
+    workgroupBarrier();
+  }
+  var run = wsum[t] - s;
+  for (var j = lo; j < hi; j++) { let c = atomicLoad(&cellCnt[j]); cellStart[j] = run; run += c; }
+}
+@compute @workgroup_size(64)
+fn sort_scatter(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= P.g.w) { return; }
+  let pa = parts[i];
+  let c = vec3u(floor(pa.pos.xyz));
+  partsB[cellStart[nid(c.x, c.y, c.z)] + rank[i]] = pa;
+}
+
+// ---- P2G ----
 @compute @workgroup_size(64)
 fn p2g(@builtin(global_invocation_id) gid: vec3u) {
   let i = gid.x;
@@ -147,6 +205,23 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
     atomicStore(&acc[n * 6u + c * 2u], 0);
     atomicStore(&acc[n * 6u + c * 2u + 1u], 0);
   }
+  // ratón: esfera blanda que arrastra el fluido con su velocidad y, con el botón, lo golpea hacia abajo y hacia fuera
+  let m0 = ms[0];
+  if (m0.w > 0.5) {
+    let m1 = ms[1];
+    let m2 = ms[2];
+    for (var c = 0u; c < 3u; c++) {
+      let r = vec3f(id) + compOff(c) - m0.xyz;
+      let d = length(r);
+      if (d < m1.w) {
+        let q = 1.0 - d / m1.w;
+        let w = q * q * (3.0 - 2.0 * q);
+        let k = clamp(P.s.x * 14.0, 0.0, 1.0) * clamp(length(m1.xyz) / 8.0, 0.0, 1.0);
+        v[c] += w * k * (m1[c] - v[c]);
+        if (m2.x > 0.5) { v[c] += w * clamp(P.s.x * 20.0, 0.0, 1.0) * (r[c] / max(d, 0.001) * 25.0 + select(0.0, -55.0, c == 1u) - v[c]); }   // golpe: como una esfera que se hunde (velocidad objetivo)
+      }
+    }
+  }
   let g = P.g.xyz;
   var t = 2u;
   if (id.x < g.x && id.y < g.y && id.z < g.z) {
@@ -162,16 +237,22 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   gridOld[n] = vec4f(v, 0.0);
 }
 
+// divergencia + coeficientes de la presión (una vez por paso): p = (suma_vecinos − rhs) / nº_vecinos = suma·ic − rhs·ic
 @compute @workgroup_size(8, 4, 2)
 fn divergence(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.g.x || id.y >= P.g.y || id.z >= P.g.z) { return; }
   let n = nid(id.x, id.y, id.z);
-  if (ctype[n] != 1u) { divg[n] = 0.0; return; }
+  if (ctype[n] != 1u) { divg[n] = 0.0; coef[n] = vec2f(0.0); pr[n] = 0.0; return; }
   let sy = P.d.x;
   let sz = P.d.x * P.d.y;
-  divg[n] = grid[n + 1u].x - grid[n].x + grid[n + sy].y - grid[n].y + grid[n + sz].z - grid[n].z;
+  let d = grid[n + 1u].x - grid[n].x + grid[n + sy].y - grid[n].y + grid[n + sz].z - grid[n].z;
+  divg[n] = d;
+  let cnt = f32(ctype[n - 1u] != 2u) + f32(ctype[n + 1u] != 2u) + f32(ctype[n - sy] != 2u) + f32(ctype[n + sy] != 2u) + f32(ctype[n - sz] != 2u) + f32(ctype[n + sz] != 2u);
+  let ic = select(0.0, 1.0 / cnt, cnt > 0.0);
+  coef[n] = vec2f(ic, d / P.s.x * ic);
 }
 
+// presión, versión de la Fase 0 (global, sin coeficientes)
 fn nb(m: u32, sum: ptr<function, f32>, cnt: ptr<function, f32>) {
   let t = ctype[m];
   if (t != 2u) {
@@ -179,7 +260,6 @@ fn nb(m: u32, sum: ptr<function, f32>, cnt: ptr<function, f32>) {
     if (t == 1u) { *sum += pr[m]; }
   }
 }
-
 @compute @workgroup_size(8, 4, 2)
 fn pressure(@builtin(global_invocation_id) id: vec3u) {
   if (id.x < 1u || id.y < 1u || id.z < 1u || id.x >= P.g.x - 1u || id.y >= P.g.y - 1u || id.z >= P.g.z - 1u) { return; }
@@ -194,6 +274,48 @@ fn pressure(@builtin(global_invocation_id) id: vec3u) {
   nb(n - sy, &sum, &cnt); nb(n + sy, &sum, &cnt);
   nb(n - sz, &sum, &cnt); nb(n + sz, &sum, &cnt);
   if (cnt > 0.0) { pr[n] = (sum - divg[n] / P.s.x) / cnt; }
+}
+// presión global con coeficientes (pr = 0 fuera del fluido)
+@compute @workgroup_size(8, 4, 2)
+fn pressure_c(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.g.x || id.y >= P.g.y || id.z >= P.g.z) { return; }
+  if (((id.x + id.y + id.z) & 1u) != col.x) { return; }
+  let n = nid(id.x, id.y, id.z);
+  let c = coef[n];
+  if (c.x == 0.0) { return; }
+  let sy = P.d.x;
+  let sz = P.d.x * P.d.y;
+  pr[n] = (pr[n - 1u] + pr[n + 1u] + pr[n - sy] + pr[n + sy] + pr[n - sz] + pr[n + sz]) * c.x - c.y;
+}
+// presión por teselas 8×8×4 con halo de 1 (obsoleto entre dispatches) en memoria compartida: TK iteraciones rojo-negro por dispatch
+var<workgroup> sp: array<f32, 600>;
+var<workgroup> sc: array<vec2f, 600>;
+@compute @workgroup_size(8, 8, 4)
+fn press_tile(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) li: vec3u, @builtin(local_invocation_index) lidx: u32) {
+  let o = vec3i(wg * vec3u(8u, 8u, 4u)) - vec3i(1);
+  let D = vec3i(P.d.xyz);
+  for (var e = lidx; e < 600u; e += 256u) {
+    let g = o + vec3i(i32(e % 10u), i32((e / 10u) % 10u), i32(e / 100u));
+    var p = 0.0;
+    var c = vec2f(0.0);
+    if (all(g >= vec3i(0)) && all(g < D)) { let n = nid(u32(g.x), u32(g.y), u32(g.z)); p = pr[n]; c = coef[n]; }
+    sp[e] = p;
+    sc[e] = c;
+  }
+  workgroupBarrier();
+  let me = (li.x + 1u) + 10u * ((li.y + 1u) + 10u * (li.z + 1u));
+  let gp = o + vec3i(li) + vec3i(1);
+  let par = u32(gp.x + gp.y + gp.z) & 1u;
+  let cc = sc[me];
+  for (var k = 0u; k < TK; k++) {
+    for (var cl = 0u; cl < 2u; cl++) {
+      if (par == cl && cc.x != 0.0) {
+        sp[me] = (sp[me - 1u] + sp[me + 1u] + sp[me - 10u] + sp[me + 10u] + sp[me - 100u] + sp[me + 100u]) * cc.x - cc.y;
+      }
+      workgroupBarrier();
+    }
+  }
+  if (cc.x != 0.0) { pr[nid(u32(gp.x), u32(gp.y), u32(gp.z))] = sp[me]; }
 }
 
 fn pv(n: u32) -> f32 { return select(0.0, pr[n], ctype[n] == 1u); }
@@ -221,108 +343,98 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
   grid[n] = vec4f(v, 0.0);
 }
 
+var<workgroup> wcnt: atomic<u32>;
+var<workgroup> wbase: u32;
 @compute @workgroup_size(64)
-fn g2p(@builtin(global_invocation_id) gid: vec3u) {
+fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_index) li: u32) {
   let i = gid.x;
-  if (i >= P.g.w) { return; }
-  let pa = parts[i];
-  let xp = pa.pos.xyz;
-  var vNew = vec3f(0.0);
-  var vOld = vec3f(0.0);
-  var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
-  for (var c = 0u; c < 3u; c++) {
-    let off = compOff(c);
-    let q = xp - off;
-    let b = vec3u(floor(q));
-    let f = q - vec3f(b);
-    var vn = 0.0;
-    var vo = 0.0;
-    var gr = vec3f(0.0);
-    for (var dz = 0u; dz < 2u; dz++) {
-      let wz = select(1.0 - f.z, f.z, dz == 1u);
-      let dwz = select(-1.0, 1.0, dz == 1u);
-      for (var dy = 0u; dy < 2u; dy++) {
-        let wy = select(1.0 - f.y, f.y, dy == 1u);
-        let dwy = select(-1.0, 1.0, dy == 1u);
-        for (var dx = 0u; dx < 2u; dx++) {
-          let wx = select(1.0 - f.x, f.x, dx == 1u);
-          let dwx = select(-1.0, 1.0, dx == 1u);
-          let n = nid(b.x + dx, b.y + dy, b.z + dz);
-          let a = grid[n][c];
-          vn += wx * wy * wz * a;
-          vo += wx * wy * wz * gridOld[n][c];
-          gr += vec3f(dwx * wy * wz, wx * dwy * wz, wx * wy * dwz) * a;
+  var isSurf = false;
+  if (i < P.g.w) {
+    let pa = parts[i];
+    let xp = pa.pos.xyz;
+    var vNew = vec3f(0.0);
+    var vOld = vec3f(0.0);
+    var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+    for (var c = 0u; c < 3u; c++) {
+      let off = compOff(c);
+      let q = xp - off;
+      let b = vec3u(floor(q));
+      let f = q - vec3f(b);
+      var vn = 0.0;
+      var vo = 0.0;
+      var gr = vec3f(0.0);
+      for (var dz = 0u; dz < 2u; dz++) {
+        let wz = select(1.0 - f.z, f.z, dz == 1u);
+        let dwz = select(-1.0, 1.0, dz == 1u);
+        for (var dy = 0u; dy < 2u; dy++) {
+          let wy = select(1.0 - f.y, f.y, dy == 1u);
+          let dwy = select(-1.0, 1.0, dy == 1u);
+          for (var dx = 0u; dx < 2u; dx++) {
+            let wx = select(1.0 - f.x, f.x, dx == 1u);
+            let dwx = select(-1.0, 1.0, dx == 1u);
+            let n = nid(b.x + dx, b.y + dy, b.z + dz);
+            let a = grid[n][c];
+            vn += wx * wy * wz * a;
+            vo += wx * wy * wz * gridOld[n][c];
+            gr += vec3f(dwx * wy * wz, wx * dwy * wz, wx * wy * dwz) * a;
+          }
         }
       }
+      vNew[c] = vn;
+      vOld[c] = vo;
+      rows[c] = gr;
     }
-    vNew[c] = vn;
-    vOld[c] = vo;
-    rows[c] = gr;
+    var v = mix(vNew, pa.vel.xyz + (vNew - vOld), P.s.z);
+    var x = xp + v * P.s.x;
+    let lo = vec3f(1.001);
+    let hi = vec3f(P.g.xyz) - vec3f(1.001);
+    if (x.x < lo.x) { x.x = lo.x; v.x = max(v.x, 0.0); }
+    if (x.y < lo.y) { x.y = lo.y; v.y = max(v.y, 0.0); }
+    if (x.z < lo.z) { x.z = lo.z; v.z = max(v.z, 0.0); }
+    if (x.x > hi.x) { x.x = hi.x; v.x = min(v.x, 0.0); }
+    if (x.y > hi.y) { x.y = hi.y; v.y = min(v.y, 0.0); }
+    if (x.z > hi.z) { x.z = hi.z; v.z = min(v.z, 0.0); }
+    parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
+    // superficie: alguna de las 6 celdas vecinas no es fluido (aire o pared; las paredes se ven como cristal)
+    let cc = vec3u(floor(x));
+    isSurf = ctype[nid(cc.x - 1u, cc.y, cc.z)] != 1u || ctype[nid(cc.x + 1u, cc.y, cc.z)] != 1u
+          || ctype[nid(cc.x, cc.y - 1u, cc.z)] != 1u || ctype[nid(cc.x, cc.y + 1u, cc.z)] != 1u
+          || ctype[nid(cc.x, cc.y, cc.z - 1u)] != 1u || ctype[nid(cc.x, cc.y, cc.z + 1u)] != 1u;
   }
-  var v = mix(vNew, pa.vel.xyz + (vNew - vOld), P.s.z);
-  var x = xp + v * P.s.x;
-  let lo = vec3f(1.001);
-  let hi = vec3f(P.g.xyz) - vec3f(1.001);
-  if (x.x < lo.x) { x.x = lo.x; v.x = max(v.x, 0.0); }
-  if (x.y < lo.y) { x.y = lo.y; v.y = max(v.y, 0.0); }
-  if (x.z < lo.z) { x.z = lo.z; v.z = max(v.z, 0.0); }
-  if (x.x > hi.x) { x.x = hi.x; v.x = min(v.x, 0.0); }
-  if (x.y > hi.y) { x.y = hi.y; v.y = min(v.y, 0.0); }
-  if (x.z > hi.z) { x.z = hi.z; v.z = min(v.z, 0.0); }
-  parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
-}
-
-// Referencia de coste de MLS-MPM: P2G con B-spline cuadrática (27 nodos, 4 atomics por nodo = 108 por partícula).
-@compute @workgroup_size(64)
-fn mpm_p2g(@builtin(global_invocation_id) gid: vec3u) {
-  let i = gid.x;
-  if (i >= P.g.w) { return; }
-  let pa = parts[i];
-  let xp = pa.pos.xyz;
-  let base = vec3u(floor(xp - vec3f(0.5)));
-  let fx = xp - vec3f(base);
-  let w0 = 0.5 * (1.5 - fx) * (1.5 - fx);
-  let w1 = 0.75 - (fx - vec3f(1.0)) * (fx - vec3f(1.0));
-  let w2 = 0.5 * (fx - vec3f(0.5)) * (fx - vec3f(0.5));
-  let stress = -0.1;
-  let v = pa.vel.xyz;
-  for (var dz = 0u; dz < 3u; dz++) {
-    let wz = select(select(w0.z, w1.z, dz == 1u), w2.z, dz == 2u);
-    for (var dy = 0u; dy < 3u; dy++) {
-      let wy = select(select(w0.y, w1.y, dy == 1u), w2.y, dy == 2u);
-      for (var dx = 0u; dx < 3u; dx++) {
-        let wx = select(select(w0.x, w1.x, dx == 1u), w2.x, dx == 2u);
-        let w = wx * wy * wz;
-        let np = vec3u(base.x + dx, base.y + dy, base.z + dz);
-        let dpos = vec3f(np) - xp;
-        let mom = (v + vec3f(dot(pa.cx.xyz, dpos) + stress * dpos.x, dot(pa.cy.xyz, dpos) + stress * dpos.y, dot(pa.cz.xyz, dpos) + stress * dpos.z)) * w;
-        let o = nid(np.x, np.y, np.z) * 4u;
-        atomicAdd(&acc27[o], i32(round(w * FP)));
-        atomicAdd(&acc27[o + 1u], i32(round(mom.x * FP)));
-        atomicAdd(&acc27[o + 2u], i32(round(mom.y * FP)));
-        atomicAdd(&acc27[o + 3u], i32(round(mom.z * FP)));
-      }
-    }
-  }
+  // añadir a la lista de superficie con una sola atómica global por workgroup
+  var mine = 0u;
+  if (isSurf) { mine = atomicAdd(&wcnt, 1u); }
+  workgroupBarrier();
+  if (li == 0u) { wbase = atomicAdd(&surfCnt[1], atomicLoad(&wcnt)); }
+  workgroupBarrier();
+  if (isSurf) { surf[wbase + mine] = i; }
 }
 `;
 
-/* ---------------- WGSL: dibujado SSF ---------------- */
+/* ---------------- WGSL: dibujado SSF + ratón ---------------- */
 const WGSL_REN = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
-struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)
+struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
 @group(0) @binding(0) var<uniform> cam: Cam;
 @group(0) @binding(1) var<storage, read> parts: array<Part>;
+@group(0) @binding(2) var<storage, read> surf: array<u32>;
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32 };
-@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+fn mkv(pi: u32, vi: u32) -> VOut {
   let corner = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u));
-  let vc = cam.view * vec4f(parts[ii].pos.xyz, 1.0);
+  let vc = cam.view * vec4f(parts[pi].pos.xyz, 1.0);
   var o: VOut;
   o.pos = cam.proj * (vc + vec4f(corner * cam.prm.x, 0.0, 0.0));
   o.uv = corner;
   o.cz = vc.z;
   return o;
+}
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut { return mkv(ii, vi); }
+@vertex fn vs_surf(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut { return mkv(surf[ii], vi); }
+@vertex fn vs_thick(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  let k = ii * u32(cam.prm2.x);
+  if (k >= arrayLength(&parts)) { var o: VOut; o.pos = vec4f(2.0, 2.0, 2.0, 1.0); o.uv = vec2f(0.0); o.cz = 0.0; return o; }
+  return mkv(k, vi);
 }
 struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
 @fragment fn fs_depth(in: VOut) -> FD {
@@ -336,10 +448,16 @@ struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
   o.d = -zv;
   return o;
 }
+// variante "plana": sin frag_depth (conserva el early-z); la prueba de profundidad usa el plano del centro de la partícula
+@fragment fn fs_depth_flat(in: VOut) -> @location(0) f32 {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0) { discard; }
+  return -(in.cz + sqrt(max(1.0 - r2, 0.0)) * cam.prm.x);
+}
 @fragment fn fs_thick(in: VOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  return vec4f(2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)), 0.0, 0.0, 0.0);
+  return vec4f(2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)) * cam.prm2.x, 0.0, 0.0, 0.0);
 }
 
 @group(0) @binding(0) var src: texture_2d<f32>;
@@ -372,6 +490,7 @@ struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
 @group(0) @binding(0) var dT: texture_2d<f32>;
 @group(0) @binding(1) var tT: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> cam2: Cam;
+@group(0) @binding(3) var smp: sampler;
 struct SV { @builtin(position) pos: vec4f };
 @vertex fn vs_full(@builtin(vertex_index) vi: u32) -> SV {
   let x = f32((vi << 1u) & 2u);
@@ -423,17 +542,56 @@ fn vpos(s: vec2i, d: f32, dims: vec2f) -> vec3f {
   let v2w = mat3x3f(cam2.view[0].xyz, cam2.view[1].xyz, cam2.view[2].xyz);   // columnas de R; mundo = transpuesta · vista
   let Rw = vec3f(dot(v2w[0], Rv), dot(v2w[1], Rv), dot(v2w[2], Rv));
   let Nw = vec3f(dot(v2w[0], n), dot(v2w[1], n), dot(v2w[2], n));
-  let th = textureLoad(tT, s, 0).r * cam2.sun.w;
+  let th = textureSampleLevel(tT, smp, fp.xy / cam2.prm.zw, 0.0).r * cam2.sun.w;
   let T = exp(-th * vec3f(0.12, 0.04, 0.025));
   let body = mix(vec3f(0.01, 0.10, 0.16), vec3f(0.22, 0.62, 0.68), T) * (0.45 + 0.55 * max(dot(Nw, sun), 0.0));
   let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0;
   let c = mix(body, skyc(Rw), F) + vec3f(spec);
   return vec4f(pow(c, vec3f(1.0 / 2.2)), 1.0);
 }
+
+// ---- ratón: punto 3D bajo el cursor a partir de la profundidad (filtrada) del fotograma anterior; todo en GPU, sin lecturas ----
+struct MIn { a: vec4f, b: vec4f };   // a=(px, py, botón, activo)  b=(y del plano de respaldo, radio, dt, 0)
+@group(0) @binding(0) var<uniform> mcam: Cam;
+@group(0) @binding(1) var<uniform> mi: MIn;
+@group(0) @binding(2) var dtex: texture_2d<f32>;
+@group(0) @binding(3) var<storage, read_write> mst: array<vec4f>;
+@compute @workgroup_size(1) fn mouse_pt() {
+  if (mi.a.w < 0.5) { mst[0].w = 0.0; return; }
+  let dimsI = vec2i(textureDimensions(dtex));
+  let s = clamp(vec2i(mi.a.xy * mcam.prm.y), vec2i(0), dimsI - vec2i(1));
+  let d = textureLoad(dtex, s, 0).r;
+  let uv = (vec2f(s) + vec2f(0.5)) / vec2f(dimsI);
+  let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+  let dv = normalize(vec3f(ndc.x / mcam.proj[0][0], ndc.y / mcam.proj[1][1], -1.0));
+  let c0 = mcam.view[0].xyz; let c1 = mcam.view[1].xyz; let c2 = mcam.view[2].xyz; let tv = mcam.view[3].xyz;
+  let eye = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
+  let dw = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
+  let R = mi.b.y;
+  var p3 = vec3f(0.0);
+  var ok = false;
+  if (d > 0.0) {
+    p3 = eye + dw * (d / max(-dv.z, 0.0001) + R * 0.6);     // sobre la superficie visible, algo hundido para que la esfera toque el agua
+    ok = true;
+  } else if (abs(dw.y) > 0.0001) {
+    let tr = (mi.b.x - eye.y) / dw.y;
+    if (tr > 0.0) { p3 = eye + dw * tr; ok = true; }
+  }
+  if (!ok) { mst[0].w = 0.0; return; }
+  let prevA = mst[0].w;
+  let prevP = mst[0].xyz;
+  var np = p3;
+  var vel = vec3f(0.0);
+  if (prevA > 0.5) { np = mix(prevP, p3, 0.5); vel = mix(mst[1].xyz, (np - prevP) / mi.b.z, 0.5); }
+  mst[0] = vec4f(np, 1.0);
+  mst[1] = vec4f(vel, R);
+  mst[2] = vec4f(mi.a.z, 0.0, 0.0, 0.0);
+}
 `;
 
 /* ---------------- utilidades ---------------- */
 const med = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
 const fmt = (x, d = 3) => (x === undefined || !isFinite(x)) ? '–' : x.toFixed(d);
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function perspective(fovy, aspect, near, far) {
@@ -489,6 +647,7 @@ class Prof {
       const s = span(SIM_G), r = span(SSF_G);
       if (s !== undefined) G.sim = s;
       if (r !== undefined) G.ssf = r;
+      if (G.sort1 !== undefined) G.sort = G.sort1 + G.sort2 + G.sort3;   // count + scan + scatter
       G.frame = span(tok.act);
       G.cpu = tok.cpu; G.t = performance.now();
       this.samples.push(G);
@@ -513,27 +672,49 @@ async function init() {
   prof = new Prof(dev);
   const mk = async (code, label) => { const m = dev.createShaderModule({ code, label }); const i = await m.getCompilationInfo(); i.messages.forEach(x => { if (x.type === 'error') logErr(`WGSL ${label}:${x.lineNum} ${x.message}`); }); return m; };
   const ms = await mk(WGSL_SIM, 'sim'), mr = await mk(WGSL_REN, 'ren');
+  PL.ms = ms; PL.mr = mr;
   const cp = (entry) => dev.createComputePipeline({ layout: 'auto', compute: { module: ms, entryPoint: entry } });
-  for (const [k, e] of [['p2g', 'p2g'], ['grid', 'grid_update'], ['div', 'divergence'], ['press', 'pressure'], ['proj', 'project'], ['g2p', 'g2p'], ['mpm', 'mpm_p2g']]) PL[k] = cp(e);
+  for (const [k, e] of [['p2g', 'p2g'], ['grid', 'grid_update'], ['div', 'divergence'], ['press', 'pressure'], ['pressC', 'pressure_c'], ['proj', 'project'], ['g2p', 'g2p'],
+    ['sCount', 'sort_count'], ['sScan', 'sort_scan'], ['sScatter', 'sort_scatter']]) PL[k] = cp(e);
+  const CS = GPUShaderStage.COMPUTE, FS = GPUShaderStage.FRAGMENT;
+  PL.tileBGL = dev.createBindGroupLayout({ entries: [
+    { binding: 0, visibility: CS, buffer: { type: 'uniform' } },
+    { binding: 8, visibility: CS, buffer: { type: 'storage' } },
+    { binding: 11, visibility: CS, buffer: { type: 'storage' } }] });
+  PL.tileLayout = dev.createPipelineLayout({ bindGroupLayouts: [PL.tileBGL] });
+  PL.tile = {};
   const quad = { topology: 'triangle-strip' };
-  PL.depth = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs' }, fragment: { module: mr, entryPoint: 'fs_depth', targets: [{ format: 'r32float' }] }, primitive: quad, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } });
+  const dz = { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' };
+  const depthP = (vs, fs) => dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: vs }, fragment: { module: mr, entryPoint: fs, targets: [{ format: 'r32float' }] }, primitive: quad, depthStencil: dz });
+  PL.depth = depthP('vs', 'fs_depth'); PL.depthS = depthP('vs_surf', 'fs_depth'); PL.depthSF = depthP('vs_surf', 'fs_depth_flat');
   const add = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } };
-  PL.thick = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs' }, fragment: { module: mr, entryPoint: 'fs_thick', targets: [{ format: 'r16float', blend: add }] }, primitive: quad });
+  PL.thick = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs_thick' }, fragment: { module: mr, entryPoint: 'fs_thick', targets: [{ format: 'r16float', blend: add }] }, primitive: quad });
   const ufl = 'unfilterable-float';
   PL.blurBGL = dev.createBindGroupLayout({ entries: [
-    { binding: 0, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: ufl } },
-    { binding: 1, visibility: GPUShaderStage.COMPUTE, storageTexture: { access: 'write-only', format: 'r32float' } },
-    { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }] });
+    { binding: 0, visibility: CS, texture: { sampleType: ufl } },
+    { binding: 1, visibility: CS, storageTexture: { access: 'write-only', format: 'r32float' } },
+    { binding: 2, visibility: CS, buffer: { type: 'uniform' } }] });
   PL.blur = dev.createComputePipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.blurBGL] }), compute: { module: mr, entryPoint: 'blur' } });
+  PL.mouseBGL = dev.createBindGroupLayout({ entries: [
+    { binding: 0, visibility: CS, buffer: { type: 'uniform' } },
+    { binding: 1, visibility: CS, buffer: { type: 'uniform' } },
+    { binding: 2, visibility: CS, texture: { sampleType: ufl } },
+    { binding: 3, visibility: CS, buffer: { type: 'storage' } }] });
+  PL.mouse = dev.createComputePipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.mouseBGL] }), compute: { module: mr, entryPoint: 'mouse_pt' } });
   PL.shadeBGL = dev.createBindGroupLayout({ entries: [
-    { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: ufl } },
-    { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: ufl } },
-    { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }] });
-  PL.mr = mr; PL.shade = {};
+    { binding: 0, visibility: FS, texture: { sampleType: ufl } },
+    { binding: 1, visibility: FS, texture: { sampleType: 'float' } },
+    { binding: 2, visibility: FS, buffer: { type: 'uniform' } },
+    { binding: 3, visibility: FS, sampler: { type: 'filtering' } }] });
+  PL.shade = {};
+  PL.sampler = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 }
 function shadePipe(format) {
   return PL.shade[format] || (PL.shade[format] = dev.createRenderPipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.shadeBGL] }),
     vertex: { module: PL.mr, entryPoint: 'vs_full' }, fragment: { module: PL.mr, entryPoint: 'fs_shade', targets: [{ format }] } }));
+}
+function tilePipe(k) {
+  return PL.tile[k] || (PL.tile[k] = dev.createComputePipeline({ layout: PL.tileLayout, compute: { module: PL.ms, entryPoint: 'press_tile', constants: { TK: k } } }));
 }
 
 /* ---------------- construcción de la escena ---------------- */
@@ -548,7 +729,7 @@ function genParticles(c) {
     const cx = i % bx, cy = ((i / bx) | 0) % by, cz = (i / (bx * by)) | 0;
     for (let j = 0; j < cnt; j++, k++) {
       F[k * 20] = 1 + cx + rng(); F[k * 20 + 1] = 1 + cy + rng(); F[k * 20 + 2] = 1 + cz + rng();
-      if (c.scene === 'piscina') F[k * 20 + 4] = 20;
+      if (c.scene === 'piscina') F[k * 20 + 4] = c.v0;
     }
   }
   if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
@@ -561,8 +742,11 @@ function build(c) {
   const res = [], U = GPUBufferUsage;
   const mkb = (size, usage = U.STORAGE | U.COPY_DST | U.COPY_SRC) => { const b = dev.createBuffer({ size: Math.max(16, size), usage }); res.push(b); return b; };
   const gp = genParticles(c);
-  const buf = { parts: mkb(n * 80), acc: mkb(N3 * 24), marker: mkb(N3 * 4), grid: mkb(N3 * 16), gridOld: mkb(N3 * 16), ctype: mkb(N3 * 4), divg: mkb(N3 * 4), pr: mkb(N3 * 4), acc27: mkb(N3 * 16) };
-  dev.queue.writeBuffer(buf.parts, 0, gp.F);
+  const B = { partsA: mkb(n * 80), partsB: mkb(n * 80), acc: mkb(N3 * 24), marker: mkb(N3 * 4), grid: mkb(N3 * 16), gridOld: mkb(N3 * 16), ctype: mkb(N3 * 4), divg: mkb(N3 * 4), pr: mkb(N3 * 4),
+    coef: mkb(N3 * 8), cellCnt: mkb(N3 * 4), cellStart: mkb(N3 * 4), rank: mkb(n * 4), surf: mkb(n * 4),
+    ind: mkb(16, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ms: mkb(64), mIn: mkb(32, U.UNIFORM | U.COPY_DST) };
+  dev.queue.writeBuffer(B.partsA, 0, gp.F);
+  dev.queue.writeBuffer(B.ind, 0, new Uint32Array([4, 0, 0, 0]));
   const params = mkb(48, U.UNIFORM | U.COPY_DST);
   const pd = new ArrayBuffer(48), dv = new DataView(pd);
   [gx, gy, gz, n, D[0], D[1], D[2], N3].forEach((v, i) => dv.setUint32(i * 4, v, true));
@@ -570,98 +754,151 @@ function build(c) {
   dev.queue.writeBuffer(params, 0, pd);
   const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
   const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
-  const B = buf;
-  const bgs = {
-    p2g: bg(PL.p2g, { 0: params, 1: B.parts, 2: B.acc, 3: B.marker }),
-    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype }),
-    div: bg(PL.div, { 0: params, 4: B.grid, 6: B.ctype, 7: B.divg }),
+  const camB = mkb(176, U.UNIFORM | U.COPY_DST);
+  // grupos de enlace de la simulación; [k] según qué búfer de partículas es el actual (la ordenación alterna A y B)
+  const side = [0, 1].map(k => {
+    const A = k === 0 ? B.partsA : B.partsB, Bp = k === 0 ? B.partsB : B.partsA;
+    return {
+      p2g: bg(PL.p2g, { 0: params, 1: A, 2: B.acc, 3: B.marker }),
+      g2p: bg(PL.g2p, { 0: params, 1: A, 4: B.grid, 5: B.gridOld, 6: B.ctype, 13: B.ind, 14: B.surf }),
+      sCount: bg(PL.sCount, { 0: params, 1: A, 16: B.cellCnt, 18: B.rank }),
+      sScatter: bg(PL.sScatter, { 0: params, 1: A, 15: Bp, 17: B.cellStart, 18: B.rank }),
+      depth: bg(PL.depth, { 0: camB, 1: A }), depthS: bg(PL.depthS, { 0: camB, 1: A, 2: B.surf }), depthSF: bg(PL.depthSF, { 0: camB, 1: A, 2: B.surf }), thick: bg(PL.thick, { 0: camB, 1: A }),
+    };
+  });
+  const common = {
+    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms }),
+    div: bg(PL.div, { 0: params, 4: B.grid, 6: B.ctype, 7: B.divg, 8: B.pr, 11: B.coef }),
     press: [0, 1].map(k => bg(PL.press, { 0: params, 6: B.ctype, 7: B.divg, 8: B.pr, 9: colB[k] })),
+    pressC: [0, 1].map(k => bg(PL.pressC, { 0: params, 8: B.pr, 9: colB[k], 11: B.coef })),
+    tile: dev.createBindGroup({ layout: PL.tileBGL, entries: [{ binding: 0, resource: { buffer: params } }, { binding: 8, resource: { buffer: B.pr } }, { binding: 11, resource: { buffer: B.coef } }] }),
     proj: bg(PL.proj, { 0: params, 4: B.grid, 6: B.ctype, 8: B.pr }),
-    g2p: bg(PL.g2p, { 0: params, 1: B.parts, 4: B.grid, 5: B.gridOld }),
-    mpm: bg(PL.mpm, { 0: params, 1: B.parts, 10: B.acc27 }),
+    scan: bg(PL.sScan, { 0: params, 16: B.cellCnt, 17: B.cellStart }),
   };
   // render
-  const sw = Math.max(1, Math.round(c.W * c.scale)), sh = Math.max(1, Math.round(c.H * c.scale)), TU = GPUTextureUsage;
-  const tex = (w, h, format, usage) => { const t = dev.createTexture({ size: [w, h], format, usage }); res.push(t); return t; };
-  const tDepth = tex(sw, sh, 'r32float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
-  const tZ = tex(sw, sh, 'depth32float', TU.RENDER_ATTACHMENT);
-  const tA = tex(sw, sh, 'r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
-  const tB = tex(sw, sh, 'r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
-  const tThick = tex(sw, sh, 'r16float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
-  const tOut = tex(c.W, c.H, OUTFMT, TU.RENDER_ATTACHMENT | TU.COPY_SRC);
   const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180, ctr = [gx / 2, gy * 0.33, gz / 2];
   const dist = 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
   const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
-  const camB = mkb(160, U.UNIFORM | U.COPY_DST), cd = new Float32Array(40);
-  cd.set(lookAt(eye, ctr, [0, 1, 0]), 0); cd.set(perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3), 16);
-  cd.set([0.75, c.scale, c.W, c.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36);
-  dev.queue.writeBuffer(camB, 0, cd);
+  const view = lookAt(eye, ctr, [0, 1, 0]), proj = perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3);
   const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
   dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, 1.2])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, 1.2]));
-  const rs = {
-    sw, sh, tOut,
-    depthV: tDepth.createView(), zV: tZ.createView(), thickV: tThick.createView(), outV: tOut.createView(),
-    bgDepth: bg(PL.depth, { 0: camB, 1: B.parts }), bgThick: bg(PL.thick, { 0: camB, 1: B.parts }),
-    bgBlurH: dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: tDepth.createView() }, { binding: 1, resource: tA.createView() }, { binding: 2, resource: { buffer: bpH } }] }),
-    bgBlurV: dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: tA.createView() }, { binding: 1, resource: tB.createView() }, { binding: 2, resource: { buffer: bpV } }] }),
-    bgShade: dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: tB.createView() }, { binding: 1, resource: tThick.createView() }, { binding: 2, resource: { buffer: camB } }] }),
-  };
-  S = { res, buf, bgs, rs, D, N3, gp, steps: 0 };
+  const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
+  S = { res, B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(44), mdata: new Float32Array(8) };
   O.S = S;
+  syncUniforms();
+}
+// texturas del SSF a una escala (se crean al usarlas: así el banco puede alternar escalas en caliente)
+function getRS(scale) {
+  let r = S.rsMap.get(scale); if (r) return r;
+  const sw = Math.max(1, Math.round(cfg.W * scale)), sh = Math.max(1, Math.round(cfg.H * scale)), TU = GPUTextureUsage;
+  const tex = (format, usage) => { const t = dev.createTexture({ size: [sw, sh], format, usage }); S.res.push(t); return t; };
+  const tDepth = tex('r32float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), tZ = tex('depth32float', TU.RENDER_ATTACHMENT);
+  const tA = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING), tB = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
+  const mkBlur = (a, b, buf) => dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: a.createView() }, { binding: 1, resource: b.createView() }, { binding: 2, resource: { buffer: buf } }] });
+  r = { scale, sw, sh, depthV: tDepth.createView(), zV: tZ.createView(), tBv: tB.createView(), bgBlurH: mkBlur(tDepth, tA, S.bpH), bgBlurV: mkBlur(tA, tB, S.bpV), shade: new Map(),
+    bgMouse: dev.createBindGroup({ layout: PL.mouseBGL, entries: [{ binding: 0, resource: { buffer: S.camB } }, { binding: 1, resource: { buffer: S.B.mIn } }, { binding: 2, resource: tB.createView() }, { binding: 3, resource: { buffer: S.B.ms } }] }) };
+  S.rsMap.set(scale, r); return r;
+}
+function getTH(ts) {
+  let r = S.thMap.get(ts); if (r) return r;
+  const t = dev.createTexture({ size: [Math.max(1, Math.round(cfg.W * ts)), Math.max(1, Math.round(cfg.H * ts))], format: 'r16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  S.res.push(t); r = { v: t.createView() }; S.thMap.set(ts, r); return r;
+}
+function shadeBG(rs, th, ts) {
+  let g = rs.shade.get(ts); if (g) return g;
+  g = dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: rs.tBv }, { binding: 1, resource: th.v }, { binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }] });
+  rs.shade.set(ts, g); return g;
+}
+// uniformes que dependen de la configuración (se reescriben al empezar cada tanda de fotogramas)
+function syncUniforms() {
+  const cd = S.cdata;
+  cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([0.75, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, 0, 0], 40);
+  dev.queue.writeBuffer(S.camB, 0, cd);
+  if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
+}
+function uploadMouse() {
+  const m = O.mouse, md = S.mdata;
+  md[0] = m.x; md[1] = m.y; md[2] = m.b; md[3] = cfg.mouse && m.on ? 1 : 0; md[4] = cfg.gy * 0.3; md[5] = Math.max(3, 0.08 * cfg.gx); md[6] = SIM.dt; md[7] = 0;
+  dev.queue.writeBuffer(S.B.mIn, 0, md);
 }
 
 /* ---------------- un fotograma ---------------- */
-function simP2G(enc) {
-  const p = enc.beginComputePass({ timestampWrites: prof.tw('p2g', 0, 1) });
-  p.setPipeline(PL.p2g); p.setBindGroup(0, S.bgs.p2g); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
-}
-function mpmP2G(enc) {
-  const p = enc.beginComputePass({ timestampWrites: prof.tw('mpm', 0, 1) });
-  p.setPipeline(PL.mpm); p.setBindGroup(0, S.bgs.mpm); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+function sortParts(enc) {
+  const sd = S.side[S.cur], dg = Math.ceil(cfg.n / 64);
+  enc.clearBuffer(S.B.cellCnt);
+  let p = enc.beginComputePass({ timestampWrites: prof.tw('sort1', 0, 1) });
+  p.setPipeline(PL.sCount); p.setBindGroup(0, sd.sCount); p.dispatchWorkgroups(dg); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('sort2', 0, 1) });
+  p.setPipeline(PL.sScan); p.setBindGroup(0, S.common.scan); p.dispatchWorkgroups(1); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('sort3', 0, 1) });
+  p.setPipeline(PL.sScatter); p.setBindGroup(0, sd.sScatter); p.dispatchWorkgroups(dg); p.end();
+  S.cur ^= 1;
 }
 function simStep(enc) {
-  const D = S.D, dg = [Math.ceil(D[0] / 8), Math.ceil(D[1] / 4), Math.ceil(D[2] / 2)], b = S.bgs;
-  simP2G(enc);
-  let p = enc.beginComputePass({ timestampWrites: prof.tw('grid', 0, 1) });
+  const D = S.D, dg = [Math.ceil(D[0] / 8), Math.ceil(D[1] / 4), Math.ceil(D[2] / 2)], b = S.common;
+  if (cfg.sortN && S.steps % cfg.sortN === 0) sortParts(enc);
+  const sd = S.side[S.cur];
+  let p;
+  if (cfg.mouse) {
+    p = enc.beginComputePass({ timestampWrites: prof.tw('mouse', 0, 1) });
+    p.setPipeline(PL.mouse); p.setBindGroup(0, getRS(cfg.scale).bgMouse); p.dispatchWorkgroups(1); p.end();
+  }
+  p = enc.beginComputePass({ timestampWrites: prof.tw('p2g', 0, 1) });
+  p.setPipeline(PL.p2g); p.setBindGroup(0, sd.p2g); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('grid', 0, 1) });
   p.setPipeline(PL.grid); p.setBindGroup(0, b.grid); p.dispatchWorkgroups(...dg); p.end();
   p = enc.beginComputePass({ timestampWrites: prof.tw('div', 0, 1) });
   p.setPipeline(PL.div); p.setBindGroup(0, b.div); p.dispatchWorkgroups(...dg); p.end();
   p = enc.beginComputePass({ timestampWrites: prof.tw('press', 0, 1) });
-  p.setPipeline(PL.press);
-  for (let it = 0; it < cfg.iters; it++) for (let k = 0; k < 2; k++) { p.setBindGroup(0, b.press[k]); p.dispatchWorkgroups(...dg); }
+  if (cfg.pm === 'tile') {
+    p.setPipeline(tilePipe(cfg.tk)); p.setBindGroup(0, b.tile);
+    for (let it = 0; it < cfg.td; it++) p.dispatchWorkgroups(Math.ceil(D[0] / 8), Math.ceil(D[1] / 8), Math.ceil(D[2] / 4));
+  } else {
+    const glob = cfg.pm === 'glob';
+    p.setPipeline(glob ? PL.press : PL.pressC);
+    for (let it = 0; it < cfg.iters; it++) for (let k = 0; k < 2; k++) { p.setBindGroup(0, (glob ? b.press : b.pressC)[k]); p.dispatchWorkgroups(...dg); }
+  }
   p.end();
   p = enc.beginComputePass({ timestampWrites: prof.tw('proj', 0, 1) });
   p.setPipeline(PL.proj); p.setBindGroup(0, b.proj); p.dispatchWorkgroups(...dg); p.end();
+  enc.clearBuffer(S.B.ind, 4, 4);   // contador de partículas de superficie (= instanceCount del drawIndirect)
   p = enc.beginComputePass({ timestampWrites: prof.tw('g2p', 0, 1) });
-  p.setPipeline(PL.g2p); p.setBindGroup(0, b.g2p); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+  p.setPipeline(PL.g2p); p.setBindGroup(0, sd.g2p); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
   S.steps++;
 }
 function renderFrame(enc, targetView, shadeFmt) {
-  const R = S.rs, n = cfg.n;
-  let p = enc.beginRenderPass({ colorAttachments: [{ view: R.depthV, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }],
-    depthStencilAttachment: { view: R.zV, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }, timestampWrites: prof.tw('depth', 0, 1) });
-  p.setPipeline(PL.depth); p.setBindGroup(0, R.bgDepth); p.draw(4, n); p.end();
-  p = enc.beginRenderPass({ colorAttachments: [{ view: R.thickV, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('thick', 0, 1) });
-  p.setPipeline(PL.thick); p.setBindGroup(0, R.bgThick); p.draw(4, n); p.end();
-  const gw = Math.ceil(R.sw / 8), gh = Math.ceil(R.sh / 8);
+  const rs = getRS(cfg.scale), th = getTH(cfg.tsc), sd = S.side[S.cur], n = cfg.n;
+  let p = enc.beginRenderPass({ colorAttachments: [{ view: rs.depthV, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }],
+    depthStencilAttachment: { view: rs.zV, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }, timestampWrites: prof.tw('depth', 0, 1) });
+  if (cfg.surf) { p.setPipeline(cfg.flat ? PL.depthSF : PL.depthS); p.setBindGroup(0, cfg.flat ? sd.depthSF : sd.depthS); p.drawIndirect(S.B.ind, 0); }
+  else { p.setPipeline(PL.depth); p.setBindGroup(0, sd.depth); p.draw(4, n); }
+  p.end();
+  p = enc.beginRenderPass({ colorAttachments: [{ view: th.v, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('thick', 0, 1) });
+  p.setPipeline(PL.thick); p.setBindGroup(0, sd.thick); p.draw(4, Math.ceil(n / cfg.tsub)); p.end();
+  const gw = Math.ceil(rs.sw / 8), gh = Math.ceil(rs.sh / 8);
   let c = enc.beginComputePass({ timestampWrites: prof.tw('blur', 0, 2) });
-  c.setPipeline(PL.blur); c.setBindGroup(0, R.bgBlurH); c.dispatchWorkgroups(gw, gh); c.end();
+  c.setPipeline(PL.blur); c.setBindGroup(0, rs.bgBlurH); c.dispatchWorkgroups(gw, gh); c.end();
   c = enc.beginComputePass({ timestampWrites: prof.tw('blur', 1, 2) });
-  c.setPipeline(PL.blur); c.setBindGroup(0, R.bgBlurV); c.dispatchWorkgroups(gw, gh); c.end();
+  c.setPipeline(PL.blur); c.setBindGroup(0, rs.bgBlurV); c.dispatchWorkgroups(gw, gh); c.end();
   p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
-  p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, R.bgShade); p.draw(3); p.end();
+  p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3); p.end();
 }
 function encodeFrame(enc, targetView, fmt) {
-  if (cfg.mode === 'p2g_flip') { simP2G(enc); return; }
-  if (cfg.mode === 'p2g_mpm') { mpmP2G(enc); return; }
+  uploadMouse();
   if (cfg.sim) simStep(enc);
-  if (cfg.render) renderFrame(enc, targetView || S.rs.outV, fmt || OUTFMT);
+  if (cfg.render) renderFrame(enc, targetView || S.outV, fmt || OUTFMT);
+}
+function synthMouse() {   // trayectoria fija para medir el coste del ratón en el banco
+  const t = S.steps;
+  O.mouse = { x: cfg.W * (0.45 + 0.2 * Math.cos(t * 0.05)), y: cfg.H * (0.62 + 0.1 * Math.sin(t * 0.07)), b: (t % 240) > 170 ? 1 : 0, on: 1 };
 }
 // bucle libre: 2 fotogramas en vuelo, sin esperar a rAF (que se queda en ~58 fps aunque no haya vsync)
 async function run(frames) {
   prof.samples = []; prof.bad = 0; const cpu = [], pend = [], t0 = performance.now();
+  syncUniforms();
   for (let f = 0; f < frames; f++) {
     const c0 = performance.now();
+    if (cfg.synth && cfg.mouse) synthMouse();
     const enc = dev.createCommandEncoder();
     encodeFrame(enc);
     const tok = prof.endFrame(enc);
@@ -676,127 +913,176 @@ async function run(frames) {
   await Promise.all(prof.mp); prof.mp = [];
   return { frames, wallMs: performance.now() - t0, cpu, samples: prof.samples.slice(), bad: prof.bad };
 }
-// estadísticas de las partículas (lectura asíncrona con mapAsync, nunca síncrona)
-async function stats() {
-  const m = Math.min(cfg.n, 4096), st = dev.createBuffer({ size: m * 80, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-  const enc = dev.createCommandEncoder(); enc.copyBufferToBuffer(S.buf.parts, 0, st, 0, m * 80); dev.queue.submit([enc.finish()]);
+// lecturas asíncronas (mapAsync, nunca síncronas): estadísticas de partículas, fracción de superficie y divergencia tras la proyección
+async function readBuf(src, size, off = 0) {
+  const st = dev.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const enc = dev.createCommandEncoder(); enc.copyBufferToBuffer(src, off, st, 0, size); dev.queue.submit([enc.finish()]);
   await st.mapAsync(GPUMapMode.READ);
-  const f = new Float32Array(st.getMappedRange().slice(0)); st.unmap(); st.destroy();
-  let nan = 0, sy = 0, vmax = 0, out = 0, ymin = 1e9, ymax = -1e9;
+  const out = st.getMappedRange().slice(0); st.unmap(); st.destroy(); return out;
+}
+async function stats() {
+  const m = cfg.n, cur = S.cur === 0 ? S.B.partsA : S.B.partsB;   // todas las partículas (tras ordenar, las primeras no son una muestra)
+  const f = new Float32Array(await readBuf(cur, m * 80));
+  const ind = new Uint32Array(await readBuf(S.B.ind, 16));
+  let nan = 0, sy = 0, vmax = 0, out = 0, ymin = 1e9, ymax = -1e9, ek = 0, xmax = -1e9;
   for (let i = 0; i < m; i++) {
     const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
     if (![x, y, z, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
-    sy += y; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); vmax = Math.max(vmax, Math.hypot(vx, vy, vz));
+    sy += y; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); xmax = Math.max(xmax, x); const v2 = vx * vx + vy * vy + vz * vz; ek += 0.5 * v2; vmax = Math.max(vmax, Math.sqrt(v2));
     if (x < 1 || y < 1 || z < 1 || x > cfg.gx - 1 || y > cfg.gy - 1 || z > cfg.gz - 1) out++;
   }
-  return { muestras: m, nan, yMedia: +(sy / (m - nan)).toFixed(2), yMin: +ymin.toFixed(2), yMax: +ymax.toFixed(2), vMax: +vmax.toFixed(1), fuera: out, pasos: S.steps, ppc: +S.gp.ppc.toFixed(2) };
+  // divergencia de las celdas de fluido antes (divg) y después de la proyección (velocidades de la rejilla)
+  const N3 = S.N3, D = S.D, G = new Float32Array(await readBuf(S.B.grid, N3 * 16)), dg = new Float32Array(await readBuf(S.B.divg, N3 * 4)), ct = new Uint32Array(await readBuf(S.B.ctype, N3 * 4));
+  const sY = D[0], sZ = D[0] * D[1]; let nc = 0, sb = 0, sa = 0, ma = 0;
+  for (let z = 1; z < cfg.gz - 1; z++) for (let y = 1; y < cfg.gy - 1; y++) for (let x = 1; x < cfg.gx - 1; x++) {
+    const i = x + sY * y + sZ * z; if (ct[i] !== 1) continue;
+    const da = G[(i + 1) * 4] - G[i * 4] + G[(i + sY) * 4 + 1] - G[i * 4 + 1] + G[(i + sZ) * 4 + 2] - G[i * 4 + 2];
+    nc++; sb += Math.abs(dg[i]); sa += Math.abs(da); ma = Math.max(ma, Math.abs(da));
+  }
+  return { muestras: m, nan, xMax: +xmax.toFixed(2), energia: +(ek / (m - nan)).toFixed(2), yMedia: +(sy / (m - nan)).toFixed(2), yMin: +ymin.toFixed(2), yMax: +ymax.toFixed(2), vMax: +vmax.toFixed(1), fuera: out, pasos: S.steps, ppc: +S.gp.ppc.toFixed(2),
+    superficie: ind[1], fracSup: +(ind[1] / cfg.n).toFixed(3), celdasFluido: nc, divAntes: +(sb / nc).toFixed(3), divDespues: +(sa / nc).toFixed(3), divMax: +ma.toFixed(2), razonDiv: +(sa / sb).toFixed(4) };
 }
 
 /* ---------------- banco ---------------- */
 const summarize = (rounds, key) => { const v = rounds.map(r => r[key]).filter(Number.isFinite); return { med: med(v), min: Math.min(...v), max: Math.max(...v) }; };
 function roundStats(x) {
   const g = {}, names = new Set(); x.samples.forEach(s => Object.keys(s).forEach(k => names.add(k)));
-  for (const k of names) if (k !== 't') g[k] = med(x.samples.map(s => s[k]).filter(Number.isFinite));
+  for (const k of names) if (k !== 't') {
+    g[k] = med(x.samples.map(s => s[k]).filter(Number.isFinite));
+    g['m_' + k] = mean(x.samples.map(s => Number.isFinite(s[k]) ? s[k] : 0));   // media por fotograma (cuenta las pasadas periódicas como la ordenación)
+  }
   // performance.now() está cuantizado a 0,1 ms: la mediana por fotograma no sirve para <0,1 ms; la media sí es insesgada
   g.wall = x.wallMs / x.frames; g.cpuAll = x.cpu.reduce((a, b) => a + b, 0) / x.cpu.length; g.n = x.samples.length; g.fps = 1000 / g.wall;
   return g;
 }
+const CFGKEYS = ['q', 'n', 'iters', 'scale', 'blur', 'td', 'tk', 'scene', 'shuffle', 'surf', 'flat', 'tsc', 'tsub', 'pm', 'sortN', 'mouse'];
+const cfgOf = () => Object.fromEntries(CFGKEYS.map(k => [k, cfg[k]]));
 async function benchCase(name, ov, o = {}) {
-  const rounds = o.rounds || 5, frames = o.frames || 60, post = ov.mode; const ov2 = { ...ov }; delete ov2.mode;
-  build(mkCfg(ov2));
+  const rounds = o.rounds || 5, frames = o.frames || 60;
+  build(mkCfg(ov));
   await run(o.warm ?? 240);                       // calentamiento con simulación completa (la rotura de presa ya se ha desplomado)
   const st = await stats();
-  if (post) cfg.mode = post;
   await run(20);
   const R = []; let bad = 0;
   for (let r = 0; r < rounds; r++) { const x = await run(frames); bad += x.bad; R.push(roundStats(x)); }
   const keys = new Set(); R.forEach(r => Object.keys(r).forEach(k => keys.add(k)));
   const m = {}; keys.forEach(k => { m[k] = summarize(R, k); });
-  return { name, ov, cfg: { n: cfg.n, grid: [cfg.gx, cfg.gy, cfg.gz], iters: cfg.iters, scale: cfg.scale, blur: cfg.blur, scene: cfg.scene, shuffle: cfg.shuffle, mode: cfg.mode }, stats: st, m, rounds, frames, bad };
+  return { name, ov, cfg: cfgOf(), grid: [cfg.gx, cfg.gy, cfg.gz], stats: st, m, rounds, frames, bad };
 }
+// A/B alternado: A, B, A, B… sobre el mismo estado de simulación; devuelve el coste del efecto = A − B (de la media por fotograma y de la mediana)
 async function abTest(name, ov, A, B, o = {}) {
   const rounds = o.rounds || 8, frames = o.frames || 60;
-  build(mkCfg(ov)); await run(240);
+  build(mkCfg({ ...ov, ...A })); await run(240);
   const arms = { A: [], B: [] };
   for (let r = 0; r < rounds; r++) for (const arm of ['A', 'B']) { Object.assign(cfg, arm === 'A' ? A : B); await run(20); arms[arm].push(roundStats(await run(frames))); }
   const out = { name, ov, A, B, rounds, frames, arms: {} };
-  for (const arm of ['A', 'B']) out.arms[arm] = { frame: summarize(arms[arm], 'frame'), cpu: summarize(arms[arm], 'cpuAll'), wall: summarize(arms[arm], 'wall') };
-  out.delta = { frame: out.arms.A.frame.med - out.arms.B.frame.med, cpu: out.arms.A.cpu.med - out.arms.B.cpu.med, wall: out.arms.A.wall.med - out.arms.B.wall.med };
+  for (const arm of ['A', 'B']) out.arms[arm] = { frame: summarize(arms[arm], 'm_frame'), fmed: summarize(arms[arm], 'frame'), cpu: summarize(arms[arm], 'cpuAll'), wall: summarize(arms[arm], 'wall'), ssf: summarize(arms[arm], 'm_ssf'), sim: summarize(arms[arm], 'm_sim') };
+  const d = k => out.arms.A[k].med - out.arms.B[k].med;
+  out.delta = { frame: d('frame'), sim: d('sim'), ssf: d('ssf'), cpu: d('cpu'), wall: d('wall') };
+  out.stats = await stats();
   return out;
 }
-const SUITE = [
-  ['Ligera (60k · 40×32×40)', { q: 'ligera' }],
-  ['Normal (200k · 64×48×64)', { q: 'normal' }],
-  ['Alta (500k · 96×64×96)', { q: 'alta' }],
-  ['Normal · 50k partículas', { n: 50000 }], ['Normal · 100k partículas', { n: 100000 }], ['Normal · 400k partículas', { n: 400000 }],
-  ['Normal · presión 10 it.', { iters: 10 }], ['Normal · presión 20 it.', { iters: 20 }], ['Normal · presión 40 it.', { iters: 40 }],
-  ['Normal · SSF 0,75×', { scale: 0.75 }], ['Normal · SSF 0,5×', { scale: 0.5 }],
-  ['Normal · filtro 4 taps', { blur: 4 }], ['Normal · filtro 12 taps', { blur: 12 }],
-  ['Normal · piscina (agua en reposo + vaivén)', { scene: 'piscina' }],
-  ['Normal · orden inicial secuencial', { shuffle: false }],
+const STEPS = q => [
+  ['Dibujar solo las partículas de superficie', { surf: true }],
+  ['Grosor a 1/4 de resolución por eje (bilineal)', { tsc: 0.25 }],
+  ['Grosor con 1/4 de las partículas', { tsub: 4 }],
+  ['Profundidad plana (sin frag_depth: early-z)', { flat: true }],
+  ...(q === 'normal' ? [['Profundidad a 0,5× (antes 1×)', { scale: 0.5 }]] : []),
+  ['Presión con coeficientes precalculados (global, mismas iteraciones)', { pm: 'coef' }],
+  ['Presión por teselas con memoria compartida', { pm: 'tile' }],
+  ['Ratón (paso de punto 3D + fuerza en la rejilla)', { mouse: true }],
 ];
-const P2G_CASES = [
-  ['P2G FLIP · 8 nodos MAC · 200k', { mode: 'p2g_flip' }], ['P2G MPM · 27 nodos · 200k', { mode: 'p2g_mpm' }],
-  ['P2G FLIP · 8 nodos MAC · 400k', { mode: 'p2g_flip', n: 400000 }], ['P2G MPM · 27 nodos · 400k', { mode: 'p2g_mpm', n: 400000 }],
-];
-const AB_CASES = [
-  ['Normal: con y sin dibujado (la simulación sigue)', {}, { render: true }, { render: false }],
-  ['Normal: con y sin simulación (el dibujado sigue)', {}, { sim: true }, { sim: false }],
-  ['Ligera: con y sin dibujado', { q: 'ligera' }, { render: true }, { render: false }],
-];
+async function ladder(q, progress) {
+  const ov = { q }, cur = { ...BASE0, scale: SCALE0[q] }, out = [];
+  for (const [name, set] of STEPS(q)) {
+    const next = { ...cur, ...set }; progress && progress(`${q}: ${name}`);
+    out.push(await abTest(`${q}: ${name}`, ov, { ...cur }, next)); Object.assign(cur, set);
+  }
+  out.final = { ...cur };
+  return out;
+}
+const PRESS_CASES = q => {
+  const it = PRESETS[q].iters, base = { q, surf: true, tsc: 0.25, tsub: 1, sortN: 0, mouse: false };
+  const L = [['global Fase 0', { pm: 'glob', iters: it }], ['global Fase 0 · mitad de iteraciones', { pm: 'glob', iters: it >> 1 }], ['global con coeficientes', { pm: 'coef', iters: it }], ['global con coeficientes · mitad', { pm: 'coef', iters: it >> 1 }]];
+  for (const [td, tk] of [[2, 4], [3, 4], [4, 4], [6, 4], [3, 8], [4, 8], [6, 8], [2, 16]]) L.push([`teselas ${td}×${tk} (${td * tk} it. locales)`, { pm: 'tile', td, tk }]);
+  return L.map(([n, o]) => [`${q}: presión ${n}`, { ...base, ...o }]);
+};
+const SORT_CASES = q => [0, 8, 16, 32, 64].map(N => [`${q}: orden por celda cada ${N || '∞'} pasos (inicio desordenado)`, { q, surf: true, tsc: 0.25, pm: 'tile', mouse: false, sortN: N }]);
+async function study(list, progress) { const out = []; for (const [n, ov] of list) { progress && progress(n); out.push(await benchCase(n, ov)); } return out; }
+// A/B de la profundidad plana y barrido del nº de partículas con la configuración final
+async function extras(progress) {
+  const out = { total: [], n: [] };
+  // total robusto: Fase 0 frente a la configuración final, alternados (A, B, A, B…) sobre el mismo estado
+  for (const q of ['normal', 'ligera']) {
+    progress && progress('total ' + q);
+    const fin = { ...FINAL, scale: PRESETS[q].scale, sortN: PRESETS[q].sortN };
+    out.total.push(await abTest(`${q}: Fase 0 → final`, { q }, { ...BASE0, scale: SCALE0[q], sortN: 0 }, fin));
+  }
+  for (const n of [200000, 150000, 120000, 100000, 80000]) { progress && progress('n ' + n); out.n.push(await benchCase(`normal: ${n} partículas`, { q: 'normal', n })); }
+  for (const n of [60000, 45000, 30000]) { progress && progress('n ' + n); out.n.push(await benchCase(`ligera: ${n} partículas`, { q: 'ligera', n })); }
+  return out;
+}
+async function finals(progress) {
+  const out = [];
+  for (const q of ['ligera', 'normal']) { progress && progress('final ' + q); out.push(await benchCase(`${q}: configuración final`, { q })); }
+  return out;
+}
 async function suite(progress) {
-  const out = { meta: meta(), cases: [], p2g: [], ab: [] };
-  for (const [n, ov] of SUITE) { progress && progress(n); out.cases.push(await benchCase(n, ov)); }
-  for (const [n, ov] of P2G_CASES) { progress && progress(n); out.p2g.push(await benchCase(n, ov)); }
-  for (const [n, ov, A, B] of AB_CASES) { progress && progress(n); out.ab.push(await abTest(n, ov, A, B)); }
+  const out = { meta: meta(), ladder: {}, press: [], sort: [], final: [] };
+  for (const q of ['normal', 'ligera']) out.ladder[q] = await ladder(q, progress);
+  for (const q of ['normal', 'ligera']) out.press.push(...await study(PRESS_CASES(q), progress));
+  for (const q of ['normal', 'ligera']) out.sort.push(...await study(SORT_CASES(q), progress));
+  out.final = await finals(progress);
+  out.extra = await extras(progress);
   return out;
 }
 function meta() {
   return { fecha: new Date().toISOString(), gpu: adapter.info.description || adapter.info.device || adapter.info.architecture, vendor: adapter.info.vendor, arquitectura: adapter.info.architecture,
-    ua: navigator.userAgent, resolucion: `${cfg.W}×${cfg.H}`, bucle: 'libre (2 en vuelo, render fuera de pantalla)', timestamps: prof.ok, rondas: 'mediana de medianas de 5 rondas × 60 fotogramas tras 240 de calentamiento' };
+    ua: navigator.userAgent, resolucion: `${cfg.W}×${cfg.H}`, bucle: 'libre (2 en vuelo, render fuera de pantalla)', timestamps: prof.ok, rondas: 'A/B: 8 rondas × 60 fotogramas alternando; casos: mediana de 5 rondas × 60, tras 240 de calentamiento; totales = media por fotograma' };
 }
 
-/* ---------------- tablas de resultados ---------------- */
-function tableCases(title, list, cols) {
-  const budget = 1.0;
-  let h = `<h2>${title}</h2><table><tr><th>caso</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th>muestras</th></tr>`;
-  for (const r of list) {
-    h += `<tr><td>${r.name}</td>` + cols.map(([k]) => {
-      const x = r.m[k]; if (!x || !isFinite(x.med)) return '<td>–</td>';
-      const cls = k === 'frame' ? (x.med <= budget ? 'ok' : x.med <= 2 * budget ? 'med' : 'mal') : '';
-      return `<td class="${cls}" title="rondas: mín ${fmt(x.min)} · máx ${fmt(x.max)}">${fmt(x.med, k === 'wall' ? 2 : 3)}</td>`;
-    }).join('') + `<td>${r.m.n ? r.m.n.med : 0}${r.bad ? ' (' + r.bad + ' inválidas)' : ''}</td></tr>`;
-  }
-  return h + '</table>';
-}
+/* ---------------- tablas de resultados (resumen en pantalla; el JSON completo en O.result) ---------------- */
 function renderResults(res) {
-  const A = [['p2g', 'P2G'], ['grid', 'rejilla'], ['div', 'diverg.'], ['press', 'presión'], ['proj', 'proyec.'], ['g2p', 'G2P'], ['sim', 'SIM'],
-    ['depth', 'prof.'], ['thick', 'grosor'], ['blur', 'filtro'], ['shade', 'sombr.'], ['ssf', 'SSF'], ['frame', 'TOTAL GPU'], ['cpuAll', 'CPU'], ['wall', 'ms/fot. pared']];
-  let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 0 · resultados</h1><div>${res.meta.gpu} (${res.meta.arquitectura}) · ${res.meta.resolucion} · ${res.meta.rondas} · ms de GPU por fotograma (mediana; pasar el ratón: mín–máx entre rondas); CPU = media de codificar+enviar por fotograma. Presupuesto del fluido: <b>1 ms</b> en Normal, 0,5 ms en Ligera. Verde ≤ 1 ms · amarillo ≤ 2 ms · rojo &gt; 2 ms.</div>`;
-  h += tableCases('Desglose por calidad y barridos (SIM = P2G → G2P; SSF = profundidad → sombreado; TOTAL = fotograma completo)', res.cases, A);
-  h += tableCases('Coste aislado del P2G: FLIP (MAC, 8 nodos) frente a MLS-MPM (cuadrática, 27 nodos), misma distribución de partículas', res.p2g, [['p2g', 'P2G FLIP'], ['mpm', 'P2G MPM 27'], ['frame', 'TOTAL GPU'], ['cpuAll', 'CPU']]);
-  h += '<h2>A/B alternado (8 rondas × 60 fotogramas; A, B, A, B…): coste del efecto = A − B</h2><table><tr><th>prueba</th><th>A (con) GPU</th><th>B (sin) GPU</th><th>efecto GPU</th><th>efecto CPU</th><th>rango A</th><th>rango B</th></tr>';
-  for (const r of res.ab) h += `<tr><td>${r.name}</td><td>${fmt(r.arms.A.frame.med)}</td><td>${fmt(r.arms.B.frame.med)}</td><td><b>${fmt(r.delta.frame)}</b></td><td>${fmt(r.delta.cpu)}</td><td>${fmt(r.arms.A.frame.min)}–${fmt(r.arms.A.frame.max)}</td><td>${fmt(r.arms.B.frame.min)}–${fmt(r.arms.B.frame.max)}</td></tr>`;
-  h += '</table><h2>Sanidad de la simulación (tras el calentamiento)</h2><table><tr><th>caso</th><th>partículas/celda</th><th>NaN</th><th>fuera de la caja</th><th>y media</th><th>v máx (celdas/s)</th></tr>';
-  for (const r of res.cases) h += `<tr><td>${r.name}</td><td>${r.stats.ppc}</td><td>${r.stats.nan}</td><td>${r.stats.fuera}</td><td>${r.stats.yMedia}</td><td>${r.stats.vMax}</td></tr>`;
-  h += `</table><details><summary>JSON completo</summary><pre>${JSON.stringify(res)}</pre></details><div style="margin-top:12px"><a href="./" style="color:#8fd3f4">← volver a la simulación</a></div>`;
+  const budget = { ligera: 0.5, normal: 1.0 };
+  let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 1 · resultados</h1><div>${res.meta.gpu} · ${res.meta.resolucion} · ${res.meta.rondas}</div>`;
+  for (const q of Object.keys(res.ladder || {})) {
+    h += `<h2>Escalera de recortes (${q}) — A/B alternado, cada fila = coste del recorte dado lo anterior</h2><table><tr><th>recorte</th><th>A GPU</th><th>B GPU</th><th>ahorro</th><th>CPU B</th></tr>`;
+    for (const r of res.ladder[q]) h += `<tr><td>${r.name}</td><td>${fmt(r.arms.A.frame.med)}</td><td>${fmt(r.arms.B.frame.med)}</td><td><b>${fmt(r.delta.frame)}</b></td><td>${fmt(r.arms.B.cpu.med)}</td></tr>`;
+    h += '</table>';
+  }
+  const cases = (t, list) => { if (!list || !list.length) return ''; let s = `<h2>${t}</h2><table><tr><th>caso</th><th>total (media)</th><th>sim</th><th>presión</th><th>p2g</th><th>g2p</th><th>orden</th><th>dibujado</th><th>÷ divergencia</th></tr>`;
+    for (const r of list) { const m = k => r.m['m_' + k] ? fmt(r.m['m_' + k].med) : '–'; s += `<tr><td>${r.name}</td><td>${m('frame')}</td><td>${m('sim')}</td><td>${m('press')}</td><td>${m('p2g')}</td><td>${m('g2p')}</td><td>${m('sort')}</td><td>${m('ssf')}</td><td>${r.stats.razonDiv}</td></tr>`; }
+    return s + '</table>'; };
+  h += cases('Presión: coste y calidad (razón de divergencia = |div| después / antes de proyectar; menor es mejor)', res.press) + cases('Orden de partículas por celda', res.sort) + cases(`Configuración final (presupuesto: Normal ${budget.normal} ms, Ligera ${budget.ligera} ms)`, res.final);
+  if (res.extra) {
+    h += '<h2>Total: Fase 0 → final (A/B alternado)</h2><table><tr><th>caso</th><th>Fase 0</th><th>final</th><th>ahorro</th></tr>' + res.extra.total.map(r => `<tr><td>${r.name}</td><td>${fmt(r.arms.A.frame.med)}</td><td>${fmt(r.arms.B.frame.med)}</td><td><b>${fmt(r.delta.frame)}</b></td></tr>`).join('') + '</table>';
+    h += cases('Barrido del nº de partículas (configuración final)', res.extra.n);
+  }
+  h += `<details><summary>JSON completo</summary><pre>${JSON.stringify(res)}</pre></details><div style="margin-top:12px"><a href="./" style="color:#8fd3f4">← volver a la simulación</a></div>`;
   $('res').innerHTML = h; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
 }
 
-/* ---------------- modo vista (simulación en pantalla con medidor) ---------------- */
+/* ---------------- modo vista (simulación en pantalla con medidor y ratón) ---------------- */
 async function view() {
   const cv = $('c'); cv.width = cfg.W; cv.height = cfg.H;
   ctx = cv.getContext('webgpu'); canvasFormat = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device: dev, format: canvasFormat, alphaMode: 'opaque' });
+  const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.x = (e.clientX - r.left) / r.width * cfg.W; O.mouse.y = (e.clientY - r.top) / r.height * cfg.H; O.mouse.on = 1; if (b !== undefined) O.mouse.b = b; };
+  cv.addEventListener('pointermove', e => setM(e));
+  cv.addEventListener('pointerdown', e => { setM(e, 1); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerup', e => setM(e, 0));
+  cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; });
   if (cfg.t !== null) {       // reproducible: avanza la simulación hasta t segundos y la congela
     const target = Math.round(cfg.t / SIM.dt);
-    cfg.render = false;
+    cfg.render = false; const m0 = cfg.mouse; cfg.mouse = false;
     while (S.steps < target) { await run(Math.min(30, target - S.steps)); }
-    cfg.render = true; cfg.sim = false;
+    cfg.render = true; cfg.sim = false; cfg.mouse = m0;
   }
-  const hud = $('hud'); let last = 0, frames = 0, t0 = performance.now(), fps = 0, stText = '';
+  const hud = $('hud'); let last = 0, frames = 0, t0 = performance.now(), fps = 0;
   const urlq = k => { const u = new URL(location.href); u.search = ''; u.searchParams.set('q', k); return u.href; };
+  syncUniforms();
   const loop = () => {
+    if (O.pause) { requestAnimationFrame(loop); return; }     // para pruebas deterministas desde la consola
     const tv = ctx.getCurrentTexture().createView();   // fuera de la medida de CPU: puede esperar al sistema de presentación
     const c0 = performance.now();
     const enc = dev.createCommandEncoder();
@@ -808,13 +1094,13 @@ async function view() {
     const now = performance.now();
     if (now - last > 500) {
       fps = frames * 1000 / (now - t0); frames = 0; t0 = now; last = now;
-      const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(med(s.map(x => x[k]).filter(Number.isFinite)), 2);
+      const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(mean(s.map(x => Number.isFinite(x[k]) ? x[k] : 0)), 2);
       const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
-      hud.innerHTML = `<b>Oleaje realista · Fase 0</b> — fluido 3D FLIP + SSF (WebGPU)${sinTs}\n`
+      hud.innerHTML = `<b>Oleaje realista · Fase 1</b> — fluido 3D FLIP + SSF (WebGPU) · arrastra para empujar el agua, pulsa para golpearla${sinTs}\n`
         + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H}\n`
-        + `GPU ms (mediana)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
-        + `CPU ms ${fmt(s.reduce((a, x) => a + (x.cpu || 0), 0) / Math.max(1, s.length), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
-        + `<a href="?bench=suite">▶ ejecutar el banco completo</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>`;
+        + `GPU ms (media)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
+        + `CPU ms ${fmt(mean(s.map(x => x.cpu || 0)), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
+        + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>`;
     }
     requestAnimationFrame(loop);
   };
@@ -826,15 +1112,21 @@ async function view() {
   try {
     await init();
     build(mkCfg());
-    O.run = run; O.stats = stats; O.suite = suite; O.ab = abTest; O.benchCase = benchCase; O.build = build; O.mkCfg = mkCfg; O.prof = prof;
+    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS });
     const mode = Q.get('bench');
-    if (mode === 'suite') {
+    if (mode === 'f1') {
       $('hud').textContent = 'Ejecutando el banco…';
       O.result = await suite(n => { $('hud').textContent = 'Banco: ' + n; O.progress = n; });
       renderResults(O.result);
-    } else if (mode === 'ab') {
-      O.result = { meta: meta(), ab: [await abTest('Normal: con y sin dibujado', {}, { render: true }, { render: false })] };
-      $('hud').textContent = JSON.stringify(O.result.ab[0].delta);
+    } else if (mode) {      // ladder | press | sort | final: partes sueltas para iterar
+      const prog = n => { $('hud').textContent = 'Banco: ' + n; O.progress = n; };
+      const r = { meta: meta(), ladder: {}, press: [], sort: [], final: [] };
+      if (mode === 'ladder') for (const q of ['normal', 'ligera']) r.ladder[q] = await ladder(q, prog);
+      if (mode === 'press') for (const q of ['normal', 'ligera']) r.press.push(...await study(PRESS_CASES(q), prog));
+      if (mode === 'sort') for (const q of ['normal', 'ligera']) r.sort.push(...await study(SORT_CASES(q), prog));
+      if (mode === 'final') r.final = await finals(prog);
+      if (mode === 'extra') r.extra = await extras(prog);
+      O.result = r; renderResults(r);
     } else {
       await view();
     }
