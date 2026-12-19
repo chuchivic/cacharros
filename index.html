@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vida artificial</title>
+<meta name="claude:search" content="Simulador de vida artificial con partículas: miles de puntos de colores que se atraen o se repelen según unas reglas sencillas entre especies y forman células, serpientes, remolinos y criaturas que parecen vivas. Puedes editar la matriz de reglas, mutarla, remover las partículas con el dedo o el ratón y elegir escenas. Estilo luminoso sobre fondo casi negro. También conocido como particle life o vida de partículas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080f;--ink:#eef3f7;--mute:#93a0b4;--sup:#5ef2b8;--onsup:#04251a;--acc:#5ef2b8;--onacc:#04251a;--line:rgba(160,200,220,.15);--panel:rgba(10,13,24,.86);--btn:rgba(255,255,255,.05);--well:rgba(0,0,0,.35);--font:Sora}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
+#stats{margin-top:6px;color:var(--mute);font-size:14px}
+#stats b{color:var(--sup);font-weight:500}
+#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
+aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
+aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
+.chips button:hover,.row button:hover{filter:brightness(1.15)}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.info{margin:8px 0 0;color:var(--mute);font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
+.row{display:flex;gap:6px}
+.row button{flex:1}
+.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{margin:0;color:var(--mute);font-size:13px}
+kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
+@media (max-width:760px){
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
+  aside h2,.info{display:none}
+  aside.closed>:not(.keep){display:none}
+  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chips.keepline button{flex:none}
+  #toggle{display:block}
+  #hint{display:none}
+  header{left:14px;top:10px;max-width:none;right:14px}
+  h1{font-size:23px}
+  #stats{font-size:13px;margin-top:2px}
+}
+
+</style>
+</head>
+<body>
+<style>
+#mx{display:grid;gap:3px;user-select:none;-webkit-user-select:none;touch-action:none}
+#mx div{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-size:11px;font-variant-numeric:tabular-nums;cursor:ns-resize;color:rgba(255,255,255,.85)}
+#mx .dot{cursor:default;background:none!important}
+#mx .dot i{width:14px;height:14px;border-radius:50%;display:block}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend b{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+<div id="stage"></div>
+<header><h1>Vida artificial</h1><div id="stats">&nbsp;</div></header>
+<p id="hint">Arrastra para remover las partículas. Toca o arrastra una casilla de la matriz para cambiar una regla.</p>
+<aside id="panel">
+  <section class="keep">
+    <h2>Escena</h2>
+    <div class="chips keepline" id="scenes"></div>
+    <p class="info" id="info"></p>
+  </section>
+  <div class="row keep">
+    <button id="play" class="main">Pausa</button>
+    <button id="mutate">Mutar</button>
+    <button id="reset">Reiniciar</button>
+  </div>
+  <section class="keep">
+    <h2>Al arrastrar</h2>
+    <div class="seg" id="modes">
+      <button data-m="stir">Remover</button>
+      <button data-m="repel">Repeler</button>
+    </div>
+  </section>
+  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: reglas y ajustes</button></div>
+  <section>
+    <h2>Reglas: cuánto atrae cada fila a cada columna</h2>
+    <div id="mx"></div>
+    <div class="legend"><span><b style="background:#e8455a"></b>repele</span><span><b style="background:#1b2030"></b>nada</span><span><b style="background:#2fd38f"></b>atrae</span></div>
+  </section>
+  <section style="display:grid;gap:8px">
+    <label class="rng">Especies <output id="kO"></output><input id="k" type="range" min="3" max="7" step="1" value="4"></label>
+    <label class="rng">Radio de interacción <output id="rmaxO"></output><input id="rmax" type="range" min="0.05" max="0.16" step="0.005" value="0.1"></label>
+    <label class="rng">Fuerza <output id="forceO"></output><input id="force" type="range" min="3" max="20" step="0.5" value="10"></label>
+    <label class="rng">Fricción <output id="halfO"></output><input id="half" type="range" min="0.01" max="0.15" step="0.005" value="0.04"></label>
+    <label class="rng">Velocidad <output id="speedO"></output><input id="speed" type="range" min="0.25" max="2" step="0.05" value="1"></label>
+    <label class="tg"><input type="checkbox" id="trails" checked> Estelas</label>
+  </section>
+  <section>
+    <h2>Partículas</h2>
+    <select id="count">
+      <option value="auto">Automático</option>
+      <option value="1500">1.500</option>
+      <option value="3000">3.000</option>
+      <option value="5000">5.000</option>
+      <option value="8000">8.000</option>
+    </select>
+  </section>
+  <p class="note">Cada partícula solo mira a sus vecinas: muy cerca se repelen siempre, y algo más lejos se atraen o se repelen según la casilla de la matriz (fila: quién siente la fuerza; columna: quién la provoca). Las reglas no tienen por qué ser recíprocas, y de ahí salen las persecuciones y los giros. Los bordes dan la vuelta.</p>
+  <p class="note">Teclado: <kbd>Espacio</kbd> pausa · <kbd>M</kbd> mutar · <kbd>R</kbd> reiniciar · <kbd>1</kbd>–<kbd>6</kbd> escenas</p>
+</aside>
+
+<script>
+// ---- Vida artificial: partículas con reglas de atracción/rechazo entre especies ----
+class Life {
+  constructor() {
+    this.n = 0; this.K = 4; this.Wu = 1.6; this.Hu = 1;
+    this.Af = new Float32Array(49);
+    this.cnt = new Int32Array(1); this.off = new Int32Array(1);
+  }
+  setWorld(Wu, Hu) {
+    if (this.n && this.Wu) {
+      const sx = Wu / this.Wu, sy = Hu / this.Hu;
+      for (let i = 0; i < this.n; i++) { this.x[i] *= sx; this.y[i] *= sy; }
+    }
+    this.Wu = Wu; this.Hu = Hu;
+  }
+  setMatrix(A) { // A: array K×K
+    this.K = A.length;
+    for (let i = 0; i < this.K; i++) for (let j = 0; j < this.K; j++) this.Af[i * this.K + j] = A[i][j];
+  }
+  init(N, K) {
+    this.n = N;
+    const F = () => new Float32Array(N);
+    this.x = F(); this.y = F(); this.vx = F(); this.vy = F(); this.ax = F(); this.ay = F();
+    this.s = new Uint8Array(N); this.cell = new Int32Array(N); this.ids = new Int32Array(N);
+    for (let i = 0; i < N; i++) { this.x[i] = Math.random() * this.Wu; this.y[i] = Math.random() * this.Hu; this.s[i] = i % K; }
+  }
+  respecies(K) { for (let i = 0; i < this.n; i++) this.s[i] = Math.floor(Math.random() * K); }
+  step(dt, P) {
+    const n = this.n, x = this.x, y = this.y, vx = this.vx, vy = this.vy, s = this.s, ax = this.ax, ay = this.ay;
+    const Wu = this.Wu, Hu = this.Hu, rmax = P.rmax, beta = P.beta, F = P.force * rmax, A = this.Af, K = this.K;
+    const gx = Math.max(3, Math.floor(Wu / rmax)), gy = Math.max(3, Math.floor(Hu / rmax)), cw = Wu / gx, ch = Hu / gy, G = gx * gy;
+    if (this.cnt.length < G + 1) { this.cnt = new Int32Array(G + 1); this.off = new Int32Array(G + 1); }
+    const cnt = this.cnt, off = this.off, cell = this.cell, ids = this.ids;
+    cnt.fill(0, 0, G + 1);
+    for (let i = 0; i < n; i++) {
+      let cx = (x[i] / cw) | 0, cy = (y[i] / ch) | 0;
+      if (cx >= gx) cx = gx - 1; else if (cx < 0) cx = 0;
+      if (cy >= gy) cy = gy - 1; else if (cy < 0) cy = 0;
+      const c = cx + gx * cy; cell[i] = c; cnt[c + 1]++;
+    }
+    for (let c = 0; c < G; c++) cnt[c + 1] += cnt[c];
+    off.set(cnt.subarray(0, G + 1));
+    for (let i = 0; i < n; i++) ids[off[cell[i]]++] = i;
+    const r2 = rmax * rmax, inv = 1 / rmax, hw = Wu / 2, hh = Hu / 2, ib = 1 / beta, i1b = 1 / (1 - beta);
+    for (let i = 0; i < n; i++) {
+      const xi = x[i], yi = y[i], row = s[i] * K, c = cell[i], cx = c % gx, cy = (c / gx) | 0;
+      let fx = 0, fy = 0;
+      for (let oy = -1; oy <= 1; oy++) {
+        let yy = cy + oy; if (yy < 0) yy += gy; else if (yy >= gy) yy -= gy;
+        for (let ox = -1; ox <= 1; ox++) {
+          let xx = cx + ox; if (xx < 0) xx += gx; else if (xx >= gx) xx -= gx;
+          const cc = xx + gx * yy, e = cnt[cc + 1];
+          for (let q = cnt[cc]; q < e; q++) {
+            const j = ids[q]; if (j === i) continue;
+            let dx = x[j] - xi, dy = y[j] - yi;
+            if (dx > hw) dx -= Wu; else if (dx < -hw) dx += Wu;
+            if (dy > hh) dy -= Hu; else if (dy < -hh) dy += Hu;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= r2 || d2 === 0) continue;
+            const d = Math.sqrt(d2), rel = d * inv;
+            let f;
+            if (rel < beta) f = (rel * ib - 1) * 2.5;
+            else { const t = 2 * rel - 1 - beta; f = A[row + s[j]] * (1 - (t < 0 ? -t : t) * i1b); }
+            f /= d; fx += dx * f; fy += dy * f;
+          }
+        }
+      }
+      ax[i] = fx * F; ay[i] = fy * F;
+    }
+    // el puntero: remueve (arrastra hacia su movimiento y atrae) o repele
+    const p = P.ptr;
+    if (p && p.on) {
+      const R = p.r, R2 = R * R;
+      for (let i = 0; i < n; i++) {
+        let dx = x[i] - p.x, dy = y[i] - p.y;
+        if (dx > hw) dx -= Wu; else if (dx < -hw) dx += Wu;
+        if (dy > hh) dy -= Hu; else if (dy < -hh) dy += Hu;
+        const d2 = dx * dx + dy * dy; if (d2 > R2) continue;
+        const d = Math.sqrt(d2) + 1e-4, w = 1 - d / R;
+        if (p.mode == 'repel') { ax[i] += dx / d * 14 * w; ay[i] += dy / d * 14 * w; }
+        else { ax[i] += (p.vx - vx[i]) * 18 * w - dx / d * 3 * w; ay[i] += (p.vy - vy[i]) * 18 * w - dy / d * 3 * w; }
+      }
+    }
+    const fr = Math.pow(0.5, dt / P.half);
+    for (let i = 0; i < n; i++) {
+      let a = vx[i] * fr + ax[i] * dt, b = vy[i] * fr + ay[i] * dt;
+      vx[i] = a; vy[i] = b;
+      let X = x[i] + a * dt, Y = y[i] + b * dt;
+      if (X < 0) X += Wu; else if (X >= Wu) X -= Wu;
+      if (Y < 0) Y += Hu; else if (Y >= Hu) Y -= Hu;
+      if (!(X >= 0 && X < Wu)) X = Math.random() * Wu;
+      if (!(Y >= 0 && Y < Hu)) Y = Math.random() * Hu;
+      x[i] = X; y[i] = Y;
+    }
+  }
+}
+
+const M = (K, f) => Array.from({ length: K }, (_, i) => Array.from({ length: K }, (_, j) => f(i, j)));
+const rndM = K => M(K, () => Math.round((Math.random() * 2 - 1) * 20) / 20);
+const PRESETS = {
+  celulas: { name: 'Células', K: 4, half: 0.04, rmax: 0.1, info: 'Cada especie se agrupa consigo misma y abraza a la siguiente: salen células con núcleo y membrana que se dividen y chocan.',
+    A: K => M(K, (i, j) => i == j ? 0.25 : j == (i + 1) % K ? 0.4 : -0.15) },
+  serpientes: { name: 'Serpientes', K: 6, half: 0.05, rmax: 0.09, info: 'Cada color persigue al siguiente de la cadena: se forman gusanos de colores que reptan por la pantalla.',
+    A: K => M(K, (i, j) => i == j ? 0.4 : j == (i + 1) % K ? 0.3 : j == (i + K - 1) % K ? -0.05 : -0.12) },
+  depredador: { name: 'Depredador y presa', K: 3, half: 0.04, rmax: 0.11, info: 'Cada especie caza a la siguiente y huye de la anterior: persecuciones sin fin en círculo.',
+    A: K => M(K, (i, j) => i == j ? 0.35 : j == (i + 1) % K ? 0.9 : j == (i + K - 1) % K ? -0.9 : 0) },
+  galaxias: { name: 'Galaxias', K: 5, half: 0.06, rmax: 0.12, info: 'Las atracciones no son recíprocas: los grupos giran sobre sí mismos como pequeños remolinos.',
+    A: K => M(K, (i, j) => i == j ? 0.45 : j == (i + 1) % K ? 0.6 : j == (i + K - 1) % K ? -0.4 : -0.1) },
+  simbiosis: { name: 'Simbiosis', K: 4, half: 0.04, rmax: 0.1, info: 'Las especies se emparejan: cada una necesita a su pareja y evita a las demás.',
+    A: K => M(K, (i, j) => i == j ? -0.2 : (i ^ 1) == j ? 0.85 : -0.15) },
+  aleatorio: { name: 'Aleatorio', K: 5, half: 0.04, rmax: 0.1, info: 'Reglas al azar. Pulsa Mutar para cambiarlas un poco y ver qué sale.', A: rndM }
+};
+function mutate(A) {
+  const K = A.length;
+  return M(K, (i, j) => Math.max(-1, Math.min(1, Math.round((A[i][j] + (Math.random() - 0.5) * 0.5) * 20) / 20)));
+}
+function resizeMatrix(A, K) { return M(K, (i, j) => (A[i] && A[i][j] !== undefined) ? A[i][j] : Math.round((Math.random() * 2 - 1) * 20) / 20); }
+
+</script>
+<script>// ---- utilidades comunes de la interfaz ----
+const $ = id => document.getElementById(id);
+const Shell = {
+  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
+  layout(onResize, opts = {}) {
+    const stage = $('stage'), panel = $('panel');
+    const fit = () => {
+      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
+      const top = mob ? (opts.mobTop ?? 58) : 0;
+      stage.style.top = top + 'px';
+      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
+      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      onResize(stage.clientWidth, stage.clientHeight);
+    };
+    addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(panel);
+    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
+    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
+    panel.classList.add('closed');
+    fit();
+    return fit;
+  },
+  // grupo de botones con uno pulsado
+  pick(id, attr, value, onPick) {
+    const box = $(id);
+    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
+    set(value);
+    return set;
+  },
+  range(id, fmt, on) {
+    const inp = $(id), out = $(id + 'O');
+    const f = () => { if (out) out.textContent = fmt(+inp.value); on(+inp.value); };
+    inp.addEventListener('input', f); f();
+    return v => { inp.value = v; f(); };
+  },
+  check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
+  fps(text) {
+    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
+    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
+    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
+  },
+  snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
+  start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
+  dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
+};
+</script>
+<script>
+{
+const COLORS = ['#ff4d5e', '#ffd23f', '#5ef2b8', '#3fa9ff', '#ff6bd6', '#ff8c2e', '#e8f0ff'];
+const NAMES = ['rojo', 'amarillo', 'menta', 'azul', 'rosa', 'naranja', 'blanco'];
+const MOB = Math.min(innerWidth, innerHeight) <= 760;
+const S = { scene: 'simbiosis', A: null, K: 4, rmax: 0.1, force: 10, half: 0.04, speed: 1, trails: true, mode: 'stir', count: 'auto', N: MOB ? 1500 : 3000, paused: false };
+const life = new Life();
+const DENS = 1100; // partículas por unidad de área del mundo
+let W = 0, H = 0, dpr = 1, scale = 1;
+const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+$('stage').appendChild(cv);
+
+// ---------- sprites con brillo ----------
+let sprites = [], SR = 8;
+function makeSprites() {
+  SR = Math.round((MOB ? 6 : 7) * dpr);
+  sprites = COLORS.map(c => {
+    const s = document.createElement('canvas'); s.width = s.height = SR * 2;
+    const g = s.getContext('2d'), gr = g.createRadialGradient(SR, SR, 0, SR, SR, SR);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.16, c); gr.addColorStop(0.42, c + '55'); gr.addColorStop(1, c + '00');
+    g.fillStyle = gr; g.fillRect(0, 0, SR * 2, SR * 2);
+    return s;
+  });
+}
+
+// ---------- mundo ----------
+function worldDims(N) {
+  const ar = W / Math.max(1, H), area = N / DENS;
+  const Hu = Math.sqrt(area / ar);
+  return [Hu * ar, Hu];
+}
+function onResize(w, h) {
+  if (!w || !h) return;
+  W = w; H = h; dpr = Shell.dpr(MOB ? 1.5 : 2);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  makeSprites();
+  if (life.n) { const [a, b] = worldDims(life.n); life.setWorld(a, b); scale = W / a; }
+  ctx.fillStyle = '#07080f'; ctx.fillRect(0, 0, cv.width, cv.height);
+}
+function populate() {
+  const [a, b] = worldDims(S.N); life.Wu = a; life.Hu = b; scale = W / a;
+  life.setMatrix(S.A); life.init(S.N, S.K);
+  stepMs = 0; frames = 0;
+}
+function loadScene(k) {
+  const p = PRESETS[k]; S.scene = k; S.K = p.K; S.A = p.A(p.K);
+  setK(p.K, true); setR(p.rmax); setHalf(p.half); setForce(10);
+  $('info').textContent = p.info;
+  setScene(k);
+  populate(); drawMatrix(); save();
+}
+
+// ---------- matriz de reglas ----------
+const mx = $('mx');
+function cellColor(v) {
+  const a = Math.abs(v);
+  const c = v >= 0 ? [47, 211, 143] : [232, 69, 90], b = [27, 32, 48];
+  return `rgb(${c.map((x, i) => Math.round(b[i] + (x - b[i]) * a)).join(',')})`;
+}
+function drawMatrix() {
+  const K = S.K;
+  mx.style.gridTemplateColumns = `repeat(${K + 1},minmax(0,1fr))`;
+  let h = '<div class="dot"></div>';
+  for (let j = 0; j < K; j++) h += `<div class="dot" title="${NAMES[j]}"><i style="background:${COLORS[j]}"></i></div>`;
+  for (let i = 0; i < K; i++) {
+    h += `<div class="dot" title="${NAMES[i]}"><i style="background:${COLORS[i]}"></i></div>`;
+    for (let j = 0; j < K; j++) {
+      const v = S.A[i][j];
+      h += `<div data-i="${i}" data-j="${j}" role="slider" aria-label="${NAMES[i]} hacia ${NAMES[j]}" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="${v}" tabindex="0" style="background:${cellColor(v)}">${v.toFixed(1).replace('-0.0', '0.0')}</div>`;
+    }
+  }
+  mx.innerHTML = h;
+}
+function setCell(i, j, v) {
+  v = Math.max(-1, Math.min(1, Math.round(v * 20) / 20));
+  S.A[i][j] = v; life.Af[i * S.K + j] = v;
+  const el = mx.querySelector(`[data-i="${i}"][data-j="${j}"]`);
+  if (el) { el.style.background = cellColor(v); el.textContent = v.toFixed(1).replace('-0.0', '0.0'); el.setAttribute('aria-valuenow', v); }
+}
+let md = null;
+mx.addEventListener('pointerdown', e => {
+  const c = e.target.closest('[data-i]'); if (!c) return;
+  mx.setPointerCapture(e.pointerId);
+  md = { i: +c.dataset.i, j: +c.dataset.j, y: e.clientY, v: S.A[+c.dataset.i][+c.dataset.j], moved: false };
+});
+mx.addEventListener('pointermove', e => {
+  if (!md) return; const dy = md.y - e.clientY;
+  if (Math.abs(dy) > 4) md.moved = true;
+  if (md.moved) setCell(md.i, md.j, md.v + dy / 80);
+});
+mx.addEventListener('pointerup', () => {
+  if (md && !md.moved) { const steps = [-1, -0.5, 0, 0.5, 1]; const v = S.A[md.i][md.j]; const nx = steps.find(s => s > v + 0.01); setCell(md.i, md.j, nx === undefined ? -1 : nx); }
+  if (md) save(); md = null;
+});
+mx.addEventListener('keydown', e => {
+  const c = e.target.closest('[data-i]'); if (!c) return;
+  const d = e.key == 'ArrowUp' || e.key == 'ArrowRight' ? 0.1 : e.key == 'ArrowDown' || e.key == 'ArrowLeft' ? -0.1 : 0;
+  if (d) { e.preventDefault(); setCell(+c.dataset.i, +c.dataset.j, S.A[+c.dataset.i][+c.dataset.j] + d); save(); }
+});
+
+// ---------- puntero en el lienzo ----------
+const ptr = { on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0.18, mode: 'stir', t: 0, px: 0, py: 0 };
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect();
+  ptr.on = true; ptr.x = ptr.px = (e.clientX - r.left) / scale; ptr.y = ptr.py = (e.clientY - r.top) / scale; ptr.vx = ptr.vy = 0; ptr.t = performance.now();
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptr.on) return;
+  const r = cv.getBoundingClientRect(), now = performance.now();
+  const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale, dt = Math.max(0.008, (now - ptr.t) / 1000);
+  ptr.vx = ptr.vx * 0.5 + 0.5 * (x - ptr.x) / dt; ptr.vy = ptr.vy * 0.5 + 0.5 * (y - ptr.y) / dt;
+  const L = Math.hypot(ptr.vx, ptr.vy); if (L > 3) { ptr.vx *= 3 / L; ptr.vy *= 3 / L; }
+  ptr.x = x; ptr.y = y; ptr.t = now;
+});
+const up = () => { ptr.on = false; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+// ---------- controles ----------
+$('scenes').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button data-s="${k}">${p.name}</button>`).join('');
+const setScene = Shell.pick('scenes', 's', S.scene, k => loadScene(k));
+Shell.pick('modes', 'm', S.mode, m => { S.mode = m; save(); });
+let lockK = false;
+const setK = Shell.range('k', v => v, v => {
+  if (lockK || !S.A) { S.K = v; return; }
+  if (v == S.K) return;
+  S.K = v; S.A = resizeMatrix(S.A, v); life.setMatrix(S.A); life.respecies(v); drawMatrix(); save();
+});
+const _setK = setK; // fija el valor sin re-muestrear especies
+function setKSilent(v) { lockK = true; _setK(v); lockK = false; }
+const setR = Shell.range('rmax', v => v.toFixed(3), v => { S.rmax = v; save(); });
+const setForce = Shell.range('force', v => v.toFixed(1), v => { S.force = v; save(); });
+const setHalf = Shell.range('half', v => v.toFixed(3) + ' s', v => { S.half = v; save(); });
+Shell.range('speed', v => '×' + v.toFixed(2).replace(/0$/, ''), v => { S.speed = v; save(); });
+Shell.check('trails', v => { S.trails = v; save(); });
+$('count').addEventListener('change', e => { S.count = e.target.value; if (S.count != 'auto') { S.N = +S.count; populate(); } else autoTries = 0; save(); });
+function togglePause() { S.paused = !S.paused; $('play').textContent = S.paused ? 'Seguir' : 'Pausa'; }
+$('play').addEventListener('click', togglePause);
+$('mutate').addEventListener('click', doMutate);
+$('reset').addEventListener('click', () => populate());
+function doMutate() { S.A = mutate(S.A); life.setMatrix(S.A); drawMatrix(); setScene(''); $('info').textContent = 'Reglas mutadas: ya no es ninguna escena conocida.'; save(); }
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('select,input,#mx')) return;
+  const k = e.key.toLowerCase();
+  if (k == ' ') togglePause(); else if (k == 'm') doMutate(); else if (k == 'r') populate();
+  else if ('123456'.includes(k) && k) loadScene(Object.keys(PRESETS)[+k - 1]);
+  else return;
+  e.preventDefault();
+});
+function save() { Shell.snap(() => ({ scene: S.scene, A: S.A, K: S.K, rmax: S.rmax, force: S.force, half: S.half, speed: S.speed, trails: S.trails, mode: S.mode, count: S.count })); }
+
+// ---------- bucle ----------
+let stepMs = 0, frames = 0, autoTries = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  if (!W) return;
+  if (!S.paused) {
+    const sub = S.speed > 1 ? 2 : 1, dt = 0.02 * S.speed / sub;
+    ptr.r = 0.18; ptr.mode = S.mode;
+    const t0 = performance.now();
+    for (let k = 0; k < sub; k++) life.step(dt, { rmax: S.rmax, beta: 0.3, force: S.force, half: S.half, ptr });
+    const ms = (performance.now() - t0) / sub;
+    stepMs = frames ? stepMs * 0.93 + ms * 0.07 : ms; frames++;
+    if (!ptr.on) { ptr.vx *= 0.8; ptr.vy *= 0.8; }
+    if (S.count == 'auto' && frames > 90 && autoTries < 3) {
+      const opts = [1500, 3000, 5000, 8000], i = opts.indexOf(S.N);
+      if (stepMs > 11 && i > 0) { autoTries++; S.N = opts[i - 1]; populate(); }
+      else if (stepMs < 4 && i < 3 && autoTries < 2 && !MOB) { autoTries++; S.N = opts[i + 1]; populate(); }
+      else if (frames > 180) autoTries = 9;
+    }
+  }
+  // dibujo
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = S.trails ? 'rgba(7,8,15,0.22)' : '#07080f';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'lighter';
+  const k = scale * dpr, n = life.n, x = life.x, y = life.y, s = life.s;
+  for (let i = 0; i < n; i++) ctx.drawImage(sprites[s[i]], x[i] * k - SR, y[i] * k - SR);
+  if (ptr.on) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = S.mode == 'repel' ? 'rgba(255,77,94,.6)' : 'rgba(94,242,184,.6)'; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.arc(ptr.x * k, ptr.y * k, ptr.r * k, 0, 6.283); ctx.stroke();
+  }
+  Shell.fps(f => `<b>${n.toLocaleString('es-ES')}</b> partículas · ${S.K} especies · ${f} fps`);
+}
+
+Shell.start(d => {
+  Shell.layout(onResize);
+  if (d.A && Array.isArray(d.A) && d.A.length >= 3 && d.A.length <= 7) {
+    S.A = d.A.map(r => r.map(Number)); S.K = d.A.length; S.scene = d.scene || '';
+    for (const key of ['rmax', 'force', 'half', 'speed']) if (typeof d[key] == 'number') { $(key).value = d[key]; $(key).dispatchEvent(new Event('input')); }
+    if (typeof d.trails == 'boolean') { $('trails').checked = d.trails; S.trails = d.trails; }
+    if (d.mode) { S.mode = d.mode; $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == d.mode)); }
+    if (d.count) { S.count = d.count; $('count').value = d.count; if (d.count != 'auto') S.N = +d.count; }
+    setKSilent(S.K); setScene(S.scene);
+    $('info').textContent = PRESETS[S.scene]?.info || 'Reglas editadas a mano.';
+    populate(); drawMatrix();
+  } else loadScene(S.scene);
+  requestAnimationFrame(frame);
+});
+}
+</script>
+</body>
+</html>
