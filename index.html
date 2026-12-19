@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humo y fuego</title>
+<meta name="claude:search" content="Simulador de fuego y humo en el navegador con dinámica de fluidos 2D: llamas que suben por flotabilidad, remolinos de humo, viento y obstáculos. Escenas de hoguera, vela, chimenea, explosión con hongo, dos fuegos y cerilla. Puedes soplar, encender fuego o dibujar paredes con el dedo o el ratón. Aspecto nocturno con brasas rojas y humo gris.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0807;--ink:#f6ece6;--mute:#b3a49a;--sup:#c9b8a8;--onsup:#1a120e;--acc:#ff5a36;--onacc:#250803;--line:rgba(255,220,200,.14);--panel:rgba(22,15,12,.86);--btn:rgba(255,255,255,.05);--well:rgba(0,0,0,.35);--font:Sora}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
+#stats{margin-top:6px;color:var(--mute);font-size:14px}
+#stats b{color:var(--sup);font-weight:500}
+#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
+aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
+aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
+.chips button:hover,.row button:hover{filter:brightness(1.15)}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.info{margin:8px 0 0;color:var(--mute);font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
+.row{display:flex;gap:6px}
+.row button{flex:1}
+.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{margin:0;color:var(--mute);font-size:13px}
+kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
+@media (max-width:760px){
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
+  aside h2,.info{display:none}
+  aside.closed>:not(.keep){display:none}
+  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chips.keepline button{flex:none}
+  #toggle{display:block}
+  #hint{display:none}
+  header{left:14px;top:10px;max-width:none;right:14px}
+  h1{font-size:23px}
+  #stats{font-size:13px;margin-top:2px}
+}
+
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <h1>Humo y fuego</h1>
+  <div id="stats">&nbsp;</div>
+</header>
+<p id="hint"></p>
+<aside id="panel">
+  <section class="keep">
+    <h2>Al arrastrar</h2>
+    <div class="seg" id="modes">
+      <button data-m="blow">Soplar</button>
+      <button data-m="fire">Encender</button>
+      <button data-m="wall">Obstáculo</button>
+    </div>
+  </section>
+  <section class="keep">
+    <h2>Escena</h2>
+    <div class="chips keepline" id="scenes"></div>
+  </section>
+  <div class="row keep">
+    <button id="pause" class="main">Pausa</button>
+    <button id="reset">Reiniciar</button>
+    <button id="erase">Borrar paredes</button>
+  </div>
+  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, remolinos y calidad</button></div>
+  <section style="display:grid;gap:8px">
+    <label class="rng">Viento lateral <output id="windO"></output><input id="wind" type="range" min="-1" max="1" step="0.05" value="0"></label>
+    <label class="rng">Flotabilidad <output id="buoyO"></output><input id="buoy" type="range" min="0" max="2" step="0.05" value="1"></label>
+    <label class="rng">Remolinos <output id="vortO"></output><input id="vort" type="range" min="0" max="2.5" step="0.05" value="1"></label>
+    <label class="rng">Enfriamiento <output id="coolO"></output><input id="cool" type="range" min="0.3" max="3" step="0.05" value="1"></label>
+  </section>
+  <section style="display:grid;gap:2px">
+    <label class="tg"><input type="checkbox" id="glow" checked> Resplandor de las llamas</label>
+  </section>
+  <section>
+    <h2>Calidad (resolución de la rejilla)</h2>
+    <select id="quality">
+      <option value="auto">Automática</option>
+      <option value="120">Baja</option>
+      <option value="180">Media</option>
+      <option value="240">Alta</option>
+    </select>
+  </section>
+  <p class="note">El aire se simula como un fluido incompresible (método de fluidos estables de Jos Stam). El aire caliente sube, el humo pesa un poco, y al enfriarse la llama se convierte en humo. Los remolinos se refuerzan con confinamiento de vorticidad.</p>
+  <p class="note">Teclado: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia · <kbd>1</kbd>–<kbd>6</kbd> escenas · en modo Obstáculo, clic derecho borra.</p>
+</aside>
+
+<script>// ---- utilidades comunes de la interfaz ----
+const $ = id => document.getElementById(id);
+const Shell = {
+  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
+  layout(onResize, opts = {}) {
+    const stage = $('stage'), panel = $('panel');
+    const fit = () => {
+      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
+      const top = mob ? (opts.mobTop ?? 58) : 0;
+      stage.style.top = top + 'px';
+      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
+      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      onResize(stage.clientWidth, stage.clientHeight);
+    };
+    addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(panel);
+    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
+    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
+    panel.classList.add('closed');
+    fit();
+    return fit;
+  },
+  // grupo de botones con uno pulsado
+  pick(id, attr, value, onPick) {
+    const box = $(id);
+    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
+    set(value);
+    return set;
+  },
+  range(id, fmt, on) {
+    const inp = $(id), out = $(id + 'O');
+    const f = () => { if (out) out.textContent = fmt(+inp.value); on(+inp.value); };
+    inp.addEventListener('input', f); f();
+    return v => { inp.value = v; f(); };
+  },
+  check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
+  fps(text) {
+    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
+    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
+    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
+  },
+  snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
+  start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
+  dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
+};
+</script>
+<script>// ---- Fluido estable (Jos Stam) con temperatura y humo ----
+class Fire {
+  constructor(nx, ny) {
+    this.nx = nx; this.ny = ny;
+    const n = nx * ny, F = () => new Float32Array(n);
+    this.u = F(); this.v = F(); this.u0 = F(); this.v0 = F();
+    this.T = F(); this.T0 = F(); this.D = F(); this.D0 = F();
+    this.p = F(); this.dv = F(); this.curl = F(); this.noise = F();
+    this.solid = new Uint8Array(n);
+    this.P = { buoy: 1, vort: 1, cool: 1, wind: 0 };
+    this.emitters = []; this.t = 0;
+    for (let i = 0; i < n; i++) this.noise[i] = Math.random();
+    this.floor();
+  }
+  floor() { const { nx, ny } = this; for (let i = 0; i < nx; i++) this.solid[i + (ny - 1) * nx] = 1; }
+  clear() {
+    for (const a of [this.u, this.v, this.T, this.D, this.p]) a.fill(0);
+    this.solid.fill(0); this.floor(); this.emitters = []; this.t = 0;
+  }
+  rect(x0, y0, x1, y1, val = 1) { // coordenadas normalizadas (y hacia abajo)
+    const { nx, ny } = this;
+    const i0 = Math.max(1, Math.round(x0 * nx)), i1 = Math.min(nx - 2, Math.round(x1 * nx));
+    const j0 = Math.max(1, Math.round(y0 * ny)), j1 = Math.min(ny - 1, Math.round(y1 * ny));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.solid[i + j * nx] = val;
+  }
+  disc(cx, cy, r, fn) { // cx,cy,r en celdas
+    const { nx, ny } = this;
+    const i0 = Math.max(1, Math.floor(cx - r)), i1 = Math.min(nx - 2, Math.ceil(cx + r));
+    const j0 = Math.max(1, Math.floor(cy - r)), j1 = Math.min(ny - 2, Math.ceil(cy + r));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(i - cx, j - cy); if (d <= r) fn(i + j * nx, 1 - d / r, i - cx, j - cy);
+    }
+  }
+  emit(dt) {
+    const { nx, ny, T, D, v, u, solid, noise } = this;
+    for (const e of this.emitters) {
+      let k = e.k ?? 1;
+      if (e.decay) { k = Math.max(0, 1 - this.t / e.decay); k = k * k; if (k <= 0) continue; }
+      const i0 = Math.max(1, Math.round((e.x - e.w / 2) * nx)), i1 = Math.min(nx - 2, Math.round((e.x + e.w / 2) * nx));
+      const j0 = Math.max(1, Math.round((e.y - e.h) * ny)), j1 = Math.min(ny - 2, Math.round(e.y * ny));
+      const wspan = Math.max(1, i1 - i0);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const c = i + j * nx; if (solid[c]) continue;
+        const edge = Math.sin(Math.PI * (i - i0 + 0.5) / (wspan + 1));
+        const fl = (0.55 + 0.45 * Math.sin(this.t * (6 + 9 * noise[c]) + noise[c] * 40)) * (e.steady ? 0.4 : 1) + (e.steady ? 0.6 : 0);
+        const tt = e.T * k * edge * fl;
+        if (T[c] < tt) T[c] = tt;
+        D[c] += e.D * k * edge * dt;
+        const up = e.up * k * edge;
+        if (v[c] > -up) v[c] = -up;
+        if (e.side) u[c] += e.side * dt;
+      }
+    }
+  }
+  forces(dt) {
+    const { nx, ny, u, v, T, D, solid, curl, P } = this;
+    const bf = 60 * P.buoy, wf = P.wind * 45, eps = 7 * P.vort;
+    for (let j = 1; j < ny - 1; j++) {
+      const air = 1 - j / ny; // el viento sopla más arriba
+      for (let i = 1; i < nx - 1; i++) {
+        const c = i + j * nx; if (solid[c]) continue;
+        v[c] -= dt * (bf * T[c] - 6 * D[c]);
+        if (wf) u[c] += (wf * (0.35 + 0.65 * air) - u[c]) * 0.6 * dt;
+        curl[c] = 0.5 * ((v[c + 1] - v[c - 1]) - (u[c + nx] - u[c - nx]));
+      }
+    }
+    if (eps > 0) for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) {
+      const c = i + j * nx; if (solid[c]) continue;
+      const gx = 0.5 * (Math.abs(curl[c + 1]) - Math.abs(curl[c - 1])), gy = 0.5 * (Math.abs(curl[c + nx]) - Math.abs(curl[c - nx]));
+      const l = Math.hypot(gx, gy) + 1e-5, w = curl[c];
+      u[c] += dt * eps * (gy / l) * w;
+      v[c] -= dt * eps * (gx / l) * w;
+    }
+  }
+  border(a, zero) {
+    const { nx, ny } = this;
+    for (let i = 0; i < nx; i++) a[i] = zero ? 0 : a[i + nx];
+    for (let j = 0; j < ny; j++) { a[j * nx] = zero ? 0 : a[j * nx + 1]; a[j * nx + nx - 1] = zero ? 0 : a[j * nx + nx - 2]; }
+  }
+  advect(dst, src, dt, zero) {
+    const { nx, ny, u, v, solid } = this;
+    const xm = nx - 1.5, ym = ny - 1.5;
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const c = i + j * nx;
+      if (solid[c]) { dst[c] = 0; continue; }
+      let x = i - dt * u[c], y = j - dt * v[c];
+      if (x < 0.5) x = 0.5; else if (x > xm) x = xm;
+      if (y < 0.5) y = 0.5; else if (y > ym) y = ym;
+      const i0 = x | 0, j0 = y | 0, tx = x - i0, ty = y - j0, b = i0 + j0 * nx;
+      dst[c] = (1 - ty) * ((1 - tx) * src[b] + tx * src[b + 1]) + ty * ((1 - tx) * src[b + nx] + tx * src[b + nx + 1]);
+    }
+    this.border(dst, zero);
+  }
+  project(iters) {
+    const { nx, ny, u, v, p, dv, solid } = this;
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const c = i + j * nx;
+      dv[c] = solid[c] ? 0 : -0.5 * (u[c + 1] - u[c - 1] + v[c + nx] - v[c - nx]);
+    }
+    for (let it = 0; it < iters; it++) {
+      for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+        const c = i + j * nx; if (solid[c]) continue;
+        let s = 0, k = 4;
+        if (solid[c - 1]) k--; else s += p[c - 1];
+        if (solid[c + 1]) k--; else s += p[c + 1];
+        if (solid[c - nx]) k--; else s += p[c - nx];
+        if (solid[c + nx]) k--; else s += p[c + nx];
+        if (k) p[c] = (dv[c] + s) / k;
+      }
+    }
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const c = i + j * nx;
+      if (solid[c]) { u[c] = 0; v[c] = 0; continue; }
+      const pc = p[c];
+      const pl = solid[c - 1] ? pc : p[c - 1], pr = solid[c + 1] ? pc : p[c + 1];
+      const pu = solid[c - nx] ? pc : p[c - nx], pd = solid[c + nx] ? pc : p[c + nx];
+      u[c] -= 0.5 * (pr - pl); v[c] -= 0.5 * (pd - pu);
+      if (solid[c - 1] && u[c] < 0) u[c] = 0; if (solid[c + 1] && u[c] > 0) u[c] = 0;
+      if (solid[c - nx] && v[c] < 0) v[c] = 0; if (solid[c + nx] && v[c] > 0) v[c] = 0;
+    }
+    this.border(u); this.border(v);
+  }
+  step(dt, iters = 20) {
+    const { P } = this;
+    this.t += dt;
+    this.emit(dt);
+    this.forces(dt);
+    this.project(Math.ceil(iters / 2));
+    this.u0.set(this.u); this.v0.set(this.v);
+    this.advect(this.u, this.u0, dt); this.advect(this.v, this.v0, dt);
+    this.project(iters);
+    this.T0.set(this.T); this.D0.set(this.D);
+    this.advect(this.T, this.T0, dt, true); this.advect(this.D, this.D0, dt, true);
+    // enfriamiento: el fuego que se enfría deja humo
+    const { T, D } = this, n = T.length;
+    const kc = Math.exp(-1.25 * P.cool * dt), kd = Math.exp(-0.07 * dt);
+    for (let c = 0; c < n; c++) {
+      const t0 = T[c];
+      if (t0 > 0.002) { const t1 = t0 * kc; T[c] = t1; D[c] += (t0 - t1) * 0.32; } else T[c] = 0;
+      const d = D[c] * kd; D[c] = d > 4 ? 4 : d;
+    }
+  }
+}
+
+const SCENES = {
+  hoguera: { name: 'Hoguera', P: { wind: 0, buoy: 1, vort: 1, cool: 1 }, setup(f) {
+    f.rect(0.36, 0.93, 0.64, 0.955); f.rect(0.41, 0.9, 0.59, 0.925);
+    f.emitters.push({ x: 0.5, y: 0.9, w: 0.22, h: 0.07, T: 1.35, D: 0.45, up: 26 });
+  } },
+  vela: { name: 'Vela', P: { wind: 0, buoy: 0.8, vort: 0.25, cool: 1.6 }, setup(f) {
+    f.rect(0.475, 0.62, 0.525, 1);
+    f.emitters.push({ x: 0.5, y: 0.605, w: 0.022, h: 0.03, T: 1.05, D: 0.05, up: 12, steady: true });
+  } },
+  chimenea: { name: 'Chimenea', P: { wind: 0.45, buoy: 0.9, vort: 1.1, cool: 1.4 }, setup(f) {
+    f.rect(0.18, 0.42, 0.25, 1); f.rect(0.0, 0.9, 1, 1);
+    f.emitters.push({ x: 0.215, y: 0.41, w: 0.05, h: 0.03, T: 0.6, D: 4, up: 18, steady: true });
+  } },
+  explosion: { name: 'Explosión', P: { wind: 0, buoy: 1.2, vort: 1.4, cool: 0.8 }, setup(f) {
+    const cx = f.nx * 0.5, cy = f.ny * 0.84, r = f.ny * 0.14;
+    f.disc(cx, cy, r, (c, w, dx, dy) => { f.T[c] = 2.0 * w + 0.4; f.D[c] = 2.2 * w; const l = Math.hypot(dx, dy) + 1e-3; f.u[c] = dx / l * 70 * w; f.v[c] = dy / l * 50 * w - 40 * w; });
+  } },
+  dos: { name: 'Dos fuegos', P: { wind: 0, buoy: 1, vort: 1.2, cool: 1 }, setup(f) {
+    f.emitters.push({ x: 0.36, y: 0.97, w: 0.12, h: 0.04, T: 1.1, D: 0.2, up: 20 });
+    f.emitters.push({ x: 0.64, y: 0.97, w: 0.12, h: 0.04, T: 1.1, D: 0.2, up: 20 });
+  } },
+  cerilla: { name: 'Cerilla', P: { wind: 0.05, buoy: 0.9, vort: 0.8, cool: 1.2 }, setup(f) {
+    f.rect(0.495, 0.66, 0.505, 1);
+    f.emitters.push({ x: 0.5, y: 0.65, w: 0.035, h: 0.04, T: 1.2, D: 0.4, up: 14, decay: 7 });
+  } }
+};
+</script>
+<script>
+{
+const MOB = Math.min(innerWidth, innerHeight) <= 760;
+const S = { mode: 'blow', scene: 'hoguera', wind: 0, buoy: 1, vort: 1, cool: 1, glow: true, quality: 'auto', paused: false };
+const HINT = {
+  blow: 'Arrastra para soplar: el aire empuja las llamas y el humo en la dirección del gesto.',
+  fire: 'Arrastra para prender fuego donde pases el dedo o el ratón.',
+  wall: 'Arrastra para dibujar paredes y obstáculos; clic derecho (o Mayús) borra.'
+};
+let f, W = 1, H = 1, scale = 1;
+const stage = $('stage');
+const cv = document.createElement('canvas'); stage.appendChild(cv);
+const ctx = cv.getContext('2d');
+const off = document.createElement('canvas'), octx = off.getContext('2d');
+const glowC = document.createElement('canvas'), gctx = glowC.getContext('2d');
+let img, gimg, nx = 0, ny = 0;
+const canFilter = 'filter' in ctx;
+
+// mapa de color de la llama
+const LUT = new Uint8ClampedArray(256 * 3);
+{
+  const st = [[0, [0, 0, 0]], [0.22, [110, 12, 4]], [0.45, [215, 55, 8]], [0.7, [255, 150, 30]], [0.88, [255, 220, 110]], [1, [255, 250, 225]]];
+  for (let i = 0; i < 256; i++) {
+    const k = i / 255; let a = st[0], b = st[1];
+    for (let s = 1; s < st.length; s++) if (k <= st[s][0]) { a = st[s - 1]; b = st[s]; break; }
+    const t = (k - a[0]) / (b[0] - a[0] || 1);
+    for (let c = 0; c < 3; c++) LUT[3 * i + c] = a[1][c] + (b[1][c] - a[1][c]) * t;
+  }
+}
+function cols() { return S.quality == 'auto' ? (MOB ? 120 : 190) : +S.quality; }
+function build() {
+  const c = cols();
+  nx = c; ny = Math.max(40, Math.round(c * H / Math.max(1, W)));
+  f = new Fire(nx, ny);
+  off.width = nx; off.height = ny; glowC.width = nx; glowC.height = ny;
+  img = octx.createImageData(nx, ny); gimg = gctx.createImageData(nx, ny);
+  loadScene(S.scene, true);
+}
+function loadScene(k, keepParams) {
+  S.scene = k;
+  f.clear();
+  const sc = SCENES[k];
+  sc.setup(f);
+  if (!keepParams) for (const p in sc.P) setters[p](sc.P[p]);
+  Object.assign(f.P, { wind: S.wind, buoy: S.buoy, vort: S.vort, cool: S.cool });
+  setScene(k); snap();
+}
+function onResize(w, h) {
+  const dpr = Shell.dpr(MOB ? 1.5 : 2);
+  const changed = Math.abs(w / h - W / H) > 0.08 || !f;
+  W = w; H = h;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  if (changed) build();
+}
+
+// ---------- dibujo ----------
+function render() {
+  const { T, D, solid } = f, n = nx * ny, d = img.data, g = gimg.data;
+  for (let c = 0, o = 0; c < n; c++, o += 4) {
+    if (solid[c]) {
+      const y = (c / nx) | 0, sh = 40 + 10 * ((c * 7919) % 5) / 5;
+      d[o] = sh + 18; d[o + 1] = sh + 10; d[o + 2] = sh + 4; d[o + 3] = 255; g[o + 3] = 0; continue;
+    }
+    let a = D[c] * 1.4; if (a > 0.92) a = 0.92;
+    const t = T[c], li = (t >= 1.05 ? 255 : (t / 1.05 * 255) | 0) * 3;
+    const fr = LUT[li], fg = LUT[li + 1], fb = LUT[li + 2];
+    // humo gris iluminado desde abajo por el fuego
+    d[o] = 11 + (148 - 11) * a + fr; d[o + 1] = 8 + (138 - 8) * a + fg; d[o + 2] = 7 + (132 - 7) * a + fb; d[o + 3] = 255;
+    g[o] = fr; g[o + 1] = fg; g[o + 2] = fb; g[o + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+  ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  if (S.glow) {
+    gctx.putImageData(gimg, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    if (canFilter) { ctx.filter = `blur(${Math.round(cv.width / nx * 3)}px)`; ctx.globalAlpha = 0.7; ctx.drawImage(glowC, 0, 0, cv.width, cv.height); ctx.filter = 'none'; }
+    else { ctx.globalAlpha = 0.35; ctx.drawImage(glowC, -cv.width * 0.01, -cv.height * 0.01, cv.width * 1.02, cv.height * 1.02); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+// ---------- entrada ----------
+let drag = null;
+function cell(ev) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * nx, (ev.clientY - r.top) / r.height * ny]; }
+function apply(x, y, px, py, erase) {
+  const rad = Math.max(2.5, nx * (MOB ? 0.04 : 0.028));
+  if (S.mode == 'blow') {
+    const dx = (x - px) * 60, dy = (y - py) * 60, l = Math.hypot(dx, dy), k = l > 220 ? 220 / l : 1;
+    f.disc(x, y, rad * 1.4, (c, w) => { if (!f.solid[c]) { f.u[c] += (dx * k - f.u[c]) * w * 0.5; f.v[c] += (dy * k - f.v[c]) * w * 0.5; } });
+  } else if (S.mode == 'fire') {
+    f.disc(x, y, rad, (c, w) => { if (!f.solid[c]) { f.T[c] = Math.max(f.T[c], 1.25 * w + 0.2); f.D[c] += 0.05 * w; } });
+  } else {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - px, y - py)));
+    for (let s = 0; s <= steps; s++) {
+      const qx = px + (x - px) * s / steps, qy = py + (y - py) * s / steps;
+      f.disc(qx, qy, rad * 0.6, c => { const j = (c / nx) | 0; if (j < ny - 1) { f.solid[c] = erase ? 0 : 1; if (!erase) { f.T[c] = 0; f.D[c] = 0; f.u[c] = 0; f.v[c] = 0; } } });
+    }
+  }
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId);
+  const [x, y] = cell(ev); drag = { x, y, erase: ev.button == 2 || ev.shiftKey };
+  apply(x, y, x, y, drag.erase);
+});
+cv.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const [x, y] = cell(ev); apply(x, y, drag.x, drag.y, drag.erase); drag.x = x; drag.y = y;
+});
+const up = () => drag = null;
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+// ---------- panel ----------
+$('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}">${s.name}</button>`).join('');
+const setScene = Shell.pick('scenes', 's', S.scene, k => loadScene(k));
+const setMode = Shell.pick('modes', 'm', S.mode, m => { S.mode = m; $('hint').textContent = HINT[m]; cv.style.cursor = m == 'wall' ? 'cell' : 'crosshair'; snap(); });
+const fmt = { wind: v => v == 0 ? 'sin viento' : (v < 0 ? '← ' : '→ ') + Math.round(Math.abs(v) * 100) + '%', buoy: v => Math.round(v * 100) + '%', vort: v => Math.round(v * 100) + '%', cool: v => '×' + v.toFixed(2) };
+const setters = {};
+for (const k of ['wind', 'buoy', 'vort', 'cool']) setters[k] = Shell.range(k, fmt[k], v => { S[k] = v; if (f) f.P[k] = v; snap(); });
+Shell.check('glow', v => { S.glow = v; snap(); });
+$('quality').addEventListener('change', e => { S.quality = e.target.value; build(); snap(); });
+function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
+$('pause').addEventListener('click', togglePause);
+$('reset').addEventListener('click', () => loadScene(S.scene, true));
+$('erase').addEventListener('click', () => { const s = f.solid; s.fill(0); f.floor(); });
+addEventListener('keydown', ev => {
+  if (ev.target.closest && ev.target.closest('select,input')) return;
+  const k = ev.key.toLowerCase();
+  if (k == ' ') togglePause(); else if (k == 'r') loadScene(S.scene, true);
+  else if ('123456'.includes(k) && k) loadScene(Object.keys(SCENES)[+k - 1]);
+  else return;
+  ev.preventDefault();
+});
+function snap() { const { mode, scene, wind, buoy, vort, cool, glow, quality } = S; Shell.snap(() => ({ mode, scene, wind, buoy, vort, cool, glow, quality })); }
+
+// ---------- bucle ----------
+let last = performance.now(), acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1;
+  if (!S.paused) {
+    acc += dt; let n = 0;
+    while (acc >= 1 / 60 && n < 2) { f.step(1 / 60, MOB ? 14 : 20); acc -= 1 / 60; n++; }
+    if (acc > 0.05) acc = 0;
+  }
+  render();
+  Shell.fps(fps => `<b>${nx}×${ny}</b> celdas de aire · ${SCENES[S.scene].name} · ${fps} fps`);
+}
+Shell.start(d => {
+  for (const k of ['mode', 'scene', 'quality']) if (d[k] && (k != 'scene' || SCENES[d[k]])) S[k] = d[k];
+  for (const k of ['wind', 'buoy', 'vort', 'cool']) if (typeof d[k] == 'number') setters[k](d[k]);
+  if (typeof d.glow == 'boolean') { S.glow = d.glow; $('glow').checked = d.glow; }
+  $('quality').value = S.quality;
+  setMode(S.mode); $('hint').textContent = HINT[S.mode]; cv.style.cursor = S.mode == 'wall' ? 'cell' : 'crosshair';
+  Shell.layout(onResize);
+  if (!d.scene) loadScene(S.scene);
+  requestAnimationFrame(t => { last = t; frame(t); });
+});
+}
+</script>
+</body>
+</html>
