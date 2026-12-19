@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oleaje realista · Fase 2 · fluido 3D (WebGPU)</title>
+<title>Oleaje realista · Fase 3 · fluido 3D (WebGPU)</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
@@ -57,6 +57,8 @@ const PRESETS = {
 const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3, bil: true, rad: 0.75, jit: 0, sr: 2.5 };
 const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
+// Fase 3: rejilla y profundidad del agua del vaso por calidad (profundidad ≤ ~14-20 celdas: límite del solver de presión, ver CLAUDE.md)
+const PIS = { ligera: { gx: 32, gy: 32, gz: 32, depth: 10 }, normal: { gx: 48, gy: 44, gz: 48, depth: 14 }, alta: { gx: 72, gy: 64, gz: 72, depth: 18 } };
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
 const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'shade'];
 const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
@@ -67,24 +69,29 @@ function mkCfg(ov = {}) {
   const str = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) : d);
   const flag = (k, d) => !!(ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) !== '0' : d);
   const bench = !!Q.get('bench');
-  const gx = num('gx', base.gx), gy = num('gy', base.gy), gz = num('gz', base.gz), scene = str('scene', 'presa'), ppc = num('ppc', 8);
+  const scene = str('scene', 'presa'), pis = scene === 'piscina', pp = PIS[q] || PIS.normal;   // piscina = vaso (Fase 3); la piscina de la Fase 0-2 pasa a ser ?scene=tanque
+  const gx = num('gx', pis ? pp.gx : base.gx), gy = num('gy', pis ? pp.gy : base.gy), gz = num('gz', pis ? pp.gz : base.gz), ppc = num('ppc', 8), depth = num('depth', pp.depth);
   // caja de agua inicial: ?bx= ?by= (celdas; la profundidad en z llena el tanque); 'reposo' = agua quieta llenando todo el fondo. Si no se da ?n, n = bx·by·bz·ppc
   let bx = num('bx', 0), by = num('by', 0), n = num('n', base.n);
   if (scene === 'reposo') { bx = gx - 2; if (!by) by = Math.round((gy - 2) * 0.4); }
   if (ov.n === undefined && !Q.has('n') && bx && by) n = Math.round(bx * by * (gz - 2) * ppc);
+  let vaso = null;
+  if (pis) { vaso = vasoGeom(gx, gy, gz, depth, ppc); n = vaso.cells * ppc; }   // n sale de la geometría: ppc partículas por celda de agua
   return {
-    q, gx, gy, gz, n, bx, by, ppc,
+    q, gx, gy, gz, n, bx, by, ppc, vaso, depth,
+    px: num('px', 0), py: num('py', 0), vx: num('vx', 0), vy: num('vy', 0), olaT: Q.has('ola') ? +Q.get('ola') : null,   // estado inicial del vaso y arranque de la ola (s) para pruebas reproducibles
+    world: flag('world', pis),   // suelo, cielo y vaso de cristal en el sombreado
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    az: num('az', 35), el: num('el', 22),
+    az: num('az', pis ? 0 : 35), el: num('el', pis ? 18 : 22),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
     scene, v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
-    surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', FINAL.mouse),
+    surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', pis ? false : FINAL.mouse),
     synth: ov.synth !== undefined ? ov.synth : bench,     // ratón sintético (trayectoria fija) en el banco
     sim: true, render: true,
   };
@@ -112,11 +119,25 @@ struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f };   // g=(gx,gy,gz,n) d=
 @group(0) @binding(16) var<storage, read_write> cellCnt: array<atomic<u32>>;
 @group(0) @binding(17) var<storage, read_write> cellStart: array<u32>;
 @group(0) @binding(18) var<storage, read_write> rank: array<u32>;
+// Fase 3: el vaso (SDF analítico de un cono truncado, en el sistema de referencia del vaso) y la gravedad efectiva g − a del paso
+struct Wall { a: vec4f, b: vec4f, c: vec4f };   // a=(vaso 0/1, radio interior en el fondo, conicidad k, y del fondo del hueco) b=(cx, cz, y del borde, grosor horizontal del cristal) c=(1/√(1+k²), margen de las partículas,0,0)
+@group(0) @binding(19) var<uniform> WL: Wall;
+@group(0) @binding(20) var<uniform> geff: vec4f;
 
 override TK: u32 = 4u;
 const FP: f32 = 16384.0;
 
 fn nid(x: u32, y: u32, z: u32) -> u32 { return x + P.d.x * (y + P.d.y * z); }
+// celda sólida: paredes de la caja (x, z, fondo y techo, salvo el techo del vaso, que está abierto) y, en el vaso, el fondo y el exterior del cono bajo el borde
+fn solidCell(c: vec3i) -> bool {
+  let g = vec3i(P.g.xyz);
+  if (c.x <= 0 || c.z <= 0 || c.y <= 0 || c.x >= g.x - 1 || c.z >= g.z - 1) { return true; }
+  if (WL.a.x < 0.5) { return c.y >= g.y - 1; }
+  if (c.y >= g.y - 1) { return false; }
+  let p = vec3f(c) + vec3f(0.5);
+  if (p.y < WL.a.w) { return true; }
+  return p.y < WL.b.z && length(p.xz - WL.b.xy) > WL.a.y + WL.a.z * (p.y - WL.a.w);
+}
 fn compOff(c: u32) -> vec3f {
   if (c == 0u) { return vec3f(0.0, 0.5, 0.5); }
   if (c == 1u) { return vec3f(0.5, 0.0, 0.5); }
@@ -169,6 +190,7 @@ fn p2g(@builtin(global_invocation_id) gid: vec3u) {
   let i = gid.x;
   if (i >= P.g.w) { return; }
   let pa = parts[i];
+  if (pa.pos.w < 0.0) { return; }     // partícula muerta (derramada fuera del vaso)
   let xp = pa.pos.xyz;
   let cell = vec3u(floor(xp));
   atomicAdd(&marker[nid(cell.x, cell.y, cell.z)], 1u);     // nº de partículas por celda (marca fluido y da la densidad)
@@ -213,7 +235,7 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
     if (w > 0) {
       x0 = f32(m) / f32(w);
       x = x0;
-      if (c == 1u) { x += P.s.y * P.s.x; }
+      x += geff[c] * P.s.x;     // gravedad efectiva (en el vaso: g − aceleración del vaso); va en v, no en v0
     }
     v[c] = x;
     v0[c] = x0;
@@ -238,17 +260,16 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   let g = P.g.xyz;
+  let ic = vec3i(id);
+  let sHere = solidCell(ic);
   var t = 2u;
-  var pc = 0u;
-  if (id.x < g.x && id.y < g.y && id.z < g.z) {
-    let solid = id.x == 0u || id.y == 0u || id.z == 0u || id.x == g.x - 1u || id.y == g.y - 1u || id.z == g.z - 1u;
-    if (!solid) { pc = atomicLoad(&marker[n]); t = select(0u, 1u, pc > 0u); }
-  }
+  if (id.x < g.x && id.y < g.y && id.z < g.z && !sHere) { t = select(0u, 1u, atomicLoad(&marker[n]) > 0u); }
   atomicStore(&marker[n], 0u);
   ctype[n] = t;
-  if (id.x <= 1u || id.x >= g.x - 1u) { v.x = 0.0; v0.x = 0.0; }
-  if (id.y <= 1u || id.y >= g.y - 1u) { v.y = 0.0; v0.y = 0.0; }
-  if (id.z <= 1u || id.z >= g.z - 1u) { v.z = 0.0; v0.z = 0.0; }
+  // caras (componente c de la velocidad en el nodo id = cara entre la celda id−e_c e id) contra celdas sólidas: velocidad 0
+  if (sHere || solidCell(ic - vec3i(1, 0, 0))) { v.x = 0.0; v0.x = 0.0; }
+  if (sHere || solidCell(ic - vec3i(0, 1, 0))) { v.y = 0.0; v0.y = 0.0; }
+  if (sHere || solidCell(ic - vec3i(0, 0, 1))) { v.z = 0.0; v0.z = 0.0; }
   grid[n] = vec4f(v, 0.0);
   gridOld[n] = vec4f(v0, dens);        // .w = densidad suavizada (para la corrección de volumen)
 }
@@ -369,7 +390,7 @@ var<workgroup> wbase: u32;
 fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_index) li: u32) {
   let i = gid.x;
   var isSurf = false;
-  if (i < P.g.w) {
+  if (i < P.g.w && parts[i].pos.w >= 0.0) {
     let pa = parts[i];
     let xp = pa.pos.xyz;
     var vNew = vec3f(0.0);
@@ -414,12 +435,34 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     if (x.x > hi.x) { x.x = hi.x; v.x = min(v.x, 0.0); }
     if (x.y > hi.y) { x.y = hi.y; v.y = min(v.y, 0.0); }
     if (x.z > hi.z) { x.z = hi.z; v.z = min(v.z, 0.0); }
-    parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
-    // superficie: alguna de las 6 celdas vecinas no es fluido (aire o pared; las paredes se ven como cristal)
-    let cc = vec3u(floor(x));
-    isSurf = ctype[nid(cc.x - 1u, cc.y, cc.z)] != 1u || ctype[nid(cc.x + 1u, cc.y, cc.z)] != 1u
-          || ctype[nid(cc.x, cc.y - 1u, cc.z)] != 1u || ctype[nid(cc.x, cc.y + 1u, cc.z)] != 1u
-          || ctype[nid(cc.x, cc.y, cc.z - 1u)] != 1u || ctype[nid(cc.x, cc.y, cc.z + 1u)] != 1u;
+    // vaso: colisión con el SDF (cono truncado + fondo) y derrame (muerta si cae fuera del cristal bajo el borde o sale por arriba)
+    var dead = false;
+    if (WL.a.x > 0.5) {
+      let rho = length(x.xz - WL.b.xy);
+      let R = WL.a.y + WL.a.z * (x.y - WL.a.w);
+      if ((x.y < WL.b.z && rho > R + WL.b.w + 0.5) || x.y > f32(P.g.y) - 2.0) { dead = true; }
+      else {
+        var d = x.y - WL.a.w;
+        var nw = vec3f(0.0, 1.0, 0.0);
+        if (x.y < WL.b.z) {
+          let ds = (R - rho) * WL.c.x;
+          if (ds < d) { d = ds; let e = (x.xz - WL.b.xy) / max(rho, 0.001); nw = vec3f(-WL.c.x * e.x, WL.a.z * WL.c.x, -WL.c.x * e.y); }
+        }
+        if (d < WL.c.y) { x += nw * (WL.c.y - d); let vn = dot(v, nw); if (vn < 0.0) { v -= nw * vn; } }
+        // la partícula debe quedar en una celda no sólida (la rejilla ve el vaso voxelizado): si cae en una sólida (esquinas de la escalera), se empuja hacia dentro
+        for (var it = 0; it < 3; it++) { if (!solidCell(vec3i(floor(x)))) { break; } x += nw * 0.5; }
+      }
+    }
+    if (dead) {
+      parts[i] = Part(vec4f(1.5, 1.5, 1.5, -1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
+    } else {
+      parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
+      // superficie: alguna de las 6 celdas vecinas no es fluido (aire o pared; las paredes se ven como cristal)
+      let cc = vec3u(floor(x));
+      isSurf = ctype[nid(cc.x - 1u, cc.y, cc.z)] != 1u || ctype[nid(cc.x + 1u, cc.y, cc.z)] != 1u
+            || ctype[nid(cc.x, cc.y - 1u, cc.z)] != 1u || ctype[nid(cc.x, cc.y + 1u, cc.z)] != 1u
+            || ctype[nid(cc.x, cc.y, cc.z - 1u)] != 1u || ctype[nid(cc.x, cc.y, cc.z + 1u)] != 1u;
+    }
   }
   // añadir a la lista de superficie con una sola atómica global por workgroup
   var mine = 0u;
@@ -434,7 +477,8 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
 /* ---------------- WGSL: dibujado SSF + ratón ---------------- */
 const WGSL_REN = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
-struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
+struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f, wld: vec4f, gl0: vec4f, gl1: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
+// Fase 3 (todo en el sistema de la rejilla): wld=(y del suelo, desplazamiento x y z a coordenadas de mundo, mundo 0/1)  gl0=(cx, cz, y del fondo del hueco, y del borde)  gl1=(radio interior en el fondo, conicidad k, grosor horizontal del cristal, 0)
 @group(0) @binding(0) var<uniform> cam: Cam;
 @group(0) @binding(1) var<storage, read> parts: array<Part>;
 @group(0) @binding(2) var<storage, read> surf: array<u32>;
@@ -453,7 +497,7 @@ fn mkv(pi: u32, vi: u32) -> VOut {
 @vertex fn vs_surf(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut { return mkv(surf[ii], vi); }
 @vertex fn vs_thick(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
   let k = ii * u32(cam.prm2.x);
-  if (k >= arrayLength(&parts)) { var o: VOut; o.pos = vec4f(2.0, 2.0, 2.0, 1.0); o.uv = vec2f(0.0); o.cz = 0.0; return o; }
+  if (k >= arrayLength(&parts) || parts[k].pos.w < 0.0) { var o: VOut; o.pos = vec4f(2.0, 2.0, 2.0, 1.0); o.uv = vec2f(0.0); o.cz = 0.0; return o; }
   return mkv(k, vi);
 }
 struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
@@ -563,18 +607,8 @@ fn vposF(p: vec2f, d: f32) -> vec3f {   // posición en vista de un píxel de pa
   let ndc = vec2f(p.x / cam2.prm.z * 2.0 - 1.0, 1.0 - p.y / cam2.prm.w * 2.0);
   return vec3f(ndc.x * d / cam2.proj[0][0], ndc.y * d / cam2.proj[1][1], -d);
 }
-@fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
-  let dimsI = vec2i(textureDimensions(dT));
-  let dims = vec2f(dimsI);
-  let bil = cam2.prm2.z > 0.5;
-  let s = clamp(vec2i(fp.xy * cam2.prm.y), vec2i(0), dimsI - vec2i(1));
-  var dc = 0.0;
-  if (bil) { dc = dsmp(fp.xy).x; } else { dc = textureLoad(dT, s, 0).r; }
+fn fluidCol(fp: vec4f, dc: f32, dimsI: vec2i, dims: vec2f, bil: bool, s: vec2i) -> vec3f {
   let sun = normalize(cam2.sun.xyz);
-  if (dc <= 0.0) {
-    let y = fp.y / cam2.prm.w;
-    return vec4f(pow(mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), y), vec3f(1.0 / 2.2)), 1.0);
-  }
   var ddx = vec3f(1.0, 0.0, 0.0);
   var ddy = vec3f(0.0, 1.0, 0.0);
   var pc = vec3f(0.0);
@@ -613,8 +647,88 @@ fn vposF(p: vec2f, d: f32) -> vec3f {   // posición en vista de un píxel de pa
   let T = exp(-th * vec3f(0.12, 0.04, 0.025));
   let body = mix(vec3f(0.01, 0.10, 0.16), vec3f(0.22, 0.62, 0.68), T) * (0.45 + 0.55 * max(dot(Nw, sun), 0.0));
   let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0;
-  let c = mix(body, skyc(Rw), F) + vec3f(spec);
-  return vec4f(pow(c, vec3f(1.0 / 2.2)), 1.0);
+  return mix(body, skyc(Rw), F) + vec3f(spec);
+}
+
+// ---- mundo de la piscina: suelo con sombra, cielo y vaso de cristal (cono truncado analítico) ----
+struct Hits { t: vec2f, ok: vec2f };   // las dos raíces ordenadas de un rayo con el cono y si cada punto cae en el tramo del vaso
+fn coneHits(o: vec3f, d: vec3f, a: f32) -> Hits {
+  let k = cam2.gl1.y;
+  let oo = o.xz - cam2.gl0.xy;
+  let ra = a + k * (o.y - cam2.gl0.z);
+  let A = dot(d.xz, d.xz) - k * k * d.y * d.y;
+  let B = 2.0 * (dot(oo, d.xz) - k * d.y * ra);
+  let C = dot(oo, oo) - ra * ra;
+  var h: Hits;
+  h.t = vec2f(-1.0);
+  h.ok = vec2f(0.0);
+  let disc = B * B - 4.0 * A * C;
+  if (abs(A) < 0.000001 || disc < 0.0) { return h; }
+  let sq = sqrt(disc);
+  var t0 = (-B - sq) / (2.0 * A);
+  var t1 = (-B + sq) / (2.0 * A);
+  if (t0 > t1) { let tt = t0; t0 = t1; t1 = tt; }
+  h.t = vec2f(t0, t1);
+  let y0 = o.y + t0 * d.y;
+  let y1 = o.y + t1 * d.y;
+  h.ok = vec2f(select(0.0, 1.0, t0 > 0.0 && y0 > 0.0 && y0 < cam2.gl0.w && a + k * (y0 - cam2.gl0.z) > 0.0),
+               select(0.0, 1.0, t1 > 0.0 && y1 > 0.0 && y1 < cam2.gl0.w && a + k * (y1 - cam2.gl0.z) > 0.0));
+  return h;
+}
+fn worldBg(o: vec3f, d: vec3f) -> vec3f {
+  var c = skyc(d);
+  if (d.y < -0.0001) {
+    let tf = (cam2.wld.x - o.y) / d.y;
+    if (tf > 0.0) {
+      let h = o + d * tf;
+      let w = (h.xz + cam2.wld.yz) / 10.0;
+      let ck = step(0.25, fract((floor(w.x) + floor(w.y)) * 0.5));
+      var fc = mix(vec3f(0.10, 0.15, 0.17), vec3f(0.15, 0.21, 0.23), ck);
+      let ro = cam2.gl1.x + cam2.gl1.z + 2.0;
+      let sh = 1.0 - smoothstep(ro - 4.0, ro + 8.0, length(h.xz - cam2.gl0.xy));
+      fc = fc * (1.0 - 0.6 * sh / (1.0 + max(-cam2.wld.x, 0.0) * 0.08));       // sombra bajo el vaso (más difusa si vuela)
+      c = mix(fc, skyc(normalize(vec3f(d.x, 0.02, d.z))), 1.0 - exp(-tf * 0.006));
+    }
+  }
+  return c;
+}
+fn glassLayer(col: vec3f, o: vec3f, d: vec3f, t: f32) -> vec3f {
+  let p = o + d * t;
+  let e = normalize(p.xz - cam2.gl0.xy + vec2f(0.0001, 0.0));
+  var n = normalize(vec3f(e.x, -cam2.gl1.y, e.y));
+  if (dot(n, d) > 0.0) { n = -n; }
+  let ndv = clamp(-dot(n, d), 0.0, 1.0);
+  let F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+  let edge = pow(1.0 - ndv, 3.0);
+  let r = reflect(d, n);
+  let spec = pow(max(dot(r, normalize(cam2.sun.xyz)), 0.0), 120.0) * 2.0;
+  let a = clamp(F + edge * 0.7 + 0.03, 0.0, 0.85);
+  return col * (1.0 - a) + skyc(r) * F * 1.2 + vec3f(0.55, 0.8, 0.85) * edge * 0.45 + vec3f(spec);
+}
+@fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+  let dimsI = vec2i(textureDimensions(dT));
+  let dims = vec2f(dimsI);
+  let bil = cam2.prm2.z > 0.5;
+  let s = clamp(vec2i(fp.xy * cam2.prm.y), vec2i(0), dimsI - vec2i(1));
+  var dc = 0.0;
+  if (bil) { dc = dsmp(fp.xy).x; } else { dc = textureLoad(dT, s, 0).r; }
+  let world = cam2.wld.w > 0.5;
+  var col = vec3f(0.0);
+  if (dc > 0.0) { col = fluidCol(fp, dc, dimsI, dims, bil, s); }
+  else if (!world) { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
+  if (world) {
+    // rayo del píxel en el sistema de la rejilla (la vista incluye la posición del vaso en el mundo)
+    let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
+    let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
+    let c0 = cam2.view[0].xyz; let c1 = cam2.view[1].xyz; let c2 = cam2.view[2].xyz; let tv = cam2.view[3].xyz;
+    let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
+    let d = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
+    if (dc <= 0.0) { col = worldBg(o, d); }
+    let h = coneHits(o, d, cam2.gl1.x + cam2.gl1.z);
+    if (h.ok.y > 0.5 && dc <= 0.0) { col = glassLayer(col, o, d, h.t.y); }                                  // pared trasera (sin agua delante)
+    if (h.ok.x > 0.5 && (dc <= 0.0 || h.t.x * -dv.z < dc)) { col = glassLayer(col, o, d, h.t.x); }          // pared delantera, si el agua no la tapa
+  }
+  return vec4f(pow(col, vec3f(1.0 / 2.2)), 1.0);
 }
 
 // ---- ratón: punto 3D bajo el cursor a partir de la profundidad (filtrada) del fotograma anterior; todo en GPU, sin lecturas ----
@@ -785,9 +899,41 @@ function tilePipe(k) {
 }
 
 /* ---------------- construcción de la escena ---------------- */
+/* ---------------- el vaso (Fase 3): cono truncado en el sistema de la rejilla; espejo en JS del SDF de WGSL ---------------- */
+// radio interior R(y) = rb + k·(y − yf); fondo del hueco en yf, borde (boca abierta) en yr; el agua llega a yf + depth. La cota de la rejilla bajo yr, fuera del cono, es sólida.
+function vasoGeom(gx, gy, gz, depth, ppc) {
+  const yf = 2, yr = gy - 8, rt = Math.min(gx, gz) / 2 - 4, rb = rt * 0.85, k = (rt - rb) / (yr - yf), tw = 1;
+  const V = { cx: gx / 2, cz: gz / 2, yf, yr, rb, rt, k, c: 1 / Math.sqrt(1 + k * k), tw, twh: tw * Math.sqrt(1 + k * k), pad: 0.05,   // pad pequeño: con 0,9 la primera capa de celdas junto al fondo quedaba sin partículas (= aire) y el agua no tenía presión que la sostuviera
+ level: yf + depth, ppc, cells: 0 };
+  for (let z = 1; z < gz - 1; z++) for (let y = yf; y < V.level; y++) for (let x = 1; x < gx - 1; x++) if (vasoD(V, x + 0.5, y + 0.5, z + 0.5)[0] >= 0) V.cells++;
+  return V;
+}
+// distancia al contorno del hueco (> 0 dentro) y normal hacia dentro
+function vasoD(V, x, y, z) {
+  const dx = x - V.cx, dz = z - V.cz, rho = Math.hypot(dx, dz), R = V.rb + V.k * (y - V.yf);
+  let d = y - V.yf, nx = 0, ny = 1, nz = 0;
+  if (y < V.yr) { const ds = (R - rho) * V.c; if (ds < d) { d = ds; const e = rho > 1e-3 ? 1 / rho : 0; nx = -V.c * dx * e; ny = V.k * V.c; nz = -V.c * dz * e; } }
+  return [d, nx, ny, nz];
+}
+function genVaso(c) {
+  const V = c.vaso, { gx, gz, n } = c, F = new Float32Array(n * 20), rng = mulberry32(12345);
+  let k = 0;
+  for (let z = 1; z < gz - 1; z++) for (let y = V.yf; y < V.level; y++) for (let x = 1; x < gx - 1; x++) {
+    if (vasoD(V, x + 0.5, y + 0.5, z + 0.5)[0] < 0) continue;
+    for (let j = 0; j < V.ppc; j++, k++) {
+      let p = [x + rng(), y + rng(), z + rng()], dd = vasoD(V, ...p);
+      for (let t = 0; t < 8 && dd[0] < V.pad + 0.02; t++) { p = [x + rng(), y + rng(), z + rng()]; dd = vasoD(V, ...p); }     // muestreo por rechazo dentro de la celda
+      if (dd[0] < V.pad) { const s = V.pad - dd[0]; p[0] += dd[1] * s; p[1] += dd[2] * s; p[2] += dd[3] * s; }
+      F[k * 20] = p[0]; F[k * 20 + 1] = p[1]; F[k * 20 + 2] = p[2];
+    }
+  }
+  if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
+  return { F, bx: 0, by: 0, bz: 0, ppc: V.ppc };
+}
 function genParticles(c) {
+  if (c.scene === 'piscina') return genVaso(c);
   const { gx, gy, gz, n } = c, bz = gz - 2; let bx, by;
-  if (c.scene === 'piscina') { bx = gx - 2; by = Math.max(2, Math.min(Math.round((gy - 2) * 0.4), Math.round(n / 8 / (bx * bz)))); }   // ~8 partículas por celda
+  if (c.scene === 'tanque') { bx = gx - 2; by = Math.max(2, Math.min(Math.round((gy - 2) * 0.4), Math.round(n / 8 / (bx * bz)))); }   // ~8 partículas por celda
   else { by = Math.round((gy - 2) * 0.8); bx = Math.max(2, Math.min(gx - 2, Math.round(n / 8 / (by * bz)))); }
   if (c.bx && c.by) { bx = Math.min(c.bx, gx - 2); by = Math.min(c.by, gy - 2); }
   const cells = bx * by * bz, F = new Float32Array(n * 20), rng = mulberry32(12345);
@@ -799,7 +945,7 @@ function genParticles(c) {
       // jitter dentro de la celda (+ jit·(±0,5 celda) hacia las vecinas): sin él las partículas quedan en capas a la misma altura y el agua en reposo muestra rayas
       const jt = c.jit, lo = 1.01, J = (v, g) => Math.min(g - 1.01, Math.max(lo, v + (rng() - 0.5) * jt));
       F[k * 20] = J(1 + cx + rng(), gx); F[k * 20 + 1] = J(1 + cy + rng(), gy); F[k * 20 + 2] = J(1 + cz + rng(), gz);
-      if (c.scene === 'piscina') F[k * 20 + 4] = c.v0;
+      if (c.scene === 'tanque') F[k * 20 + 4] = c.v0;
     }
   }
   if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
@@ -814,8 +960,13 @@ function build(c) {
   const gp = genParticles(c);
   const B = { partsA: mkb(n * 80), partsB: mkb(n * 80), acc: mkb(N3 * 24), marker: mkb(N3 * 4), grid: mkb(N3 * 16), gridOld: mkb(N3 * 16), ctype: mkb(N3 * 4), divg: mkb(N3 * 4), pr: mkb(N3 * 4),
     coef: mkb(N3 * 8), cellCnt: mkb(N3 * 4), cellStart: mkb(N3 * 4), rank: mkb(n * 4), surf: mkb(n * 4),
-    ind: mkb(16, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ms: mkb(64), mIn: mkb(32, U.UNIFORM | U.COPY_DST) };
+    ind: mkb(16, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ms: mkb(64), mIn: mkb(32, U.UNIFORM | U.COPY_DST),
+    wall: mkb(48, U.UNIFORM | U.COPY_DST), geff: mkb(16, U.UNIFORM | U.COPY_DST), geStage: mkb(64, U.COPY_SRC | U.COPY_DST) };
   dev.queue.writeBuffer(B.partsA, 0, gp.F);
+  const V = c.vaso;   // vaso (solo en ?scene=piscina): el SDF de la simulación y de la vista
+  dev.queue.writeBuffer(B.wall, 0, new Float32Array(V ? [1, V.rb, V.k, V.yf, V.cx, V.cz, V.yr, V.twh, V.c, V.pad, 0, 0] : new Array(12).fill(0)));
+  const g0 = new Float32Array([0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0]);   // gravedad efectiva de cada paso del fotograma (hasta 4)
+  dev.queue.writeBuffer(B.geStage, 0, g0); dev.queue.writeBuffer(B.geff, 0, g0, 0, 4);
   dev.queue.writeBuffer(B.ind, 0, new Uint32Array([4, 0, 0, 0]));
   const params = mkb(64, U.UNIFORM | U.COPY_DST);
   const pd = new ArrayBuffer(64), dv = new DataView(pd);
@@ -825,20 +976,20 @@ function build(c) {
   dev.queue.writeBuffer(params, 0, pd);
   const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
   const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
-  const camB = mkb(176, U.UNIFORM | U.COPY_DST);
+  const camB = mkb(224, U.UNIFORM | U.COPY_DST);
   // grupos de enlace de la simulación; [k] según qué búfer de partículas es el actual (la ordenación alterna A y B)
   const side = [0, 1].map(k => {
     const A = k === 0 ? B.partsA : B.partsB, Bp = k === 0 ? B.partsB : B.partsA;
     return {
       p2g: bg(PL.p2g, { 0: params, 1: A, 2: B.acc, 3: B.marker }),
-      g2p: bg(PL.g2p, { 0: params, 1: A, 4: B.grid, 5: B.gridOld, 6: B.ctype, 13: B.ind, 14: B.surf }),
+      g2p: bg(PL.g2p, { 0: params, 1: A, 4: B.grid, 5: B.gridOld, 6: B.ctype, 13: B.ind, 14: B.surf, 19: B.wall }),
       sCount: bg(PL.sCount, { 0: params, 1: A, 16: B.cellCnt, 18: B.rank }),
       sScatter: bg(PL.sScatter, { 0: params, 1: A, 15: Bp, 17: B.cellStart, 18: B.rank }),
       depth: bg(PL.depth, { 0: camB, 1: A }), depthS: bg(PL.depthS, { 0: camB, 1: A, 2: B.surf }), depthSF: bg(PL.depthSF, { 0: camB, 1: A, 2: B.surf }), thick: bg(PL.thick, { 0: camB, 1: A }),
     };
   });
   const common = {
-    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms }),
+    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms, 19: B.wall, 20: B.geff }),
     div: bg(PL.div, { 0: params, 4: B.grid, 5: B.gridOld, 6: B.ctype, 7: B.divg, 8: B.pr, 11: B.coef }),
     press: [0, 1].map(k => bg(PL.press, { 0: params, 6: B.ctype, 7: B.divg, 8: B.pr, 9: colB[k] })),
     pressC: [0, 1].map(k => bg(PL.pressC, { 0: params, 8: B.pr, 9: colB[k], 11: B.coef })),
@@ -847,16 +998,26 @@ function build(c) {
     scan: bg(PL.sScan, { 0: params, 16: B.cellCnt, 17: B.cellStart }),
   };
   // render
-  const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180, ctr = [gx / 2, gy * 0.33, gz / 2];
-  const dist = 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
+  const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180;
+  // piscina: la cámara está fija en el mundo (el vaso se mueve); el resto de escenas, centrada en la rejilla
+  const ctr = V ? [0, gy * 0.4, 0] : [gx / 2, gy * 0.33, gz / 2];
+  const dist = V ? 2.6 * gy : 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
   const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
   const view = lookAt(eye, ctr, [0, 1, 0]), proj = perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3);
   const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
   dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, c.sr])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, c.sr]));
   const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
   cfg.W0 = c.W; cfg.H0 = c.H;       // resolución completa (la dinámica escala cfg.W/H)
-  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(44), mdata: new Float32Array(8) };
+  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(56), mdata: new Float32Array(8), pis: null, wld: [0, 0, 0, 0] };
   O.S = S;
+  if (V) {
+    // base de la cámara (para convertir el ratón en un punto del plano z = 0 del mundo) y límites de la sala
+    const nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const f = nrm(ctr.map((v, i) => v - eye[i])), r = nrm(cr(f, [0, 1, 0])), u = cr(r, f);
+    S.pisCam = { eye, ctr, f, r, u, Xr: eye[2] * Math.tan(22.5 * Math.PI / 180) * (c.W / c.H) * 0.95 - (V.rt + V.twh + 2) };
+    S.pis = { P: [c.px, c.py], V: [c.vx, c.vy], grab: false, off: [0, 0], tgt: [0, 0], land: [0, 0], vt: [0, 0], ola: c.olaT === null ? null : { t: -c.olaT, x0: 0 }, acc: [0, 0] };
+    pisView();
+  }
   syncUniforms();
 }
 // texturas del SSF a una escala (se crean al usarlas: así el banco puede alternar escalas en caliente)
@@ -885,6 +1046,8 @@ function shadeBG(rs, th, ts) {
 function syncUniforms() {
   const cd = S.cdata;
   cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, 0], 40);
+  const V = cfg.vaso;
+  cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.rb, V.k, V.twh, 0] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
   dev.queue.writeBuffer(S.camB, 0, cd);
   if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
 }
@@ -962,9 +1125,74 @@ function resizeRender(W, H) {
   cfg.W = W; cfg.H = H; const cv = $('c'); cv.width = W; cv.height = H;
   syncUniforms();
 }
+/* ---------------- dinámica del vaso (CPU) ----------------
+   La simulación vive en el sistema de referencia del vaso: el vaso se mueve en el mundo y el agua ve la gravedad efectiva
+   g_ef = g − a, con a = (V_nueva − V_vieja)/dt, aceleración real del vaso incluidos los impulsos de choque. En caída libre g_ef = 0 (el agua flota);
+   en reposo sobre el suelo a = 0; al chocar, el impulso del suelo se reparte en 3 pasos (si no, el agua atravesaría el fondo). El vaso solo se mueve en el plano z = 0. */
+const PISD = { w0: 14, amax: 3.5 * 160, vmax: 55, ymax: 32, rest: 0.2, fric: 3 };      // ymax: altura máxima a la que la mano sube el vaso (la caída máxima ≈ 100 celdas/s ≈ 1,7 celdas por paso)
+function pisView() {
+  const p = S.pis, C = S.pisCam, org = [p.P[0] - cfg.gx / 2, p.P[1], -cfg.gz / 2];      // origen de la rejilla en el mundo
+  S.view = lookAt(C.eye.map((v, i) => v - org[i]), C.ctr.map((v, i) => v - org[i]), [0, 1, 0]);
+  S.wld = [-p.P[1], org[0], org[2], cfg.world ? 1 : 0];
+}
+function mouseWorld() {      // punto del plano z = 0 bajo el cursor
+  const m = O.mouse, C = S.pisCam; if (m.u === undefined) return null;
+  const th = Math.tan(22.5 * Math.PI / 180), asp = cfg.W / cfg.H, nx = m.u * 2 - 1, ny = 1 - m.v * 2;
+  const d = [0, 1, 2].map(i => C.f[i] + C.r[i] * nx * th * asp + C.u[i] * ny * th), t = -C.eye[2] / d[2];
+  return t > 0 ? [C.eye[0] + d[0] * t, C.eye[1] + d[1] * t] : null;
+}
+function olaOmega() {      // frecuencia del primer modo de chapoteo del vaso (cuenca circular): ω² = g·κ·tanh(κ·h), κ = 1,841/R
+  const V = cfg.vaso, R = V.rb + V.k * cfg.depth, kap = 1.841 / R;
+  return { w: Math.sqrt(SIM.grav * kap * Math.tanh(kap * cfg.depth)), R };
+}
+function pisStep(dt) {
+  const p = S.pis, C = S.pisCam, D = PISD, Vo = [p.V[0], p.V[1]];
+  let ax = 0, ay = 0;
+  if (p.grab) {                        // muelle amortiguado hacia el cursor
+    const t = mouseWorld(); if (t) p.tgt = [t[0] + p.off[0], Math.min(D.ymax, t[1] + p.off[1])];
+    ax = D.w0 * D.w0 * (p.tgt[0] - p.P[0]) - 2 * D.w0 * p.V[0]; ay = D.w0 * D.w0 * (p.tgt[1] - p.P[1]) - 2 * D.w0 * p.V[1];
+    const l = Math.hypot(ax, ay); if (l > D.amax) { ax *= D.amax / l; ay *= D.amax / l; }
+  } else if (p.P[1] > 0.001 || p.V[1] > 0) ay = -SIM.grav;
+  else ax = -D.fric * p.V[0];          // apoyado en el suelo: rozamiento
+  p.V[0] += ax * dt; p.V[1] += ay * dt;
+  if (p.grab) { const vl = Math.hypot(p.V[0], p.V[1]); if (vl > D.vmax) { p.V[0] *= D.vmax / vl; p.V[1] *= D.vmax / vl; } }     // la mano limita la velocidad del lanzamiento (el vuelo libre no)
+  p.P[0] += p.V[0] * dt; p.P[1] += p.V[1] * dt;
+  const o = p.ola;
+  if (o) {                              // ola gigante: sacudida resonante en x a la frecuencia del chapoteo, con rampa de entrada y salida
+    if (o.t < 0) o.t += dt;
+    else {
+      if (o.t === 0 || o.x0 === undefined) o.x0 = p.P[0];
+      const { w, R } = olaOmega(), T = 3.2 * 2 * Math.PI / w, A = 0.2 * R;
+      o.t += dt;
+      if (o.t >= T) { p.ola = null; p.P[0] = o.x0; p.V[0] = 0; }
+      else { const env = Math.min(1, o.t / 1.2, (T - o.t) / 0.8), x = o.x0 + A * env * Math.sin(w * o.t); p.V[0] = (x - p.P[0]) / dt; p.P[0] = x; }
+    }
+  }
+  // contactos con el suelo (y ≥ 0) y las paredes de la sala (|x| ≤ Xr): rebote amortiguado repartido en 3 pasos
+  for (let a = 0; a < 2; a++) {
+    const lo = a === 0 ? -C.Xr : 0, hi = a === 0 ? C.Xr : 1e9, v = p.V[a];
+    if (p.land[a] === 0 && ((p.P[a] <= lo && v < -0.5) || (p.P[a] >= hi && v > 0.5))) { p.land[a] = 3; p.vt[a] = Math.abs(v) * D.rest * -Math.sign(v); if (Math.abs(p.vt[a]) < 4) p.vt[a] = 0; }
+    if (p.land[a] > 0) { p.V[a] += (p.vt[a] - p.V[a]) / p.land[a]; p.land[a]--; }
+    p.P[a] = Math.min(hi, Math.max(lo, p.P[a]));
+    if (a === 1 && p.P[1] <= 0.001 && p.V[1] < 0 && p.land[1] === 0) p.V[1] = 0;
+  }
+  return [(p.V[0] - Vo[0]) / dt, (p.V[1] - Vo[1]) / dt];
+}
+// gravedad efectiva de los pasos del fotograma (se copian a la uniforme en el codificador, uno por paso) y vista de la cámara
+function prepSteps(steps) {
+  const st = new Float32Array(16);
+  let last = [0, -SIM.grav];
+  for (let i = 0; i < 4; i++) { if (i < steps) { const a = pisStep(SIM.dt); last = [-a[0], -SIM.grav - a[1]]; } st.set([last[0], last[1], 0, 0], i * 4); }
+  dev.queue.writeBuffer(S.B.geStage, 0, st);
+  S.pis.acc = [-last[0], -last[1] - SIM.grav];
+  pisView();
+}
 function encodeFrame(enc, targetView, fmt, steps = 1) {
   uploadMouse();
-  if (cfg.sim) for (let i = 0; i < steps; i++) simStep(enc);
+  steps = Math.min(steps, 4);
+  if (S.pis && cfg.sim) prepSteps(steps);
+  if (S.pis) syncUniforms();
+  if (cfg.sim) for (let i = 0; i < steps; i++) { enc.copyBufferToBuffer(S.B.geStage, i * 16, S.B.geff, 0, 16); simStep(enc); }
   if (cfg.render) renderFrame(enc, targetView || S.outV, fmt || OUTFMT);
 }
 function synthMouse() {   // trayectoria fija para medir el coste del ratón en el banco
@@ -1003,9 +1231,10 @@ async function stats() {
   const m = cfg.n, cur = S.cur === 0 ? S.B.partsA : S.B.partsB;   // todas las partículas (tras ordenar, las primeras no son una muestra)
   const f = new Float32Array(await readBuf(cur, m * 80));
   const ind = new Uint32Array(await readBuf(S.B.ind, 16));
-  let nan = 0, sy = 0, vmax = 0, out = 0, ymin = 1e9, ymax = -1e9, ek = 0, xmax = -1e9;
+  let nan = 0, sy = 0, vmax = 0, out = 0, ymin = 1e9, ymax = -1e9, ek = 0, xmax = -1e9, dead = 0;
   for (let i = 0; i < m; i++) {
     const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
+    if (f[i * 20 + 3] < 0) { dead++; nan++; continue; }     // derramada (se cuenta aparte; el resto de cifras son de las vivas)
     if (![x, y, z, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
     sy += y; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); xmax = Math.max(xmax, x); const v2 = vx * vx + vy * vy + vz * vz; ek += 0.5 * v2; vmax = Math.max(vmax, Math.sqrt(v2));
     if (x < 1 || y < 1 || z < 1 || x > cfg.gx - 1 || y > cfg.gy - 1 || z > cfg.gz - 1) out++;
@@ -1018,7 +1247,7 @@ async function stats() {
     const da = G[(i + 1) * 4] - G[i * 4] + G[(i + sY) * 4 + 1] - G[i * 4 + 1] + G[(i + sZ) * 4 + 2] - G[i * 4 + 2];
     nc++; sb += Math.abs(dg[i]); sa += Math.abs(da); ma = Math.max(ma, Math.abs(da));
   }
-  return { muestras: m, nan, xMax: +xmax.toFixed(2), energia: +(ek / (m - nan)).toFixed(2), yMedia: +(sy / (m - nan)).toFixed(2), yMin: +ymin.toFixed(2), yMax: +ymax.toFixed(2), vMax: +vmax.toFixed(1), fuera: out, pasos: S.steps, ppc: +S.gp.ppc.toFixed(2),
+  return { muestras: m, nan: nan - dead, muertas: dead, xMax: +xmax.toFixed(2), energia: +(ek / (m - nan)).toFixed(2), yMedia: +(sy / (m - nan)).toFixed(2), yMin: +ymin.toFixed(2), yMax: +ymax.toFixed(2), vMax: +vmax.toFixed(1), fuera: out, pasos: S.steps, ppc: +S.gp.ppc.toFixed(2),
     superficie: ind[1], fracSup: +(ind[1] / cfg.n).toFixed(3), celdasFluido: nc, divAntes: +(sb / nc).toFixed(3), divDespues: +(sa / nc).toFixed(3), divMax: +ma.toFixed(2), razonDiv: +(sa / sb).toFixed(4) };
 }
 
@@ -1196,6 +1425,51 @@ async function fisuite(progress) {
   }
   return out;
 }
+/* ---------------- validación del vaso (Fase 3, ?bench=pis) ---------------- */
+// partículas vivas/muertas, energía, penetración en la pared (SDF), nivel y presión en la columna del eje frente a la hidrostática p = g_ef·(nivel − y)
+function pisMetrics(sn, gy = SIM.grav) {
+  const { f, pr, ct } = sn, V = cfg.vaso, n = cfg.n;
+  let dead = 0, m = 0, ek = 0, vmax = 0, sy = 0, ymax = -1, viol = 0, nan = 0;
+  for (let i = 0; i < n; i++) {
+    if (f[i * 20 + 3] < 0) { dead++; continue; }
+    const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
+    if (![x, y, z, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
+    m++; const v2 = vx * vx + vy * vy + vz * vz; ek += 0.5 * v2; vmax = Math.max(vmax, Math.sqrt(v2)); sy += y; ymax = Math.max(ymax, y);
+    if (vasoD(V, x, y, z)[0] < V.pad - 0.2) viol++;
+  }
+  const D = S.D, sY = D[0], sZ = D[0] * D[1], x0 = Math.floor(V.cx) - 1, z0 = Math.floor(V.cz) - 1, xs = [], ys = [];
+  for (let y = 1; y < cfg.gy - 1; y++) {
+    let s = 0, c = 0;
+    for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) { const i = x0 + dx + sY * y + sZ * (z0 + dz); if (ct[i] === 1) { s += pr[i]; c++; } }
+    if (c === 9) { xs.push(y + 0.5); ys.push(s / 9); }
+  }
+  let slope = NaN, icpt = NaN;
+  if (xs.length >= 3) { const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, k) => { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); }); slope = sxy / sxx; icpt = my - slope * mx; }
+  return { t: +(S.steps * SIM.dt).toFixed(2), vivas: m, muertas: dead, nan, vrms: +Math.sqrt(2 * ek / Math.max(m, 1)).toFixed(2), vmax: +vmax.toFixed(1), yMedia: +(sy / Math.max(m, 1)).toFixed(2), yMax: +ymax.toFixed(1), nivel: V.level,
+    enPared: viol, pendiente: +(slope / -gy).toFixed(3), cotaP0: +(-icpt / slope).toFixed(2), capas: xs.length, P: S.pis.P.map(v => +v.toFixed(1)), V: S.pis.V.map(v => +v.toFixed(1)) };
+}
+async function pisRun(name, ov, marks, setup, gyf) {
+  build(mkCfg({ ...ov, scene: 'piscina', mouse: false })); cfg.render = false; cfg.mouse = false;
+  if (setup) setup();
+  const rows = [];
+  for (const t of marks) { await run(t - S.steps); rows.push(pisMetrics(await snap(), gyf)); }
+  return { name, grid: [cfg.gx, cfg.gy, cfg.gz], n: cfg.n, depth: cfg.depth, solver: { iters: cfg.iters, td: cfg.td, tk: cfg.tk }, rows };
+}
+async function pisSuite(progress) {
+  const out = { meta: meta(), rest: [], throw: [], ola: [], cost: [], ab: [] };
+  for (const q of ['normal', 'ligera']) {
+    progress && progress('reposo ' + q);
+    out.rest.push(await pisRun(`${q}: reposo en el vaso`, { q }, [1, 30, 60, 120, 240, 480]));
+    progress && progress('lanzamiento ' + q);
+    out.throw.push(await pisRun(`${q}: caída libre desde y=30 y aterrizaje`, { q }, [1, 15, 30, 36, 40, 44, 50, 60, 90, 150, 240], () => { S.pis.P[1] = 30; }, 0));
+    progress && progress('ola ' + q);
+    out.ola.push(await pisRun(`${q}: ola gigante (sacudida resonante)`, { q }, Array.from({ length: 20 }, (_, i) => (i + 1) * 30), () => { S.pis.ola = { t: 0 }; }));
+  }
+  for (const q of ['normal', 'ligera', 'alta']) { progress && progress('coste ' + q); out.cost.push(await benchCase(`${q}: vaso en reposo`, { q, scene: 'piscina' })); }
+  progress && progress('A/B del mundo');
+  out.ab.push(await abTest('normal: mundo (suelo, cielo, cristal) sí/no', { q: 'normal', scene: 'piscina' }, { world: true }, { world: false }));
+  return out;
+}
 function renderFis(res) {
   let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 2 · validación física</h1><div>${res.meta.gpu} · g = ${SIM.grav} celdas/s² · dt = 1/60 s</div>`;
   for (const r of res.rest) {
@@ -1251,11 +1525,16 @@ async function view() {
   const cv = $('c'); cv.width = cfg.W; cv.height = cfg.H;
   ctx = cv.getContext('webgpu'); canvasFormat = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device: dev, format: canvasFormat, alphaMode: 'opaque' });
-  const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.x = (e.clientX - r.left) / r.width * cfg.W; O.mouse.y = (e.clientY - r.top) / r.height * cfg.H; O.mouse.on = 1; if (b !== undefined) O.mouse.b = b; };
+  const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.u = (e.clientX - r.left) / r.width; O.mouse.v = (e.clientY - r.top) / r.height; O.mouse.x = O.mouse.u * cfg.W; O.mouse.y = O.mouse.v * cfg.H; O.mouse.on = 1; if (b !== undefined) O.mouse.b = b; };
+  // piscina: arrastrar agarra el vaso (muelle amortiguado hacia el cursor, sin salto); soltarlo en movimiento lo lanza
+  const grab = () => { const p = S.pis, t = mouseWorld(); if (!p || !t || p.ola) return; p.grab = true; p.off = [p.P[0] - t[0], p.P[1] - t[1]]; p.tgt = [p.P[0], p.P[1]]; };
+  const drop = () => { if (S.pis) S.pis.grab = false; };
   cv.addEventListener('pointermove', e => setM(e));
-  cv.addEventListener('pointerdown', e => { setM(e, 1); cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointerup', e => setM(e, 0));
-  cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; });
+  cv.addEventListener('pointerdown', e => { setM(e, 1); cv.setPointerCapture(e.pointerId); grab(); });
+  cv.addEventListener('pointerup', e => { setM(e, 0); drop(); });
+  cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; drop(); });
+  O.ola = () => { if (S.pis && !S.pis.ola) S.pis.ola = { t: 0 }; };
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'g' || e.key === 'G') O.ola(); if (e.key === 'r' || e.key === 'R') location.reload(); });
   if (cfg.t !== null) {       // reproducible: avanza la simulación hasta t segundos y la congela
     const target = Math.round(cfg.t / SIM.dt);
     cfg.render = false; const m0 = cfg.mouse; cfg.mouse = false;
@@ -1310,11 +1589,12 @@ async function view() {
       fps = frames * 1000 / (now - t0); frames = 0; t0 = now; last = now;
       const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(mean(s.map(x => Number.isFinite(x[k]) ? x[k] : 0)), 2);
       const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
-      hud.innerHTML = `<b>Oleaje realista · Fase 2</b> — fluido 3D FLIP + SSF (WebGPU) · arrastra para empujar el agua, pulsa para golpearla${sinTs}\n`
+      const p = S.pis, pisTxt = p ? `vaso: arrastra para agitarlo, suéltalo en movimiento para lanzarlo · G = ola gigante · R = reiniciar · posición ${p.P.map(v => v.toFixed(0)).join(', ')}${p.ola ? ' · ola en curso' : ''}\n` : '';
+      hud.innerHTML = `<b>Oleaje realista · Fase 3</b> — fluido 3D FLIP + SSF (WebGPU) · ${p ? 'vaso con agua (paredes SDF)' : 'arrastra para empujar el agua, pulsa para golpearla'}${sinTs}\n${pisTxt}`
         + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H} (${Math.round(cfg.W / cfg.W0 * 100)} % ${auto ? 'automática' : 'fija'})\n`
         + `GPU ms (media)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
         + `CPU ms ${fmt(mean(s.map(x => x.cpu || 0)), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
-        + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>`;
+        + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>${p ? '<button onclick="__oleaje.ola()">ola gigante (G)</button>' : ''}`;
     }
     requestAnimationFrame(loop);
   };
@@ -1326,9 +1606,13 @@ async function view() {
   try {
     await init();
     build(mkCfg());
-    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics });
+    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics, pisSuite, pisRun, pisMetrics, vasoD });
     const mode = Q.get('bench');
-    if (mode === 'fis') {
+    if (mode === 'pis') {
+      $('hud').textContent = 'Validación del vaso…';
+      O.result = await pisSuite(n => { $('hud').textContent = 'Vaso: ' + n; O.progress = n; });
+      $('res').innerHTML = `<h1 style="font-size:17px">Oleaje realista · Fase 3 · validación del vaso</h1><pre>${JSON.stringify(O.result, null, 1)}</pre>`; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
+    } else if (mode === 'fis') {
       $('hud').textContent = 'Validación física…';
       O.result = await fisuite(n => { $('hud').textContent = 'Fisica: ' + n; O.progress = n; });
       renderFis(O.result);
