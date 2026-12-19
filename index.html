@@ -204,7 +204,7 @@ const scene = new THREE.Scene();
 
 // ----------------------- GLSL común -----------------------
 const COMMON = `
-uniform float uTime; uniform vec3 uSun, uSunCol, uZenith, uHorizon, uCloud; uniform float uCloudy, uGlow;
+uniform float uTime; uniform vec3 uSun, uSunCol, uZenith, uHorizon, uCloud, uBolt; uniform float uCloudy, uGlow, uStorm, uFlash;
 float hash1(float n){ n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 float hash2(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*f*(f*(f*6.0-15.0)+10.0);
@@ -222,12 +222,15 @@ vec2 fbmGrad(vec2 p){ vec2 g=vec2(0.0); float a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.
   for(int i=0;i<FBM_OCT;i++){ g += a*(noised(p).yz*J); p=m*p; J=m*J; a*=0.5; } return g; }
 // nubes: dos capas en el cielo; una sola en los reflejos del agua (se ven borrosas y cuestan la mitad)
 float clouds(vec2 p, float hi){ return hi > 0.5 ? fbm(p*1.4)*0.65 + fbm(p*4.0)*0.35 : fbm(p*1.4)*0.8 + 0.09; }
+float thin2(float n, float cov){ return 1.0 - smoothstep(cov, cov + 0.35, n); }
+// cortinas de lluvia: franjas verticales grises bajo las nubes, que cambian despacio con el acimut
+float rainShaft(vec3 d){ return smoothstep(0.35, 0.85, noise(vec2(atan(d.x, d.z)*4.0 + 2.0, uTime*0.02))); }
 vec3 skyColQ(vec3 d, float hi){
   float y = d.y;
   vec3 c = mix(uHorizon, uZenith, pow(clamp(y,0.0,1.0), 0.42));
   float s = max(dot(d, uSun), 0.0);
   // disco del sol, halo y resplandor (uGlow: amplio y pegado al horizonte al atardecer)
-  c += uSunCol * (pow(s, 6000.0)*60.0 + pow(s, 400.0)*0.6 + pow(s, 60.0)*0.12 + pow(s, 6.0)*uGlow + pow(s, 2.0)*uGlow*0.3*exp(-max(y, 0.0)*7.0));
+  c += uSunCol * (pow(s, 6000.0)*60.0*(1.0 - uStorm) + pow(s, 400.0)*0.6 + pow(s, 60.0)*0.12 + pow(s, 6.0)*uGlow + pow(s, 2.0)*uGlow*0.3*exp(-max(y, 0.0)*7.0));
   if (y > 0.0) {
     vec2 p = d.xz / (y + 0.06) * 0.9 + vec2(uTime*0.004, uTime*0.002);
     float n = clouds(p, hi);
@@ -235,9 +238,34 @@ vec3 skyColQ(vec3 d, float hi){
     float cl = smoothstep(cov, cov + 0.25, n) * smoothstep(0.0, 0.12, y);
     float lit = 0.75 + 0.35 * pow(s, 3.0);
     vec3 cc = uCloud * lit * (0.85 + 0.3*(n - cov));
+    if (uStorm > 0.0) {
+      // cielo de tormenta: el núcleo denso de la nube es casi negro y la luz se cuela por los bordes finos y los huecos
+      float thin = 1.0 - smoothstep(cov, cov + 0.35, n), big = noise(p*0.3 + 3.0);
+      vec3 cs = uCloud * (0.035 + 0.55*thin*thin*thin*(0.4 + big) + 0.1*thin);
+      cc = mix(cc, cs, uStorm);
+      cl = mix(cl, smoothstep(cov - 0.12, cov + 0.12, n) * smoothstep(0.0, 0.05, y), uStorm);
+    }
+    if (uFlash > 0.003) { // el relámpago ilumina las nubes desde dentro, más cerca del rayo
+      float da = atan(d.x, d.z) - uBolt.x; da -= 6.2831853 * floor((da + 3.1415927) / 6.2831853);
+      cc += vec3(0.5, 0.62, 0.85) * uFlash * (0.15 + 0.85*exp(-da*da*2.5)) * (0.15 + 0.9*thin2(n, cov)) * 0.5;
+    }
     c = mix(c, cc, cl * 0.92);
   } else {
     c = mix(uHorizon*0.9, uZenith*0.35, clamp(-y*5.0, 0.0, 1.0));
+  }
+  if (uStorm > 0.0 && y > 0.0) {
+    float a = atan(d.x, d.z);
+    float cur = rainShaft(d) * exp(-y*8.0) * (0.55 + 0.45*noise(vec2(a*80.0, y*2.0))) * smoothstep(0.0, 0.02, y);
+    c = mix(c, uHorizon*1.15, clamp(cur*0.8*uStorm, 0.0, 1.0));
+  }
+  if (uFlash > 0.003 && uBolt.z > 0.5 && y > 0.0) { // rayo: trazo quebrado desde la nube hasta el horizonte, con una rama
+    float da = atan(d.x, d.z) - uBolt.x; da -= 6.2831853 * floor((da + 3.1415927) / 6.2831853);
+    float jag = (noise(vec2(y*26.0, uBolt.y)) - 0.5)*0.12 + (noise(vec2(y*90.0, uBolt.y + 5.0)) - 0.5)*0.03 + (y - 0.2)*0.18;
+    float jb = jag + (noise(vec2(y*40.0, uBolt.y + 9.0)) - 0.5)*0.04 + (y - 0.18)*0.35;
+    float e1 = da - jag, e2 = da - jb;
+    float m = smoothstep(0.015, 0.05, y) * (1.0 - smoothstep(0.42, 0.55, y));
+    float b = exp(-e1*e1/0.0000090) + 0.12*exp(-e1*e1/0.0012) + 0.6*exp(-e2*e2/0.0000060)*smoothstep(0.1, 0.12, y)*(1.0 - smoothstep(0.26, 0.3, y));
+    c += vec3(0.8, 0.9, 1.2) * b * m * uFlash * 5.0;
   }
   return c;
 }
@@ -254,27 +282,28 @@ const LIGHTS = {
   dia:      { elev: 52, az: 200, sun: [1.0, 0.96, 0.9, 3.4], zen: [0.04, 0.2, 0.55], hor: [0.42, 0.63, 0.84], cloud: [1.05, 1.06, 1.1], cloudy: 0.3, deep: [0.0, 0.05, 0.1], tur: [0.0, 0.55, 0.55], glow: 0.04 },
   tarde:    { elev: 18, az: 178, sun: [1.0, 0.88, 0.7, 3.2], zen: [0.05, 0.19, 0.48], hor: [0.55, 0.64, 0.74], cloud: [1.05, 0.98, 0.92], cloudy: 0.32, deep: [0.0, 0.045, 0.085], tur: [0.0, 0.5, 0.52], glow: 0.08 },
   ocaso:    { elev: 2, az: 152, sun: [1.0, 0.45, 0.15, 2.2], zen: [0.07, 0.1, 0.22], hor: [0.95, 0.4, 0.15], cloud: [0.42, 0.3, 0.32], cloudy: 0.45, deep: [0.012, 0.022, 0.045], tur: [0.12, 0.18, 0.18], glow: 0.14 },
-  tormenta: { elev: 35, az: 200, sun: [0.75, 0.78, 0.82, 1.0], zen: [0.26, 0.29, 0.33], hor: [0.5, 0.54, 0.57], cloud: [0.55, 0.58, 0.62], cloudy: 1.0, deep: [0.008, 0.04, 0.05], tur: [0.03, 0.26, 0.26], glow: 0.02 }
+  // tormenta: mar azul pizarra casi negro, cielo cargado con luz sólo por los huecos y el horizonte, bruma gris
+  tormenta: { elev: 35, az: 200, sun: [0.75, 0.78, 0.82, 1.0], zen: [0.035, 0.042, 0.055], hor: [0.2, 0.235, 0.27], cloud: [0.36, 0.4, 0.46], cloudy: 1.0, deep: [0.004, 0.016, 0.03], tur: [0.02, 0.12, 0.16], glow: 0.0, storm: 1 }
 };
 const U = {
   uTime: { value: 0 }, uSun: { value: new V3() }, uSunCol: { value: new V3() }, uZenith: { value: new V3() }, uHorizon: { value: new V3() },
-  uCloud: { value: new V3() }, uCloudy: { value: 0 }, uDeep: { value: new V3() }, uTur: { value: new V3() }, uGlow: { value: 0.04 }
+  uCloud: { value: new V3() }, uCloudy: { value: 0 }, uStorm: { value: 0 }, uFlash: { value: 0 }, uBolt: { value: new V3() }, uDeep: { value: new V3() }, uTur: { value: new V3() }, uGlow: { value: 0.04 }
 };
 let lightT = 1, lightFrom = null, lightTo = null;
 function lightVals(L) {
   const e = L.elev * Math.PI / 180, a = L.az * Math.PI / 180;
-  return { sun: new V3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)), sunC: new V3(L.sun[0], L.sun[1], L.sun[2]).multiplyScalar(L.sun[3]), zen: new V3(...L.zen), hor: new V3(...L.hor), cloud: new V3(...L.cloud), cloudy: L.cloudy, deep: new V3(...L.deep), tur: new V3(...L.tur), glow: L.glow };
+  return { sun: new V3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)), sunC: new V3(L.sun[0], L.sun[1], L.sun[2]).multiplyScalar(L.sun[3]), zen: new V3(...L.zen), hor: new V3(...L.hor), cloud: new V3(...L.cloud), cloudy: L.cloudy, deep: new V3(...L.deep), tur: new V3(...L.tur), glow: L.glow, storm: L.storm || 0 };
 }
 function setLight(name, instant) {
   S.light = name; lightFrom = lightTo ? lightCur() : lightVals(LIGHTS[name]); lightTo = lightVals(LIGHTS[name]); lightT = instant ? 1 : 0;
 }
-function lightCur() { return { sun: U.uSun.value.clone(), sunC: U.uSunCol.value.clone(), zen: U.uZenith.value.clone(), hor: U.uHorizon.value.clone(), cloud: U.uCloud.value.clone(), cloudy: U.uCloudy.value, deep: U.uDeep.value.clone(), tur: U.uTur.value.clone(), glow: U.uGlow.value }; }
+function lightCur() { return { sun: U.uSun.value.clone(), sunC: U.uSunCol.value.clone(), zen: U.uZenith.value.clone(), hor: U.uHorizon.value.clone(), cloud: U.uCloud.value.clone(), cloudy: U.uCloudy.value, deep: U.uDeep.value.clone(), tur: U.uTur.value.clone(), glow: U.uGlow.value, storm: U.uStorm.value }; }
 function applyLight(dt) {
   lightT = Math.min(1, lightT + dt * 0.6); const k = lightT * lightT * (3 - 2 * lightT), A = lightFrom, B = lightTo;
   U.uSun.value.copy(A.sun).lerp(B.sun, k).normalize(); U.uSunCol.value.copy(A.sunC).lerp(B.sunC, k);
   U.uZenith.value.copy(A.zen).lerp(B.zen, k); U.uHorizon.value.copy(A.hor).lerp(B.hor, k); U.uCloud.value.copy(A.cloud).lerp(B.cloud, k);
   U.uCloudy.value = A.cloudy + (B.cloudy - A.cloudy) * k; U.uDeep.value.copy(A.deep).lerp(B.deep, k); U.uTur.value.copy(A.tur).lerp(B.tur, k);
-  U.uGlow.value = A.glow + (B.glow - A.glow) * k;
+  U.uGlow.value = A.glow + (B.glow - A.glow) * k; U.uStorm.value = A.storm + (B.storm - A.storm) * k;
 }
 
 // ----------------------- Cielo -----------------------
@@ -907,7 +936,7 @@ void main(){
         float R = ph*0.6;
         float ring = sin((r - R)*(s == 0 ? 60.0 : 45.0)) * exp(-abs(r-R)*(s == 0 ? 25.0 : 18.0)) * (1.0-ph);
         float aaR = clamp(1.0/(fp*sc*8.0) - 0.4, 0.0, 1.0);
-        rg += (f-o)/(r+1e-3) * ring * wt * uRain * aaR;
+        rg += (f-o)/(r+1e-3) * ring * wt * uRain * aaR * (1.0 - 0.55*uStorm);
         rainSplash += exp(-r*r*(s == 0 ? 500.0 : 900.0)) * smoothstep(0.35, 0.0, ph) * 0.6 * aaR * uRain; }
     }
   }
@@ -992,7 +1021,7 @@ void main(){
   if (uPool < 0.5) {
     if (uCascOn > 0.5) {
       // la cresta que rompe ahora (también la del mar de fondo) + la espuma que deja detrás y se va deshaciendo
-      wc = smoothstep(0.45, 0.8, fold) * smoothstep(0.0, 0.15, wv) * 0.8 + texture2D(tFoam, vGrid / uCL.x).r;
+      wc = smoothstep(0.45 - 0.12*uStorm, 0.8 - 0.1*uStorm, fold) * smoothstep(0.0, 0.15, wv) * (0.8 + 0.3*uStorm) + texture2D(tFoam, vGrid / uCL.x).r * (1.0 + 0.4*uStorm);
     } else {
       float thr = mix(0.5, 0.2, wv);
       wc = smoothstep(thr, thr + 0.12, fold) * smoothstep(0.0, 0.15, wv) * 1.4;
@@ -1031,12 +1060,16 @@ void main(){
     col += uTur * 0.3 * smoothstep(0.0, 0.7, f0) * (1.0 - foam) * clamp(length(sunC)/3.0, 0.2, 1.0);
   }
   vec3 foamCol = (vec3(0.9, 0.95, 0.97) * (0.55 + 0.45*max(dot(N, normalize(uSun)), 0.0)) * (0.35 + 0.65*length(sunC)/3.0)) + refl*0.25;
+  // con la tormenta la espuma sigue siendo lo más claro de la escena aunque el sol esté apagado
+  foamCol = mix(foamCol, vec3(0.78, 0.84, 0.9) * (0.7 + 0.3*max(dot(N, normalize(uSun)), 0.0)) + refl*0.2, uStorm*0.6);
   col = mix(col, foamCol, clamp(foam, 0.0, 1.0));
+  col *= 1.0 + uFlash * 0.7; // relámpago
   // niebla hacia el horizonte
   col += mix(uHorizon, vec3(1.0), 0.5) * rainSplash * 0.3; // chispa blanca donde cae cada gota
   if (uPool < 0.5) {
-    float fog = 1.0 - exp(-dist * (0.0028 + 0.006*uRain)); // la lluvia cierra el horizonte
     vec3 hdir = normalize(vec3(-V.x, 0.015, -V.z));
+    // la lluvia cierra el horizonte; con tormenta la bruma es más espesa y se reparte en cortinas
+    float fog = 1.0 - exp(-dist * (0.0028 + 0.006*uRain + uStorm*0.003*(0.5 + 2.0*rainShaft(hdir))));
     col = mix(col, skyHor(hdir), clamp(fog, 0.0, 1.0));
   }
   gl_FragColor = vec4(toScreen(col), 1.0);
@@ -1229,12 +1262,27 @@ function splTouch(p, strong) {
   const w = S.scene != 'piscina' ? p.clone() : p.clone().applyMatrix4(poolGroup.matrixWorld);
   splEmit(strong ? 40 : 12, w, new V3(0, strong ? 3.2 : 2.2, 0), strong ? 0.9 : 0.6, 0, w.y - 0.05);
 }
+// ----------------------- rayos -----------------------
+// Con la tormenta, cada 3 a 9 s cae un relámpago en un punto del cielo cercano a lo que mira la cámara: destello doble que ilumina nubes,
+// agua y espuma (uFlash) y, casi siempre, un rayo ramificado (uBolt = acimut, semilla, hay rayo)
+const FL = { t: -1, next: 3, hold: false };
+function flashStart() {
+  const c = camera.position, az = Math.atan2(cam.look.x - c.x, cam.look.z - c.z) + (Math.random() - 0.5) * 0.9;
+  U.uBolt.value.set(az, Math.random() * 50, Math.random() < 0.8 ? 1 : 0); FL.t = 0;
+}
+function flashStep(dt) {
+  if (U.uStorm.value < 0.5) { U.uFlash.value = 0; FL.t = -1; return; }
+  if (FL.t < 0) { FL.next -= dt; if (FL.next <= 0) flashStart(); }
+  else { FL.t += dt; if (FL.t > 1.3) { FL.t = -1; FL.next = 3 + Math.random() * 6; } }
+  const t = FL.t;
+  U.uFlash.value = FL.hold ? 1 : t < 0 ? 0 : Math.min(1, Math.exp(-t * 9) + 0.7 * Math.exp(-Math.pow((t - 0.17) * 9, 2))) * 0.95;
+}
 // ----------------------- lluvia: estrías en GPU -----------------------
 // Un volumen de gotas alrededor de la cámara: cada estría cae sola en el sombreador de vértices (sin coste en CPU)
 // y se recoloca con fract() para repetirse sin fin. Se ve más cerca y se funde con la distancia.
 const RAIN = { mesh: null, box: new V3(36, 20, 36) };
 const rainU = { uTime: U.uTime, uCamP: { value: new V3() }, uBox: { value: RAIN.box }, uFall: { value: new V3(2.5, -14, 1) }, uAmt: { value: 0 }, uFloor: { value: 0 },
-  uPoolC: { value: new THREE.Vector4(0, 0, 0, 0) }, uHor: U.uHorizon, uSunCol: U.uSunCol, uZen: U.uZenith };
+  uPoolC: { value: new THREE.Vector4(0, 0, 0, 0) }, uHor: U.uHorizon, uSunCol: U.uSunCol, uZen: U.uZenith, uStorm: U.uStorm, uFlash: U.uFlash };
 const rainMat = new THREE.ShaderMaterial({ uniforms: rainU, transparent: true, depthWrite: false,
   vertexShader: `uniform float uTime, uAmt, uFloor; uniform vec3 uCamP, uBox, uFall; uniform vec4 uPoolC; attribute float aEnd; varying float vA;
 float h1(float n){ n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
@@ -1253,10 +1301,11 @@ void main(){
   vA = a * uAmt * (aEnd > 0.5 ? 0.25 : 1.0); // la estría se aclara hacia la cabeza
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`,
-  fragmentShader: `uniform vec3 uHor, uZen, uSunCol; varying float vA;
+  fragmentShader: `uniform vec3 uHor, uZen, uSunCol; uniform float uStorm, uFlash; varying float vA;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 void main(){ if (vA < 0.003) discard;
   vec3 c = mix(uHor, uZen, 0.3) * 1.25 + uSunCol * 0.04;
+  c = mix(c, vec3(0.5, 0.56, 0.64), uStorm*0.8) + vec3(0.5, 0.6, 0.8) * uFlash;
   gl_FragColor = vec4(pow(aces(c*0.72), vec3(1.0/2.2)), vA * 0.7); }` });
 function rainInit() {
   if (RAIN.mesh) { scene.remove(RAIN.mesh); RAIN.mesh.geometry.dispose(); RAIN.mesh = null; }
@@ -1668,10 +1717,15 @@ const HINT = { cam: 'Arrastra para mirar alrededor · rueda o pellizco para acer
 const setModeBtn = Shell.pick('modes', 'm', S.mode, m => setMode(m));
 function setMode(m) { S.mode = m; setModeBtn(m); $('hint').textContent = HINT[m] + ' Clic derecho siempre gira la cámara.'; snap(); }
 Shell.pick('scenes', 's', S.scene, s => setScene(s));
-const setLightBtn = Shell.pick('lights', 'l', S.light, l => { setLight(l); setWaves(); snap(); });
+// la tormenta trae lluvia (se enciende sola y se apaga al cambiar de luz si nadie la ha tocado)
+const setLightBtn = Shell.pick('lights', 'l', S.light, l => { setLight(l); setWaves(); autoRain(); snap(); });
+function autoRain() {
+  if (S.light == 'tormenta' && !S.rain) { toggleRain(); S.rainAuto = true; }
+  else if (S.light != 'tormenta' && S.rain && S.rainAuto) toggleRain();
+}
 $('wave').addEventListener('click', bigWave);
 $('shake').addEventListener('click', shakePool);
-function toggleRain() { S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
+function toggleRain() { S.rainAuto = false; S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 $('rain').addEventListener('click', toggleRain);
 const pct = v => Math.round(v * 100) + '%';
 Shell.range('wind', v => v < 0.15 ? 'calma' : v < 0.6 ? 'brisa' : v < 1.1 ? 'fresco' : 'temporal', v => { S.wind = v; setWaves(); snap(); });
@@ -1681,7 +1735,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { simU, velMat, hMat, RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { FL, flashStart, simU, velMat, hMat, RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
@@ -1725,7 +1779,7 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now; if (dt > 0.05) dt = 0.05;
   time = T_FIX != null ? T_FIX : time + dt; U.uTime.value = time;
   const gOn = gpuBegin(); frameCount++; dynStep(dt);
-  applyLight(dt);
+  applyLight(dt); flashStep(dt);
   waterU.uWind.value = S.wind * (S.light == 'tormenta' ? 1.4 : 1); waterU.uSwell.value = S.swell; waterU.uFoam.value = S.foam * (S.light == 'tormenta' ? 1.3 : 1);
   waterU.uRain.value += ((S.rain ? 1 : 0) - waterU.uRain.value) * Math.min(1, dt * 2);
   { // con lluvia el cielo se cierra: más nubes, sol apagado
@@ -1767,6 +1821,7 @@ Shell.start(d => {
   // los parámetros de la URL mandan sobre el estado guardado
   if (['mar', 'piscina', 'rocas'].includes(QS.get('scene'))) S.scene = QS.get('scene');
   if (LIGHTS[QS.get('light')]) S.light = QS.get('light');
+  { const rq = qNum('rain'); if (rq != null) { if (!!rq != S.rain) toggleRain(); } else autoRain(); } // ?rain=0|1; por defecto la tormenta llueve
   for (const [k, p] of [['wind', 'wind'], ['swell', 'swell'], ['foam', 'foam'], ['dir', 'dir'], ['quality', 'q']]) {
     const v = qNum(p); if (v == null) continue; S[k] = v; if ($(k)) { $(k).value = v; $(k).dispatchEvent(new Event('input')); }
   }
