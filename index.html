@@ -193,7 +193,7 @@ uniform float uTime; uniform vec3 uSun, uSunCol, uZenith, uHorizon, uCloud; unif
 float hash1(float n){ return fract(sin(n)*43758.5453123); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
-  return mix(mix(hash2(i),hash2(i+vec2(1,0)),u.x), mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),u.x), u.y); }
+  return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),u.x), mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0,1.0)),u.x), u.y); }
 float fbm(vec2 p){ float s=0.0, a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<5;i++){ s+=a*noise(p); p=m*p; a*=0.5; } return s; }
 vec3 skyCol(vec3 d){
   float y = d.y;
@@ -424,7 +424,7 @@ vec3 poolFloor(vec3 ro, vec3 rd, out float dist){
   float tZ = ((rd.z > 0.0 ? uHalf.y : -uHalf.y) - ro.z) / (abs(rd.z) < 1e-4 ? 1e-4 : rd.z);
   float t = min(tF, min(tX, tZ)); dist = t;
   vec3 p = ro + rd*t;
-  vec3 n = t == tF ? vec3(0,1,0) : (t == tX ? vec3(-sign(rd.x),0,0) : vec3(0,0,-sign(rd.z)));
+  vec3 n = t == tF ? vec3(0.0,1.0,0.0) : (t == tX ? vec3(-sign(rd.x),0.0,0.0) : vec3(0.0,0.0,-sign(rd.z)));
   vec3 c = tiles(p, n);
   // cáusticas: la superficie curvada enfoca la luz del sol en el fondo
   vec2 suv = vec2(p.x/(uHalf.x*2.0) + 0.5, 0.5 - p.z/(uHalf.y*2.0));
