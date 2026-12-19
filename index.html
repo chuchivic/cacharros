@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oleaje realista · Fase 3 · fluido 3D (WebGPU)</title>
+<title>Oleaje realista · Fase 4 · fluido 3D (WebGPU)</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
@@ -59,6 +59,8 @@ const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0,
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 // Fase 3: rejilla y profundidad del agua del vaso por calidad (profundidad ≤ ~14-20 celdas: límite del solver de presión, ver CLAUDE.md)
 const PIS = { ligera: { gx: 32, gy: 32, gz: 32, depth: 10 }, normal: { gx: 48, gy: 44, gz: 48, depth: 14 }, alta: { gx: 72, gy: 64, gz: 72, depth: 18 } };
+// Fase 4: costa. Rejilla por calidad (x = hacia la orilla; la profundidad del agua = wl − 2 ≤ ~17 celdas, límite del solver); hw = altura de la ola generada por el pistón
+const COS = { ligera: { gx: 64, gy: 30, gz: 16, wl: 12, hw: 3 }, normal: { gx: 96, gy: 36, gz: 24, wl: 15, hw: 4 }, alta: { gx: 144, gy: 52, gz: 36, wl: 19, hw: 5 } };
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
 const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'shade'];
 const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
@@ -69,22 +71,27 @@ function mkCfg(ov = {}) {
   const str = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) : d);
   const flag = (k, d) => !!(ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) !== '0' : d);
   const bench = !!Q.get('bench');
-  const scene = str('scene', 'presa'), pis = scene === 'piscina', pp = PIS[q] || PIS.normal;   // piscina = vaso (Fase 3); la piscina de la Fase 0-2 pasa a ser ?scene=tanque
-  const gx = num('gx', pis ? pp.gx : base.gx), gy = num('gy', pis ? pp.gy : base.gy), gz = num('gz', pis ? pp.gz : base.gz), ppc = num('ppc', 8), depth = num('depth', pp.depth);
+  const scene = str('scene', 'presa'), pis = scene === 'piscina', cos = scene === 'costa', pp = PIS[q] || PIS.normal, cp = COS[q] || COS.normal;   // piscina = vaso (Fase 3); la piscina de la Fase 0-2 pasa a ser ?scene=tanque
+  const gx = num('gx', pis ? pp.gx : cos ? cp.gx : base.gx), gy = num('gy', pis ? pp.gy : cos ? cp.gy : base.gy), gz = num('gz', pis ? pp.gz : cos ? cp.gz : base.gz), ppc = num('ppc', 8), depth = num('depth', pp.depth);
   // caja de agua inicial: ?bx= ?by= (celdas; la profundidad en z llena el tanque); 'reposo' = agua quieta llenando todo el fondo. Si no se da ?n, n = bx·by·bz·ppc
   let bx = num('bx', 0), by = num('by', 0), n = num('n', base.n);
   if (scene === 'reposo') { bx = gx - 2; if (!by) by = Math.round((gy - 2) * 0.4); }
   if (ov.n === undefined && !Q.has('n') && bx && by) n = Math.round(bx * by * (gz - 2) * ppc);
   let vaso = null;
   if (pis) { vaso = vasoGeom(gx, gy, gz, depth, ppc); n = vaso.cells * ppc; }   // n sale de la geometría: ppc partículas por celda de agua
+  let coast = null;
+  if (cos) {
+    const wl = num('wl', cp.wl), hw = num('hw', cp.hw), per = num('per', 1.5 * Math.sqrt((wl - 2) / 13)), sig = num('sig', 0.8);   // wl: nivel del agua (celda), hw: altura de ola (celdas; 0 = sin olas), per: periodo (s), sig: esponja (1/s)
+    coast = coastGeom(gx, gy, gz, wl, ppc, { hw, per, sig }); n = coast.cells * ppc;
+  }
   return {
-    q, gx, gy, gz, n, bx, by, ppc, vaso, depth,
+    q, gx, gy, gz, n, bx, by, ppc, vaso, coast, depth,
     px: num('px', 0), py: num('py', 0), vx: num('vx', 0), vy: num('vy', 0), olaT: Q.has('ola') ? +Q.get('ola') : null,   // estado inicial del vaso y arranque de la ola (s) para pruebas reproducibles
-    world: flag('world', pis),   // suelo, cielo y vaso de cristal en el sombreado
+    world: flag('world', pis || cos),   // suelo, cielo y vaso de cristal en el sombreado (en la costa: terreno y cielo)
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    az: num('az', pis ? 0 : 35), el: num('el', pis ? 18 : 22),
+    az: num('az', pis ? 0 : cos ? 16 : 35), el: num('el', pis ? 18 : cos ? 11 : 22),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
@@ -120,24 +127,51 @@ struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f };   // g=(gx,gy,gz,n) d=
 @group(0) @binding(17) var<storage, read_write> cellStart: array<u32>;
 @group(0) @binding(18) var<storage, read_write> rank: array<u32>;
 // Fase 3: el vaso (SDF analítico de un cono truncado, en el sistema de referencia del vaso) y la gravedad efectiva g − a del paso
-struct Wall { a: vec4f, b: vec4f, c: vec4f };   // a=(vaso 0/1, radio interior en el fondo, conicidad k, y del fondo del hueco) b=(cx, cz, y del borde, grosor horizontal del cristal) c=(1/√(1+k²), margen de las partículas,0,0)
+struct Wall { a: vec4f, b: vec4f, c: vec4f, d: vec4f };   // a=(vaso 0/1, radio interior en el fondo, conicidad k, y del fondo del hueco) b=(cx, cz, y del borde, grosor horizontal del cristal) c=(1/√(1+k²), margen de las partículas del vaso, costa 0/1, margen de las partículas de la costa) d=(σ máx de la esponja (1/s), x donde empieza a subir, x donde llega al máximo, 0)
 @group(0) @binding(19) var<uniform> WL: Wall;
 @group(0) @binding(20) var<uniform> geff: vec4f;
+// Fase 4 (costa): pistón generador de olas (x de su cara y velocidad en este paso, en celdas) y terreno (campo de alturas: [nx, nz, hmax, 0, alturas en los nodos enteros x + nx·z])
+@group(0) @binding(21) var<uniform> pad: vec4f;
+@group(0) @binding(22) var<storage, read> terr: array<f32>;
 
 override TK: u32 = 4u;
 const FP: f32 = 16384.0;
 
 fn nid(x: u32, y: u32, z: u32) -> u32 { return x + P.d.x * (y + P.d.y * z); }
-// celda sólida: paredes de la caja (x, z, fondo y techo, salvo el techo del vaso, que está abierto) y, en el vaso, el fondo y el exterior del cono bajo el borde
-fn solidCell(c: vec3i) -> bool {
+// altura del terreno y su gradiente (h, dh/dx, dh/dz), bilineal sobre los nodos enteros
+fn terrH(x: f32, z: f32) -> vec3f {
+  let nn = vec2u(u32(terr[0]), u32(terr[1]));
+  let px = clamp(x, 0.0, f32(nn.x) - 1.001);
+  let pz = clamp(z, 0.0, f32(nn.y) - 1.001);
+  let i = u32(floor(px));
+  let k = u32(floor(pz));
+  let fx = px - f32(i);
+  let fz = pz - f32(k);
+  let b = 4u + i + nn.x * k;
+  let h00 = terr[b];
+  let h10 = terr[b + 1u];
+  let h01 = terr[b + nn.x];
+  let h11 = terr[b + nn.x + 1u];
+  let a0 = mix(h00, h10, fx);
+  let a1 = mix(h01, h11, fx);
+  return vec3f(mix(a0, a1, fz), mix(h10 - h00, h11 - h01, fz), a1 - a0);
+}
+// celda sólida: paredes de la caja (x, z, fondo y techo, salvo el techo del vaso, que está abierto) y, en el vaso, el fondo y el exterior del cono bajo el borde;
+// en la costa, el terreno (centro de celda bajo la altura) y, si usePad, las celdas que el pistón ya ha pasado (centro de celda por detrás de su cara)
+fn solidCellX(c: vec3i, usePad: bool) -> bool {
   let g = vec3i(P.g.xyz);
   if (c.x <= 0 || c.z <= 0 || c.y <= 0 || c.x >= g.x - 1 || c.z >= g.z - 1) { return true; }
+  if (WL.c.z > 0.5) {
+    let p = vec3f(c) + vec3f(0.5);
+    return c.y >= g.y - 1 || (usePad && p.x < pad.x) || p.y < terrH(p.x, p.z).x;
+  }
   if (WL.a.x < 0.5) { return c.y >= g.y - 1; }
   if (c.y >= g.y - 1) { return false; }
   let p = vec3f(c) + vec3f(0.5);
   if (p.y < WL.a.w) { return true; }
   return p.y < WL.b.z && length(p.xz - WL.b.xy) > WL.a.y + WL.a.z * (p.y - WL.a.w);
 }
+fn solidCell(c: vec3i) -> bool { return solidCellX(c, true); }
 fn compOff(c: u32) -> vec3f {
   if (c == 0u) { return vec3f(0.0, 0.5, 0.5); }
   if (c == 1u) { return vec3f(0.5, 0.0, 0.5); }
@@ -267,7 +301,12 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   atomicStore(&marker[n], 0u);
   ctype[n] = t;
   // caras (componente c de la velocidad en el nodo id = cara entre la celda id−e_c e id) contra celdas sólidas: velocidad 0
-  if (sHere || solidCell(ic - vec3i(1, 0, 0))) { v.x = 0.0; v0.x = 0.0; }
+  if (sHere || solidCell(ic - vec3i(1, 0, 0))) {
+    // la cara pegada al pistón (celda de la izquierda por detrás de su cara) se mueve con él; el resto de sólidos, 0
+    var vw = 0.0;
+    if (WL.c.z > 0.5 && f32(ic.x) - 0.5 < pad.x) { vw = pad.y; }
+    v.x = vw; v0.x = vw;
+  }
   if (sHere || solidCell(ic - vec3i(0, 1, 0))) { v.y = 0.0; v0.y = 0.0; }
   if (sHere || solidCell(ic - vec3i(0, 0, 1))) { v.z = 0.0; v0.z = 0.0; }
   grid[n] = vec4f(v, 0.0);
@@ -371,7 +410,7 @@ fn project(@builtin(global_invocation_id) id: vec3u) {
   var v = grid[n].xyz;
   if (id.x >= 1u && id.y < P.g.y && id.z < P.g.z) {
     let ta = ctype[n - 1u];
-    if (ta == 2u || t == 2u) { v.x = 0.0; } else if (ta == 1u || t == 1u) { v.x -= P.s.x * (pv(n) - pv(n - 1u)); }
+    if (ta == 2u || t == 2u) { v.x = select(0.0, pad.y, WL.c.z > 0.5 && f32(id.x) - 0.5 < pad.x); } else if (ta == 1u || t == 1u) { v.x -= P.s.x * (pv(n) - pv(n - 1u)); }
   }
   if (id.y >= 1u && id.x < P.g.x && id.z < P.g.z) {
     let ta = ctype[n - sy];
@@ -427,6 +466,19 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     }
     var v = mix(vNew, pa.vel.xyz + (vNew - vOld), P.s.z);
     var x = xp + v * P.s.x;
+    if (WL.c.z > 0.5) {
+      // costa: el pistón es un plano continuo en x = pad.x que empuja con su velocidad; el terreno, una superficie continua (distancia al plano tangente local)
+      if (x.x < pad.x + 0.02) { x.x = pad.x + 0.02; v.x = max(v.x, pad.y); }
+      let th = terrH(x.x, x.z);
+      let inv = 1.0 / sqrt(1.0 + th.y * th.y + th.z * th.z);
+      let nw = vec3f(-th.y, 1.0, -th.z) * inv;
+      let d = (x.y - th.x) * inv;
+      if (d < WL.c.w) { x += nw * (WL.c.w - d); let vn = dot(v, nw); if (vn < 0.0) { v -= nw * vn; } }
+      // la partícula debe quedar en una celda no sólida del terreno (la rejilla ve el terreno voxelizado); el pistón no cuenta: sus celdas ya están marcadas sólidas y sus partículas se mueven con él
+      for (var it = 0; it < 3; it++) { if (!solidCellX(vec3i(floor(x)), false)) { break; } x += nw * 0.5; }
+      // esponja (absorción): amortiguamiento de la velocidad que crece con x
+      v *= 1.0 - min(WL.d.x * smoothstep(WL.d.y, WL.d.z, x.x) * P.s.x, 0.5);
+    }
     let lo = vec3f(1.001);
     let hi = vec3f(P.g.xyz) - vec3f(1.001);
     if (x.x < lo.x) { x.x = lo.x; v.x = max(v.x, 0.0); }
@@ -705,6 +757,94 @@ fn glassLayer(col: vec3f, o: vec3f, d: vec3f, t: f32) -> vec3f {
   let a = clamp(F + edge * 0.7 + 0.03, 0.0, 0.85);
   return col * (1.0 - a) + skyc(r) * F * 1.2 + vec3f(0.55, 0.8, 0.85) * edge * 0.45 + vec3f(spec);
 }
+// ---- costa (Fase 4): terreno = campo de alturas (nodos enteros, bilineal), dibujado marchando el rayo del píxel ----
+@group(0) @binding(4) var<storage, read> terr: array<f32>;   // [nx, nz, hmax, 0, alturas]
+fn tH3(x: f32, z: f32) -> vec3f {
+  let nn = vec2u(u32(terr[0]), u32(terr[1]));
+  let px = clamp(x, 0.0, f32(nn.x) - 1.001);
+  let pz = clamp(z, 0.0, f32(nn.y) - 1.001);
+  let i = u32(floor(px));
+  let k = u32(floor(pz));
+  let fx = px - f32(i);
+  let fz = pz - f32(k);
+  let b = 4u + i + nn.x * k;
+  let h00 = terr[b];
+  let h10 = terr[b + 1u];
+  let h01 = terr[b + nn.x];
+  let h11 = terr[b + nn.x + 1u];
+  let a0 = mix(h00, h10, fx);
+  let a1 = mix(h01, h11, fx);
+  return vec3f(mix(a0, a1, fz), mix(h10 - h00, h11 - h01, fz), a1 - a0);
+}
+struct THit { t: f32, n: vec3f, cut: f32 };   // t < 0: sin impacto; cut = 1 si el rayo entra al bloque de terreno por una cara de corte lateral
+fn terrainHit(o: vec3f, d: vec3f, tcap: f32) -> THit {
+  var r: THit;
+  r.t = -1.0; r.n = vec3f(0.0, 1.0, 0.0); r.cut = 0.0;
+  let ext = vec3f(cam2.gl1.x, cam2.gl0.z, cam2.gl1.z);
+  let id = 1.0 / select(d, vec3f(0.000001), abs(d) < vec3f(0.000001));
+  let ta3 = (vec3f(0.0) - o) * id;
+  let tb3 = (ext - o) * id;
+  let tn = min(ta3, tb3);
+  let tf = max(ta3, tb3);
+  let t0 = max(max(tn.x, tn.y), max(tn.z, 0.0));
+  let t1 = min(min(tf.x, tf.y), min(tf.z, tcap));
+  if (t1 <= t0) { return r; }
+  var p = o + d * t0;
+  var g = tH3(p.x, p.z);
+  if (p.y < g.x) {      // el rayo entra por una cara lateral del bloque, ya dentro de la roca: se ve el corte
+    r.t = t0; r.cut = 1.0;
+    if (tn.x >= tn.y && tn.x >= tn.z) { r.n = vec3f(-sign(d.x), 0.0, 0.0); } else { r.n = vec3f(0.0, 0.0, -sign(d.z)); }
+    return r;
+  }
+  var t = t0;
+  for (var i = 0; i < 128; i++) {
+    let inv = 1.0 / sqrt(1.0 + g.y * g.y + g.z * g.z);
+    let tn2 = min(t + clamp((p.y - g.x) * inv * 0.8, 0.5, 4.0), t1);
+    let pn = o + d * tn2;
+    let gn = tH3(pn.x, pn.z);
+    if (pn.y < gn.x) {          // cruza la superficie entre t y tn2: bisección
+      var lo = t;
+      var hi = tn2;
+      for (var j = 0; j < 7; j++) {
+        let m = 0.5 * (lo + hi);
+        let pm = o + d * m;
+        if (pm.y < tH3(pm.x, pm.z).x) { hi = m; } else { lo = m; }
+      }
+      let ph = o + d * hi;
+      let gh = tH3(ph.x, ph.z);
+      r.t = hi; r.n = normalize(vec3f(-gh.y, 1.0, -gh.z));
+      return r;
+    }
+    if (tn2 >= t1) { break; }
+    t = tn2; p = pn; g = gn;
+  }
+  return r;
+}
+fn pcg(v: u32) -> u32 { let s = v * 747796405u + 2891336453u; let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+fn h3(p: vec3i) -> f32 { return f32(pcg((u32(p.x) * 73856093u) ^ pcg((u32(p.y) * 19349663u) ^ pcg(u32(p.z) * 83492791u)))) / 4294967295.0; }
+fn vnoise(p: vec3f) -> f32 {
+  let i = vec3i(floor(p));
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  let a = mix(mix(h3(i), h3(i + vec3i(1, 0, 0)), u.x), mix(h3(i + vec3i(0, 1, 0)), h3(i + vec3i(1, 1, 0)), u.x), u.y);
+  let b = mix(mix(h3(i + vec3i(0, 0, 1)), h3(i + vec3i(1, 0, 1)), u.x), mix(h3(i + vec3i(0, 1, 1)), h3(i + vec3i(1, 1, 1)), u.x), u.y);
+  return mix(a, b, u.z);
+}
+// roca volcánica oscura y rugosa, con puntos claros (percebes / vesículas) y más oscura y brillante en la franja que moja la ola
+fn rockShade(p: vec3f, n: vec3f, rd: vec3f, cut: bool) -> vec3f {
+  let sun = normalize(cam2.sun.xyz);
+  let n1 = vnoise(p * 0.9);
+  let n2 = vnoise(p * 3.3 + vec3f(5.0, 1.0, 9.0));
+  var alb = mix(vec3f(0.03, 0.03, 0.036), vec3f(0.16, 0.145, 0.13), n1 * 0.6 + n2 * 0.4);
+  let wet = 1.0 - smoothstep(cam2.gl0.w + 0.5, cam2.gl0.w + 3.5, p.y);
+  alb = mix(alb, vec3f(0.40, 0.38, 0.33), smoothstep(0.80, 0.92, n2) * 0.65 * (1.0 - 0.6 * wet));
+  if (cut) { alb = mix(vec3f(0.07, 0.065, 0.06), vec3f(0.20, 0.15, 0.11), h3(vec3i(0, i32(floor(p.y * 0.9)), 0)) * 0.7 + 0.3 * n1); }
+  alb *= mix(1.0, 0.45, wet);
+  let ndl = max(dot(n, sun), 0.0);
+  var c = alb * (ndl * vec3f(1.0, 0.92, 0.8) * 1.15 + skyc(n) * 0.30);
+  c += pow(max(dot(reflect(rd, n), sun), 0.0), 40.0) * 0.5 * wet;
+  return c;
+}
 @fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
   let dimsI = vec2i(textureDimensions(dT));
   let dims = vec2f(dimsI);
@@ -712,10 +852,22 @@ fn glassLayer(col: vec3f, o: vec3f, d: vec3f, t: f32) -> vec3f {
   let s = clamp(vec2i(fp.xy * cam2.prm.y), vec2i(0), dimsI - vec2i(1));
   var dc = 0.0;
   if (bil) { dc = dsmp(fp.xy).x; } else { dc = textureLoad(dT, s, 0).r; }
-  let world = cam2.wld.w > 0.5;
+  let world = cam2.wld.w > 0.5 && cam2.wld.w < 1.5;
+  let costa = cam2.wld.w > 1.5;
   var col = vec3f(0.0);
   if (dc > 0.0) { col = fluidCol(fp, dc, dimsI, dims, bil, s); }
-  else if (!world) { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
+  else if (!world && !costa) { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
+  if (costa) {
+    // rayo del píxel en el sistema de la rejilla; el terreno solo tapa al agua si está más cerca que ella
+    let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
+    let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
+    let c0 = cam2.view[0].xyz; let c1 = cam2.view[1].xyz; let c2 = cam2.view[2].xyz; let tv = cam2.view[3].xyz;
+    let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
+    let d = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
+    if (dc <= 0.0) { col = skyc(d); }
+    let th = terrainHit(o, d, select(1000000.0, dc / -dv.z, dc > 0.0));
+    if (th.t > 0.0) { col = rockShade(o + d * th.t, th.n, d, th.cut > 0.5); }
+  }
   if (world) {
     // rayo del píxel en el sistema de la rejilla (la vista incluye la posición del vaso en el mundo)
     let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
@@ -886,7 +1038,8 @@ async function init() {
     { binding: 0, visibility: FS, texture: { sampleType: ufl } },
     { binding: 1, visibility: FS, texture: { sampleType: 'float' } },
     { binding: 2, visibility: FS, buffer: { type: 'uniform' } },
-    { binding: 3, visibility: FS, sampler: { type: 'filtering' } }] });
+    { binding: 3, visibility: FS, sampler: { type: 'filtering' } },
+    { binding: 4, visibility: FS, buffer: { type: 'read-only-storage' } }] });
   PL.shade = {};
   PL.sampler = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 }
@@ -930,8 +1083,66 @@ function genVaso(c) {
   if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
   return { F, bx: 0, by: 0, bz: 0, ppc: V.ppc };
 }
+/* ---------------- la costa (Fase 4): terreno = campo de alturas, pistón generador de olas, esponja ---------------- */
+// Perfil (x hacia la orilla): fondo plano a y = 2 → talud hasta una plataforma somera (4 celdas de agua) con callaos que asoman → acantilado casi vertical hasta una meseta seca.
+// El terreno es un campo de alturas en los nodos enteros (bilineal): sin voladizos ni cuevas (límite conocido). Espejo en JS de terrH de WGSL.
+function coastGeom(gx, gy, gz, wl, ppc, o) {
+  const yf = 2, sc = gx / 96, W = gx, dep = wl - yf;
+  const xs0 = 0.27 * W, xs1 = 0.54 * W, xc0 = 0.71 * W, xc1 = 0.76 * W;
+  const shelf = wl - Math.max(3, Math.round(dep * 0.3)), plat = Math.min(gy - 8, wl + Math.round(dep * 0.55));
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const rng = mulberry32(777), bumps = [], nb = Math.max(4, Math.round(12 * gx * gz / (96 * 24)));
+  for (let i = 0; i < nb; i++) bumps.push({ x: xs0 + rng() * (xc1 - xs0), z: 2 + rng() * (gz - 4), r: (2.2 + rng() * 2.4) * Math.max(sc, 0.7), a: (1.5 + rng() * 3.5) * dep / 13 });   // callaos
+  const nx = gx + 1, nz = gz + 1, H = new Float32Array(4 + nx * nz);
+  H[0] = nx; H[1] = nz;
+  let hmax = 0;
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    const x = i, z = k, sh = (3 * Math.sin(z * 0.45) + 2 * Math.sin(z * 1.1 + 1)) * sc;     // el pie del acantilado no es recto
+    let h = yf + (shelf - yf) * sm(xs0, xs1, x) + (plat - shelf) * sm(xc0 + sh, xc1 + sh * 0.6, x);
+    for (const b of bumps) { const d = Math.hypot(x - b.x, z - b.z) / b.r; if (d < 1) h += b.a * (1 - d * d) ** 2; }
+    h += 0.3 * Math.sin(1.7 * x + 0.6 * z) * Math.sin(1.1 * z - 0.9 * x) * sm(yf + 0.5, yf + 2, h);       // rugosidad
+    h = Math.max(yf, h); hmax = Math.max(hmax, h); H[4 + i + nx * k] = h;
+  }
+  H[2] = hmax + 0.5;
+  // ola del pistón: relación de dispersión ω² = g·k·tanh(k·h) y carrera S = H / (2(cosh 2kh − 1)/(sinh 2kh + 2kh)) (teoría lineal del pistón)
+  const w = 2 * Math.PI / o.per; let kk = w * w / SIM.grav; for (let it = 0; it < 40; it++) kk = w * w / (SIM.grav * Math.tanh(kk * dep));
+  const tr = 2 * (Math.cosh(2 * kk * dep) - 1) / (Math.sinh(2 * kk * dep) + 2 * kk * dep);
+  const C = { gx, gy, gz, wl, yf, ppc, pad: 0.05, H, nx, nz, hmax: H[2], cells: 0, hw: o.hw, per: o.per, w, k: kk, lam: 2 * Math.PI / kk, S: o.hw / tr, x0: 1, ramp: 2 * o.per, sig: o.sig, xa: xs1, xb: xc0, xs0, xs1, xc0, xc1, shelf, plat, hs: 0, bumps };
+  for (let z = 1; z < gz - 1; z++) for (let y = 1; y < wl; y++) for (let x = 1; x < gx - 1; x++) if (coastFluid(C, x, y, z)) C.cells++;
+  return C;
+}
+function terrHg(C, x, z) {      // (altura, dh/dx, dh/dz) bilineal, igual que terrH de WGSL
+  const px = Math.min(Math.max(x, 0), C.nx - 1.001), pz = Math.min(Math.max(z, 0), C.nz - 1.001), i = Math.floor(px), k = Math.floor(pz), fx = px - i, fz = pz - k, b = 4 + i + C.nx * k, H = C.H;
+  const a0 = H[b] + (H[b + 1] - H[b]) * fx, a1 = H[b + C.nx] + (H[b + C.nx + 1] - H[b + C.nx]) * fx;
+  return [a0 + (a1 - a0) * fz, (H[b + 1] - H[b]) + ((H[b + C.nx + 1] - H[b + C.nx]) - (H[b + 1] - H[b])) * fz, a1 - a0];
+}
+function terrD(C, x, y, z) {    // distancia al plano tangente del terreno (> 0 por encima) y normal
+  const [h, hx, hz] = terrHg(C, x, z), inv = 1 / Math.hypot(1, hx, hz);
+  return [(y - h) * inv, -hx * inv, inv, -hz * inv];
+}
+function coastFluid(C, x, y, z) { return y + 0.5 >= terrHg(C, x + 0.5, z + 0.5)[0] && y + 0.5 < C.wl; }      // celda de agua inicial: centro sobre el terreno y bajo el nivel
+function paddleX(t) {           // cara del pistón: x0 + amp(t)·(S/2)·(1 − cos ωt), con la amplitud subiendo suave durante 2 periodos
+  const C = cfg.coast, a = Math.min(1, t / C.ramp), amp = a * a * (3 - 2 * a);
+  return C.x0 + amp * 0.5 * C.S * (1 - Math.cos(C.w * t));
+}
+function genCosta(c) {
+  const C = c.coast, { gx, gz, n } = c, F = new Float32Array(n * 20), rng = mulberry32(12345);
+  let k = 0;
+  for (let z = 1; z < gz - 1; z++) for (let y = 1; y < C.wl; y++) for (let x = 1; x < gx - 1; x++) {
+    if (!coastFluid(C, x, y, z)) continue;
+    for (let j = 0; j < C.ppc; j++, k++) {
+      let p = [x + rng(), y + rng(), z + rng()], dd = terrD(C, ...p);
+      for (let t = 0; t < 8 && dd[0] < C.pad + 0.02; t++) { p = [x + rng(), y + rng(), z + rng()]; dd = terrD(C, ...p); }
+      if (dd[0] < C.pad) { const s = C.pad - dd[0]; p[0] += dd[1] * s; p[1] += dd[2] * s; p[2] += dd[3] * s; }
+      F[k * 20] = p[0]; F[k * 20 + 1] = p[1]; F[k * 20 + 2] = p[2];
+    }
+  }
+  if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
+  return { F, bx: 0, by: 0, bz: 0, ppc: C.ppc };
+}
 function genParticles(c) {
   if (c.scene === 'piscina') return genVaso(c);
+  if (c.scene === 'costa') return genCosta(c);
   const { gx, gy, gz, n } = c, bz = gz - 2; let bx, by;
   if (c.scene === 'tanque') { bx = gx - 2; by = Math.max(2, Math.min(Math.round((gy - 2) * 0.4), Math.round(n / 8 / (bx * bz)))); }   // ~8 partículas por celda
   else { by = Math.round((gy - 2) * 0.8); bx = Math.max(2, Math.min(gx - 2, Math.round(n / 8 / (by * bz)))); }
@@ -961,10 +1172,13 @@ function build(c) {
   const B = { partsA: mkb(n * 80), partsB: mkb(n * 80), acc: mkb(N3 * 24), marker: mkb(N3 * 4), grid: mkb(N3 * 16), gridOld: mkb(N3 * 16), ctype: mkb(N3 * 4), divg: mkb(N3 * 4), pr: mkb(N3 * 4),
     coef: mkb(N3 * 8), cellCnt: mkb(N3 * 4), cellStart: mkb(N3 * 4), rank: mkb(n * 4), surf: mkb(n * 4),
     ind: mkb(16, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ms: mkb(64), mIn: mkb(32, U.UNIFORM | U.COPY_DST),
-    wall: mkb(48, U.UNIFORM | U.COPY_DST), geff: mkb(16, U.UNIFORM | U.COPY_DST), geStage: mkb(64, U.COPY_SRC | U.COPY_DST) };
+    wall: mkb(64, U.UNIFORM | U.COPY_DST), geff: mkb(16, U.UNIFORM | U.COPY_DST), geStage: mkb(64, U.COPY_SRC | U.COPY_DST),
+    pad: mkb(16, U.UNIFORM | U.COPY_DST), padStage: mkb(64, U.COPY_SRC | U.COPY_DST), terr: mkb(Math.max(16, c.coast ? c.coast.H.byteLength : 16)) };
   dev.queue.writeBuffer(B.partsA, 0, gp.F);
-  const V = c.vaso;   // vaso (solo en ?scene=piscina): el SDF de la simulación y de la vista
-  dev.queue.writeBuffer(B.wall, 0, new Float32Array(V ? [1, V.rb, V.k, V.yf, V.cx, V.cz, V.yr, V.twh, V.c, V.pad, 0, 0] : new Array(12).fill(0)));
+  const V = c.vaso, K = c.coast;   // vaso (solo en ?scene=piscina): el SDF de la simulación y de la vista; costa (solo en ?scene=costa): terreno, pistón y esponja
+  dev.queue.writeBuffer(B.wall, 0, new Float32Array(V ? [1, V.rb, V.k, V.yf, V.cx, V.cz, V.yr, V.twh, V.c, V.pad, 0, 0, 0, 0, 0, 0]
+    : K ? [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, K.pad, K.sig, K.xa, K.xb, 0] : new Array(16).fill(0)));
+  if (K) { dev.queue.writeBuffer(B.terr, 0, K.H); const p0 = new Float32Array([K.x0, 0, 0, 0]); dev.queue.writeBuffer(B.pad, 0, p0); dev.queue.writeBuffer(B.padStage, 0, new Float32Array([K.x0, 0, 0, 0, K.x0, 0, 0, 0, K.x0, 0, 0, 0, K.x0, 0, 0, 0])); }
   const g0 = new Float32Array([0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0]);   // gravedad efectiva de cada paso del fotograma (hasta 4)
   dev.queue.writeBuffer(B.geStage, 0, g0); dev.queue.writeBuffer(B.geff, 0, g0, 0, 4);
   dev.queue.writeBuffer(B.ind, 0, new Uint32Array([4, 0, 0, 0]));
@@ -982,33 +1196,33 @@ function build(c) {
     const A = k === 0 ? B.partsA : B.partsB, Bp = k === 0 ? B.partsB : B.partsA;
     return {
       p2g: bg(PL.p2g, { 0: params, 1: A, 2: B.acc, 3: B.marker }),
-      g2p: bg(PL.g2p, { 0: params, 1: A, 4: B.grid, 5: B.gridOld, 6: B.ctype, 13: B.ind, 14: B.surf, 19: B.wall }),
+      g2p: bg(PL.g2p, { 0: params, 1: A, 4: B.grid, 5: B.gridOld, 6: B.ctype, 13: B.ind, 14: B.surf, 19: B.wall, 21: B.pad, 22: B.terr }),
       sCount: bg(PL.sCount, { 0: params, 1: A, 16: B.cellCnt, 18: B.rank }),
       sScatter: bg(PL.sScatter, { 0: params, 1: A, 15: Bp, 17: B.cellStart, 18: B.rank }),
       depth: bg(PL.depth, { 0: camB, 1: A }), depthS: bg(PL.depthS, { 0: camB, 1: A, 2: B.surf }), depthSF: bg(PL.depthSF, { 0: camB, 1: A, 2: B.surf }), thick: bg(PL.thick, { 0: camB, 1: A }),
     };
   });
   const common = {
-    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms, 19: B.wall, 20: B.geff }),
+    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms, 19: B.wall, 20: B.geff, 21: B.pad, 22: B.terr }),
     div: bg(PL.div, { 0: params, 4: B.grid, 5: B.gridOld, 6: B.ctype, 7: B.divg, 8: B.pr, 11: B.coef }),
     press: [0, 1].map(k => bg(PL.press, { 0: params, 6: B.ctype, 7: B.divg, 8: B.pr, 9: colB[k] })),
     pressC: [0, 1].map(k => bg(PL.pressC, { 0: params, 8: B.pr, 9: colB[k], 11: B.coef })),
     tile: dev.createBindGroup({ layout: PL.tileBGL, entries: [{ binding: 0, resource: { buffer: params } }, { binding: 8, resource: { buffer: B.pr } }, { binding: 11, resource: { buffer: B.coef } }] }),
-    proj: bg(PL.proj, { 0: params, 4: B.grid, 6: B.ctype, 8: B.pr }),
+    proj: bg(PL.proj, { 0: params, 4: B.grid, 6: B.ctype, 8: B.pr, 19: B.wall, 21: B.pad }),
     scan: bg(PL.sScan, { 0: params, 16: B.cellCnt, 17: B.cellStart }),
   };
   // render
   const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180;
   // piscina: la cámara está fija en el mundo (el vaso se mueve); el resto de escenas, centrada en la rejilla
-  const ctr = V ? [0, gy * 0.4, 0] : [gx / 2, gy * 0.33, gz / 2];
-  const dist = V ? 2.6 * gy : 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
+  const ctr = V ? [0, gy * 0.4, 0] : K ? [gx * 0.52, gy * 0.34, gz / 2] : [gx / 2, gy * 0.33, gz / 2];
+  const dist = V ? 2.6 * gy : 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * (K ? 0.6 : 0.80);
   const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
   const view = lookAt(eye, ctr, [0, 1, 0]), proj = perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3);
   const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
   dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, c.sr])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, c.sr]));
   const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
   cfg.W0 = c.W; cfg.H0 = c.H;       // resolución completa (la dinámica escala cfg.W/H)
-  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(56), mdata: new Float32Array(8), pis: null, wld: [0, 0, 0, 0] };
+  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(56), mdata: new Float32Array(8), pis: null, coast: K ? { xp: K.x0, vp: 0 } : null, wld: [0, 0, 0, 0] };
   O.S = S;
   if (V) {
     // base de la cámara (para convertir el ratón en un punto del plano z = 0 del mundo) y límites de la sala
@@ -1039,15 +1253,16 @@ function getTH(ts) {
 }
 function shadeBG(rs, th, ts) {
   let g = rs.shade.get(ts); if (g) return g;
-  g = dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: rs.tBv }, { binding: 1, resource: th.v }, { binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }] });
+  g = dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: rs.tBv }, { binding: 1, resource: th.v }, { binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }, { binding: 4, resource: { buffer: S.B.terr } }] });
   rs.shade.set(ts, g); return g;
 }
 // uniformes que dependen de la configuración (se reescriben al empezar cada tanda de fotogramas)
 function syncUniforms() {
   const cd = S.cdata;
   cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, 0], 40);
-  const V = cfg.vaso;
-  cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.rb, V.k, V.twh, 0] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
+  const V = cfg.vaso, K = cfg.coast;
+  if (K) S.wld = [0, 0, 0, cfg.world ? 2 : 0];
+  cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.rb, V.k, V.twh, 0] : K ? [K.nx, K.nz, K.hmax, K.wl, cfg.gx, cfg.gy, cfg.gz, 0] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
   dev.queue.writeBuffer(S.camB, 0, cd);
   if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
 }
@@ -1187,12 +1402,22 @@ function prepSteps(steps) {
   S.pis.acc = [-last[0], -last[1] - SIM.grav];
   pisView();
 }
+// pistón de la costa: posición de su cara y velocidad en cada paso del fotograma (posición analítica en t; velocidad = diferencia de posiciones)
+function prepCoast(steps) {
+  const C = S.coast, st = new Float32Array(16);
+  for (let i = 0; i < 4; i++) {
+    if (i < steps) { const t1 = (S.steps + i + 1) * SIM.dt, x1 = paddleX(t1), x0 = paddleX(t1 - SIM.dt); C.xp = x1; C.vp = (x1 - x0) / SIM.dt; }
+    st.set([C.xp, C.vp, 0, 0], i * 4);
+  }
+  dev.queue.writeBuffer(S.B.padStage, 0, st);
+}
 function encodeFrame(enc, targetView, fmt, steps = 1) {
   uploadMouse();
   steps = Math.min(steps, 4);
   if (S.pis && cfg.sim) prepSteps(steps);
   if (S.pis) syncUniforms();
-  if (cfg.sim) for (let i = 0; i < steps; i++) { enc.copyBufferToBuffer(S.B.geStage, i * 16, S.B.geff, 0, 16); simStep(enc); }
+  if (S.coast && cfg.sim) prepCoast(steps);
+  if (cfg.sim) for (let i = 0; i < steps; i++) { enc.copyBufferToBuffer(S.B.geStage, i * 16, S.B.geff, 0, 16); if (S.coast) enc.copyBufferToBuffer(S.B.padStage, i * 16, S.B.pad, 0, 16); simStep(enc); }
   if (cfg.render) renderFrame(enc, targetView || S.outV, fmt || OUTFMT);
 }
 function synthMouse() {   // trayectoria fija para medir el coste del ratón en el banco
@@ -1470,6 +1695,70 @@ async function pisSuite(progress) {
   out.ab.push(await abTest('normal: mundo (suelo, cielo, cristal) sí/no', { q: 'normal', scene: 'piscina' }, { world: true }, { world: false }));
   return out;
 }
+/* ---------------- validación de la costa (Fase 4, ?bench=cos) ---------------- */
+// reposo (hw = 0): partículas dentro del terreno (distancia < margen − 0,2), energía y presión hidrostática en el fondo plano (columnas x ∈ [5, xs0 − 3], z interior) frente a g·(nivel − y)
+function costaMetrics(sn) {
+  const { f, pr, ct } = sn, C = cfg.coast, n = cfg.n;
+  let m = 0, nan = 0, ek = 0, vmax = 0, ymax = -1, viol = 0, dead = 0;
+  for (let i = 0; i < n; i++) {
+    if (f[i * 20 + 3] < 0) { dead++; continue; }
+    const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
+    if (![x, y, z, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
+    m++; const v2 = vx * vx + vy * vy + vz * vz; ek += 0.5 * v2; vmax = Math.max(vmax, Math.sqrt(v2)); ymax = Math.max(ymax, y);
+    if (terrD(C, x, y, z)[0] < C.pad - 0.2) viol++;
+  }
+  const D = S.D, sY = D[0], sZ = D[0] * D[1], xa = 5, xb = Math.floor(C.xs0) - 3, xs = [], ys = [];
+  for (let y = 1; y < cfg.gy - 1; y++) {
+    let s = 0, c = 0, tot = 0;
+    for (let z = 4; z < cfg.gz - 4; z++) for (let x = xa; x < xb; x++) { tot++; const i = x + sY * y + sZ * z; if (ct[i] === 1) { s += pr[i]; c++; } }
+    if (c === tot) { xs.push(y + 0.5); ys.push(s / c); }
+  }
+  let slope = NaN, icpt = NaN;
+  if (xs.length >= 3) { const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, k) => { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); }); slope = sxy / sxx; icpt = my - slope * mx; }
+  return { t: +(S.steps * SIM.dt).toFixed(2), vivas: m, muertas: dead, nan, vrms: +Math.sqrt(2 * ek / Math.max(m, 1)).toFixed(3), vmax: +vmax.toFixed(2), yMax: +ymax.toFixed(2), nivel: C.wl, enTerreno: viol, pendiente: +(slope / -SIM.grav).toFixed(3), cotaP0: +(-icpt / slope).toFixed(2), capas: xs.length };
+}
+async function costaRest(name, ov, marks) {
+  build(mkCfg({ ...ov, scene: 'costa', hw: 0, mouse: false })); cfg.render = false; cfg.mouse = false;
+  const rows = [];
+  for (const t of marks) { await run(t - S.steps); rows.push(costaMetrics(await snap())); }
+  return { name, grid: [cfg.gx, cfg.gy, cfg.gz], n: cfg.n, wl: cfg.coast.wl, solver: { iters: cfg.iters, td: cfg.td, tk: cfg.tk }, rows };
+}
+// olas: cota de la superficie (media en z de la partícula más alta de la columna, en una franja de ±1,5 celdas) en sondas del fondo plano, cada 0,1 s
+function surfAt(f, n, x0, gz) {
+  const top = new Float32Array(gz).fill(-1);
+  for (let i = 0; i < n; i++) { if (f[i * 20 + 3] < 0) continue; const x = f[i * 20]; if (Math.abs(x - x0) > 1.5) continue; const z = Math.min(gz - 1, Math.floor(f[i * 20 + 2])), y = f[i * 20 + 1]; if (y > top[z]) top[z] = y; }
+  let s = 0, c = 0; for (let z = 1; z < gz - 1; z++) if (top[z] > 0) { s += top[z]; c++; } return c ? s / c : NaN;
+}
+async function costaOla(name, ov, T) {
+  build(mkCfg({ ...ov, scene: 'costa', mouse: false })); cfg.render = false; cfg.mouse = false;
+  const C = cfg.coast, probes = [Math.round(0.12 * cfg.gx), Math.round(0.2 * cfg.gx)], ts = [], eta = probes.map(() => []), ymaxS = [], vmaxS = [], sobre = [];
+  let first = 0;
+  for (let t = 6; t <= Math.round(T / SIM.dt); t += 6) {
+    await run(t - S.steps); const sn = await snap(), f = sn.f, n = cfg.n;
+    ts.push(+(S.steps * SIM.dt).toFixed(2)); probes.forEach((x, k) => eta[k].push(+(surfAt(f, n, x, cfg.gz) - C.wl).toFixed(2)));
+    let ym = -1, vm = 0, over = 0;
+    for (let i = 0; i < n; i++) { if (f[i * 20 + 3] < 0) continue; ym = Math.max(ym, f[i * 20 + 1]); vm = Math.max(vm, Math.hypot(f[i * 20 + 4], f[i * 20 + 5], f[i * 20 + 6])); if (f[i * 20] > C.xc1 + 2) over++; }
+    ymaxS.push(+ym.toFixed(1)); vmaxS.push(+vm.toFixed(0)); sobre.push(over);
+  }
+  const win = (k, a, b) => { const v = eta[k].filter((e, i) => ts[i] >= a && ts[i] <= b && Number.isFinite(e)); return v.length ? +(Math.max(...v) - Math.min(...v)).toFixed(2) : NaN; };
+  const tr = C.ramp, T1 = tr + C.per * 1.6;     // ventana limpia: ya sin la rampa de entrada y antes de que la primera reflexión del acantilado vuelva a las sondas
+  return { name, grid: [cfg.gx, cfg.gy, cfg.gz], n: cfg.n, onda: { hw: C.hw, T: +C.per.toFixed(2), lam: +C.lam.toFixed(1), S: +C.S.toFixed(2), sig: C.sig, wl: C.wl }, sondas: probes,
+    alturaGenerada: probes.map((x, k) => win(k, tr, T1)), ventanaGenerada: [+tr.toFixed(2), +T1.toFixed(2)], alturaTardia: probes.map((x, k) => win(k, T - 4, T)), ventanaTardia: [T - 4, T],
+    yMaxSalpicadura: Math.max(...ymaxS), mesetaY: C.plat, velMax: Math.max(...vmaxS), partsSobreMeseta: Math.max(...sobre), t: ts, eta, ymax: ymaxS, vmax: vmaxS };
+}
+async function costaSuite(progress) {
+  const out = { meta: meta(), rest: [], ola: [], cost: [], ab: [] };
+  for (const q of ['normal', 'ligera', 'alta']) { progress && progress('reposo ' + q); out.rest.push(await costaRest(`${q}: reposo sobre el terreno (hw = 0)`, { q }, [1, 30, 60, 120, 240, 480])); }
+  for (const q of ['normal', 'ligera']) {
+    progress && progress('olas ' + q); out.ola.push(await costaOla(`${q}: olas con esponja`, { q }, 14));
+    progress && progress('olas sin esponja ' + q); out.ola.push(await costaOla(`${q}: olas sin esponja (σ = 0)`, { q, sig: 0 }, 14));
+  }
+  for (const q of ['normal', 'ligera', 'alta']) { progress && progress('coste ' + q); out.cost.push(await benchCase(`${q}: costa con olas`, { q, scene: 'costa', mouse: false, synth: false })); }
+  progress && progress('A/B del terreno');
+  out.ab.push(await abTest('normal: terreno y cielo sí/no', { q: 'normal', scene: 'costa', mouse: false, synth: false }, { world: true }, { world: false }));
+  out.ab.push(await abTest('ligera: terreno y cielo sí/no', { q: 'ligera', scene: 'costa', mouse: false, synth: false }, { world: true }, { world: false }));
+  return out;
+}
 function renderFis(res) {
   let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 2 · validación física</h1><div>${res.meta.gpu} · g = ${SIM.grav} celdas/s² · dt = 1/60 s</div>`;
   for (const r of res.rest) {
@@ -1590,11 +1879,13 @@ async function view() {
       const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(mean(s.map(x => Number.isFinite(x[k]) ? x[k] : 0)), 2);
       const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
       const p = S.pis, pisTxt = p ? `vaso: arrastra para agitarlo, suéltalo en movimiento para lanzarlo · G = ola gigante · R = reiniciar · posición ${p.P.map(v => v.toFixed(0)).join(', ')}${p.ola ? ' · ola en curso' : ''}\n` : '';
-      hud.innerHTML = `<b>Oleaje realista · Fase 3</b> — fluido 3D FLIP + SSF (WebGPU) · ${p ? 'vaso con agua (paredes SDF)' : 'arrastra para empujar el agua, pulsa para golpearla'}${sinTs}\n${pisTxt}`
+      const K = cfg.coast, nextScene = cfg.scene === 'presa' ? 'piscina' : cfg.scene === 'piscina' ? 'costa' : 'presa';
+      const cosTxt = K ? `costa: pistón con ola de ${K.hw} celdas de altura, T = ${K.per.toFixed(2)} s, λ = ${K.lam.toFixed(0)} celdas (carrera ${K.S.toFixed(1)}) · esponja σ = ${K.sig}/s · t = ${(S.steps * SIM.dt).toFixed(1)} s · arrastrar empuja, pulsar golpea · ?hw=0 sin olas\n` : '';
+      hud.innerHTML = `<b>Oleaje realista · Fase 4</b> — fluido 3D FLIP + SSF (WebGPU) · ${p ? 'vaso con agua (paredes SDF)' : K ? 'olas contra rocas y acantilado' : 'arrastra para empujar el agua, pulsa para golpearla'}${sinTs}\n${pisTxt}${cosTxt}`
         + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H} (${Math.round(cfg.W / cfg.W0 * 100)} % ${auto ? 'automática' : 'fija'})\n`
         + `GPU ms (media)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
         + `CPU ms ${fmt(mean(s.map(x => x.cpu || 0)), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
-        + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>${p ? '<button onclick="__oleaje.ola()">ola gigante (G)</button>' : ''}`;
+        + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${nextScene}&q=${cfg.q}">escena: ${nextScene}</a>${p ? '<button onclick="__oleaje.ola()">ola gigante (G)</button>' : ''}`;
     }
     requestAnimationFrame(loop);
   };
@@ -1606,9 +1897,13 @@ async function view() {
   try {
     await init();
     build(mkCfg());
-    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics, pisSuite, pisRun, pisMetrics, vasoD });
+    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics, pisSuite, pisRun, pisMetrics, vasoD, costaSuite, costaRest, costaOla, costaMetrics, terrD });
     const mode = Q.get('bench');
-    if (mode === 'pis') {
+    if (mode === 'cos') {
+      $('hud').textContent = 'Validación de la costa…';
+      O.result = await costaSuite(n => { $('hud').textContent = 'Costa: ' + n; O.progress = n; });
+      $('res').innerHTML = `<h1 style="font-size:17px">Oleaje realista · Fase 4 · validación de la costa</h1><pre>${JSON.stringify(O.result, null, 1)}</pre>`; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
+    } else if (mode === 'pis') {
       $('hud').textContent = 'Validación del vaso…';
       O.result = await pisSuite(n => { $('hud').textContent = 'Vaso: ' + n; O.progress = n; });
       $('res').innerHTML = `<h1 style="font-size:17px">Oleaje realista · Fase 3 · validación del vaso</h1><pre>${JSON.stringify(O.result, null, 1)}</pre>`; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
