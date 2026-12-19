@@ -1,0 +1,19 @@
+# Oleaje
+
+Simulador de agua en WebGL (three.js r128 desde cdnjs). Todo está en `index.html`, sin compilación. Cada push a `main` se despliega solo en GitHub Pages (https://chuchivic.github.io/oleaje/) con `.github/workflows/pages.yml`, que solo publica `index.html`.
+
+## Reglas
+- Interfaz, textos y mensajes de commit en español.
+- No hacer push a `main` sin el visto bueno explícito del usuario: cada push despliega.
+- GLSL: solo literales float en constructores (`vec3(0.0,1.0,0.0)`, nunca `vec3(0,1,0)`). En Windows (ANGLE/D3D) los enteros rompen la compilación, provocan pérdida de contexto y Chrome bloquea WebGL para el dominio.
+- GLSL: nada de hashes con `sin()` (dibujan rayas). Usar `hash1`/`hash2` sin seno.
+- Objetivo de rendimiento: 60 fps en un portátil con gráfica integrada; calidad "Ligera" en móvil.
+
+## Probar
+- Servidor en WSL: `python3 -m http.server 8000` en la carpeta del repo; se abre desde Windows en `http://localhost:8000/`.
+- En el equipo hay Edge (no Chrome) y una RTX 2060, unas 3-4 veces más rápida que una gráfica integrada: presupuesto de GPU de unos 4 ms por fotograma en Normal y 2 ms en Ligera.
+- Parámetros de URL para pruebas reproducibles: ver la cabecera del bloque principal de `index.html` (`?scene=`, `?light=`, `?t=`…). `?nosim` desactiva la simulación.
+- Depuración en vivo: `window.__oleaje`.
+
+## Reparto de trabajo
+Coordina en Opus. Los cambios mecánicos (interfaz, parámetros, variantes por calidad, partículas) se pueden delegar en el subagente `oleaje-mecanico` (Sonnet). El trabajo de sombreadores, física y juicio visual lo hace el coordinador. Revisa siempre lo que devuelva el subagente antes de hacer commit.
