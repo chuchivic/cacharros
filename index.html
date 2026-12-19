@@ -372,15 +372,107 @@ function simStep(dtFrame, accel) {
   renderer.setRenderTarget(null);
 }
 
+// ======================= Oleaje del viento: dos cascadas en textura =======================
+// Cada cascada es un trozo de mar que se repite (64 m y 9,7 m), suma de ondas de Gerstner con vectores de onda
+// enteros (para que encaje en los bordes). Pasada 1: desplazamiento xyz. Pasada 2: pendiente y plegado (jacobiano),
+// con mipmaps para que a lo lejos se filtre en vez de parpadear.
+const CASC = { on: canSim && renderer.capabilities.isWebGL2, L: [64, 9.7], res: 256, nw: 32, rtD: [], rtN: [], comps: [[], []], sig: new THREE.Vector2() };
+const specU = { uK: { value: [] }, uL: { value: 64 }, uChop: { value: 0.9 }, tD: { value: null }, uTexel: { value: 1 / 256 } };
+const specA = new THREE.ShaderMaterial({ uniforms: specU, vertexShader: SIMV, defines: { NW: 32 }, fragmentShader: `
+precision highp float; varying vec2 vUv; uniform vec4 uK[NW]; uniform float uL, uChop;
+void main(){
+  vec2 x = vUv * uL; vec3 d = vec3(0.0);
+  for (int i = 0; i < NW; i++) { vec4 w = uK[i]; float k = length(w.xy) + 1e-5;
+    float ph = dot(w.xy, x) + w.w; // la fase temporal llega ya calculada en doble precisión desde JS
+    d.y += w.z * sin(ph); d.xz += uChop * w.z * (w.xy / k) * cos(ph); }
+  gl_FragColor = vec4(d, 1.0);
+}` });
+const specB = new THREE.ShaderMaterial({ uniforms: specU, vertexShader: SIMV, fragmentShader: `
+precision highp float; varying vec2 vUv; uniform sampler2D tD; uniform float uL, uTexel;
+void main(){
+  vec3 a = texture2D(tD, vUv + vec2(uTexel, 0.0)).xyz, b = texture2D(tD, vUv - vec2(uTexel, 0.0)).xyz;
+  vec3 c = texture2D(tD, vUv + vec2(0.0, uTexel)).xyz, e = texture2D(tD, vUv - vec2(0.0, uTexel)).xyz;
+  float h = 2.0 * uL * uTexel; vec3 dx = (a - b) / h, dz = (c - e) / h;
+  float jxx = 1.0 + dx.x, jzz = 1.0 + dz.z;
+  float J = jxx * jzz - dz.x * dx.z;                      // < 1: la superficie se comprime; < 0: la cresta se pliega
+  gl_FragColor = vec4(dx.y / max(jxx, 0.2), dz.y / max(jzz, 0.2), J, 1.0);
+}` });
+function makeCascRT(n, mip) {
+  const t = new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping,
+    minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
+  t.texture.generateMipmaps = !!mip; if (mip) t.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+function cascInit() {
+  if (!CASC.on) return;
+  [...CASC.rtD, ...CASC.rtN].forEach(r => r.dispose());
+  CASC.rtD = [makeCascRT(CASC.res, false), makeCascRT(CASC.res, false)];
+  CASC.rtN = [makeCascRT(CASC.res, true), makeCascRT(CASC.res, true)];
+  specA.defines.NW = CASC.nw; specA.needsUpdate = true;
+  specU.uK.value = Array.from({ length: CASC.nw }, () => new THREE.Vector4());
+  cascSpectrum();
+}
+// espectro del mar de viento: pendiente media según el viento, ondas más largas que el pico casi sin energía
+function cascSpectrum() {
+  if (!CASC.on) return;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const wind = S.wind * (S.light == 'tormenta' ? 1.4 : 1), wa = S.dir * Math.PI / 180;
+  const lp = 4 + 18 * Math.min(wind, 1.6);                    // longitud de onda del pico (m)
+  const sigma = Math.min(0.3, 0.025 + 0.12 * wind);           // pendiente media buscada (Cox y Munk, a ojo)
+  const ranges = [[2.4, 45], [0.25, 2.4]], nTot = CASC.nw * 2;
+  CASC.comps = CASC.L.map((L, c) => {
+    const out = [], used = new Set(); let tries = 0, s2 = 0;
+    while (out.length < CASC.nw && tries++ < 2000) {
+      const [a, b] = ranges[c], lam = a * Math.pow(b / a, rnd());
+      const g = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
+      const th = wa + g * 0.55;
+      let m = Math.round(L * Math.cos(th) / lam), n = Math.round(L * Math.sin(th) / lam);
+      if (!m && !n) m = 1;
+      const key = m + ',' + n; if (used.has(key)) continue; used.add(key);
+      const kx = 2 * Math.PI * m / L, kz = 2 * Math.PI * n / L, k = Math.hypot(kx, kz), lr = 2 * Math.PI / k;
+      const w = lr < lp ? 1 : Math.exp(-(lr / lp - 1) * 3);
+      const ka = sigma * Math.sqrt(2 / nTot) * w * (0.6 + 0.8 * rnd());
+      out.push({ kx, kz, a: ka / k, ph: rnd() * 2 * Math.PI, om: Math.sqrt(9.81 * k) });
+      s2 += ka * ka * 0.5;
+    }
+    CASC.sig.setComponent(c, s2);
+    return out;
+  });
+  waterU.uCSig.value.copy(CASC.sig);
+}
+function cascStep(t) {
+  if (!CASC.on || S.scene != 'mar') return;
+  for (let c = 0; c < 2; c++) {
+    CASC.comps[c].forEach((w, i) => specU.uK.value[i].set(w.kx, w.kz, w.a, (w.ph - w.om * t) % (2 * Math.PI)));
+    for (let i = CASC.comps[c].length; i < CASC.nw; i++) specU.uK.value[i].set(0, 0, 0, 0);
+    specU.uL.value = CASC.L[c]; specU.uTexel.value = 1 / CASC.res;
+    quad.material = specA; renderer.setRenderTarget(CASC.rtD[c]); renderer.render(simScene, simCam);
+    specU.tD.value = CASC.rtD[c].texture;
+    quad.material = specB; renderer.setRenderTarget(CASC.rtN[c]); renderer.render(simScene, simCam);
+  }
+  renderer.setRenderTarget(null);
+  waterU.tC0D.value = CASC.rtD[0].texture; waterU.tC0N.value = CASC.rtN[0].texture; waterU.tC1N.value = CASC.rtN[1].texture;
+}
+// desplazamiento de la cascada grande en CPU (para que tocar el agua acierte también con mar de viento)
+function cascCPU(x, z, o) {
+  if (!CASC.on || !CASC.comps[0].length) return o;
+  const t = U.uTime.value, ch = specU.uChop.value;
+  for (const w of CASC.comps[0]) { const k = Math.hypot(w.kx, w.kz), ph = w.kx * x + w.kz * z + w.ph - w.om * t;
+    o.y += w.a * Math.sin(ph); o.x += ch * w.a * w.kx / k * Math.cos(ph); o.z += ch * w.a * w.kz / k * Math.cos(ph); }
+  return o;
+}
+
 // ======================= Agua: material =======================
 const waterU = Object.assign({}, U, {
   tSim: { value: null }, uSimOn: { value: canSim ? 1 : 0 }, uSimL: { value: new THREE.Vector2(8, 8) }, uSimC: { value: new THREE.Vector2() }, uSimTexel: { value: 1 / 256 },
   uWind: { value: 0.7 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uSwell: { value: 0.8 }, uFoam: { value: 1 }, uCam: { value: new V3() },
   uW: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
-  uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }, uFree: { value: 0.8 }
+  uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }, uFree: { value: 0.8 },
+  tC0D: { value: null }, tC0N: { value: null }, tC1N: { value: null }, uCL: { value: new THREE.Vector2(...CASC.L) },
+  uCSig: { value: new THREE.Vector2() }, uCascOn: { value: 0 }, uCRes: { value: 256 }
 });
 const WATER_V = `
-uniform sampler2D tSim; uniform float uSimOn, uPool, uFree; uniform vec2 uSimL, uSimC; uniform vec4 uW[6]; uniform float uTime;
+uniform sampler2D tSim, tC0D; uniform float uSimOn, uPool, uFree, uCascOn; uniform vec2 uSimL, uSimC, uCL; uniform vec4 uW[6]; uniform float uTime;
 varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstner(vec2 p, out float hsum){
   vec3 o = vec3(0.0); hsum = 0.0;
@@ -395,6 +487,7 @@ void main(){
   vGrid = g;
   vec3 disp = vec3(0.0); float hs = 0.0;
   if (uPool < 0.5) disp = gerstner(g, hs);
+  if (uPool < 0.5 && uCascOn > 0.5) disp += texture2D(tC0D, g / uCL.x).xyz; // mar de viento (cascada grande)
   vec2 suv = uPool > 0.5 ? uv : (g - uSimC)/uSimL + 0.5;
   vSimUv = suv;
   float sh = 0.0;
@@ -408,7 +501,8 @@ void main(){
   else { vH = sh; vec4 w2 = modelMatrix * vec4(pos, 1.0); vWorld = w2.xyz; gl_Position = projectionMatrix * viewMatrix * w2; }
 }`;
 const WATER_F = COMMON + `
-uniform sampler2D tSim; uniform float uSimOn, uPool, uSimTexel, uWind, uSwell, uFoam, uDepth, uRain;
+uniform sampler2D tSim, tC0N, tC1N; uniform float uSimOn, uPool, uSimTexel, uWind, uSwell, uFoam, uDepth, uRain, uCascOn, uCRes;
+uniform vec2 uCL, uCSig;
 uniform vec2 uSimL, uSimC, uWindDir, uHalf; uniform vec4 uW[6]; uniform vec3 uCam, uDeep, uTur;
 uniform mat4 uPoolInv;
 varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
@@ -425,6 +519,13 @@ vec3 gerstnerN(vec2 p, out float J){
 #define RIP 10
 #endif
 // olas pequeñas del viento: muchas longitudes de onda con la relación de dispersión real
+// rugosidad irregular de pequeña escala (gradiente analítico del fbm)
+vec2 rugoGrad(vec2 p, float amp, float fp, out float lost){
+  vec2 q = p*0.9 + uWindDir*uTime*0.6;
+  float r = 0.9 * 0.08 * (0.3 + uWind) * amp, aaR = clamp(1.1/(fp*6.0) - 0.5, 0.0, 1.0);
+  lost = r*r*0.5*(1.0 - aaR*aaR);
+  return fbmGrad(q) * r * aaR;
+}
 // fp: tamaño del píxel en metros. Los rizos que no caben en pantalla (menos de ~6 píxeles por longitud de onda)
 // se apagan para que no parpadeen, y su pendiente pasa a 'lost', que ensancha el brillo del sol (como en el mar real)
 vec2 rippleGrad(vec2 p, float fade, float fp, out float lost){
@@ -444,11 +545,8 @@ vec2 rippleGrad(vec2 p, float fade, float fp, out float lost){
     g += s*aa*d*cos(ph);
     lost += s*s*0.5*(1.0 - aa*aa);
   }
-  // rugosidad irregular (gradiente analítico del fbm)
-  vec2 q = p*0.9 + uWindDir*uTime*0.6;
-  float r = 0.9 * 0.08 * (0.3 + uWind) * fade, aaR = clamp(1.1/(fp*6.0) - 0.5, 0.0, 1.0);
-  g += fbmGrad(q) * r * aaR;
-  lost += r*r*0.5*(1.0 - aaR*aaR);
+  float l2;
+  g += rugoGrad(p, fade, fp, l2); lost += l2;
   return g;
 }
 float simH(vec2 uv){ return texture2D(tSim, uv).x; }
@@ -502,7 +600,16 @@ void main(){
     sg *= ef; if (uPool > 0.5) sg.y = -sg.y; sf = texture2D(tSim, vSimUv).w * ef;
   }
   float fp = max(length(fwidth(vGrid)), 1e-4), lost;
-  vec2 rg = rippleGrad(vGrid, uPool > 0.5 ? 0.45 : 1.0, fp, lost);
+  vec2 rg;
+  if (uPool < 0.5 && uCascOn > 0.5) {
+    // mar de viento: pendiente y plegado de las dos cascadas (filtradas con mipmaps)
+    vec4 c0 = texture2D(tC0N, vGrid / uCL.x), c1 = texture2D(tC1N, vGrid / uCL.y);
+    float l2; rg = c0.xy + c1.xy + rugoGrad(vGrid, 0.5, fp, l2);
+    J += (c0.z - 1.0) + (c1.z - 1.0);
+    // la pendiente que el filtrado ya no muestra ensancha el brillo del sol
+    float t0 = fp*uCRes/uCL.x, t1 = fp*uCRes/uCL.y;
+    lost = l2 + uCSig.x*clamp(1.0 - 1.0/max(t0, 1.0), 0.0, 1.0) + uCSig.y*clamp(1.0 - 1.0/max(t1, 1.0), 0.0, 1.0);
+  } else rg = rippleGrad(vGrid, uPool > 0.5 ? 0.45 : 1.0, fp, lost);
   // gotas de lluvia: anillos que se abren
   if (uRain > 0.0) {
     vec2 cell = floor(vGrid*1.6); vec2 f = fract(vGrid*1.6);
@@ -589,15 +696,16 @@ waterMat.extensions = { derivatives: true };
 // Ligera / Normal / Alta: trenes de rizos, octavas de ruido y resolución máxima.
 // Además, la resolución baja sola si no llegamos a 60 fps (y sube cuando sobra GPU). ?dyn=0 la desactiva.
 const QUAL = [
-  { RIP: 5, FBM_OCT: 3, dpr: 1.0 },
-  { RIP: 7, FBM_OCT: 4, dpr: 1.5 },
-  { RIP: 10, FBM_OCT: 4, dpr: 2.0 }
+  { RIP: 5, FBM_OCT: 3, dpr: 1.0, cres: 128, nw: 24, seg: 256 },
+  { RIP: 7, FBM_OCT: 4, dpr: 1.5, cres: 256, nw: 32, seg: 400 },
+  { RIP: 10, FBM_OCT: 4, dpr: 2.0, cres: 256, nw: 48, seg: 512 }
 ];
 const DYN = { on: !/dyn=0/.test(location.search), k: 1, t: 0, n: 0, acc: 0 };
 function applyQuality() {
   const Q = QUAL[S.quality];
   waterMat.defines = { RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; waterMat.needsUpdate = true;
   sky.material.defines = { FBM_OCT: Q.FBM_OCT }; sky.material.needsUpdate = true;
+  CASC.res = Q.cres; CASC.nw = Q.nw; waterU.uCRes.value = Q.cres; cascInit();
   DYN.k = 1; setScale();
 }
 function setScale() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUAL[S.quality].dpr) * DYN.k); fit(); }
@@ -671,11 +779,11 @@ function openBox(w, h, d, yc, yCut) {
 function disposeTree(o) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== waterMat) m.material.dispose(); }); }
 function buildSea() {
   if (sea) { scene.remove(sea); sea.geometry.dispose(); }
-  const seg = [200, 300, 420][S.quality];
+  const seg = QUAL[S.quality].seg;
   const g = new THREE.PlaneGeometry(900, 900, seg, seg); g.rotateX(-Math.PI / 2);
-  // más densidad cerca del centro: comprimimos la malla hacia el origen
+  // más densidad cerca del centro (donde mira la cámara): comprimimos la malla hacia el origen
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const r = Math.hypot(x, z) / 450; const k = r < 1e-6 ? 1 : Math.pow(r, 1.9) / r; p.setX(i, x * k); p.setZ(i, z * k); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const r = Math.hypot(x, z) / 450; const k = r < 1e-6 ? 1 : Math.pow(r, 2.3) / r; p.setX(i, x * k); p.setZ(i, z * k); }
   g.computeBoundingSphere(); g.boundingSphere.radius = 1e5;
   sea = new THREE.Mesh(g, waterMat); sea.frustumCulled = false; scene.add(sea);
 }
@@ -730,7 +838,7 @@ function setScene(name) {
     poolScene.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
     simU.walls.value = 0; // mar abierto: los bordes absorben las ondas, no rebotan
-    waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
+    waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz); waterU.uCascOn.value = CASC.on ? 1 : 0;
     cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
     if (S.mode == 'move') setMode('cam');
   } else {
@@ -782,10 +890,12 @@ function setWaves() {
   const base = S.dir * Math.PI / 180, sw = S.swell * (S.light == 'tormenta' ? 1.5 : 1);
   const L = [62, 37, 24, 15, 9.5, 6.2], sp = [0, 0.35, -0.42, 0.6, -0.75, 0.95], st = [0.075, 0.085, 0.09, 0.085, 0.075, 0.065];
   waterU.uW.value.forEach((v, i) => {
-    const a = base + sp[i], amp = (i < 3 ? sw : 0.5 * sw + 0.6 * S.wind) * st[i] * L[i] / (2 * Math.PI) * (i < 3 ? 1 : 0.9);
+    // con cascadas, las tres olas cortas de Gerstner las sustituye el mar de viento en textura
+    const a = base + sp[i], amp = i >= 3 && CASC.on ? 0 : (i < 3 ? sw : 0.5 * sw + 0.6 * S.wind) * st[i] * L[i] / (2 * Math.PI) * (i < 3 ? 1 : 0.9);
     v.set(Math.cos(a), Math.sin(a), amp, L[i]);
   });
   waterU.uWindDir.value.set(Math.cos(base), Math.sin(base));
+  cascSpectrum();
 }
 
 // ======================= Entrada =======================
@@ -819,7 +929,7 @@ function gerstnerCPU(x, z) {
     const ph = k * (w.x * x + w.y * z) - om * t + i * 1.7, Q = Math.min(0.55 / (k * A * 6 + 1e-4), 1);
     o.x += Q * A * w.x * Math.cos(ph); o.z += Q * A * w.y * Math.cos(ph); o.y += A * Math.sin(ph);
   });
-  return o;
+  return cascCPU(x, z, o);
 }
 function floorHit(ev) { const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const p = new V3(); return ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p) ? p : null; }
 el.addEventListener('contextmenu', ev => ev.preventDefault());
@@ -917,6 +1027,7 @@ function frame(now) {
   if (S.rain && Math.random() < 0.6) addDrop(Math.random(), Math.random(), S.scene == 'mar' ? 0.004 : 0.008, S.scene == 'mar' ? -0.08 : -0.02);
   simStep(Math.min(dt, 1 / 50), accel);
   if (canSim) waterU.tSim.value = rtA.texture;
+  cascStep(time);
   // cámara
   const lk = cam.look; // la cámara no sigue al vaso: así se ve que se mueve
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
