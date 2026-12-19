@@ -495,52 +495,11 @@ const waterU = Object.assign({}, U, {
   uW: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }, uFree: { value: 0.8 },
   tC0D: { value: null }, tC0N: { value: null }, tC1N: { value: null }, tFoam: { value: null }, uCL: { value: new THREE.Vector2(...CASC.L) },
-  uCSig: { value: new THREE.Vector2() }, uCascOn: { value: 0 }, uCRes: { value: 256 }
+  uCSig: { value: new THREE.Vector2() }, uCascOn: { value: 0 }, uCRes: { value: 256 },
+  tCaus: { value: null }, uSunL: { value: new V3(0, 1, 0) }
 });
-const WATER_V = `
-uniform sampler2D tSim, tC0D; uniform float uSimOn, uPool, uFree, uCascOn; uniform vec2 uSimL, uSimC, uCL; uniform vec4 uW[6]; uniform float uTime;
-varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
-vec3 gerstner(vec2 p, out float hsum){
-  vec3 o = vec3(0.0); hsum = 0.0;
-  for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.55/(k*A*6.0 + 1e-4);
-    o.xz += min(Q,1.0)*A*d*cos(ph); o.y += A*sin(ph); }
-  hsum = o.y; return o;
-}
-void main(){
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vec2 g = uPool > 0.5 ? position.xz : wp.xz;
-  vGrid = g;
-  vec3 disp = vec3(0.0); float hs = 0.0;
-  if (uPool < 0.5) disp = gerstner(g, hs);
-  if (uPool < 0.5 && uCascOn > 0.5) disp += texture2D(tC0D, g / uCL.x).xyz; // mar de viento (cascada grande)
-  vec2 suv = uPool > 0.5 ? uv : (g - uSimC)/uSimL + 0.5;
-  vSimUv = suv;
-  float sh = 0.0;
-  if (uSimOn > 0.5 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
-    float e = min(min(suv.x,1.0-suv.x), min(suv.y,1.0-suv.y));
-    sh = texture2D(tSim, suv).x * (uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e));
-  }
-  if (uPool > 0.5) sh = min(sh, uFree - 0.03); // el agua no asoma por encima del muro
-  vec3 pos = position + vec3(0.0, sh, 0.0);
-  if (uPool < 0.5) { wp.xyz += disp; wp.y += sh; vH = disp.y + sh; vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }
-  else { vH = sh; vec4 w2 = modelMatrix * vec4(pos, 1.0); vWorld = w2.xyz; gl_Position = projectionMatrix * viewMatrix * w2; }
-}`;
-const WATER_F = COMMON + `
-uniform sampler2D tSim, tC0N, tC1N, tFoam; uniform float uSimOn, uPool, uSimTexel, uWind, uSwell, uFoam, uDepth, uRain, uCascOn, uCRes;
-uniform vec2 uCL, uCSig;
-uniform vec2 uSimL, uSimC, uWindDir, uHalf; uniform vec4 uW[6]; uniform vec3 uCam, uDeep, uTur;
-uniform mat4 uPoolInv;
-varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
-// pendientes del oleaje de Gerstner y plegado de la superficie (para la espuma de las crestas)
-vec3 gerstnerN(vec2 p, out float J){
-  vec2 dh = vec2(0.0); float fold = 0.0;
-  for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.55/(k*A*6.0 + 1e-4), 1.0);
-    dh += d*k*A*cos(ph); fold += Q*k*A*sin(ph); }
-  J = 1.0 - fold;
-  return vec3(-dh.x, 1.0 - fold*0.0, -dh.y);
-}
+// rizos del viento (los usan el agua y las cáusticas de la piscina; necesitan uWind y uWindDir)
+const RIPPLES = `
 #ifndef RIP
 #define RIP 10
 #endif
@@ -574,24 +533,102 @@ vec2 rippleGrad(vec2 p, float fade, float fp, out float lost){
   float l2;
   g += rugoGrad(p, fade, fp, l2); lost += l2;
   return g;
-}
-float simH(vec2 uv){ return texture2D(tSim, uv).x; }
-// ------------- piscina: azulejos y cáusticas -------------
+}`;
+// vaso de la piscina (coordenadas locales, superficie en reposo en y=0): azulejos y luz del sol.
+// Necesita uHalf, uDepth, uFree, uSunL (sol en coordenadas del vaso) y tCaus.
+const POOL_GLSL = `
 vec3 tiles(vec3 p, vec3 n){
-  vec2 t = abs(n.y) > 0.5 ? p.xz : (abs(n.x) > 0.5 ? p.zy : p.xy);
-  vec2 f = fract(t / 0.25); vec2 id = floor(t / 0.25);
-  float grout = smoothstep(0.0, 0.035, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y)));
-  vec3 c = vec3(0.62, 0.86, 0.90) * (0.92 + 0.08*hash2(id));
-  if (abs(n.y) > 0.5 && abs(p.z) < 0.14 && abs(p.x) < uHalf.x - 0.6) c = vec3(0.05, 0.22, 0.38);
-  return mix(vec3(0.75,0.82,0.83), c, grout);
+  bool wallF = abs(n.y) < 0.5;
+  vec2 t = !wallF ? p.xz : (abs(n.x) > 0.5 ? p.zy : p.xy);
+  // franja de gresite azul oscuro en la línea del agua, como en las piscinas de verdad
+  bool band = wallF && p.y > -0.16 && p.y < 0.1;
+  float sz = band ? 0.05 : 0.25;
+  vec2 f = fract(t / sz), id = floor(t / sz);
+  float w = length(fwidth(t)) / sz;
+  float gl = 0.035 * 0.25 / sz;
+  float grout = smoothstep(0.0, gl + w, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y)));
+  grout = mix(grout, 1.0 - gl*1.6, clamp(w*4.0 - 0.5, 0.0, 1.0)); // de lejos, la junta se funde
+  vec3 c = vec3(0.6, 0.84, 0.88) * (0.92 + 0.08*hash2(id));
+  if (band) c = vec3(0.06, 0.26, 0.42) * (0.85 + 0.3*hash2(id));
+  if (!wallF && abs(p.z) < 0.14 && abs(p.x) < uHalf.x - 0.6) c = vec3(0.05, 0.22, 0.38);
+  return mix(band ? vec3(0.5, 0.6, 0.62) : vec3(0.75, 0.82, 0.83), c, grout);
 }
-float caustics(vec3 p){
-  vec2 q = p.xz*2.3; float t = uTime*0.9;
-  float c = 0.0;
-  for (int i=0;i<3;i++){ float fi=float(i); vec2 o = vec2(sin(t*0.7+fi*2.1), cos(t*0.6+fi*1.3));
-    c += pow(abs(sin(q.x*(1.0+fi*0.3)+o.x*3.0 + fbm(q*0.8+o+t*0.3)*4.0) * sin(q.y*(1.1+fi*0.2)+o.y*3.0 + fbm(q*0.7-o-t*0.25)*4.0)), 6.0); }
-  return c;
+// luz del cielo (sigue al cielo: fría de día, cálida y tenue al ocaso) y del sol (casi nada con el cielo cubierto)
+vec3 poolAmb(){ vec3 sk = mix(uHorizon, uZenith, 0.6); return mix(vec3(dot(sk, vec3(0.333))), sk, 0.6) * 1.1; }
+vec3 poolSun(){ return uSunCol * 0.32 * (1.0 - uCloudy*0.85); }
+// divisor sin ceros que conserva el signo (con el signo cambiado, el rayo casi paralelo a una pared salía hacia atrás)
+float nz(float a){ return abs(a) < 1e-4 ? (a > 0.0 ? 1e-4 : -1e-4) : a; }
+float inBox(vec2 e){ return smoothstep(-0.02, 0.03, uHalf.x - abs(e.x)) * smoothstep(-0.02, 0.03, uHalf.y - abs(e.y)); }
+// luz del sol sobre el agua: el muro de enfrente da sombra al sol bajo
+float sunAbove(vec3 p, vec3 n, vec3 L){
+  vec2 e = p.xz + L.xz * ((uFree - p.y) / max(L.y, 0.02));
+  return max(dot(n, L), 0.0) * inBox(e);
 }
+// luz bajo el agua: rayo de sol refractado (r0), sombra de los muros y cáusticas
+float sunUnder(vec3 p, vec3 n, vec3 r0, vec3 L){
+  float ndl = max(dot(n, -r0), 0.0);
+  // suelo: la textura de cáusticas ya lleva la concentración de la luz y las sombras de los muros
+  // (los focos muy intensos se comprimen: el disco del sol y la turbidez los ensanchan en la realidad)
+  if (abs(n.y) > 0.5) { float I = texture2D(tCaus, vec2(p.x/(uHalf.x*2.0) + 0.5, 0.5 - p.z/(uHalf.y*2.0))).r; return ndl * I / (1.0 + I*0.15); }
+  // paredes: ¿entró la luz por dentro del vaso? (bajo el agua y por encima, donde asoma el muro)
+  vec3 e = p - r0 * (p.y / r0.y);
+  float lit = inBox(e.xz) * inBox(e.xz + L.xz * (uFree / max(L.y, 0.02)));
+  // cerca de la superficie la luz aún no ha tenido sitio para concentrarse
+  vec2 cuv = clamp(vec2(e.x/(uHalf.x*2.0) + 0.5, 0.5 - e.z/(uHalf.y*2.0)), 0.0, 1.0);
+  float I = mix(1.0, texture2D(tCaus, cuv).r, clamp(-p.y / uDepth, 0.0, 1.0) * 0.7);
+  return ndl * lit * I;
+}
+`;
+const WATER_V = `
+uniform sampler2D tSim, tC0D; uniform float uSimOn, uPool, uFree, uCascOn; uniform vec2 uSimL, uSimC, uCL; uniform vec4 uW[6]; uniform float uTime;
+varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
+vec3 gerstner(vec2 p, out float hsum){
+  vec3 o = vec3(0.0); hsum = 0.0;
+  for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.55/(k*A*6.0 + 1e-4);
+    o.xz += min(Q,1.0)*A*d*cos(ph); o.y += A*sin(ph); }
+  hsum = o.y; return o;
+}
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec2 g = uPool > 0.5 ? position.xz : wp.xz;
+  vGrid = g;
+  vec3 disp = vec3(0.0); float hs = 0.0;
+  if (uPool < 0.5) disp = gerstner(g, hs);
+  if (uPool < 0.5 && uCascOn > 0.5) disp += texture2D(tC0D, g / uCL.x).xyz; // mar de viento (cascada grande)
+  vec2 suv = uPool > 0.5 ? uv : (g - uSimC)/uSimL + 0.5;
+  vSimUv = suv;
+  float sh = 0.0;
+  if (uSimOn > 0.5 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
+    float e = min(min(suv.x,1.0-suv.x), min(suv.y,1.0-suv.y));
+    sh = texture2D(tSim, suv).x * (uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e));
+  }
+  // el agua no asoma por encima del muro; el tope es suave para que la ola que choca no forme láminas verticales
+  if (uPool > 0.5) { float a = uFree*0.45, b = uFree - 0.05; if (sh > a) sh = a + (b - a)*(1.0 - exp(-(sh - a)/(b - a))); }
+  vec3 pos = position + vec3(0.0, sh, 0.0);
+  if (uPool < 0.5) { wp.xyz += disp; wp.y += sh; vH = disp.y + sh; vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }
+  else { vH = sh; vec4 w2 = modelMatrix * vec4(pos, 1.0); vWorld = w2.xyz; gl_Position = projectionMatrix * viewMatrix * w2; }
+}`;
+const WATER_F = COMMON + `
+uniform sampler2D tCaus; uniform float uFree; uniform vec3 uSunL;
+uniform sampler2D tSim, tC0N, tC1N, tFoam; uniform float uSimOn, uPool, uSimTexel, uWind, uSwell, uFoam, uDepth, uRain, uCascOn, uCRes;
+uniform vec2 uCL, uCSig;
+uniform vec2 uSimL, uSimC, uWindDir, uHalf; uniform vec4 uW[6]; uniform vec3 uCam, uDeep, uTur;
+uniform mat4 uPoolInv;
+varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
+// pendientes del oleaje de Gerstner y plegado de la superficie (para la espuma de las crestas)
+vec3 gerstnerN(vec2 p, out float J){
+  vec2 dh = vec2(0.0); float fold = 0.0;
+  for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.55/(k*A*6.0 + 1e-4), 1.0);
+    dh += d*k*A*cos(ph); fold += Q*k*A*sin(ph); }
+  J = 1.0 - fold;
+  return vec3(-dh.x, 1.0 - fold*0.0, -dh.y);
+}
+` + RIPPLES + `
+float simH(vec2 uv){ return texture2D(tSim, uv).x; }
+// ------------- piscina: azulejos, luz y cáusticas -------------
+` + POOL_GLSL + `
 // distancia al borde de la celda de Voronoi más cercana (F2 - F1), en unidades de celda
 float cellEdge(vec2 p){
   vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
@@ -603,28 +640,22 @@ float cellEdge(vec2 p){
   }
   return sqrt(d2) - sqrt(d1);
 }
-vec3 poolFloor(vec3 ro, vec3 rd, out float dist){
+vec3 poolFloor(vec3 ro, vec3 rd, vec3 r0, vec3 L, out float dist){
   // rayo dentro de la caja de la piscina (coordenadas locales: suelo en y=-uDepth)
   float tF = (-uDepth - ro.y) / min(rd.y, -1e-4);
-  float tX = ((rd.x > 0.0 ? uHalf.x : -uHalf.x) - ro.x) / (abs(rd.x) < 1e-4 ? 1e-4 : rd.x);
-  float tZ = ((rd.z > 0.0 ? uHalf.y : -uHalf.y) - ro.z) / (abs(rd.z) < 1e-4 ? 1e-4 : rd.z);
+  float tX = ((rd.x > 0.0 ? uHalf.x : -uHalf.x) - ro.x) / nz(rd.x);
+  float tZ = ((rd.z > 0.0 ? uHalf.y : -uHalf.y) - ro.z) / nz(rd.z);
   float t = min(tF, min(tX, tZ)); dist = t;
   vec3 p = ro + rd*t;
   vec3 n = t == tF ? vec3(0.0,1.0,0.0) : (t == tX ? vec3(-sign(rd.x),0.0,0.0) : vec3(0.0,0.0,-sign(rd.z)));
-  vec3 c = tiles(p, n);
-  // cáusticas: la superficie curvada enfoca la luz del sol en el fondo
-  vec2 suv = vec2(p.x/(uHalf.x*2.0) + 0.5, 0.5 - p.z/(uHalf.y*2.0));
-  float lap = 0.0;
-  if (uSimOn > 0.5) { float s = 3.0*uSimTexel; lap = (simH(suv+vec2(s,0.))+simH(suv-vec2(s,0.))+simH(suv+vec2(0.,s))+simH(suv-vec2(0.,s))-4.0*simH(suv)); }
-  float caus = caustics(p) * (0.35 + 0.6*uWind) + clamp(-lap*140.0, -0.5, 2.0);
-  float sunI = max(uSun.y, 0.05);
-  float depthFade = exp(-(p.y + uDepth) * 0.0);
-  c *= (0.35 + 0.65*sunI) + max(caus, 0.0) * 0.9 * sunI * depthFade;
-  return c;
+  return tiles(p, n) * (poolAmb() + poolSun() * sunUnder(p, n, r0, L));
 }
 void main(){
 #ifdef DBG_FLAT
   gl_FragColor = vec4(vGrid*0.01, vH, 1.0); return;
+#endif
+#ifdef DBG_CAUS
+  gl_FragColor = vec4(vec3(texture2D(tCaus, vSimUv).r*0.3), 1.0); return;
 #endif
   vec3 V = normalize(uCam - vWorld);
   float dist = length(uCam - vWorld);
@@ -676,10 +707,24 @@ void main(){
     vec3 lv = normalize((uPoolInv * vec4(-V,0.0)).xyz);
     vec3 ln = Nl;
     vec3 rd = refract(lv, ln, 1.0/1.333);
-    float d; vec3 fl = poolFloor(lp, rd, d);
+    vec3 L = normalize(uSunL), r0 = refract(-L, vec3(0.0, 1.0, 0.0), 1.0/1.333);
+    float d; vec3 fl = poolFloor(lp, rd, r0, L, d);
     vec3 absorb = exp(-vec3(0.45, 0.075, 0.055) * d * 1.6);
-    vec3 scatter = uTur * 0.55 * (1.0 - exp(-d*0.5)) * (0.4 + 0.6*max(uSun.y,0.0));
+    vec3 scatter = uTur * 0.12 * (1.0 - exp(-d*0.5)) * (0.4 + 0.6*max(L.y, 0.0));
     body = fl * absorb + scatter;
+    // reflejo: el muro que asoma por encima del agua y la albardilla; por encima, el cielo
+    vec3 Rl = normalize((uPoolInv * vec4(reflect(-V, N), 0.0)).xyz);
+    if (Rl.y > 0.0) {
+      float tX = ((Rl.x > 0.0 ? uHalf.x : -uHalf.x) - lp.x) / nz(Rl.x);
+      float tZ = ((Rl.z > 0.0 ? uHalf.y : -uHalf.y) - lp.z) / nz(Rl.z);
+      float t = min(tX, tZ); vec3 h = lp + Rl*t;
+      if (h.y < uFree + 0.1) {
+        vec3 wn = t == tX ? vec3(-sign(Rl.x), 0.0, 0.0) : vec3(0.0, 0.0, -sign(Rl.z));
+        vec3 wc = h.y < uFree ? tiles(h, wn) : vec3(0.72, 0.7, 0.66);
+        wc *= poolAmb() + poolSun() * sunAbove(h, wn, L);
+        refl = mix(wc, refl, smoothstep(uFree + 0.07, uFree + 0.1, h.y));
+      }
+    }
     F *= 0.9;
   } else {
     float hN = clamp(vH / (0.35 + 1.4*uSwell) * 0.5 + 0.5, 0.0, 1.0);
@@ -719,7 +764,8 @@ void main(){
       wc = smoothstep(thr, thr + 0.12, fold) * smoothstep(0.0, 0.15, wv) * 1.4;
     }
   }
-  float f0 = clamp(wc + sf*1.2, 0.0, 1.6) * uFoam;
+  // (en la piscina el agua es limpia: el chapoteo hace menos espuma que una ola rompiendo en el mar)
+  float f0 = clamp(wc + sf*(uPool > 0.5 ? 0.45 : 1.2), 0.0, 1.6) * uFoam;
   float foam = 0.0;
   if (f0 > 0.004) { // el encaje sólo se calcula donde hay espuma
     // encaje: red de hilos (crestas del ruido) que se abre en agujeros a medida que la espuma se disuelve
@@ -753,20 +799,73 @@ void main(){
 }`;
 const waterMat = new THREE.ShaderMaterial({ uniforms: Object.assign(waterU, { uPoolInv: { value: new THREE.Matrix4() } }), vertexShader: WATER_V, fragmentShader: WATER_F });
 waterMat.extensions = { derivatives: true };
+// ----------------------- cáusticas de la piscina -----------------------
+// Una malla fina parte de la superficie y cada vértice baja al fondo siguiendo el rayo de sol refractado.
+// Donde los rayos convergen los triángulos se encogen y la luz se concentra: la intensidad es el cociente
+// entre el área que tendrían con el agua en calma y la que tienen. Donde no llega ningún rayo, sombra.
+const CAUS = { rt: null, mesh: null, scene: new THREE.Scene(), cam: new THREE.Camera(), seg: 0 };
+const causMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({}, U, { tSim: waterU.tSim, uSimOn: waterU.uSimOn, uSimTexel: waterU.uSimTexel, uHalf: waterU.uHalf, uDepth: waterU.uDepth,
+    uFree: waterU.uFree, uWind: waterU.uWind, uWindDir: waterU.uWindDir, uSunL: waterU.uSunL }),
+  vertexShader: COMMON + `uniform sampler2D tSim; uniform float uSimOn, uSimTexel, uDepth, uFree, uWind; uniform vec2 uHalf, uWindDir; uniform vec3 uSunL;
+varying vec3 vOld, vNew; varying float vLit;
+` + RIPPLES + `
+float hS(vec2 uv){ return texture2D(tSim, uv).x; }
+void main(){
+  vec2 uv = position.xy*0.5 + 0.5;
+  vec2 p = vec2((uv.x - 0.5)*2.0*uHalf.x, (0.5 - uv.y)*2.0*uHalf.y);
+  float h = 0.0; vec2 g = vec2(0.0);
+  if (uSimOn > 0.5) { float s = uSimTexel; h = hS(uv);
+    g = vec2((hS(uv + vec2(s, 0.0)) - hS(uv - vec2(s, 0.0))) / (4.0*s*uHalf.x), -(hS(uv + vec2(0.0, s)) - hS(uv - vec2(0.0, s))) / (4.0*s*uHalf.y)); }
+  // los rizos que enfocan la luz son más cortos y empinados que los que dibuja la normal del agua: se exageran
+  float lost; g += rippleGrad(p, 0.45 * 3.5, 0.035, lost);
+  vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), L = normalize(uSunL);
+  vec3 r = refract(-L, N, 1.0/1.333), r0 = refract(-L, vec3(0.0, 1.0, 0.0), 1.0/1.333);
+  vNew = vec3(p.x, h, p.y) + r * ((uDepth + h) / max(-r.y, 0.05));
+  vOld = vec3(p.x, 0.0, p.y) + r0 * (uDepth / max(-r0.y, 0.05));
+  // el muro que asoma sobre el agua tapa el sol bajo
+  vec2 e = p + L.xz * ((uFree - h) / max(L.y, 0.02));
+  vLit = smoothstep(-0.02, 0.03, uHalf.x - abs(e.x)) * smoothstep(-0.02, 0.03, uHalf.y - abs(e.y)) * smoothstep(0.0, 0.05, L.y);
+  gl_Position = vec4(vNew.x / uHalf.x, -vNew.z / uHalf.y, 0.0, 1.0);
+}`,
+  fragmentShader: `precision highp float; varying vec3 vOld, vNew; varying float vLit;
+void main(){
+  float a0 = length(cross(dFdx(vOld), dFdy(vOld))), a1 = length(cross(dFdx(vNew), dFdy(vNew)));
+  gl_FragColor = vec4(vLit * a0 / max(a1, a0*0.03), 0.0, 0.0, 1.0);
+}`,
+  blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+causMat.extensions = { derivatives: true };
+function causInit() {
+  const Q = QUAL[S.quality];
+  if (CAUS.rt) CAUS.rt.dispose();
+  CAUS.rt = new THREE.WebGLRenderTarget(Q.caus, Q.caus >> 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
+  waterU.tCaus.value = CAUS.rt.texture;
+  if (CAUS.mesh) { CAUS.mesh.geometry.dispose(); CAUS.scene.remove(CAUS.mesh); }
+  CAUS.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, Q.causSeg, Q.causSeg >> 1), causMat); CAUS.mesh.frustumCulled = false; CAUS.scene.add(CAUS.mesh);
+  causMat.defines = { RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; causMat.needsUpdate = true;
+}
+function causStep() {
+  if (S.scene != 'piscina' || !CAUS.rt) return;
+  waterU.uSunL.value.copy(U.uSun.value).transformDirection(waterU.uPoolInv.value);
+  const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+  renderer.setRenderTarget(CAUS.rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+  renderer.render(CAUS.scene, CAUS.cam);
+  renderer.setRenderTarget(null); renderer.setClearColor(cc, ca);
+}
 // ----------------------- calidad -----------------------
 // Ligera / Normal / Alta: trenes de rizos, octavas de ruido y resolución máxima.
 // Además, la resolución baja sola si no llegamos a 60 fps (y sube cuando sobra GPU). ?dyn=0 la desactiva.
 const QUAL = [
-  { RIP: 5, FBM_OCT: 3, dpr: 1.0, cres: 128, nw: 24, seg: 256 },
-  { RIP: 7, FBM_OCT: 4, dpr: 1.5, cres: 256, nw: 32, seg: 400 },
-  { RIP: 10, FBM_OCT: 4, dpr: 2.0, cres: 256, nw: 48, seg: 512 }
+  { RIP: 5, FBM_OCT: 3, dpr: 1.0, cres: 128, nw: 24, seg: 256, caus: 256, causSeg: 128 },
+  { RIP: 7, FBM_OCT: 4, dpr: 1.5, cres: 256, nw: 32, seg: 400, caus: 512, causSeg: 200 },
+  { RIP: 10, FBM_OCT: 4, dpr: 2.0, cres: 256, nw: 48, seg: 512, caus: 1024, causSeg: 300 }
 ];
 const DYN = { on: !/dyn=0/.test(location.search), k: 1, t: 0, n: 0, acc: 0 };
 function applyQuality() {
   const Q = QUAL[S.quality];
   waterMat.defines = { RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; waterMat.needsUpdate = true;
   sky.material.defines = { FBM_OCT: Q.FBM_OCT }; sky.material.needsUpdate = true;
-  CASC.res = Q.cres; CASC.nw = Q.nw; waterU.uCRes.value = Q.cres; cascInit();
+  CASC.res = Q.cres; CASC.nw = Q.nw; waterU.uCRes.value = Q.cres; cascInit(); causInit();
   DYN.k = 1; setScale();
 }
 function setScale() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUAL[S.quality].dpr) * DYN.k); fit(); }
@@ -816,8 +915,8 @@ void main(){
   } else {
     // revestimiento exterior del vaso: gresite azul de 10 cm (la junta se funde a lo lejos para no hacer moiré)
     vec2 t = (abs(vNl.x) > 0.5 ? vL.zy : vL.xy) / 0.1; vec2 id = floor(t); vec2 f = fract(t);
-    float aa = clamp(1.0 - fwidth(t.x)*3.0, 0.0, 1.0);
-    float grout = mix(1.0, smoothstep(0.0, 0.07, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y))), aa);
+    float aa = 1.0 - smoothstep(0.07, 0.22, length(fwidth(t)));
+    float grout = mix(0.88, smoothstep(0.0, 0.07, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y))), aa);
     alb = mix(vec3(0.62, 0.66, 0.66), vec3(0.10, 0.36, 0.50) * (0.8 + 0.4*hash2(id)*aa), grout);
   }
   // luz del cielo: azulada pero no saturada (la sombra al aire libre es fría, no azul)
@@ -860,14 +959,15 @@ function buildPool() {
   const wg = new THREE.PlaneGeometry(hx * 2, hz * 2, segs, Math.round(segs * hz / hx)); wg.rotateX(-Math.PI / 2);
   poolWater = new THREE.Mesh(wg, waterMat); poolWater.frustumCulled = false; poolGroup.add(poolWater);
   // vaso de la piscina: suelo y paredes interiores con azulejos y cáusticas
-  const tileMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uHalf: waterU.uHalf, uDepth: waterU.uDepth, tSim: waterU.tSim, uSimOn: waterU.uSimOn, uSimTexel: waterU.uSimTexel, uWind: waterU.uWind }), side: THREE.BackSide, vertexShader: TILE_V,
-    fragmentShader: COMMON + `uniform vec2 uHalf; uniform float uDepth, uSimOn, uSimTexel, uWind; uniform sampler2D tSim; varying vec3 vL; varying vec3 vN;
-    vec3 tiles(vec3 p, vec3 n){ vec2 t = abs(n.y) > 0.5 ? p.xz : (abs(n.x) > 0.5 ? p.zy : p.xy); vec2 f = fract(t/0.25); vec2 id = floor(t/0.25);
-      float grout = smoothstep(0.0, 0.035, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y))); vec3 c = vec3(0.62,0.86,0.90)*(0.92+0.08*hash2(id)); return mix(vec3(0.75,0.82,0.83), c, grout); }
-    void main(){ vec3 n = -normalize(vN); vec3 c = tiles(vL + vec3(0.0, uDepth, 0.0), n);
-      float sunI = max(uSun.y, 0.05); float ao = smoothstep(-0.0, 0.5, min(uHalf.x - abs(vL.x), uHalf.y - abs(vL.z)));
-      c *= (0.45 + 0.55*sunI) * (0.7 + 0.3*ao);
-      gl_FragColor = vec4(toScreen(c*1.2), 1.0); }` });
+  const tileMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uHalf: waterU.uHalf, uDepth: waterU.uDepth, uFree: waterU.uFree, uSunL: waterU.uSunL, tCaus: waterU.tCaus }), side: THREE.BackSide, vertexShader: TILE_V,
+    fragmentShader: COMMON + `uniform vec2 uHalf; uniform float uDepth, uFree; uniform vec3 uSunL; uniform sampler2D tCaus; varying vec3 vL; varying vec3 vN;
+    ` + POOL_GLSL + `
+    void main(){ vec3 n = -normalize(vN); vec3 c = tiles(vL, n);
+      // las esquinas reciben menos luz del cielo
+      float ao = smoothstep(0.0, 0.5, min(uHalf.x - abs(vL.x), uHalf.y - abs(vL.z)));
+      c *= poolAmb() * (0.75 + 0.25*ao) + poolSun() * sunAbove(vL, n, normalize(uSunL));
+      gl_FragColor = vec4(toScreen(c), 1.0); }` });
+  tileMat.extensions = { derivatives: true };
   const top = -SIM.H + D, bot = -SIM.H - base;
   // interior con azulejos (se ve por encima del agua)
   poolGroup.add(new THREE.Mesh(openBox(hx * 2, D, hz * 2, -SIM.H + D / 2, top), tileMat));
@@ -943,7 +1043,7 @@ function tankStep(dt) {
   const gL = new V3(0, -9.81, 0).applyQuaternion(qInv), aL = T.acc.clone().applyQuaternion(qInv);
   // límite de aceleración: un tirón brusco (flechas, arrastre rápido) hacía explotar la simulación
   const a2 = new THREE.Vector2(gL.x - aL.x, -(gL.z - aL.z)); // el eje v de la textura apunta hacia -z
-  return a2.length() > 6 ? a2.setLength(6) : a2;
+  return a2.length() > 4.5 ? a2.setLength(4.5) : a2;
 }
 
 // ----------------------- olas del mar (Gerstner) -----------------------
@@ -1056,10 +1156,10 @@ window.__oleaje = { waterU, U, S, T, cam, camera, scene, sky, renderer, gerstner
     for (let i = 0; i < N * N; i++) { const h = hf(b[i * 4]); if (h < m) { m = h; mi = i; } }
     return [(mi % N + 0.5) / N, (Math.floor(mi / N) + 0.5) / N, m]; },
   // pruebas: percentiles de un canal de una textura de las cascadas (kind: 'N0', 'N1', 'F')
-  rtStats(kind, ch) { const r = kind == 'F' ? CASC.rtF[0] : CASC.rtN[+kind[1]], N = CASC.res, b = new Uint16Array(N * N * 4);
-    renderer.readRenderTargetPixels(r, 0, 0, N, N, b);
+  rtStats(kind, ch) { const r = kind == 'C' ? CAUS.rt : kind == 'F' ? CASC.rtF[0] : CASC.rtN[+kind[1]], N = r.width, M = r.height, b = new Uint16Array(N * M * 4);
+    renderer.readRenderTargetPixels(r, 0, 0, N, M, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
-    const v = []; for (let i = 0; i < N * N; i++) v.push(hf(b[i * 4 + ch])); v.sort((a, c) => a - c);
+    const v = []; for (let i = 0; i < N * M; i++) v.push(hf(b[i * 4 + ch])); v.sort((a, c) => a - c);
     return [0, 0.01, 0.05, 0.2, 0.5, 0.95, 1].map(p => +v[Math.min(v.length - 1, Math.floor(p * v.length))].toFixed(3)); } };
 // ----------------------- medidor de GPU -----------------------
 const GT = { ext: renderer.capabilities.isWebGL2 ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null, q: [], ms: 0, sum: 0, n: 0 };
@@ -1110,7 +1210,7 @@ function frame(now) {
   camera.lookAt(lk);
   sky.position.copy(camera.position);
   waterU.uCam.value.copy(camera.position);
-  if (S.scene == 'piscina') { poolGroup.updateMatrixWorld(true); waterU.uPoolInv.value.copy(poolGroup.matrixWorld).invert(); }
+  if (S.scene == 'piscina') { poolGroup.updateMatrixWorld(true); waterU.uPoolInv.value.copy(poolGroup.matrixWorld).invert(); causStep(); }
   renderer.setRenderTarget(null); renderer.clear();
   renderer.render(scene, camera);
   gpuEnd(gOn);
