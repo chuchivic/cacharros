@@ -31,6 +31,7 @@ Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** 
 - Preguntar al usuario antes de hacer push a `main` (cada push despliega), salvo que lo pida explícitamente (lo pidió al cerrar las Fases 0, 3 y 4b).
 
 ## Presupuesto y medición
+- **Decisión (Fase 5): el presupuesto de abajo cuenta solo el fluido** (sim + partículas + composición = `sim` + `ssf` − `env`). El ambiente (pase `env`: cielo, mar lejano, terreno, y lo que se añada: lluvia, relámpagos) tiene su propio tope, a fijar al medir (orientación ~0,5 ms en Normal). Medir siempre las dos cifras por separado. Hay que añadir una calidad **Ultra** (sin tope de ms) por encima de Alta.
 - Presupuesto de GPU de la parte de fluido: **1 ms por fotograma en Normal y 0,5 ms en Ligera**, medido en la RTX 2060 (4-6× más rápida que una integrada), a **1600×1000** y con `--disable-gpu-vsync --disable-frame-rate-limit`.
 - Para medir GPU se usa un **bucle libre** (2 fotogramas en vuelo, render a textura fuera de pantalla) y no rAF, para no depender del compositor ni del reloj de la GPU. (Con el canvas visible y los flags, rAF va a >300 fps; con el canvas en `display:none` se quedaba en ~58.)
 - Medir con **medianas de varias rondas alternando A/B** (con y sin el efecto); el banco ya lo hace (`?bench=f1`). Resultados de la Fase 0 en `docs/FASE0.md`.
