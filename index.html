@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oleaje realista · Fase 0 · banco de fluido 3D (WebGPU)</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #hud{position:fixed;left:10px;top:10px;padding:8px 10px;background:rgba(5,12,18,.74);border:1px solid #1e3a4c;border-radius:6px;white-space:pre;max-width:96vw}
+  #hud a,#hud button{color:#8fd3f4;background:none;border:1px solid #2c566e;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer;text-decoration:none;margin-right:6px}
+  #hud a:hover,#hud button:hover{background:#12303f}
+  #err{position:fixed;left:10px;bottom:10px;background:#4a0e0e;color:#ffd2d2;padding:8px 10px;border-radius:6px;white-space:pre-wrap;max-width:90vw;display:none}
+  #res{position:fixed;inset:0;overflow:auto;background:#0b1620;padding:16px 20px;display:none}
+  #res h2{margin:18px 0 6px;font-size:15px;color:#8fd3f4}
+  table{border-collapse:collapse;margin:4px 0 10px;font-size:12px}
+  th,td{border:1px solid #1e3a4c;padding:3px 7px;text-align:right;white-space:nowrap}
+  th{background:#102632;color:#9fcbe0} td:first-child,th:first-child{text-align:left}
+  .ok{color:#7be0a0}.mal{color:#ff8e7a}.med{color:#f1d27a}
+  #res details{margin-top:12px} #res pre{white-space:pre-wrap;word-break:break-all;color:#8aa}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">cargando…</div>
+<div id="err"></div>
+<div id="res"></div>
+<script>
+'use strict';
+/* ==========================================================================================
+   Oleaje realista · Fase 0 — banco de fluido 3D en WebGPU
+   FLIP afín en rejilla MAC (P2G con atomics i32 en punto fijo, presión Gauss-Seidel rojo-negro, G2P)
+   + dibujado en espacio de pantalla (SSF: profundidad, filtro bilateral, grosor, sombreado)
+   + referencia de coste de MLS-MPM (P2G de 27 nodos) + banco de medida con timestamps de GPU.
+   Parámetros de URL: ?scene=presa|piscina  ?q=ligera|normal|alta  ?t=<s de simulación (congela)>
+     ?n= ?gx= ?gy= ?gz= ?iters= ?scale= ?blur= ?az= ?el= ?w= ?h=   ?bench=suite|ab
+   Depuración: window.__oleaje
+   ========================================================================================== */
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const O = window.__oleaje = { done: false, result: null, errors: [], cfg: null, fase: 0 };
+function logErr(m) { m = String(m); if (O.errors.length < 50) O.errors.push(m); console.error(m); const e = $('err'); e.style.display = 'block'; e.textContent = O.errors.slice(-5).join('\n'); }
+window.addEventListener('error', e => logErr('JS: ' + e.message));
+window.addEventListener('unhandledrejection', e => logErr('Promesa: ' + (e.reason && e.reason.stack || e.reason)));
+
+/* ---------------- configuración ---------------- */
+const PRESETS = {
+  ligera: { gx: 40, gy: 32, gz: 40, n: 60000,  iters: 15, scale: 0.5,  blur: 5 },
+  normal: { gx: 64, gy: 48, gz: 64, n: 200000, iters: 30, scale: 1.0,  blur: 8 },
+  alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 1.0,  blur: 10 },
+};
+const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
+const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'mpm', 'depth', 'thick', 'blur', 'shade'];
+const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
+function mkCfg(ov = {}) {
+  const q = ov.q || Q.get('q') || 'normal';
+  const base = PRESETS[q] || PRESETS.normal;
+  const num = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? +Q.get(k) : d);
+  const bench = !!Q.get('bench');
+  return {
+    q, gx: num('gx', base.gx), gy: num('gy', base.gy), gz: num('gz', base.gz), n: num('n', base.n),
+    iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur),
+    W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
+    H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
+    az: num('az', 35), el: num('el', 22),
+    scene: ov.scene || Q.get('scene') || 'presa',
+    shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
+    t: Q.has('t') ? +Q.get('t') : null,
+    sim: true, render: true, mode: 'full',
+  };
+}
+
+/* ---------------- WGSL: simulación ---------------- */
+const WGSL_SIM = /* wgsl */`
+struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
+struct Params { g: vec4u, d: vec4u, s: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,nodos) s=(dt,-gravedad,mezcla FLIP,0)
+@group(0) @binding(0) var<uniform> P: Params;
+@group(0) @binding(1) var<storage, read_write> parts: array<Part>;
+@group(0) @binding(2) var<storage, read_write> acc: array<atomic<i32>>;      // 6 por nodo: (momento, peso) × (u,v,w)
+@group(0) @binding(3) var<storage, read_write> marker: array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> grid: array<vec4f>;
+@group(0) @binding(5) var<storage, read_write> gridOld: array<vec4f>;
+@group(0) @binding(6) var<storage, read_write> ctype: array<u32>;            // 0 aire, 1 fluido, 2 sólido
+@group(0) @binding(7) var<storage, read_write> divg: array<f32>;
+@group(0) @binding(8) var<storage, read_write> pr: array<f32>;
+@group(0) @binding(9) var<uniform> col: vec4u;
+@group(0) @binding(10) var<storage, read_write> acc27: array<atomic<i32>>;   // referencia MPM: 4 por nodo (masa, momento xyz)
+
+const FP: f32 = 16384.0;
+
+fn nid(x: u32, y: u32, z: u32) -> u32 { return x + P.d.x * (y + P.d.y * z); }
+fn compOff(c: u32) -> vec3f {
+  if (c == 0u) { return vec3f(0.0, 0.5, 0.5); }
+  if (c == 1u) { return vec3f(0.5, 0.0, 0.5); }
+  return vec3f(0.5, 0.5, 0.0);
+}
+fn rowOf(p: Part, c: u32) -> vec3f { if (c == 0u) { return p.cx.xyz; } if (c == 1u) { return p.cy.xyz; } return p.cz.xyz; }
+fn velOf(p: Part, c: u32) -> f32 { if (c == 0u) { return p.vel.x; } if (c == 1u) { return p.vel.y; } return p.vel.z; }
+
+@compute @workgroup_size(64)
+fn p2g(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= P.g.w) { return; }
+  let pa = parts[i];
+  let xp = pa.pos.xyz;
+  let cell = vec3u(floor(xp));
+  atomicMax(&marker[nid(cell.x, cell.y, cell.z)], 1u);
+  for (var c = 0u; c < 3u; c++) {
+    let off = compOff(c);
+    let q = xp - off;
+    let b = vec3u(floor(q));
+    let f = q - vec3f(b);
+    let row = rowOf(pa, c);
+    let vc = velOf(pa, c);
+    for (var dz = 0u; dz < 2u; dz++) {
+      let wz = select(1.0 - f.z, f.z, dz == 1u);
+      for (var dy = 0u; dy < 2u; dy++) {
+        let wy = select(1.0 - f.y, f.y, dy == 1u);
+        for (var dx = 0u; dx < 2u; dx++) {
+          let wx = select(1.0 - f.x, f.x, dx == 1u);
+          let w = wx * wy * wz;
+          let np = vec3u(b.x + dx, b.y + dy, b.z + dz);
+          let val = vc + dot(row, vec3f(np) + off - xp);
+          let base = nid(np.x, np.y, np.z) * 6u + c * 2u;
+          atomicAdd(&acc[base], i32(round(val * w * FP)));
+          atomicAdd(&acc[base + 1u], i32(round(w * FP)));
+        }
+      }
+    }
+  }
+}
+
+@compute @workgroup_size(8, 4, 2)
+fn grid_update(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.d.x || id.y >= P.d.y || id.z >= P.d.z) { return; }
+  let n = nid(id.x, id.y, id.z);
+  var v = vec3f(0.0);
+  for (var c = 0u; c < 3u; c++) {
+    let m = atomicLoad(&acc[n * 6u + c * 2u]);
+    let w = atomicLoad(&acc[n * 6u + c * 2u + 1u]);
+    var x = 0.0;
+    if (w > 0) {
+      x = f32(m) / f32(w);
+      if (c == 1u) { x += P.s.y * P.s.x; }
+    }
+    v[c] = x;
+    atomicStore(&acc[n * 6u + c * 2u], 0);
+    atomicStore(&acc[n * 6u + c * 2u + 1u], 0);
+  }
+  let g = P.g.xyz;
+  var t = 2u;
+  if (id.x < g.x && id.y < g.y && id.z < g.z) {
+    let solid = id.x == 0u || id.y == 0u || id.z == 0u || id.x == g.x - 1u || id.y == g.y - 1u || id.z == g.z - 1u;
+    if (!solid) { t = select(0u, 1u, atomicLoad(&marker[n]) > 0u); }
+  }
+  atomicStore(&marker[n], 0u);
+  ctype[n] = t;
+  if (id.x <= 1u || id.x >= g.x - 1u) { v.x = 0.0; }
+  if (id.y <= 1u || id.y >= g.y - 1u) { v.y = 0.0; }
+  if (id.z <= 1u || id.z >= g.z - 1u) { v.z = 0.0; }
+  grid[n] = vec4f(v, 0.0);
+  gridOld[n] = vec4f(v, 0.0);
+}
+
+@compute @workgroup_size(8, 4, 2)
+fn divergence(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.g.x || id.y >= P.g.y || id.z >= P.g.z) { return; }
+  let n = nid(id.x, id.y, id.z);
+  if (ctype[n] != 1u) { divg[n] = 0.0; return; }
+  let sy = P.d.x;
+  let sz = P.d.x * P.d.y;
+  divg[n] = grid[n + 1u].x - grid[n].x + grid[n + sy].y - grid[n].y + grid[n + sz].z - grid[n].z;
+}
+
+fn nb(m: u32, sum: ptr<function, f32>, cnt: ptr<function, f32>) {
+  let t = ctype[m];
+  if (t != 2u) {
+    *cnt += 1.0;
+    if (t == 1u) { *sum += pr[m]; }
+  }
+}
+
+@compute @workgroup_size(8, 4, 2)
+fn pressure(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x < 1u || id.y < 1u || id.z < 1u || id.x >= P.g.x - 1u || id.y >= P.g.y - 1u || id.z >= P.g.z - 1u) { return; }
+  if (((id.x + id.y + id.z) & 1u) != col.x) { return; }
+  let n = nid(id.x, id.y, id.z);
+  if (ctype[n] != 1u) { return; }
+  let sy = P.d.x;
+  let sz = P.d.x * P.d.y;
+  var sum = 0.0;
+  var cnt = 0.0;
+  nb(n - 1u, &sum, &cnt); nb(n + 1u, &sum, &cnt);
+  nb(n - sy, &sum, &cnt); nb(n + sy, &sum, &cnt);
+  nb(n - sz, &sum, &cnt); nb(n + sz, &sum, &cnt);
+  if (cnt > 0.0) { pr[n] = (sum - divg[n] / P.s.x) / cnt; }
+}
+
+fn pv(n: u32) -> f32 { return select(0.0, pr[n], ctype[n] == 1u); }
+
+@compute @workgroup_size(8, 4, 2)
+fn project(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= P.d.x || id.y >= P.d.y || id.z >= P.d.z) { return; }
+  let n = nid(id.x, id.y, id.z);
+  let t = ctype[n];
+  let sy = P.d.x;
+  let sz = P.d.x * P.d.y;
+  var v = grid[n].xyz;
+  if (id.x >= 1u && id.y < P.g.y && id.z < P.g.z) {
+    let ta = ctype[n - 1u];
+    if (ta == 2u || t == 2u) { v.x = 0.0; } else if (ta == 1u || t == 1u) { v.x -= P.s.x * (pv(n) - pv(n - 1u)); }
+  }
+  if (id.y >= 1u && id.x < P.g.x && id.z < P.g.z) {
+    let ta = ctype[n - sy];
+    if (ta == 2u || t == 2u) { v.y = 0.0; } else if (ta == 1u || t == 1u) { v.y -= P.s.x * (pv(n) - pv(n - sy)); }
+  }
+  if (id.z >= 1u && id.x < P.g.x && id.y < P.g.y) {
+    let ta = ctype[n - sz];
+    if (ta == 2u || t == 2u) { v.z = 0.0; } else if (ta == 1u || t == 1u) { v.z -= P.s.x * (pv(n) - pv(n - sz)); }
+  }
+  grid[n] = vec4f(v, 0.0);
+}
+
+@compute @workgroup_size(64)
+fn g2p(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= P.g.w) { return; }
+  let pa = parts[i];
+  let xp = pa.pos.xyz;
+  var vNew = vec3f(0.0);
+  var vOld = vec3f(0.0);
+  var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  for (var c = 0u; c < 3u; c++) {
+    let off = compOff(c);
+    let q = xp - off;
+    let b = vec3u(floor(q));
+    let f = q - vec3f(b);
+    var vn = 0.0;
+    var vo = 0.0;
+    var gr = vec3f(0.0);
+    for (var dz = 0u; dz < 2u; dz++) {
+      let wz = select(1.0 - f.z, f.z, dz == 1u);
+      let dwz = select(-1.0, 1.0, dz == 1u);
+      for (var dy = 0u; dy < 2u; dy++) {
+        let wy = select(1.0 - f.y, f.y, dy == 1u);
+        let dwy = select(-1.0, 1.0, dy == 1u);
+        for (var dx = 0u; dx < 2u; dx++) {
+          let wx = select(1.0 - f.x, f.x, dx == 1u);
+          let dwx = select(-1.0, 1.0, dx == 1u);
+          let n = nid(b.x + dx, b.y + dy, b.z + dz);
+          let a = grid[n][c];
+          vn += wx * wy * wz * a;
+          vo += wx * wy * wz * gridOld[n][c];
+          gr += vec3f(dwx * wy * wz, wx * dwy * wz, wx * wy * dwz) * a;
+        }
+      }
+    }
+    vNew[c] = vn;
+    vOld[c] = vo;
+    rows[c] = gr;
+  }
+  var v = mix(vNew, pa.vel.xyz + (vNew - vOld), P.s.z);
+  var x = xp + v * P.s.x;
+  let lo = vec3f(1.001);
+  let hi = vec3f(P.g.xyz) - vec3f(1.001);
+  if (x.x < lo.x) { x.x = lo.x; v.x = max(v.x, 0.0); }
+  if (x.y < lo.y) { x.y = lo.y; v.y = max(v.y, 0.0); }
+  if (x.z < lo.z) { x.z = lo.z; v.z = max(v.z, 0.0); }
+  if (x.x > hi.x) { x.x = hi.x; v.x = min(v.x, 0.0); }
+  if (x.y > hi.y) { x.y = hi.y; v.y = min(v.y, 0.0); }
+  if (x.z > hi.z) { x.z = hi.z; v.z = min(v.z, 0.0); }
+  parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
+}
+
+// Referencia de coste de MLS-MPM: P2G con B-spline cuadrática (27 nodos, 4 atomics por nodo = 108 por partícula).
+@compute @workgroup_size(64)
+fn mpm_p2g(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= P.g.w) { return; }
+  let pa = parts[i];
+  let xp = pa.pos.xyz;
+  let base = vec3u(floor(xp - vec3f(0.5)));
+  let fx = xp - vec3f(base);
+  let w0 = 0.5 * (1.5 - fx) * (1.5 - fx);
+  let w1 = 0.75 - (fx - vec3f(1.0)) * (fx - vec3f(1.0));
+  let w2 = 0.5 * (fx - vec3f(0.5)) * (fx - vec3f(0.5));
+  let stress = -0.1;
+  let v = pa.vel.xyz;
+  for (var dz = 0u; dz < 3u; dz++) {
+    let wz = select(select(w0.z, w1.z, dz == 1u), w2.z, dz == 2u);
+    for (var dy = 0u; dy < 3u; dy++) {
+      let wy = select(select(w0.y, w1.y, dy == 1u), w2.y, dy == 2u);
+      for (var dx = 0u; dx < 3u; dx++) {
+        let wx = select(select(w0.x, w1.x, dx == 1u), w2.x, dx == 2u);
+        let w = wx * wy * wz;
+        let np = vec3u(base.x + dx, base.y + dy, base.z + dz);
+        let dpos = vec3f(np) - xp;
+        let mom = (v + vec3f(dot(pa.cx.xyz, dpos) + stress * dpos.x, dot(pa.cy.xyz, dpos) + stress * dpos.y, dot(pa.cz.xyz, dpos) + stress * dpos.z)) * w;
+        let o = nid(np.x, np.y, np.z) * 4u;
+        atomicAdd(&acc27[o], i32(round(w * FP)));
+        atomicAdd(&acc27[o + 1u], i32(round(mom.x * FP)));
+        atomicAdd(&acc27[o + 2u], i32(round(mom.y * FP)));
+        atomicAdd(&acc27[o + 3u], i32(round(mom.z * FP)));
+      }
+    }
+  }
+}
+`;
+
+/* ---------------- WGSL: dibujado SSF ---------------- */
+const WGSL_REN = /* wgsl */`
+struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
+struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)
+@group(0) @binding(0) var<uniform> cam: Cam;
+@group(0) @binding(1) var<storage, read> parts: array<Part>;
+
+struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32 };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  let corner = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u));
+  let vc = cam.view * vec4f(parts[ii].pos.xyz, 1.0);
+  var o: VOut;
+  o.pos = cam.proj * (vc + vec4f(corner * cam.prm.x, 0.0, 0.0));
+  o.uv = corner;
+  o.cz = vc.z;
+  return o;
+}
+struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
+@fragment fn fs_depth(in: VOut) -> FD {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0) { discard; }
+  let nz = sqrt(max(1.0 - r2, 0.0));
+  let zv = in.cz + nz * cam.prm.x;
+  let cp = cam.proj * vec4f(0.0, 0.0, zv, 1.0);
+  var o: FD;
+  o.fd = cp.z / cp.w;
+  o.d = -zv;
+  return o;
+}
+@fragment fn fs_thick(in: VOut) -> @location(0) vec4f {
+  let r2 = dot(in.uv, in.uv);
+  if (r2 > 1.0) { discard; }
+  return vec4f(2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)), 0.0, 0.0, 0.0);
+}
+
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var dst: texture_storage_2d<r32float, write>;
+@group(0) @binding(2) var<uniform> bp: vec4f;   // dir.xy, radio (taps), sigma de profundidad
+@compute @workgroup_size(8, 8) fn blur(@builtin(global_invocation_id) id: vec3u) {
+  let dims = vec2i(textureDimensions(src));
+  let p = vec2i(id.xy);
+  if (p.x >= dims.x || p.y >= dims.y) { return; }
+  let d0 = textureLoad(src, p, 0).r;
+  if (d0 <= 0.0) { textureStore(dst, p, vec4f(0.0)); return; }
+  let R = i32(bp.z);
+  let dir = vec2i(i32(bp.x), i32(bp.y));
+  let ss = max(bp.z * 0.5, 1.0);
+  let sr = bp.w;
+  var sum = 0.0;
+  var ws = 0.0;
+  for (var k = -R; k <= R; k = k + 1) {
+    let q = clamp(p + dir * k, vec2i(0), dims - vec2i(1));
+    let d = textureLoad(src, q, 0).r;
+    if (d <= 0.0) { continue; }
+    let dd = d - d0;
+    let w = exp(-f32(k * k) / (2.0 * ss * ss)) * exp(-(dd * dd) / (2.0 * sr * sr));
+    sum += d * w;
+    ws += w;
+  }
+  textureStore(dst, p, vec4f(sum / max(ws, 0.000001), 0.0, 0.0, 0.0));
+}
+
+@group(0) @binding(0) var dT: texture_2d<f32>;
+@group(0) @binding(1) var tT: texture_2d<f32>;
+@group(0) @binding(2) var<uniform> cam2: Cam;
+struct SV { @builtin(position) pos: vec4f };
+@vertex fn vs_full(@builtin(vertex_index) vi: u32) -> SV {
+  let x = f32((vi << 1u) & 2u);
+  let y = f32(vi & 2u);
+  var o: SV;
+  o.pos = vec4f(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0, 1.0);
+  return o;
+}
+fn skyc(d: vec3f) -> vec3f {
+  let sun = normalize(vec3f(0.5, 0.7, 0.3));
+  var c = mix(vec3f(0.62, 0.72, 0.80), vec3f(0.20, 0.38, 0.62), pow(max(d.y, 0.0), 0.6));
+  c = mix(c, vec3f(0.10, 0.20, 0.28), clamp(-d.y * 2.0, 0.0, 1.0));
+  let s = max(dot(d, sun), 0.0);
+  return c + vec3f(1.0, 0.9, 0.7) * (pow(s, 200.0) * 4.0 + pow(s, 8.0) * 0.15);
+}
+fn vpos(s: vec2i, d: f32, dims: vec2f) -> vec3f {
+  let uv = (vec2f(s) + vec2f(0.5)) / dims;
+  let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+  return vec3f(ndc.x * d / cam2.proj[0][0], ndc.y * d / cam2.proj[1][1], -d);
+}
+@fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+  let dimsI = vec2i(textureDimensions(dT));
+  let dims = vec2f(dimsI);
+  let s = clamp(vec2i(fp.xy * cam2.prm.y), vec2i(0), dimsI - vec2i(1));
+  let dc = textureLoad(dT, s, 0).r;
+  let sun = normalize(cam2.sun.xyz);
+  if (dc <= 0.0) {
+    let y = fp.y / cam2.prm.w;
+    return vec4f(pow(mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), y), vec3f(1.0 / 2.2)), 1.0);
+  }
+  let pc = vpos(s, dc, dims);
+  let dl = textureLoad(dT, clamp(s + vec2i(-1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
+  let dr = textureLoad(dT, clamp(s + vec2i(1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
+  let du = textureLoad(dT, clamp(s + vec2i(0, -1), vec2i(0), dimsI - vec2i(1)), 0).r;
+  let dd = textureLoad(dT, clamp(s + vec2i(0, 1), vec2i(0), dimsI - vec2i(1)), 0).r;
+  var ddx = vec3f(1.0, 0.0, 0.0);
+  var ddy = vec3f(0.0, 1.0, 0.0);
+  if (dl > 0.0 && dr > 0.0) {
+    if (abs(dc - dl) < abs(dr - dc)) { ddx = pc - vpos(s + vec2i(-1, 0), dl, dims); } else { ddx = vpos(s + vec2i(1, 0), dr, dims) - pc; }
+  }
+  if (du > 0.0 && dd > 0.0) {
+    if (abs(dc - du) < abs(dd - dc)) { ddy = vpos(s + vec2i(0, -1), du, dims) - pc; } else { ddy = pc - vpos(s + vec2i(0, 1), dd, dims); }
+  }
+  let n = normalize(cross(ddx, ddy));
+  let V = normalize(-pc);
+  let ndv = max(dot(n, V), 0.0);
+  let F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  let Rv = reflect(-V, n);
+  let v2w = mat3x3f(cam2.view[0].xyz, cam2.view[1].xyz, cam2.view[2].xyz);   // columnas de R; mundo = transpuesta · vista
+  let Rw = vec3f(dot(v2w[0], Rv), dot(v2w[1], Rv), dot(v2w[2], Rv));
+  let Nw = vec3f(dot(v2w[0], n), dot(v2w[1], n), dot(v2w[2], n));
+  let th = textureLoad(tT, s, 0).r * cam2.sun.w;
+  let T = exp(-th * vec3f(0.12, 0.04, 0.025));
+  let body = mix(vec3f(0.01, 0.10, 0.16), vec3f(0.22, 0.62, 0.68), T) * (0.45 + 0.55 * max(dot(Nw, sun), 0.0));
+  let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0;
+  let c = mix(body, skyc(Rw), F) + vec3f(spec);
+  return vec4f(pow(c, vec3f(1.0 / 2.2)), 1.0);
+}
+`;
+
+/* ---------------- utilidades ---------------- */
+const med = a => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const fmt = (x, d = 3) => (x === undefined || !isFinite(x)) ? '–' : x.toFixed(d);
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, far / (near - far), -1, 0, 0, near * far / (near - far), 0]);
+}
+function lookAt(e, c, up) {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const nrm = a => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const z = nrm(sub(e, c)), x = nrm(cr(up, z)), y = cr(z, x);
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]);
+}
+
+/* ---------------- perfilador de GPU (timestamps, lectura asíncrona con anillo de staging) ---------------- */
+class Prof {
+  constructor(dev) {
+    this.dev = dev; this.ok = dev.features.has('timestamp-query');
+    this.cap = NAMES.length * 2; this.active = new Set(); this.samples = []; this.mp = []; this.bad = 0;
+    if (!this.ok) return;
+    this.qs = dev.createQuerySet({ type: 'timestamp', count: this.cap });
+    this.resolve = dev.createBuffer({ size: this.cap * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+    this.stage = Array.from({ length: 4 }, () => ({ buf: dev.createBuffer({ size: this.cap * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), busy: false }));
+  }
+  // timestampWrites del i-ésimo de n pasadas del grupo `name` (el inicio en la primera, el fin en la última)
+  tw(name, i, n) {
+    if (!this.ok) return undefined;
+    this.active.add(name);
+    const s = NAMES.indexOf(name) * 2, o = { querySet: this.qs };
+    if (i === 0) o.beginningOfPassWriteIndex = s;
+    if (i === n - 1) o.endOfPassWriteIndex = s + 1;
+    return (i === 0 || i === n - 1) ? o : undefined;
+  }
+  endFrame(enc) {
+    if (!this.ok) return null;
+    const act = [...this.active]; this.active.clear();
+    const st = this.stage.find(s => !s.busy);
+    if (!st || !act.length) return null;
+    enc.resolveQuerySet(this.qs, 0, this.cap, this.resolve, 0);
+    enc.copyBufferToBuffer(this.resolve, 0, st.buf, 0, this.cap * 8);
+    st.busy = true;
+    return { st, act, cpu: NaN };
+  }
+  kick(tok) {
+    if (!tok) return;
+    this.mp.push(tok.st.buf.mapAsync(GPUMapMode.READ).then(() => {
+      const v = new BigUint64Array(tok.st.buf.getMappedRange().slice(0)); tok.st.buf.unmap(); tok.st.busy = false;
+      let t0 = null; const bad = tok.act.some(g => { const k = NAMES.indexOf(g) * 2; if (v[k + 1] <= v[k]) return true; if (t0 === null || v[k] < t0) t0 = v[k]; return false; });
+      if (bad) { this.bad++; return; }
+      const rel = {}, G = {};
+      for (const g of tok.act) { const k = NAMES.indexOf(g) * 2; rel[g] = [Number(v[k] - t0), Number(v[k + 1] - t0)]; G[g] = (rel[g][1] - rel[g][0]) / 1e6; }
+      const span = set => { const a = tok.act.filter(g => set.includes(g)); return a.length ? (Math.max(...a.map(g => rel[g][1])) - Math.min(...a.map(g => rel[g][0]))) / 1e6 : undefined; };
+      const s = span(SIM_G), r = span(SSF_G);
+      if (s !== undefined) G.sim = s;
+      if (r !== undefined) G.ssf = r;
+      G.frame = span(tok.act);
+      G.cpu = tok.cpu;
+      this.samples.push(G);
+      if (this.samples.length > 600) this.samples.shift();
+    }));
+  }
+}
+
+/* ---------------- estado global ---------------- */
+let dev, adapter, prof, ctx, canvasFormat, cfg, S = null;
+const PL = {};   // pipelines
+const OUTFMT = 'rgba8unorm';
+
+async function init() {
+  if (!navigator.gpu) throw new Error('Este navegador no tiene WebGPU (navigator.gpu). Usa Edge o Chrome recientes.');
+  adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+  if (!adapter) throw new Error('No hay adaptador WebGPU.');
+  const feats = ['timestamp-query'].filter(f => adapter.features.has(f));
+  dev = await adapter.requestDevice({ requiredFeatures: feats });
+  dev.addEventListener('uncapturederror', e => logErr('WebGPU: ' + e.error.message));
+  dev.lost.then(i => logErr('Dispositivo perdido: ' + i.message));
+  prof = new Prof(dev);
+  const mk = async (code, label) => { const m = dev.createShaderModule({ code, label }); const i = await m.getCompilationInfo(); i.messages.forEach(x => { if (x.type === 'error') logErr(`WGSL ${label}:${x.lineNum} ${x.message}`); }); return m; };
+  const ms = await mk(WGSL_SIM, 'sim'), mr = await mk(WGSL_REN, 'ren');
+  const cp = (entry) => dev.createComputePipeline({ layout: 'auto', compute: { module: ms, entryPoint: entry } });
+  for (const [k, e] of [['p2g', 'p2g'], ['grid', 'grid_update'], ['div', 'divergence'], ['press', 'pressure'], ['proj', 'project'], ['g2p', 'g2p'], ['mpm', 'mpm_p2g']]) PL[k] = cp(e);
+  const quad = { topology: 'triangle-strip' };
+  PL.depth = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs' }, fragment: { module: mr, entryPoint: 'fs_depth', targets: [{ format: 'r32float' }] }, primitive: quad, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } });
+  const add = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } };
+  PL.thick = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs' }, fragment: { module: mr, entryPoint: 'fs_thick', targets: [{ format: 'r16float', blend: add }] }, primitive: quad });
+  const ufl = 'unfilterable-float';
+  PL.blurBGL = dev.createBindGroupLayout({ entries: [
+    { binding: 0, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: ufl } },
+    { binding: 1, visibility: GPUShaderStage.COMPUTE, storageTexture: { access: 'write-only', format: 'r32float' } },
+    { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } }] });
+  PL.blur = dev.createComputePipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.blurBGL] }), compute: { module: mr, entryPoint: 'blur' } });
+  PL.shadeBGL = dev.createBindGroupLayout({ entries: [
+    { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: ufl } },
+    { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: ufl } },
+    { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }] });
+  PL.mr = mr; PL.shade = {};
+}
+function shadePipe(format) {
+  return PL.shade[format] || (PL.shade[format] = dev.createRenderPipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.shadeBGL] }),
+    vertex: { module: PL.mr, entryPoint: 'vs_full' }, fragment: { module: PL.mr, entryPoint: 'fs_shade', targets: [{ format }] } }));
+}
+
+/* ---------------- construcción de la escena ---------------- */
+function genParticles(c) {
+  const { gx, gy, gz, n } = c, bz = gz - 2; let bx, by;
+  if (c.scene === 'piscina') { bx = gx - 2; by = Math.max(2, Math.round((gy - 2) * 0.4)); }
+  else { by = Math.round((gy - 2) * 0.8); bx = Math.max(2, Math.min(gx - 2, Math.round(n / 8 / (by * bz)))); }
+  const cells = bx * by * bz, F = new Float32Array(n * 20), rng = mulberry32(12345);
+  let k = 0;
+  for (let i = 0; i < cells; i++) {
+    const cnt = Math.floor((i + 1) * n / cells) - Math.floor(i * n / cells);
+    const cx = i % bx, cy = ((i / bx) | 0) % by, cz = (i / (bx * by)) | 0;
+    for (let j = 0; j < cnt; j++, k++) {
+      F[k * 20] = 1 + cx + rng(); F[k * 20 + 1] = 1 + cy + rng(); F[k * 20 + 2] = 1 + cz + rng();
+      if (c.scene === 'piscina') F[k * 20 + 4] = 20;
+    }
+  }
+  if (c.shuffle) for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; if (j === i) continue; for (let q = 0; q < 20; q++) { const t = F[i * 20 + q]; F[i * 20 + q] = F[j * 20 + q]; F[j * 20 + q] = t; } }
+  return { F, bx, by, bz, ppc: n / cells };
+}
+function build(c) {
+  if (S) S.res.forEach(r => r.destroy());
+  cfg = c; O.cfg = c;
+  const { gx, gy, gz, n } = c, D = [gx + 1, gy + 1, gz + 1], N3 = D[0] * D[1] * D[2];
+  const res = [], U = GPUBufferUsage;
+  const mkb = (size, usage = U.STORAGE | U.COPY_DST | U.COPY_SRC) => { const b = dev.createBuffer({ size: Math.max(16, size), usage }); res.push(b); return b; };
+  const gp = genParticles(c);
+  const buf = { parts: mkb(n * 80), acc: mkb(N3 * 24), marker: mkb(N3 * 4), grid: mkb(N3 * 16), gridOld: mkb(N3 * 16), ctype: mkb(N3 * 4), divg: mkb(N3 * 4), pr: mkb(N3 * 4), acc27: mkb(N3 * 16) };
+  dev.queue.writeBuffer(buf.parts, 0, gp.F);
+  const params = mkb(48, U.UNIFORM | U.COPY_DST);
+  const pd = new ArrayBuffer(48), dv = new DataView(pd);
+  [gx, gy, gz, n, D[0], D[1], D[2], N3].forEach((v, i) => dv.setUint32(i * 4, v, true));
+  [SIM.dt, -SIM.grav, SIM.flip, 0].forEach((v, i) => dv.setFloat32(32 + i * 4, v, true));
+  dev.queue.writeBuffer(params, 0, pd);
+  const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
+  const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
+  const B = buf;
+  const bgs = {
+    p2g: bg(PL.p2g, { 0: params, 1: B.parts, 2: B.acc, 3: B.marker }),
+    grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype }),
+    div: bg(PL.div, { 0: params, 4: B.grid, 6: B.ctype, 7: B.divg }),
+    press: [0, 1].map(k => bg(PL.press, { 0: params, 6: B.ctype, 7: B.divg, 8: B.pr, 9: colB[k] })),
+    proj: bg(PL.proj, { 0: params, 4: B.grid, 6: B.ctype, 8: B.pr }),
+    g2p: bg(PL.g2p, { 0: params, 1: B.parts, 4: B.grid, 5: B.gridOld }),
+    mpm: bg(PL.mpm, { 0: params, 1: B.parts, 10: B.acc27 }),
+  };
+  // render
+  const sw = Math.max(1, Math.round(c.W * c.scale)), sh = Math.max(1, Math.round(c.H * c.scale)), TU = GPUTextureUsage;
+  const tex = (w, h, format, usage) => { const t = dev.createTexture({ size: [w, h], format, usage }); res.push(t); return t; };
+  const tDepth = tex(sw, sh, 'r32float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
+  const tZ = tex(sw, sh, 'depth32float', TU.RENDER_ATTACHMENT);
+  const tA = tex(sw, sh, 'r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
+  const tB = tex(sw, sh, 'r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
+  const tThick = tex(sw, sh, 'r16float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
+  const tOut = tex(c.W, c.H, OUTFMT, TU.RENDER_ATTACHMENT | TU.COPY_SRC);
+  const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180, ctr = [gx / 2, gy * 0.33, gz / 2];
+  const dist = 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
+  const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
+  const camB = mkb(160, U.UNIFORM | U.COPY_DST), cd = new Float32Array(40);
+  cd.set(lookAt(eye, ctr, [0, 1, 0]), 0); cd.set(perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3), 16);
+  cd.set([0.75, c.scale, c.W, c.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36);
+  dev.queue.writeBuffer(camB, 0, cd);
+  const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
+  dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, 1.2])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, 1.2]));
+  const rs = {
+    sw, sh, tOut,
+    depthV: tDepth.createView(), zV: tZ.createView(), thickV: tThick.createView(), outV: tOut.createView(),
+    bgDepth: bg(PL.depth, { 0: camB, 1: B.parts }), bgThick: bg(PL.thick, { 0: camB, 1: B.parts }),
+    bgBlurH: dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: tDepth.createView() }, { binding: 1, resource: tA.createView() }, { binding: 2, resource: { buffer: bpH } }] }),
+    bgBlurV: dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: tA.createView() }, { binding: 1, resource: tB.createView() }, { binding: 2, resource: { buffer: bpV } }] }),
+    bgShade: dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: tB.createView() }, { binding: 1, resource: tThick.createView() }, { binding: 2, resource: { buffer: camB } }] }),
+  };
+  S = { res, buf, bgs, rs, D, N3, gp, steps: 0 };
+  O.S = S;
+}
+
+/* ---------------- un fotograma ---------------- */
+function simP2G(enc) {
+  const p = enc.beginComputePass({ timestampWrites: prof.tw('p2g', 0, 1) });
+  p.setPipeline(PL.p2g); p.setBindGroup(0, S.bgs.p2g); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+}
+function mpmP2G(enc) {
+  const p = enc.beginComputePass({ timestampWrites: prof.tw('mpm', 0, 1) });
+  p.setPipeline(PL.mpm); p.setBindGroup(0, S.bgs.mpm); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+}
+function simStep(enc) {
+  const D = S.D, dg = [Math.ceil(D[0] / 8), Math.ceil(D[1] / 4), Math.ceil(D[2] / 2)], b = S.bgs;
+  simP2G(enc);
+  let p = enc.beginComputePass({ timestampWrites: prof.tw('grid', 0, 1) });
+  p.setPipeline(PL.grid); p.setBindGroup(0, b.grid); p.dispatchWorkgroups(...dg); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('div', 0, 1) });
+  p.setPipeline(PL.div); p.setBindGroup(0, b.div); p.dispatchWorkgroups(...dg); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('press', 0, 1) });
+  p.setPipeline(PL.press);
+  for (let it = 0; it < cfg.iters; it++) for (let k = 0; k < 2; k++) { p.setBindGroup(0, b.press[k]); p.dispatchWorkgroups(...dg); }
+  p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('proj', 0, 1) });
+  p.setPipeline(PL.proj); p.setBindGroup(0, b.proj); p.dispatchWorkgroups(...dg); p.end();
+  p = enc.beginComputePass({ timestampWrites: prof.tw('g2p', 0, 1) });
+  p.setPipeline(PL.g2p); p.setBindGroup(0, b.g2p); p.dispatchWorkgroups(Math.ceil(cfg.n / 64)); p.end();
+  S.steps++;
+}
+function renderFrame(enc, targetView, shadeFmt) {
+  const R = S.rs, n = cfg.n;
+  let p = enc.beginRenderPass({ colorAttachments: [{ view: R.depthV, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }],
+    depthStencilAttachment: { view: R.zV, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' }, timestampWrites: prof.tw('depth', 0, 1) });
+  p.setPipeline(PL.depth); p.setBindGroup(0, R.bgDepth); p.draw(4, n); p.end();
+  p = enc.beginRenderPass({ colorAttachments: [{ view: R.thickV, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('thick', 0, 1) });
+  p.setPipeline(PL.thick); p.setBindGroup(0, R.bgThick); p.draw(4, n); p.end();
+  const gw = Math.ceil(R.sw / 8), gh = Math.ceil(R.sh / 8);
+  let c = enc.beginComputePass({ timestampWrites: prof.tw('blur', 0, 2) });
+  c.setPipeline(PL.blur); c.setBindGroup(0, R.bgBlurH); c.dispatchWorkgroups(gw, gh); c.end();
+  c = enc.beginComputePass({ timestampWrites: prof.tw('blur', 1, 2) });
+  c.setPipeline(PL.blur); c.setBindGroup(0, R.bgBlurV); c.dispatchWorkgroups(gw, gh); c.end();
+  p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
+  p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, R.bgShade); p.draw(3); p.end();
+}
+function encodeFrame(enc, targetView, fmt) {
+  if (cfg.mode === 'p2g_flip') { simP2G(enc); return; }
+  if (cfg.mode === 'p2g_mpm') { mpmP2G(enc); return; }
+  if (cfg.sim) simStep(enc);
+  if (cfg.render) renderFrame(enc, targetView || S.rs.outV, fmt || OUTFMT);
+}
+// bucle libre: 2 fotogramas en vuelo, sin esperar a rAF (que se queda en ~58 fps aunque no haya vsync)
+async function run(frames) {
+  prof.samples = []; prof.bad = 0; const cpu = [], pend = [], t0 = performance.now();
+  for (let f = 0; f < frames; f++) {
+    const c0 = performance.now();
+    const enc = dev.createCommandEncoder();
+    encodeFrame(enc);
+    const tok = prof.endFrame(enc);
+    dev.queue.submit([enc.finish()]);
+    const c = performance.now() - c0; cpu.push(c);
+    if (tok) tok.cpu = c;
+    prof.kick(tok);
+    pend.push(dev.queue.onSubmittedWorkDone());
+    if (pend.length > 2) await pend.shift();
+  }
+  await Promise.all(pend);
+  await Promise.all(prof.mp); prof.mp = [];
+  return { frames, wallMs: performance.now() - t0, cpu, samples: prof.samples.slice(), bad: prof.bad };
+}
+// estadísticas de las partículas (lectura asíncrona con mapAsync, nunca síncrona)
+async function stats() {
+  const m = Math.min(cfg.n, 4096), st = dev.createBuffer({ size: m * 80, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const enc = dev.createCommandEncoder(); enc.copyBufferToBuffer(S.buf.parts, 0, st, 0, m * 80); dev.queue.submit([enc.finish()]);
+  await st.mapAsync(GPUMapMode.READ);
+  const f = new Float32Array(st.getMappedRange().slice(0)); st.unmap(); st.destroy();
+  let nan = 0, sy = 0, vmax = 0, out = 0, ymin = 1e9, ymax = -1e9;
+  for (let i = 0; i < m; i++) {
+    const x = f[i * 20], y = f[i * 20 + 1], z = f[i * 20 + 2], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
+    if (![x, y, z, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
+    sy += y; ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); vmax = Math.max(vmax, Math.hypot(vx, vy, vz));
+    if (x < 1 || y < 1 || z < 1 || x > cfg.gx - 1 || y > cfg.gy - 1 || z > cfg.gz - 1) out++;
+  }
+  return { muestras: m, nan, yMedia: +(sy / (m - nan)).toFixed(2), yMin: +ymin.toFixed(2), yMax: +ymax.toFixed(2), vMax: +vmax.toFixed(1), fuera: out, pasos: S.steps, ppc: +S.gp.ppc.toFixed(2) };
+}
+
+/* ---------------- banco ---------------- */
+const summarize = (rounds, key) => { const v = rounds.map(r => r[key]).filter(Number.isFinite); return { med: med(v), min: Math.min(...v), max: Math.max(...v) }; };
+function roundStats(x) {
+  const g = {}, names = new Set(); x.samples.forEach(s => Object.keys(s).forEach(k => names.add(k)));
+  for (const k of names) g[k] = med(x.samples.map(s => s[k]).filter(Number.isFinite));
+  // performance.now() está cuantizado a 0,1 ms: la mediana por fotograma no sirve para <0,1 ms; la media sí es insesgada
+  g.wall = x.wallMs / x.frames; g.cpuAll = x.cpu.reduce((a, b) => a + b, 0) / x.cpu.length; g.n = x.samples.length; g.fps = 1000 / g.wall;
+  return g;
+}
+async function benchCase(name, ov, o = {}) {
+  const rounds = o.rounds || 5, frames = o.frames || 60, post = ov.mode; const ov2 = { ...ov }; delete ov2.mode;
+  build(mkCfg(ov2));
+  await run(o.warm ?? 240);                       // calentamiento con simulación completa (la rotura de presa ya se ha desplomado)
+  const st = await stats();
+  if (post) cfg.mode = post;
+  await run(20);
+  const R = []; let bad = 0;
+  for (let r = 0; r < rounds; r++) { const x = await run(frames); bad += x.bad; R.push(roundStats(x)); }
+  const keys = new Set(); R.forEach(r => Object.keys(r).forEach(k => keys.add(k)));
+  const m = {}; keys.forEach(k => { m[k] = summarize(R, k); });
+  return { name, ov, cfg: { n: cfg.n, grid: [cfg.gx, cfg.gy, cfg.gz], iters: cfg.iters, scale: cfg.scale, blur: cfg.blur, scene: cfg.scene, shuffle: cfg.shuffle, mode: cfg.mode }, stats: st, m, rounds, frames, bad };
+}
+async function abTest(name, ov, A, B, o = {}) {
+  const rounds = o.rounds || 8, frames = o.frames || 60;
+  build(mkCfg(ov)); await run(240);
+  const arms = { A: [], B: [] };
+  for (let r = 0; r < rounds; r++) for (const arm of ['A', 'B']) { Object.assign(cfg, arm === 'A' ? A : B); await run(20); arms[arm].push(roundStats(await run(frames))); }
+  const out = { name, ov, A, B, rounds, frames, arms: {} };
+  for (const arm of ['A', 'B']) out.arms[arm] = { frame: summarize(arms[arm], 'frame'), cpu: summarize(arms[arm], 'cpuAll'), wall: summarize(arms[arm], 'wall') };
+  out.delta = { frame: out.arms.A.frame.med - out.arms.B.frame.med, cpu: out.arms.A.cpu.med - out.arms.B.cpu.med, wall: out.arms.A.wall.med - out.arms.B.wall.med };
+  return out;
+}
+const SUITE = [
+  ['Ligera (60k · 40×32×40)', { q: 'ligera' }],
+  ['Normal (200k · 64×48×64)', { q: 'normal' }],
+  ['Alta (500k · 96×64×96)', { q: 'alta' }],
+  ['Normal · 50k partículas', { n: 50000 }], ['Normal · 100k partículas', { n: 100000 }], ['Normal · 400k partículas', { n: 400000 }],
+  ['Normal · presión 10 it.', { iters: 10 }], ['Normal · presión 20 it.', { iters: 20 }], ['Normal · presión 40 it.', { iters: 40 }],
+  ['Normal · SSF 0,75×', { scale: 0.75 }], ['Normal · SSF 0,5×', { scale: 0.5 }],
+  ['Normal · filtro 4 taps', { blur: 4 }], ['Normal · filtro 12 taps', { blur: 12 }],
+  ['Normal · piscina (agua en reposo + vaivén)', { scene: 'piscina' }],
+  ['Normal · orden inicial secuencial', { shuffle: false }],
+];
+const P2G_CASES = [
+  ['P2G FLIP · 8 nodos MAC · 200k', { mode: 'p2g_flip' }], ['P2G MPM · 27 nodos · 200k', { mode: 'p2g_mpm' }],
+  ['P2G FLIP · 8 nodos MAC · 400k', { mode: 'p2g_flip', n: 400000 }], ['P2G MPM · 27 nodos · 400k', { mode: 'p2g_mpm', n: 400000 }],
+];
+const AB_CASES = [
+  ['Normal: con y sin dibujado (la simulación sigue)', {}, { render: true }, { render: false }],
+  ['Normal: con y sin simulación (el dibujado sigue)', {}, { sim: true }, { sim: false }],
+  ['Ligera: con y sin dibujado', { q: 'ligera' }, { render: true }, { render: false }],
+];
+async function suite(progress) {
+  const out = { meta: meta(), cases: [], p2g: [], ab: [] };
+  for (const [n, ov] of SUITE) { progress && progress(n); out.cases.push(await benchCase(n, ov)); }
+  for (const [n, ov] of P2G_CASES) { progress && progress(n); out.p2g.push(await benchCase(n, ov)); }
+  for (const [n, ov, A, B] of AB_CASES) { progress && progress(n); out.ab.push(await abTest(n, ov, A, B)); }
+  return out;
+}
+function meta() {
+  return { fecha: new Date().toISOString(), gpu: adapter.info.description || adapter.info.device || adapter.info.architecture, vendor: adapter.info.vendor, arquitectura: adapter.info.architecture,
+    ua: navigator.userAgent, resolucion: `${cfg.W}×${cfg.H}`, bucle: 'libre (2 en vuelo, render fuera de pantalla)', timestamps: prof.ok, rondas: 'mediana de medianas de 5 rondas × 60 fotogramas tras 240 de calentamiento' };
+}
+
+/* ---------------- tablas de resultados ---------------- */
+function tableCases(title, list, cols) {
+  const budget = 1.0;
+  let h = `<h2>${title}</h2><table><tr><th>caso</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th>muestras</th></tr>`;
+  for (const r of list) {
+    h += `<tr><td>${r.name}</td>` + cols.map(([k]) => {
+      const x = r.m[k]; if (!x || !isFinite(x.med)) return '<td>–</td>';
+      const cls = k === 'frame' ? (x.med <= budget ? 'ok' : x.med <= 2 * budget ? 'med' : 'mal') : '';
+      return `<td class="${cls}" title="rondas: mín ${fmt(x.min)} · máx ${fmt(x.max)}">${fmt(x.med, k === 'wall' ? 2 : 3)}</td>`;
+    }).join('') + `<td>${r.m.n ? r.m.n.med : 0}${r.bad ? ' (' + r.bad + ' inválidas)' : ''}</td></tr>`;
+  }
+  return h + '</table>';
+}
+function renderResults(res) {
+  const A = [['p2g', 'P2G'], ['grid', 'rejilla'], ['div', 'diverg.'], ['press', 'presión'], ['proj', 'proyec.'], ['g2p', 'G2P'], ['sim', 'SIM'],
+    ['depth', 'prof.'], ['thick', 'grosor'], ['blur', 'filtro'], ['shade', 'sombr.'], ['ssf', 'SSF'], ['frame', 'TOTAL GPU'], ['cpuAll', 'CPU'], ['wall', 'ms/fot. pared']];
+  let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 0 · resultados</h1><div>${res.meta.gpu} (${res.meta.arquitectura}) · ${res.meta.resolucion} · ${res.meta.rondas} · ms de GPU por fotograma (mediana; pasar el ratón: mín–máx entre rondas); CPU = media de codificar+enviar por fotograma. Presupuesto del fluido: <b>1 ms</b> en Normal, 0,5 ms en Ligera. Verde ≤ 1 ms · amarillo ≤ 2 ms · rojo &gt; 2 ms.</div>`;
+  h += tableCases('Desglose por calidad y barridos (SIM = P2G → G2P; SSF = profundidad → sombreado; TOTAL = fotograma completo)', res.cases, A);
+  h += tableCases('Coste aislado del P2G: FLIP (MAC, 8 nodos) frente a MLS-MPM (cuadrática, 27 nodos), misma distribución de partículas', res.p2g, [['p2g', 'P2G FLIP'], ['mpm', 'P2G MPM 27'], ['frame', 'TOTAL GPU'], ['cpuAll', 'CPU']]);
+  h += '<h2>A/B alternado (8 rondas × 60 fotogramas; A, B, A, B…): coste del efecto = A − B</h2><table><tr><th>prueba</th><th>A (con) GPU</th><th>B (sin) GPU</th><th>efecto GPU</th><th>efecto CPU</th><th>rango A</th><th>rango B</th></tr>';
+  for (const r of res.ab) h += `<tr><td>${r.name}</td><td>${fmt(r.arms.A.frame.med)}</td><td>${fmt(r.arms.B.frame.med)}</td><td><b>${fmt(r.delta.frame)}</b></td><td>${fmt(r.delta.cpu)}</td><td>${fmt(r.arms.A.frame.min)}–${fmt(r.arms.A.frame.max)}</td><td>${fmt(r.arms.B.frame.min)}–${fmt(r.arms.B.frame.max)}</td></tr>`;
+  h += '</table><h2>Sanidad de la simulación (tras el calentamiento)</h2><table><tr><th>caso</th><th>partículas/celda</th><th>NaN</th><th>fuera de la caja</th><th>y media</th><th>v máx (celdas/s)</th></tr>';
+  for (const r of res.cases) h += `<tr><td>${r.name}</td><td>${r.stats.ppc}</td><td>${r.stats.nan}</td><td>${r.stats.fuera}</td><td>${r.stats.yMedia}</td><td>${r.stats.vMax}</td></tr>`;
+  h += `</table><details><summary>JSON completo</summary><pre>${JSON.stringify(res)}</pre></details><div style="margin-top:12px"><a href="./" style="color:#8fd3f4">← volver a la simulación</a></div>`;
+  $('res').innerHTML = h; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
+}
+
+/* ---------------- modo vista (simulación en pantalla con medidor) ---------------- */
+async function view() {
+  const cv = $('c'); cv.width = cfg.W; cv.height = cfg.H;
+  ctx = cv.getContext('webgpu'); canvasFormat = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device: dev, format: canvasFormat, alphaMode: 'opaque' });
+  if (cfg.t !== null) {       // reproducible: avanza la simulación hasta t segundos y la congela
+    const target = Math.round(cfg.t / SIM.dt);
+    cfg.render = false;
+    while (S.steps < target) { await run(Math.min(30, target - S.steps)); }
+    cfg.render = true; cfg.sim = false;
+  }
+  const hud = $('hud'); let last = 0, frames = 0, t0 = performance.now(), fps = 0, stText = '';
+  const urlq = k => { const u = new URL(location.href); u.search = ''; u.searchParams.set('q', k); return u.href; };
+  const loop = () => {
+    const c0 = performance.now();
+    const enc = dev.createCommandEncoder();
+    encodeFrame(enc, ctx.getCurrentTexture().createView(), canvasFormat);
+    const tok = prof.endFrame(enc);
+    dev.queue.submit([enc.finish()]);
+    if (tok) tok.cpu = performance.now() - c0;
+    prof.kick(tok); frames++;
+    const now = performance.now();
+    if (now - last > 500) {
+      fps = frames * 1000 / (now - t0); frames = 0; t0 = now; last = now;
+      const s = prof.samples.slice(-60), g = k => fmt(med(s.map(x => x[k]).filter(Number.isFinite)), 2);
+      const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
+      hud.innerHTML = `<b>Oleaje realista · Fase 0</b> — fluido 3D FLIP + SSF (WebGPU)${sinTs}\n`
+        + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H}\n`
+        + `GPU ms (mediana)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
+        + `CPU ms ${fmt(s.reduce((a, x) => a + (x.cpu || 0), 0) / Math.max(1, s.length), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
+        + `<a href="?bench=suite">▶ ejecutar el banco completo</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>`;
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- arranque ---------------- */
+(async () => {
+  try {
+    await init();
+    build(mkCfg());
+    O.run = run; O.stats = stats; O.suite = suite; O.ab = abTest; O.benchCase = benchCase; O.build = build; O.mkCfg = mkCfg; O.prof = prof;
+    const mode = Q.get('bench');
+    if (mode === 'suite') {
+      $('hud').textContent = 'Ejecutando el banco…';
+      O.result = await suite(n => { $('hud').textContent = 'Banco: ' + n; O.progress = n; });
+      renderResults(O.result);
+    } else if (mode === 'ab') {
+      O.result = { meta: meta(), ab: [await abTest('Normal: con y sin dibujado', {}, { render: true }, { render: false })] };
+      $('hud').textContent = JSON.stringify(O.result.ab[0].delta);
+    } else {
+      await view();
+    }
+  } catch (e) { logErr(e && e.stack || e); $('hud').textContent = 'Error: ' + (e.message || e); }
+  O.done = true;
+})();
+</script>
+</body>
+</html>
