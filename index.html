@@ -1166,6 +1166,9 @@ function causStep() {
 // Las partículas viven en el espacio de la simulación: el mundo en mar y rocas y, en la piscina, el espacio del vaso
 // (SPL.pts.matrix = poolGroup.matrixWorld), con la gravedad efectiva local T.gEff. Al caer devuelven masa y espuma a la malla.
 // aMisc = [vida (1 → 0), tamaño (diámetro en m), tipo (0 gota, 1 rocío del viento, 2 niebla blanca)]
+// perfilador de CPU (ms acumulados por sección; __oleaje.medir los promedia por fotograma) e interruptores para aislar costes en las pruebas
+const PF = { t: {}, mx: {} }, PFX = { noScan: false, noSpl: false, hide: false };
+function pfAdd(k, t0) { const d = performance.now() - t0; PF.t[k] = (PF.t[k] || 0) + d; if (d > (PF.mx[k] || 0)) PF.mx[k] = d; }
 const SPL = { max: 0, hi: 0, i: 0, pts: null, pos: null, vel: null, misc: null, ttl: null, floor: null, acc: 0, land: [] };
 const splMat = new THREE.ShaderMaterial({
   uniforms: Object.assign({}, U, { uHalfH: { value: 500 }, uBlur: { value: 0.035 }, uRain: waterU.uRain, uFog: { value: 1 } }),
@@ -1240,7 +1243,7 @@ function splInit() {
 // vacía las partículas (al cambiar de escena cambian el espacio y la simulación)
 function splClear() {
   if (!SPL.max) return;
-  SPL.misc.fill(0); SPL.i = 0; SPL.hi = 0; SPL.land.length = 0; SC.ok = false; SC.acc = 0; RS.scene = '';
+  SPL.misc.fill(0); SPL.i = 0; SPL.hi = 0; SPL.land.length = 0; SC.ok = false; SC.acc = 0; RS.scene = ''; arDiscard();
   SPL.pts.geometry.instanceCount = 0; SPL.pts.matrix.identity(); SPL.pts.matrixWorldNeedsUpdate = true;
 }
 // n partículas desde p (espacio de la simulación); v: velocidad media; spread: dispersión; kind: 0 gota, 1 rocío, 2 niebla;
@@ -1260,18 +1263,49 @@ function splEmit(n, p, v, spread, kind, floor, sz) {
 // Tabla de half-float a float (la conversión directa es lenta con cientos de miles de celdas)
 const HF = new Float32Array(65536); for (let i = 0; i < 65536; i++) HF[i] = hf16(i);
 const SC = { N: 0, eta: null, vx: null, vv: null, pe: null, buf: null, acc: 0, T: 0.1, ok: false };
+// Lectura asíncrona (WebGL2): readPixels a un PBO y una valla (fenceSync); el resultado se recoge en un fotograma posterior, así la CPU
+// no espera a la GPU (readRenderTargetPixels paraba hasta vaciar la cola: 3 a 17 ms por lectura según la carga). ?syncread fuerza la síncrona.
+// SC.T es el tiempo entre dos copias consecutivas (medido en el momento de pedirlas, no de recogerlas).
+const AR = { on: renderer.capabilities.isWebGL2 && !/syncread/.test(location.search), pbo: null, bytes: 0, fence: null, N: 0, scene: '', clock: 0, issued: -1, last: -1 };
+function arDiscard() { if (AR.fence) { gl.deleteSync(AR.fence); AR.fence = null; } AR.last = -1; AR.issued = -1; }
 function simCopy(dt) {
   if (!canSim || !rtA) return false;
-  SC.acc += dt; if (SC.acc < 0.1) return false;
-  SC.T = SC.acc; SC.acc = 0;
   const N = SIM.N, n = N * N;
-  if (SC.N != N) { SC.N = N; SC.buf = new Uint16Array(n * 4); SC.eta = new Float32Array(n); SC.pe = new Float32Array(n); SC.vx = new Float32Array(n); SC.vv = new Float32Array(n); SC.ok = false; }
-  renderer.readRenderTargetPixels(rtA, 0, 0, N, N, SC.buf); // (bloquea la GPU: en la fase de rendimiento, pasarlo a lectura asíncrona)
+  if (SC.N != N) { SC.N = N; SC.buf = new Uint16Array(n * 4); SC.eta = new Float32Array(n); SC.pe = new Float32Array(n); SC.vx = new Float32Array(n); SC.vv = new Float32Array(n); SC.ok = false; arDiscard(); }
+  let t0 = performance.now();
+  if (AR.on) {
+    AR.clock += dt; let got = false;
+    if (AR.fence) {
+      const st = gl.clientWaitSync(AR.fence, 0, 0);
+      if (st == gl.ALREADY_SIGNALED || st == gl.CONDITION_SATISFIED || st == gl.WAIT_FAILED) {
+        gl.deleteSync(AR.fence); AR.fence = null;
+        if (st != gl.WAIT_FAILED && AR.N == N && AR.scene == S.scene) {
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, AR.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, SC.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+          SC.T = AR.last < 0 ? 0.1 : Math.max(0.02, AR.issued - AR.last); AR.last = AR.issued; got = true;
+        } else AR.last = -1;
+      }
+    }
+    if (!AR.fence && (AR.issued < 0 || AR.clock - AR.issued >= 0.1 - 1e-6)) {
+      if (!AR.pbo) AR.pbo = gl.createBuffer();
+      if (AR.bytes != n * 8) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, AR.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, n * 8, gl.STREAM_READ); AR.bytes = n * 8; }
+      else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, AR.pbo);
+      renderer.setRenderTarget(rtA); gl.readPixels(0, 0, N, N, gl.RGBA, gl.HALF_FLOAT, 0); renderer.setRenderTarget(null);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      AR.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+      AR.N = N; AR.scene = S.scene; AR.issued = AR.clock;
+    }
+    pfAdd('read', t0); if (!got) return false;
+  } else {
+    SC.acc += dt; if (SC.acc < 0.1) return false;
+    SC.T = SC.acc; SC.acc = 0;
+    renderer.readRenderTargetPixels(rtA, 0, 0, N, N, SC.buf); pfAdd('read', t0);
+  }
+  t0 = performance.now();
   const b = SC.buf, e = SC.eta, vx = SC.vx, vv = SC.vv;
   if (SC.ok) SC.pe.set(e);
   for (let k = 0, q = 0; k < n; k++, q += 4) { e[k] = HF[b[q]]; vx[k] = HF[b[q + 1]]; vv[k] = HF[b[q + 2]]; }
   if (!SC.ok) SC.pe.set(e);
-  SC.ok = true; return true;
+  pfAdd('conv', t0); SC.ok = true; return true;
 }
 // mapeo celda <-> espacio de la simulación: mar y rocas u = x/Lx + 0,5, v = z/Lz + 0,5; piscina u = x/Lx + 0,5, v = 0,5 - z/Lz
 // (en la piscina la velocidad .z de la simulación va hacia -z)
@@ -1414,7 +1448,10 @@ function emitImpact(i, j, e, imp, ni, nj, wall, Tm) {
   return n * 3 + nb + n * 3;
 }
 function impactScan(dt) {
-  if (!SPL.max || !canSim || !simCopy(dt)) return;
+  if (!SPL.max || PFX.noScan || !canSim || !simCopy(dt)) return;
+  const t0 = performance.now(); impactScan2(); pfAdd('detect', t0);
+}
+function impactScan2() {
   const N = SC.N, Tm = SC.T, sc = S.scene, pool = sc == 'piscina', rocks = sc == 'rocas';
   if (RS.N != N || RS.scene != sc) impactInit();
   const eta = SC.eta, vx = SC.vx, vv = SC.vv, pe = SC.pe, th = CFG[sc], dbg = RS.dbg, cs = RS.cs;
@@ -1937,7 +1974,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { FL, flashStart, simU, velMat, hMat, RS, SC, HF, drops, splStep, impactScan, errLog, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { PF, PFX, FL, flashStart, simU, velMat, hMat, RS, SC, HF, drops, splStep, impactScan, errLog, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
@@ -1971,16 +2008,44 @@ function gpuEnd(on) {
 // medir(ms): fps y tiempo de GPU durante ms milisegundos (para pruebas automáticas)
 let frameCount = 0;
 window.__oleaje.medir = (ms = 3000) => new Promise(res => {
-  const f0 = frameCount, t0 = performance.now(); GT.sum = 0; GT.n = 0;
-  setTimeout(() => { const d = gl.getExtension('WEBGL_debug_renderer_info'); res(JSON.stringify({ fps: Math.round((frameCount - f0) * 1000 / (performance.now() - t0)), gpuMs: GT.n ? +(GT.sum / GT.n).toFixed(2) : null, size: [renderer.domElement.width, renderer.domElement.height], q: S.quality, gpu: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?', errors: errLog })); }, ms);
+  const f0 = frameCount, t0 = performance.now(); GT.sum = 0; GT.n = 0; PF.t = {}; PF.mx = {};
+  setTimeout(() => { const d = gl.getExtension('WEBGL_debug_renderer_info'), nf = Math.max(1, frameCount - f0), cpu = {};
+    for (const k in PF.t) cpu[k] = +(PF.t[k] / nf).toFixed(3);
+    for (const k of ['read', 'conv', 'detect', 'spl', 'gap']) if (PF.mx[k]) cpu[k + 'Max'] = +PF.mx[k].toFixed(2);
+    res(JSON.stringify({ cpu, alive: SPL.hi, fps: Math.round((frameCount - f0) * 1000 / (performance.now() - t0)), gpuMs: GT.n ? +(GT.sum / GT.n).toFixed(2) : null, size: [renderer.domElement.width, renderer.domElement.height], q: S.quality, gpu: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?', errors: errLog })); }, ms);
 });
+// ab(rondas, ms): alterna rondas con las partículas dibujadas y ocultas (PFX.hide) y devuelve la mediana del tiempo de GPU de cada una; su diferencia es lo que cuestan
+window.__oleaje.ab = async (rounds = 6, ms = 1200) => {
+  const on = [], off = [], med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  for (let i = 0; i < rounds; i++) for (const h of [false, true]) {
+    PFX.hide = h; await new Promise(r => setTimeout(r, 250));
+    const m = JSON.parse(await window.__oleaje.medir(ms)); if (m.gpuMs != null) (h ? off : on).push(m.gpuMs);
+  }
+  PFX.hide = false;
+  return JSON.stringify({ on: +med(on).toFixed(2), off: +med(off).toFixed(2), delta: +(med(on) - med(off)).toFixed(2), alive: SPL.hi, onAll: on, offAll: off });
+};
+// stress(sz): mantiene el buffer de partículas lleno delante de la cámara (tamaño x sz; 0 lo apaga) para medir su coste sin depender de los choques
+window.__oleaje.stress = (sz = 1) => {
+  clearInterval(window.__st); if (!sz || !SPL.max) return 0;
+  const f = new V3(), r = new V3(), p = new V3(), v = new V3(0, 2, 0);
+  window.__st = setInterval(() => {
+    camera.getWorldDirection(f); r.crossVectors(f, camera.up).normalize();
+    for (let k = 0, n = Math.ceil(SPL.max / 40); k < n; k++) {
+      const d = 3 + Math.random() * 12;
+      p.copy(camera.position).addScaledVector(f, d).addScaledVector(r, (Math.random() - 0.5) * d * 0.9); p.y += (Math.random() - 0.5) * d * 0.6;
+      if (S.scene == 'piscina') p.applyMatrix4(waterU.uPoolInv.value);
+      const q = Math.random(); splEmit(1, p, v, 0.3, q < 0.5 ? 0 : q < 0.75 ? 1 : 2, -1e9, q < 0.5 ? sz : sz * 0.3); // rocío y niebla salen ya con tamaño base 0,8-2,2 m: en la práctica se emiten a 0,14-0,32
+    }
+  }, 50);
+  return SPL.max;
+};
 // ======================= Bucle =======================
 let last = performance.now(), time = 0, camLift = 1.4;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = (now - last) / 1000; last = now; if (dt > 0.05) dt = 0.05;
+  let dt = (now - last) / 1000; if (now - last > (PF.mx.gap || 0)) PF.mx.gap = now - last; last = now; if (dt > 0.05) dt = 0.05;
   time = T_FIX != null ? T_FIX : time + dt; U.uTime.value = time;
-  const gOn = gpuBegin(); frameCount++; dynStep(dt);
+  const fT0 = performance.now(); const gOn = gpuBegin(); frameCount++; dynStep(dt);
   applyLight(dt); flashStep(dt);
   waterU.uWind.value = S.wind * (S.light == 'tormenta' ? 1.4 : 1); waterU.uSwell.value = S.swell; waterU.uFoam.value = S.foam * (S.light == 'tormenta' ? 1.3 : 1);
   waterU.uRain.value += ((S.rain ? 1 : 0) - waterU.uRain.value) * Math.min(1, dt * 2);
@@ -1989,10 +2054,10 @@ function frame(now) {
   let accel = new THREE.Vector2();
   if (S.scene == 'piscina') accel = tankStep(dt);
   if (S.rain && Math.random() < 0.6) addDrop(Math.random(), Math.random(), S.scene == 'mar' ? 0.004 : 0.008, S.scene == 'mar' ? -0.08 : -0.02);
-  simStep(Math.min(dt, 1 / 50), accel);
+  let t0 = performance.now(); simStep(Math.min(dt, 1 / 50), accel); pfAdd('sim', t0);
   if (canSim) waterU.tSim.value = rtA.texture;
-  cascStep(time, dt);
-  impactScan(dt);
+  t0 = performance.now(); cascStep(time, dt); pfAdd('casc', t0);
+  t0 = performance.now(); impactScan(dt); pfAdd('scan', t0);
   // cámara
   const lk = cam.look; // la cámara no sigue al vaso: así se ve que se mueve
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
@@ -2007,7 +2072,7 @@ function frame(now) {
   }
   if (S.scene == 'rocas') { const c = camera.position; c.y = Math.max(c.y, rockH(c.x, c.z) + 0.7, 0.8); } // no atravesar la roca
   camera.lookAt(lk);
-  camera.updateMatrixWorld(); splStep(dt); rainStep();
+  camera.updateMatrixWorld(); t0 = performance.now(); if (!PFX.noSpl) splStep(dt); pfAdd('spl', t0); rainStep();
   sky.position.copy(camera.position);
   waterU.uCam.value.copy(camera.position);
   if (S.scene == 'piscina') {
@@ -2015,7 +2080,9 @@ function frame(now) {
     if (SPL.pts) { SPL.pts.matrix.copy(poolGroup.matrixWorld); SPL.pts.matrixWorldNeedsUpdate = true; } // las partículas viven en el espacio del vaso
   }
   renderer.setRenderTarget(null); renderer.clear();
-  renderer.render(scene, camera);
+  if (SPL.pts) SPL.pts.visible = !PFX.hide;
+  t0 = performance.now(); renderer.render(scene, camera); pfAdd('render', t0);
+  pfAdd('frame', fT0);
   gpuEnd(gOn);
   Shell.fps(f => `${{ mar: 'Mar abierto', piscina: 'Piscina', rocas: 'Rocas' }[S.scene]} · ${canSim ? SIM.N + '×' + SIM.N + ' celdas' : 'sin simulación'} · ${f} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '') + (QS.has('gpu') && GT.n ? ` · GPU ${GT.ms.toFixed(1).replace('.', ',')} ms` : ''));
 }
