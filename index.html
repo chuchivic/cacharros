@@ -703,6 +703,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea = null; } setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
+window.__oleaje = { waterU, U, S, cam, setWaves, get sea() { return sea; } };
 // ======================= Bucle =======================
 let last = performance.now(), time = 0;
 function frame(now) {
