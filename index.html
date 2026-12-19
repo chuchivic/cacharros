@@ -178,7 +178,10 @@ const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 0.8, fo
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
 if (MOB) S.quality = 0;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (err) { $('load').innerHTML = 'Tu navegador no ha podido iniciar los gráficos 3D (WebGL).<br>Cierra la pestaña y vuelve a abrirla, o prueba en otro navegador.'; throw err; }
+renderer.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); const d = document.createElement('div'); d.id = 'lost'; d.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;color:#eaf6f7;font-size:16px;background:rgba(4,35,43,.7);z-index:5'; d.innerHTML = '<div style="text-align:center">La tarjeta gráfica se ha reiniciado.<br><br><button onclick="location.reload()" style="font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#6fe0d6;color:#03282d;cursor:pointer">Recargar</button></div>'; document.body.appendChild(d); });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOB ? 1.5 : 2));
 renderer.autoClear = false; renderer.outputEncoding = THREE.sRGBEncoding;
 $('stage').appendChild(renderer.domElement);
@@ -194,7 +197,7 @@ float hash1(float n){ return fract(sin(n)*43758.5453123); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
   return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),u.x), mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0,1.0)),u.x), u.y); }
-float fbm(vec2 p){ float s=0.0, a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<5;i++){ s+=a*noise(p); p=m*p; a*=0.5; } return s; }
+float fbm(vec2 p){ float s=0.0, a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<4;i++){ s+=a*noise(p); p=m*p; a*=0.5; } return s; }
 vec3 skyCol(vec3 d){
   float y = d.y;
   vec3 c = mix(uHorizon, uZenith, pow(clamp(y,0.0,1.0), 0.42));
@@ -213,6 +216,7 @@ vec3 skyCol(vec3 d){
   }
   return c;
 }
+vec3 skyHor(vec3 d){ vec3 c = mix(uHorizon, uZenith, pow(clamp(d.y,0.0,1.0), 0.42)); float s = max(dot(d, uSun), 0.0); return c + uSunCol*(pow(s,40.0)*0.25 + pow(s,5.0)*0.1); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 toScreen(vec3 c){ return pow(aces(c*0.9), vec3(1.0/2.2)); }
 `;
@@ -385,7 +389,7 @@ vec3 gerstnerN(vec2 p, out float J){
 vec2 rippleGrad(vec2 p, float fade){
   vec2 g = vec2(0.0);
   float wa = atan(uWindDir.y, uWindDir.x);
-  for (int i=0;i<14;i++){ float fi = float(i);
+  for (int i=0;i<10;i++){ float fi = float(i);
     float ang = wa + (hash1(fi*1.73+0.1)-0.5)*2.2;
     vec2 d = vec2(cos(ang), sin(ang));
     float lam = mix(0.18, 4.5, pow(hash1(fi*3.17+0.7), 1.7));
@@ -508,7 +512,7 @@ void main(){
   if (uPool < 0.5) {
     float fog = 1.0 - exp(-dist * 0.0028);
     vec3 hdir = normalize(vec3(-V.x, 0.015, -V.z));
-    col = mix(col, skyCol(hdir), clamp(fog, 0.0, 1.0));
+    col = mix(col, skyHor(hdir), clamp(fog, 0.0, 1.0));
   }
   gl_FragColor = vec4(toScreen(col), 1.0);
 }`;
