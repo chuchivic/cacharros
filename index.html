@@ -105,7 +105,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
   </section>
   <section style="display:grid;gap:8px">
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="1.6" step="0.02" value="0.7"></label>
-    <label class="rng">Mar de fondo (oleaje) <output id="swellO"></output><input id="swell" type="range" min="0" max="2" step="0.02" value="0.8"></label>
+    <label class="rng">Mar de fondo (oleaje) <output id="swellO"></output><input id="swell" type="range" min="0" max="2" step="0.02" value="1"></label>
     <label class="rng">Espuma <output id="foamO"></output><input id="foam" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label class="rng">Dirección del viento <output id="dirO"></output><input id="dir" type="range" min="0" max="360" step="5" value="200"></label>
   </section>
@@ -174,7 +174,7 @@ const Shell = {
 // ======================= Oleaje: agua hiperrealista =======================
 if (!window.THREE) { $('load').textContent = 'No se pudo cargar el motor 3D. Recarga la página.'; throw new Error('three'); }
 const V3 = THREE.Vector3;
-const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 0.8, foam: 1, dir: 200, rain: false, quality: 1 };
+const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 1.0, foam: 1, dir: 200, rain: false, quality: 1 };
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
 if (MOB) S.quality = 0;
 
@@ -212,19 +212,19 @@ vec3 skyCol(vec3 d){
     vec3 cc = uCloud * lit * (0.85 + 0.3*(n - cov));
     c = mix(c, cc, cl * 0.92);
   } else {
-    c = mix(uHorizon*0.75, uZenith*0.25, clamp(-y*3.0, 0.0, 1.0));
+    c = mix(uHorizon*0.9, uZenith*0.35, clamp(-y*5.0, 0.0, 1.0));
   }
   return c;
 }
 vec3 skyHor(vec3 d){ vec3 c = mix(uHorizon, uZenith, pow(clamp(d.y,0.0,1.0), 0.42)); float s = max(dot(d, uSun), 0.0); return c + uSunCol*(pow(s,40.0)*0.25 + pow(s,5.0)*0.1); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
-vec3 toScreen(vec3 c){ return pow(aces(c*0.9), vec3(1.0/2.2)); }
+vec3 toScreen(vec3 c){ vec3 m = aces(c*0.72); float l = dot(m, vec3(0.2126,0.7152,0.0722)); m = mix(vec3(l), m, 1.18); return pow(clamp(m,0.0,1.0), vec3(1.0/2.2)); }
 `;
 
 // ----------------------- Luces -----------------------
 const LIGHTS = {
-  dia:      { elev: 58, az: 200, sun: [1.0, 0.96, 0.9, 3.2], zen: [0.12, 0.33, 0.66], hor: [0.66, 0.80, 0.90], cloud: [1.0, 1.0, 1.02], cloudy: 0.25, deep: [0.004, 0.06, 0.09], tur: [0.02, 0.42, 0.42] },
-  tarde:    { elev: 24, az: 215, sun: [1.0, 0.9, 0.74, 3.0], zen: [0.13, 0.32, 0.6], hor: [0.78, 0.82, 0.84], cloud: [1.0, 0.97, 0.93], cloudy: 0.3, deep: [0.004, 0.05, 0.08], tur: [0.02, 0.38, 0.40] },
+  dia:      { elev: 52, az: 200, sun: [1.0, 0.96, 0.9, 3.4], zen: [0.04, 0.2, 0.55], hor: [0.42, 0.63, 0.84], cloud: [1.05, 1.06, 1.1], cloudy: 0.3, deep: [0.0, 0.05, 0.085], tur: [0.0, 0.42, 0.44] },
+  tarde:    { elev: 24, az: 215, sun: [1.0, 0.9, 0.74, 3.2], zen: [0.05, 0.2, 0.5], hor: [0.5, 0.64, 0.78], cloud: [1.05, 1.0, 0.96], cloudy: 0.32, deep: [0.0, 0.045, 0.08], tur: [0.0, 0.38, 0.42] },
   ocaso:    { elev: 5, az: 235, sun: [1.0, 0.55, 0.26, 2.6], zen: [0.08, 0.14, 0.33], hor: [0.95, 0.58, 0.38], cloud: [0.95, 0.62, 0.48], cloudy: 0.35, deep: [0.01, 0.03, 0.06], tur: [0.05, 0.25, 0.30] },
   tormenta: { elev: 35, az: 200, sun: [0.75, 0.78, 0.82, 1.0], zen: [0.26, 0.29, 0.33], hor: [0.5, 0.54, 0.57], cloud: [0.55, 0.58, 0.62], cloudy: 1.0, deep: [0.008, 0.04, 0.05], tur: [0.03, 0.24, 0.24] }
 };
@@ -350,7 +350,7 @@ varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstner(vec2 p, out float hsum){
   vec3 o = vec3(0.0); hsum = 0.0;
   for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.75/(k*A*6.0 + 1e-4);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = 0.95/(k*A*6.0 + 1e-4);
     o.xz += min(Q,1.0)*A*d*cos(ph); o.y += A*sin(ph); }
   hsum = o.y; return o;
 }
@@ -380,7 +380,7 @@ varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstnerN(vec2 p, out float J){
   vec2 dh = vec2(0.0); float fold = 0.0;
   for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
-    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.75/(k*A*6.0 + 1e-4), 1.0);
+    float ph = k*dot(d,p) - om*uTime + float(i)*1.7; float Q = min(0.95/(k*A*6.0 + 1e-4), 1.0);
     dh += d*k*A*cos(ph); fold += Q*k*A*sin(ph); }
   J = 1.0 - fold;
   return vec3(-dh.x, 1.0 - fold*0.0, -dh.y);
@@ -390,18 +390,18 @@ vec2 rippleGrad(vec2 p, float fade){
   vec2 g = vec2(0.0);
   float wa = atan(uWindDir.y, uWindDir.x);
   for (int i=0;i<10;i++){ float fi = float(i);
-    float ang = wa + (hash1(fi*1.73+0.1)-0.5)*2.2;
+    float ang = wa + (hash1(fi*1.73+0.1)-0.5)*3.0;
     vec2 d = vec2(cos(ang), sin(ang));
     float lam = mix(0.18, 4.5, pow(hash1(fi*3.17+0.7), 1.7));
     float k = 6.2831853/lam; float om = sqrt(9.81*k + 0.074/1000.0*k*k*k);
-    float A = (0.045 + 0.02*hash1(fi*7.1)) / k * uWind;
+    float A = (0.03 + 0.02*hash1(fi*7.1)) / k * uWind;
     float ph = k*dot(d,p) - om*uTime + hash1(fi*11.3)*6.2831;
     g += A*k*d*cos(ph) * fade;
   }
   // rugosidad irregular
   float e = 0.06; vec2 q = p*0.9 + uWindDir*uTime*0.6;
   float n0 = fbm(q), nx = fbm(q+vec2(e,0.0)), nz = fbm(q+vec2(0.0,e));
-  g += vec2(nx-n0, nz-n0)/e * 0.05 * uWind * fade;
+  g += vec2(nx-n0, nz-n0)/e * 0.11 * (0.3 + uWind) * fade;
   return g;
 }
 float simH(vec2 uv){ return texture2D(tSim, uv).x; }
@@ -466,9 +466,9 @@ void main(){
   vec3 N = normalize(vec3(n.x - sg.x - rg.x, n.y, n.z - sg.y - rg.y));
   if (dot(N, V) < 0.02) N = normalize(N + V*(0.02 - dot(N,V)));
   float NdV = clamp(dot(N, V), 0.0, 1.0);
-  float F = 0.02 + 0.98*pow(1.0 - NdV, 5.0);
+  float F = 0.02 + 0.98*pow(1.0 - NdV, 5.0) * 0.85;
   vec3 R = reflect(-V, N); R.y = abs(R.y);
-  vec3 refl = skyCol(R);
+  vec3 refl = skyCol(R) * 0.92;
   vec3 sunC = uSunCol;
   // cuerpo del agua
   vec3 body;
@@ -496,10 +496,10 @@ void main(){
   // reflejo del sol: brillo intenso y destellos
   float sd = max(dot(R, normalize(uSun)), 0.0);
   col += sunC * (pow(sd, 1600.0) * 18.0 + pow(sd, 220.0) * 1.2 + pow(sd, 30.0) * 0.06) * (1.0 - uCloudy*0.7);
-  float glint = step(0.996, hash2(floor(vGrid*14.0 + floor(uTime*8.0)*vec2(0.37,0.71)))) * pow(sd, 18.0) * fade;
+  float glint = step(0.9985, hash2(floor(vGrid*34.0 + floor(uTime*10.0)*vec2(0.37,0.71)))) * pow(sd, 90.0) * fade;
   col += sunC * glint * 3.0 * (1.0 - uCloudy*0.8);
   // espuma: crestas que se pliegan + espuma de la simulación, con textura de encaje
-  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.55, 0.05, J) * smoothstep(0.15, 0.8, uSwell + uWind*0.6);
+  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.78, 0.2, J) * smoothstep(0.15, 0.9, uSwell + uWind*0.6);
   float f0 = clamp(wc + sf*1.2, 0.0, 1.5) * uFoam;
   vec2 fq = vGrid*0.9 + uWindDir*uTime*0.15;
   float lace = fbm(fq*2.2) * 0.6 + fbm(fq*7.0 + 3.0) * 0.4;
@@ -581,7 +581,7 @@ function setScene(name) {
     poolGroup.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
     waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
-    cam.th = 0.6; cam.ph = 0.1; cam.d = MOB ? 34 : 26; cam.look.set(0, 1.5, 0);
+    cam.th = 0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
     if (S.mode == 'move') setMode('cam');
   } else {
     if (sea) sea.visible = false; buildPool(); poolGroup.visible = true;
@@ -626,7 +626,7 @@ function tankStep(dt) {
 // ----------------------- olas del mar (Gerstner) -----------------------
 function setWaves() {
   const base = S.dir * Math.PI / 180, sw = S.swell * (S.light == 'tormenta' ? 1.5 : 1);
-  const L = [62, 37, 24, 15, 9.5, 6.2], sp = [0, 0.35, -0.42, 0.6, -0.75, 0.95], st = [0.055, 0.06, 0.065, 0.06, 0.05, 0.045];
+  const L = [62, 37, 24, 15, 9.5, 6.2], sp = [0, 0.35, -0.42, 0.6, -0.75, 0.95], st = [0.075, 0.085, 0.09, 0.085, 0.075, 0.065];
   waterU.uW.value.forEach((v, i) => {
     const a = base + sp[i], amp = (i < 3 ? sw : 0.5 * sw + 0.6 * S.wind) * st[i] * L[i] / (2 * Math.PI) * (i < 3 ? 1 : 0.9);
     v.set(Math.cos(a), Math.sin(a), amp, L[i]);
@@ -719,7 +719,7 @@ function frame(now) {
   // cámara
   const lk = S.scene == 'piscina' ? new V3(T.p.x * 0.6, -0.3, T.p.z * 0.6) : cam.look;
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
-  if (S.scene == 'mar') camera.position.y = Math.max(camera.position.y, 1.2);
+  if (S.scene == 'mar') camera.position.y = Math.max(camera.position.y, 1.4);
   camera.lookAt(lk);
   sky.position.copy(camera.position);
   waterU.uCam.value.copy(camera.position);
