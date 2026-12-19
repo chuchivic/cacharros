@@ -7,7 +7,29 @@
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
-  #hud{position:fixed;left:10px;top:10px;padding:8px 10px;background:rgba(5,12,18,.74);border:1px solid #1e3a4c;border-radius:6px;white-space:pre;max-width:96vw}
+  #hud{display:none;position:fixed;left:10px;top:10px;padding:8px 10px;background:rgba(5,12,18,.74);border:1px solid #1e3a4c;border-radius:6px;white-space:pre;max-width:96vw}
+  body.hud #hud{display:block}
+  body.bench #panel,body.bench #title{display:none}
+  #title{position:fixed;left:18px;top:12px;font:600 34px/1 system-ui,'Segoe UI',Roboto,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,30,40,.55);pointer-events:none}
+  #title small{display:block;margin-top:6px;font:500 13px/1.2 system-ui,'Segoe UI',Roboto,sans-serif;color:rgba(255,255,255,.78)}
+  #panel{position:fixed;right:14px;top:14px;width:262px;max-height:calc(100vh - 28px);overflow:auto;box-sizing:border-box;padding:14px 14px 10px;border-radius:14px;background:rgba(18,42,48,.84);backdrop-filter:blur(10px);border:1px solid rgba(130,210,205,.16);font:13px/1.35 system-ui,'Segoe UI',Roboto,sans-serif;color:#d3e8e6;scrollbar-width:thin}
+  #panel h2{margin:12px 0 6px;font:500 12px/1 system-ui,'Segoe UI',Roboto,sans-serif;color:#9ec4c2}
+  #panel>h2:first-child{margin-top:0}
+  #panel .seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.24);padding:4px;border-radius:12px}
+  #panel .seg button{flex:1 1 30%;min-width:0}
+  #panel button,#panel select{font:inherit;color:#d3e8e6;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:9px;padding:7px 6px;cursor:pointer}
+  #panel button:hover{background:rgba(255,255,255,.12)}
+  #panel button[aria-pressed=true]{background:#6fe3d0;color:#06302b;font-weight:600}
+  #panel .row{display:flex;gap:6px;margin-top:8px}
+  #panel .row button{flex:1}
+  #panel button.hot{background:#f0705f;color:#fff;font-weight:600}
+  #panel select{width:100%;background:rgba(0,0,0,.3)}
+  #panel label{display:flex;justify-content:space-between;color:#d3e8e6}
+  #panel label b{font-weight:500;color:#6fe3d0}
+  #panel input[type=range]{width:100%;accent-color:#f0705f;margin:4px 0 0}
+  #panel p{margin:12px 0 2px;color:#8fb2b0;font-size:12px;line-height:1.4}
+  #panel kbd{background:rgba(255,255,255,.1);border-radius:4px;padding:0 4px}
+  @media (max-width:760px){#panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:42vh;border-radius:14px 14px 0 0}}
   #hud a,#hud button{color:#8fd3f4;background:none;border:1px solid #2c566e;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer;text-decoration:none;margin-right:6px}
   #hud a:hover,#hud button:hover{background:#12303f}
   #err{position:fixed;left:10px;bottom:10px;background:#4a0e0e;color:#ffd2d2;padding:8px 10px;border-radius:6px;white-space:pre-wrap;max-width:90vw;display:none}
@@ -22,6 +44,20 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="title">Oleaje realista<small id="sub"></small></div>
+<div id="panel">
+  <h2>Escena</h2>
+  <div class="seg" id="scenes"><button data-s="presa">Presa</button><button data-s="piscina">Piscina</button><button data-s="costa">Costa</button></div>
+  <h2>Al arrastrar</h2>
+  <div class="seg" id="modes"><button data-m="cam">Cámara</button><button data-m="touch">Tocar el agua</button><button data-m="move" id="bmove">Mover piscina</button></div>
+  <div class="row"><button id="bwave" class="hot">Ola gigante</button><button id="breset">Reiniciar</button></div>
+  <div id="costaCtl"><h2>Olas</h2><label>Altura de las olas <b id="hwv"></b></label><input type="range" id="hw" min="0" max="6" step="0.5"></div>
+  <h2>Luz</h2>
+  <div class="seg" id="lights"><button data-l="dia">Mediodía</button><button data-l="tarde">Tarde</button><button data-l="ocaso">Atardecer</button><button data-l="tormenta">Tormenta</button></div>
+  <h2>Calidad</h2>
+  <select id="qual"><option value="ligera">Ligera</option><option value="normal">Normal</option><option value="alta">Alta</option></select>
+  <p id="help"></p>
+</div>
 <div id="hud">cargando…</div>
 <div id="err"></div>
 <div id="res"></div>
@@ -41,6 +77,8 @@
    ========================================================================================== */
 const Q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
+if (Q.get('bench') || Q.get('hud')) document.body.classList.add('hud');
+if (Q.get('bench')) document.body.classList.add('bench');
 const O = window.__oleaje = { done: false, result: null, errors: [], cfg: null, fase: 1, mouse: { x: 0, y: 0, b: 0, on: 0 } };
 function logErr(m) { m = String(m); if (O.errors.length < 50) O.errors.push(m); console.error(m); const e = $('err'); e.style.display = 'block'; e.textContent = O.errors.slice(-5).join('\n'); }
 window.addEventListener('error', e => logErr('JS: ' + e.message));
@@ -58,12 +96,14 @@ const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: t
 const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 // Fase 3: rejilla y profundidad del agua del vaso por calidad (profundidad ≤ ~14-20 celdas: límite del solver de presión, ver CLAUDE.md)
-const PIS = { ligera: { gx: 32, gy: 32, gz: 32, depth: 10 }, normal: { gx: 48, gy: 44, gz: 48, depth: 14 }, alta: { gx: 72, gy: 64, gz: 72, depth: 18 } };
+// Fase 4b: la piscina es rectangular (caja de hx × hz = (gx − 6)/2 × (gz − 6)/2 con paredes de 3 celdas); free = altura del borde sobre el agua
+const PIS = { ligera: { gx: 36, gy: 26, gz: 23, depth: 10, free: 6 }, normal: { gx: 48, gy: 32, gz: 29, depth: 14, free: 8 }, alta: { gx: 76, gy: 38, gz: 41, depth: 18, free: 10 } };
+const PED = 5;   // alto de la peana (celdas) bajo la piscina
 // Fase 4: costa. Rejilla por calidad (x = hacia la orilla; la profundidad del agua = wl − 2 ≤ ~17 celdas, límite del solver); hw = altura de la ola generada por el pistón
-const COS = { ligera: { gx: 64, gy: 30, gz: 16, wl: 12, hw: 3 }, normal: { gx: 96, gy: 36, gz: 24, wl: 15, hw: 4 }, alta: { gx: 144, gy: 52, gz: 36, wl: 19, hw: 5 } };
+const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 } };   // Fase 4b: cala (más ancha en z)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
-const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'shade'];
-const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'shade'];
+const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'env', 'shade'];
+const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'env', 'shade'];
 function mkCfg(ov = {}) {
   const q = ov.q || Q.get('q') || 'normal';
   const base = PRESETS[q] || PRESETS.normal;
@@ -78,7 +118,7 @@ function mkCfg(ov = {}) {
   if (scene === 'reposo') { bx = gx - 2; if (!by) by = Math.round((gy - 2) * 0.4); }
   if (ov.n === undefined && !Q.has('n') && bx && by) n = Math.round(bx * by * (gz - 2) * ppc);
   let vaso = null;
-  if (pis) { vaso = vasoGeom(gx, gy, gz, depth, ppc); n = vaso.cells * ppc; }   // n sale de la geometría: ppc partículas por celda de agua
+  if (pis) { vaso = vasoGeom(gx, gy, gz, depth, ppc, pp.free); n = vaso.cells * ppc; }   // n sale de la geometría: ppc partículas por celda de agua
   let coast = null;
   if (cos) {
     const wl = num('wl', cp.wl), hw = num('hw', cp.hw), per = num('per', 1.5 * Math.sqrt((wl - 2) / 13)), sig = num('sig', 0.8);   // wl: nivel del agua (celda), hw: altura de ola (celdas; 0 = sin olas), per: periodo (s), sig: esponja (1/s)
@@ -91,7 +131,7 @@ function mkCfg(ov = {}) {
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    az: num('az', pis ? 0 : cos ? 16 : 35), el: num('el', pis ? 18 : cos ? 11 : 22),
+    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 21 : 22), light: str('light', 'dia'), dz: num('dz', 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5 }[q] ?? 0.5),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
@@ -169,6 +209,7 @@ fn solidCellX(c: vec3i, usePad: bool) -> bool {
   if (c.y >= g.y - 1) { return false; }
   let p = vec3f(c) + vec3f(0.5);
   if (p.y < WL.a.w) { return true; }
+  if (WL.d.w > 0.5) { return p.y < WL.b.z && (abs(p.x - WL.b.x) > WL.a.y || abs(p.z - WL.b.y) > WL.d.w); }      // piscina rectangular: medio ancho x en a.y, z en d.w
   return p.y < WL.b.z && length(p.xz - WL.b.xy) > WL.a.y + WL.a.z * (p.y - WL.a.w);
 }
 fn solidCell(c: vec3i) -> bool { return solidCellX(c, true); }
@@ -489,7 +530,22 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     if (x.z > hi.z) { x.z = hi.z; v.z = min(v.z, 0.0); }
     // vaso: colisión con el SDF (cono truncado + fondo) y derrame (muerta si cae fuera del cristal bajo el borde o sale por arriba)
     var dead = false;
-    if (WL.a.x > 0.5) {
+    if (WL.a.x > 0.5 && WL.d.w > 0.5) {
+      // piscina rectangular (caja): paredes en |x − cx| = hx y |z − cz| = hz bajo el borde, fondo en y = yf; derrame si pasa de la pared o sale por arriba
+      let ex = WL.a.y - abs(x.x - WL.b.x);
+      let ez = WL.d.w - abs(x.z - WL.b.y);
+      if ((x.y < WL.b.z && (ex < -(WL.b.w + 0.5) || ez < -(WL.b.w + 0.5))) || x.y > f32(P.g.y) - 2.0) { dead = true; }
+      else {
+        var d = x.y - WL.a.w;
+        var nw = vec3f(0.0, 1.0, 0.0);
+        if (x.y < WL.b.z) {
+          if (ex < d) { d = ex; nw = vec3f(-sign(x.x - WL.b.x), 0.0, 0.0); }
+          if (ez < d) { d = ez; nw = vec3f(0.0, 0.0, -sign(x.z - WL.b.y)); }
+        }
+        if (d < WL.c.y) { x += nw * (WL.c.y - d); let vn = dot(v, nw); if (vn < 0.0) { v -= nw * vn; } }
+        for (var it = 0; it < 3; it++) { if (!solidCell(vec3i(floor(x)))) { break; } x += nw * 0.5; }
+      }
+    } else if (WL.a.x > 0.5) {
       let rho = length(x.xz - WL.b.xy);
       let R = WL.a.y + WL.a.z * (x.y - WL.a.w);
       if ((x.y < WL.b.z && rho > R + WL.b.w + 0.5) || x.y > f32(P.g.y) - 2.0) { dead = true; }
@@ -529,7 +585,10 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
 /* ---------------- WGSL: dibujado SSF + ratón ---------------- */
 const WGSL_REN = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
-struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f, wld: vec4f, gl0: vec4f, gl1: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
+struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f, wld: vec4f, gl0: vec4f, gl1: vec4f,
+  sk0: vec4f, sk1: vec4f, sk2: vec4f, wt0: vec4f, wt1: vec4f, se0: vec4f, se1: vec4f, tx0: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
+// Fase 4b (luz y entorno): sk0=(cenit rgb, nubosidad) sk1=(horizonte rgb, tiempo s) sk2=(color del sol rgb, 0) wt0=(agua somera rgb) wt1=(agua profunda rgb)
+// se0=(nivel del mar, amplitud de la ola de entrada, k, ω) se1=(t, rampa, velocidad de fase, x de la cara del pistón)  tx0=(origen x, z y tamaño de la textura de alturas)
 // Fase 3 (todo en el sistema de la rejilla): wld=(y del suelo, desplazamiento x y z a coordenadas de mundo, mundo 0/1)  gl0=(cx, cz, y del fondo del hueco, y del borde)  gl1=(radio interior en el fondo, conicidad k, grosor horizontal del cristal, 0)
 @group(0) @binding(0) var<uniform> cam: Cam;
 @group(0) @binding(1) var<storage, read> parts: array<Part>;
@@ -615,12 +674,28 @@ struct SV { @builtin(position) pos: vec4f };
   o.pos = vec4f(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0, 1.0);
   return o;
 }
-fn skyc(d: vec3f) -> vec3f {
-  let sun = normalize(vec3f(0.5, 0.7, 0.3));
-  var c = mix(vec3f(0.62, 0.72, 0.80), vec3f(0.20, 0.38, 0.62), pow(max(d.y, 0.0), 0.6));
-  c = mix(c, vec3f(0.10, 0.20, 0.28), clamp(-d.y * 2.0, 0.0, 1.0));
+fn skyc(d: vec3f) -> vec3f {     // cielo sin nubes (reflejos y luz ambiente)
+  let sun = normalize(cam2.sun.xyz);
+  var c = mix(cam2.sk1.xyz, cam2.sk0.xyz, pow(max(d.y, 0.0), 0.55));
+  c = mix(c, cam2.sk1.xyz * 0.45, clamp(-d.y * 2.0, 0.0, 1.0));
   let s = max(dot(d, sun), 0.0);
-  return c + vec3f(1.0, 0.9, 0.7) * (pow(s, 200.0) * 4.0 + pow(s, 8.0) * 0.15);
+  return c + cam2.sk2.xyz * (pow(s, 200.0) * 4.0 * (1.0 - cam2.sk0.w * 0.85) + pow(s, 8.0) * 0.15);
+}
+// nubes: ruido fractal sobre un plano alto, que avanzan con el tiempo; más densas y oscuras con la nubosidad
+fn skyBg(d: vec3f) -> vec3f {
+  var c = skyc(d);
+  if (d.y > 0.01) {
+    let cl = cam2.sk0.w;
+    var q = d.xz / (d.y + 0.18) * 1.3 + vec2f(cam2.sk1.w * 0.012, cam2.sk1.w * 0.004);
+    var a = 0.5;
+    var s = 0.0;
+    for (var i = 0; i < 4; i++) { s += a * vnoise(vec3f(q, 3.7)); q = q * 2.03 + vec2f(17.0, 9.0); a *= 0.5; }
+    let thr = mix(0.62, 0.36, cl);
+    let cov = smoothstep(thr, thr + 0.22, s) * smoothstep(0.01, 0.16, d.y);
+    let lum = (cam2.sk0.xyz * 0.3 + cam2.sk1.xyz * 0.7 + cam2.sk2.xyz * 0.45) * (1.25 - 0.6 * cl);
+    c = mix(c, lum * mix(1.0, 0.7, smoothstep(thr, thr + 0.5, s)), cov * (0.55 + 0.4 * cl));
+  }
+  return c;
 }
 fn vpos(s: vec2i, d: f32, dims: vec2f) -> vec3f {
   let uv = (vec2f(s) + vec2f(0.5)) / dims;
@@ -659,7 +734,7 @@ fn vposF(p: vec2f, d: f32) -> vec3f {   // posición en vista de un píxel de pa
   let ndc = vec2f(p.x / cam2.prm.z * 2.0 - 1.0, 1.0 - p.y / cam2.prm.w * 2.0);
   return vec3f(ndc.x * d / cam2.proj[0][0], ndc.y * d / cam2.proj[1][1], -d);
 }
-fn fluidCol(fp: vec4f, dc: f32, dimsI: vec2i, dims: vec2f, bil: bool, s: vec2i) -> vec3f {
+fn fluidCol(fp: vec4f, dc: f32, dimsI: vec2i, dims: vec2f, bil: bool, s: vec2i, bed: vec4f) -> vec3f {
   let sun = normalize(cam2.sun.xyz);
   var ddx = vec3f(1.0, 0.0, 0.0);
   var ddy = vec3f(0.0, 1.0, 0.0);
@@ -696,154 +771,318 @@ fn fluidCol(fp: vec4f, dc: f32, dimsI: vec2i, dims: vec2f, bil: bool, s: vec2i) 
   let Rw = vec3f(dot(v2w[0], Rv), dot(v2w[1], Rv), dot(v2w[2], Rv));
   let Nw = vec3f(dot(v2w[0], n), dot(v2w[1], n), dot(v2w[2], n));
   let th = textureSampleLevel(tT, smp, fp.xy / cam2.prm.zw, 0.0).r * cam2.sun.w;
-  let T = exp(-th * vec3f(0.12, 0.04, 0.025));
-  let body = mix(vec3f(0.01, 0.10, 0.16), vec3f(0.22, 0.62, 0.68), T) * (0.45 + 0.55 * max(dot(Nw, sun), 0.0));
-  let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0;
-  return mix(body, skyc(Rw), F) + vec3f(spec);
+  let T = exp(-th * cam2.prm2.w * vec3f(0.12, 0.04, 0.025));
+  let lit = (0.40 + 0.60 * max(dot(Nw, sun), 0.0)) * (1.0 - 0.35 * cam2.sk0.w);
+  let scat = mix(cam2.wt1.xyz, cam2.wt0.xyz, T) * lit;     // turquesa donde el agua es fina, azul profundo donde es gruesa
+  // fondo visto a través del agua (roca o azulejos): solo donde el agua es fina
+  let body = mix(scat, bed.xyz, clamp(pow(T.g, 3.0) * bed.w, 0.0, 1.0));
+  let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0 * (1.0 - cam2.sk0.w * 0.8);
+  return mix(body, skyc(Rw), F) + cam2.sk2.xyz * spec;
 }
 
-// ---- mundo de la piscina: suelo con sombra, cielo y vaso de cristal (cono truncado analítico) ----
-struct Hits { t: vec2f, ok: vec2f };   // las dos raíces ordenadas de un rayo con el cono y si cada punto cae en el tramo del vaso
-fn coneHits(o: vec3f, d: vec3f, a: f32) -> Hits {
-  let k = cam2.gl1.y;
-  let oo = o.xz - cam2.gl0.xy;
-  let ra = a + k * (o.y - cam2.gl0.z);
-  let A = dot(d.xz, d.xz) - k * k * d.y * d.y;
-  let B = 2.0 * (dot(oo, d.xz) - k * d.y * ra);
-  let C = dot(oo, oo) - ra * ra;
-  var h: Hits;
-  h.t = vec2f(-1.0);
-  h.ok = vec2f(0.0);
-  let disc = B * B - 4.0 * A * C;
-  if (abs(A) < 0.000001 || disc < 0.0) { return h; }
-  let sq = sqrt(disc);
-  var t0 = (-B - sq) / (2.0 * A);
-  var t1 = (-B + sq) / (2.0 * A);
-  if (t0 > t1) { let tt = t0; t0 = t1; t1 = tt; }
-  h.t = vec2f(t0, t1);
-  let y0 = o.y + t0 * d.y;
-  let y1 = o.y + t1 * d.y;
-  h.ok = vec2f(select(0.0, 1.0, t0 > 0.0 && y0 > 0.0 && y0 < cam2.gl0.w && a + k * (y0 - cam2.gl0.z) > 0.0),
-               select(0.0, 1.0, t1 > 0.0 && y1 > 0.0 && y1 < cam2.gl0.w && a + k * (y1 - cam2.gl0.z) > 0.0));
-  return h;
+// ---- mundo de la piscina (Fase 4b): terraza de baldosas con sombra, peana blanca, piscina rectangular de azulejos con borde blanco; el interior (paredes y fondo con cáusticas) se ve a través del agua ----
+// todo en el sistema de la rejilla (= el de la piscina): gl0=(cx, cz, y del fondo del hueco, y del borde)  gl1=(medio ancho x, medio ancho z, grosor de la pared, alto de la peana)  sk2.w = nivel del agua
+fn slab(o: vec3f, d: vec3f, bmin: vec3f, bmax: vec3f) -> vec2f {
+  let inv = 1.0 / select(d, vec3f(0.000001), abs(d) < vec3f(0.000001));
+  let t0 = (bmin - o) * inv;
+  let t1 = (bmax - o) * inv;
+  let tn = min(t0, t1);
+  let tf = max(t0, t1);
+  return vec2f(max(max(tn.x, tn.y), tn.z), min(min(tf.x, tf.y), tf.z));
 }
-fn worldBg(o: vec3f, d: vec3f) -> vec3f {
-  var c = skyc(d);
-  if (d.y < -0.0001) {
-    let tf = (cam2.wld.x - o.y) / d.y;
-    if (tf > 0.0) {
-      let h = o + d * tf;
-      let w = (h.xz + cam2.wld.yz) / 10.0;
-      let ck = step(0.25, fract((floor(w.x) + floor(w.y)) * 0.5));
-      var fc = mix(vec3f(0.10, 0.15, 0.17), vec3f(0.15, 0.21, 0.23), ck);
-      let ro = cam2.gl1.x + cam2.gl1.z + 2.0;
-      let sh = 1.0 - smoothstep(ro - 4.0, ro + 8.0, length(h.xz - cam2.gl0.xy));
-      fc = fc * (1.0 - 0.6 * sh / (1.0 + max(-cam2.wld.x, 0.0) * 0.08));       // sombra bajo el vaso (más difusa si vuela)
-      c = mix(fc, skyc(normalize(vec3f(d.x, 0.02, d.z))), 1.0 - exp(-tf * 0.006));
-    }
+fn boxN(p: vec3f, c: vec3f, h: vec3f) -> vec3f {
+  let q = (p - c) / h;
+  let a = abs(q);
+  if (a.x >= a.y && a.x >= a.z) { return vec3f(sign(q.x), 0.0, 0.0); }
+  if (a.y >= a.z) { return vec3f(0.0, sign(q.y), 0.0); }
+  return vec3f(0.0, 0.0, sign(q.z));
+}
+struct PH { t: f32, n: vec3f, p: vec3f, kind: i32 };     // kind: 0 nada, 1 suelo, 2 peana, 3 azulejo exterior, 4 borde, 5 interior
+fn poolTrace(o: vec3f, d: vec3f) -> PH {
+  var r: PH;
+  r.t = 1000000.0; r.kind = 0; r.n = vec3f(0.0, 1.0, 0.0); r.p = vec3f(0.0);
+  let cx = cam2.gl0.x; let cz = cam2.gl0.y; let yf = cam2.gl0.z; let yr = cam2.gl0.w;
+  let hx = cam2.gl1.x; let hz = cam2.gl1.y; let tw = cam2.gl1.z; let ped = cam2.gl1.w;
+  let ox = hx + tw; let oz = hz + tw;
+  if (d.y < -0.00001) {
+    let tg = (cam2.wld.x - o.y) / d.y;
+    if (tg > 0.0) { r.t = tg; r.kind = 1; r.p = o + d * tg; }
   }
-  return c;
-}
-fn glassLayer(col: vec3f, o: vec3f, d: vec3f, t: f32) -> vec3f {
-  let p = o + d * t;
-  let e = normalize(p.xz - cam2.gl0.xy + vec2f(0.0001, 0.0));
-  var n = normalize(vec3f(e.x, -cam2.gl1.y, e.y));
-  if (dot(n, d) > 0.0) { n = -n; }
-  let ndv = clamp(-dot(n, d), 0.0, 1.0);
-  let F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-  let edge = pow(1.0 - ndv, 3.0);
-  let r = reflect(d, n);
-  let spec = pow(max(dot(r, normalize(cam2.sun.xyz)), 0.0), 120.0) * 2.0;
-  let a = clamp(F + edge * 0.7 + 0.03, 0.0, 0.85);
-  return col * (1.0 - a) + skyc(r) * F * 1.2 + vec3f(0.55, 0.8, 0.85) * edge * 0.45 + vec3f(spec);
-}
-// ---- costa (Fase 4): terreno = campo de alturas (nodos enteros, bilineal), dibujado marchando el rayo del píxel ----
-@group(0) @binding(4) var<storage, read> terr: array<f32>;   // [nx, nz, hmax, 0, alturas]
-fn tH3(x: f32, z: f32) -> vec3f {
-  let nn = vec2u(u32(terr[0]), u32(terr[1]));
-  let px = clamp(x, 0.0, f32(nn.x) - 1.001);
-  let pz = clamp(z, 0.0, f32(nn.y) - 1.001);
-  let i = u32(floor(px));
-  let k = u32(floor(pz));
-  let fx = px - f32(i);
-  let fz = pz - f32(k);
-  let b = 4u + i + nn.x * k;
-  let h00 = terr[b];
-  let h10 = terr[b + 1u];
-  let h01 = terr[b + nn.x];
-  let h11 = terr[b + nn.x + 1u];
-  let a0 = mix(h00, h10, fx);
-  let a1 = mix(h01, h11, fx);
-  return vec3f(mix(a0, a1, fz), mix(h10 - h00, h11 - h01, fz), a1 - a0);
-}
-struct THit { t: f32, n: vec3f, cut: f32 };   // t < 0: sin impacto; cut = 1 si el rayo entra al bloque de terreno por una cara de corte lateral
-fn terrainHit(o: vec3f, d: vec3f, tcap: f32) -> THit {
-  var r: THit;
-  r.t = -1.0; r.n = vec3f(0.0, 1.0, 0.0); r.cut = 0.0;
-  let ext = vec3f(cam2.gl1.x, cam2.gl0.z, cam2.gl1.z);
-  let id = 1.0 / select(d, vec3f(0.000001), abs(d) < vec3f(0.000001));
-  let ta3 = (vec3f(0.0) - o) * id;
-  let tb3 = (ext - o) * id;
-  let tn = min(ta3, tb3);
-  let tf = max(ta3, tb3);
-  let t0 = max(max(tn.x, tn.y), max(tn.z, 0.0));
-  let t1 = min(min(tf.x, tf.y), min(tf.z, tcap));
-  if (t1 <= t0) { return r; }
-  var p = o + d * t0;
-  var g = tH3(p.x, p.z);
-  if (p.y < g.x) {      // el rayo entra por una cara lateral del bloque, ya dentro de la roca: se ve el corte
-    r.t = t0; r.cut = 1.0;
-    if (tn.x >= tn.y && tn.x >= tn.z) { r.n = vec3f(-sign(d.x), 0.0, 0.0); } else { r.n = vec3f(0.0, 0.0, -sign(d.z)); }
-    return r;
-  }
-  var t = t0;
-  for (var i = 0; i < 128; i++) {
-    let inv = 1.0 / sqrt(1.0 + g.y * g.y + g.z * g.z);
-    let tn2 = min(t + clamp((p.y - g.x) * inv * 0.8, 0.5, 4.0), t1);
-    let pn = o + d * tn2;
-    let gn = tH3(pn.x, pn.z);
-    if (pn.y < gn.x) {          // cruza la superficie entre t y tn2: bisección
-      var lo = t;
-      var hi = tn2;
-      for (var j = 0; j < 7; j++) {
-        let m = 0.5 * (lo + hi);
-        let pm = o + d * m;
-        if (pm.y < tH3(pm.x, pm.z).x) { hi = m; } else { lo = m; }
-      }
-      let ph = o + d * hi;
-      let gh = tH3(ph.x, ph.z);
-      r.t = hi; r.n = normalize(vec3f(-gh.y, 1.0, -gh.z));
-      return r;
+  let pc = vec3f(cx, -0.5 * ped, cz);
+  let ph = vec3f(ox - 4.0, 0.5 * ped, oz - 4.0);
+  let sp = slab(o, d, pc - ph, pc + ph);
+  if (sp.x < sp.y && sp.x > 0.0 && sp.x < r.t) { r.t = sp.x; r.kind = 2; r.p = o + d * sp.x; r.n = boxN(r.p, pc, ph); }
+  let bc = vec3f(cx, 0.5 * yr, cz);
+  let bh = vec3f(ox, 0.5 * yr, oz);
+  let sb = slab(o, d, bc - bh, bc + bh);
+  if (sb.x < sb.y && sb.x > 0.0 && sb.x < r.t) {
+    let p = o + d * sb.x;
+    let top = abs(p.y - yr) < 0.002;
+    if (top && abs(p.x - cx) < hx && abs(p.z - cz) < hz) {      // entra por la boca: se ve el interior
+      let si = slab(p, d, vec3f(cx - hx, yf, cz - hz), vec3f(cx + hx, yr + 1.0, cz + hz));
+      let q = p + d * si.y;
+      r.t = sb.x + si.y; r.kind = 5; r.p = q;
+      if (abs(q.y - yf) < 0.01) { r.n = vec3f(0.0, 1.0, 0.0); }
+      else if (abs(abs(q.x - cx) - hx) < 0.01) { r.n = vec3f(-sign(q.x - cx), 0.0, 0.0); }
+      else { r.n = vec3f(0.0, 0.0, -sign(q.z - cz)); }
+    } else {
+      r.t = sb.x; r.p = p; r.kind = select(3, 4, top); r.n = boxN(p, bc, bh);
     }
-    if (tn2 >= t1) { break; }
-    t = tn2; p = pn; g = gn;
   }
   return r;
 }
+fn sdBox(p: vec3f, c: vec3f, h: vec3f) -> f32 {
+  let q = abs(p - c) - h;
+  return length(max(q, vec3f(0.0))) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+fn poolShadow(p: vec3f, sun: vec3f) -> f32 {      // sombra blanda de la piscina y la peana sobre el suelo
+  let cx = cam2.gl0.x; let cz = cam2.gl0.y; let yr = cam2.gl0.w;
+  let ox = cam2.gl1.x + cam2.gl1.z; let oz = cam2.gl1.y + cam2.gl1.z; let ped = cam2.gl1.w;
+  var res = 1.0;
+  var t = 0.5;
+  for (var i = 0; i < 14; i++) {
+    let q = p + sun * t;
+    let dd = min(sdBox(q, vec3f(cx, 0.5 * yr, cz), vec3f(ox, 0.5 * yr, oz)), sdBox(q, vec3f(cx, -0.5 * ped, cz), vec3f(ox - 4.0, 0.5 * ped, oz - 4.0)));
+    res = min(res, 7.0 * dd / t);
+    t += max(dd, 0.6);
+  }
+  return clamp(res, 0.0, 1.0);
+}
+fn tileCol(base: vec3f, uv: vec2f, size: f32) -> vec3f {
+  let g = abs(fract(uv / size) - 0.5) * 2.0;
+  let e = smoothstep(0.91, 0.97, max(g.x, g.y));
+  let v = 0.88 + 0.24 * vnoise(vec3f(floor(uv / size) * 0.77, 3.0));
+  return mix(base * v, vec3f(0.74, 0.80, 0.80), e * 0.8);
+}
+fn caus(p: vec3f) -> f32 {      // cáusticas: líneas brillantes de dos capas de ruido que se mueven (no calculadas a partir de la superficie real)
+  let t = cam2.sk1.w;
+  let a = vnoise(vec3f(p.x * 0.33 + t * 0.22, p.z * 0.33 + p.y * 0.18, t * 0.27));
+  let b = vnoise(vec3f(p.x * 0.52 - t * 0.17, p.z * 0.52 + 3.0, p.y * 0.23 + t * 0.31));
+  return (pow(1.0 - abs(2.0 * a - 1.0), 5.0) + pow(1.0 - abs(2.0 * b - 1.0), 5.0)) * 0.55;
+}
+fn sunI() -> f32 { return (1.0 - 0.75 * cam2.sk0.w); }
+fn poolInterior(p: vec3f, n: vec3f) -> vec3f {
+  let sun = normalize(cam2.sun.xyz);
+  var uv = p.xz;
+  if (abs(n.y) < 0.5) { uv = vec2f(p.x + p.z, p.y); }
+  let c = tileCol(mix(vec3f(0.12, 0.45, 0.66), vec3f(0.20, 0.66, 0.80), smoothstep(cam2.gl0.z, cam2.gl0.w, p.y)), uv, 1.3);
+  let lvl = cam2.sk2.w;
+  var lit = 0.50 + 0.30 * max(dot(n, sun), 0.0) * sunI();
+  var tint = vec3f(1.0);
+  if (p.y < lvl) {
+    lit = 0.55 + 0.9 * caus(p) * sunI() * (0.4 + 0.6 * max(dot(n, sun), 0.0));
+    tint = exp(-(lvl - p.y) * vec3f(0.05, 0.016, 0.01));
+  }
+  return c * lit * tint * (0.6 + 0.4 * (cam2.sk0.y + 0.4));
+}
+fn poolShade(h: PH, d: vec3f) -> vec3f {
+  let sun = normalize(cam2.sun.xyz);
+  let ndl = max(dot(h.n, sun), 0.0);
+  let amb = mix(cam2.sk1.xyz, cam2.sk0.xyz, h.n.y * 0.5 + 0.5) * 0.5;
+  var c = vec3f(0.0);
+  if (h.kind == 1) {          // terraza de baldosas grandes
+    let uv = h.p.xz + cam2.wld.yz;
+    let g = tileCol(vec3f(0.90, 0.86, 0.78), uv, 9.0);
+    let sh = poolShadow(h.p, sun);
+    c = g * (cam2.sk2.xyz * ndl * sh * sunI() * 0.9 + amb * 1.1);
+    return mix(c, skyc(normalize(vec3f(d.x, 0.0, d.z))), 1.0 - exp(-h.t * 0.0022));
+  }
+  if (h.kind == 2) { c = vec3f(0.86, 0.86, 0.84) * (cam2.sk2.xyz * ndl * sunI() * 0.7 + amb); }
+  else if (h.kind == 3) {     // azulejos exteriores azules; más oscuros hacia abajo
+    let uv = select(vec2f(h.p.x + h.p.z, h.p.y), h.p.xz, abs(h.n.y) > 0.5);
+    let base = mix(vec3f(0.07, 0.30, 0.52), vec3f(0.11, 0.40, 0.64), clamp(h.p.y / cam2.gl0.w, 0.0, 1.0));
+    c = tileCol(base, uv, 1.3) * (cam2.sk2.xyz * ndl * sunI() * 0.85 + amb);
+  }
+  else if (h.kind == 4) { c = vec3f(0.88, 0.88, 0.85) * (cam2.sk2.xyz * ndl * sunI() * 0.8 + amb * 1.1); }
+  else { c = poolInterior(h.p, h.n); }
+  return c;
+}
+// ---- costa: terreno = campo de alturas (nodos enteros, bilineal) dentro de la rejilla, prolongado fuera de ella (tierra a los lados y detrás, rampa al mar delante); dibujado marchando el rayo del píxel ----
+@group(0) @binding(7) var envT: texture_2d<f32>;   // entorno de la costa (terreno + mar + cielo) a media resolución: rgb = color, a = distancia (> 0 terreno, < 0 mar o cielo)
+@group(0) @binding(4) var hT: texture_2d<f32>;   // alturas del terreno en los nodos (+ margen de tierra y mar fuera de la rejilla); los mips son máximos por bloque de 2^L celdas
+fn tHx(x: f32, z: f32) -> f32 {
+  return textureSampleLevel(hT, smp, (vec2f(x, z) - cam2.tx0.xy + vec2f(0.5)) / cam2.tx0.zw, 0.0).r;
+}
+fn tNorm(x: f32, z: f32) -> vec3f {
+  let e = 0.3;
+  return normalize(vec3f(tHx(x - e, z) - tHx(x + e, z), 2.0 * e, tHx(x, z - e) - tHx(x, z + e)));
+}
+// si el rayo, en el bloque de 2^L celdas donde está en t, queda por encima de la altura máxima del bloque hasta salir de él, devuelve el t de salida; si no, -1
+fn skipT(o: vec3f, d: vec3f, t: f32, L: i32) -> f32 {
+  let C = f32(1 << u32(L));
+  let p = o + d * t;
+  let q = (p.xz - cam2.tx0.xy) / C;
+  let dims = vec2i(cam2.tx0.zw) >> vec2u(u32(L));
+  let cell = vec2i(floor(q));
+  if (cell.x < 0 || cell.y < 0 || cell.x >= dims.x || cell.y >= dims.y) { return -1.0; }
+  var tx = 1000000.0;
+  var tz = 1000000.0;
+  if (abs(d.x) > 0.000001) { tx = ((floor(q.x) + select(0.0, 1.0, d.x > 0.0)) * C + cam2.tx0.x - o.x) / d.x; }
+  if (abs(d.z) > 0.000001) { tz = ((floor(q.y) + select(0.0, 1.0, d.z > 0.0)) * C + cam2.tx0.y - o.z) / d.z; }
+  let te = min(tx, tz);
+  if (te <= t) { return -1.0; }
+  let mh = textureLoad(hT, cell, L).r;
+  if (min(p.y, o.y + d.y * te) > mh + 0.05) { return te; }
+  return -1.0;
+}
+struct THit { t: f32, n: vec3f };   // t < 0: sin impacto
+fn terrainHit(o: vec3f, d: vec3f, tcap: f32) -> THit {
+  var r: THit;
+  r.t = -1.0;
+  r.n = vec3f(0.0, 1.0, 0.0);
+  let hmx = cam2.gl0.z + 3.0;
+  var t = 0.0;
+  if (o.y > hmx) {
+    if (d.y >= 0.0) { return r; }
+    t = (hmx - o.y) / d.y;
+  }
+  if (t >= tcap) { return r; }
+  var p = o + d * t;
+  var hh = tHx(p.x, p.z);
+  if (p.y < hh) { r.t = t; r.n = tNorm(p.x, p.z); return r; }
+  for (var i = 0; i < 110; i++) {
+    let sk = skipT(o, d, t, 3);
+    if (sk > 0.0) {                       // espacio vacío: se salta hasta salir del bloque
+      t = min(sk + 0.01, tcap);
+      p = o + d * t;
+      hh = tHx(p.x, p.z);
+      if (t >= tcap || (p.y > hmx && d.y >= 0.0)) { break; }
+      if (p.y < hh) { r.t = t; r.n = tNorm(p.x, p.z); return r; }
+      continue;
+    }
+    let tn2 = min(t + clamp((p.y - hh) * 0.8, 0.6, 2.0 + t * 0.07), tcap);
+    let pn = o + d * tn2;
+    let hn = tHx(pn.x, pn.z);
+    if (pn.y < hn) {          // cruza la superficie entre t y tn2: bisección
+      var lo = t;
+      var hi = tn2;
+      for (var j = 0; j < 5; j++) {
+        let m = 0.5 * (lo + hi);
+        let pm = o + d * m;
+        if (pm.y < tHx(pm.x, pm.z)) { hi = m; } else { lo = m; }
+      }
+      let ph = o + d * hi;
+      r.t = hi;
+      r.n = tNorm(ph.x, ph.z);
+      return r;
+    }
+    if (tn2 >= tcap) { break; }
+    t = tn2; p = pn; hh = hn;
+    if (p.y > hmx && d.y >= 0.0) { break; }
+  }
+  return r;
+}
+// mar fuera de la rejilla: la ola de entrada es la misma que genera el pistón (teoría lineal: η = A·sin(ωt − k(x − x0))), de modo que casa con el fluido en su borde;
+// delante del pistón la onda llega «de antes» (rampa adelantada por la distancia / velocidad de fase) y a los lados se desfasa un poco con z
+fn seaEta(x: f32, z: f32) -> f32 {
+  let t = cam2.se1.x;
+  let dx = max(cam2.wld.x - x, 0.0);
+  let a = clamp((t + dx / cam2.se1.z) / cam2.se1.y, 0.0, 1.0);
+  let amp = a * a * (3.0 - 2.0 * a);
+  let zc = z - clamp(z, 0.0, cam2.gl1.z);
+  var e = cam2.se0.y * amp * sin(cam2.se0.w * t - cam2.se0.z * (x - cam2.se1.w) + zc * 0.05);
+  e += 0.35 * (vnoise(vec3f(x * 0.22, z * 0.22, t * 0.5)) - 0.5) + 0.16 * (vnoise(vec3f(x * 0.7 + 3.0, z * 0.7, t * 0.9)) - 0.5) + 0.06 * (vnoise(vec3f(x * 1.9, z * 1.9 + 7.0, t * 1.5)) - 0.5);
+  return e;
+}
+fn seaHit(o: vec3f, d: vec3f) -> f32 {
+  if (d.y > -0.0004) { return 1000000.0; }
+  let wl = cam2.se0.x;
+  var t = (wl - o.y) / d.y;
+  if (t <= 0.0) { return 1000000.0; }
+  for (var i = 0; i < 4; i++) {
+    let p = o + d * t;
+    t = (wl + seaEta(p.x, p.z) - o.y) / d.y;
+  }
+  if (t <= 0.0) { return 1000000.0; }
+  let p = o + d * t;
+  if (p.x > cam2.wld.x - 0.5 && p.x < cam2.gl1.x && p.z > 0.0 && p.z < cam2.gl1.z) { return 1000000.0; }     // dentro del dominio del fluido: lo dibuja el fluido (o se ve el terreno seco)
+  return t;
+}
+fn seaCol(o: vec3f, d: vec3f, t: f32) -> vec3f {
+  let p = o + d * t;
+  let e = 0.35;
+  let nrm = normalize(vec3f(seaEta(p.x - e, p.z) - seaEta(p.x + e, p.z), 2.0 * e, seaEta(p.x, p.z - e) - seaEta(p.x, p.z + e)));
+  let sun = normalize(cam2.sun.xyz);
+  let F = 0.02 + 0.98 * pow(1.0 - max(dot(nrm, -d), 0.0), 5.0);
+  let R = reflect(d, nrm);
+  let depth = max(p.y - tHx(p.x, p.z), 0.0);
+  let shallow = exp(-depth * 0.05);
+  let far = smoothstep(10.0, 240.0, max(-p.x, 0.0));       // más hondo y más azul mar adentro
+  let lit = (0.40 + 0.60 * max(dot(nrm, sun), 0.0)) * (1.0 - 0.35 * cam2.sk0.w);
+  let mv = clamp(max(shallow, 0.85 * (1.0 - smoothstep(0.0, 70.0, max(-p.x, 0.0)))) * (1.0 - 0.7 * far), 0.0, 1.0);     // turquesa junto a la cala (como el fluido), azul mar adentro
+  var body = mix(cam2.wt1.xyz, cam2.wt0.xyz, mv) * lit;
+  body += cam2.wt0.xyz * pow(clamp(dot(d, sun), 0.0, 1.0), 3.0) * clamp((p.y - cam2.se0.x) * 0.5, 0.0, 1.0) * 0.5;     // crestas translúcidas a contraluz
+  var col = mix(body, skyc(R), F);
+  col += cam2.sk2.xyz * pow(max(dot(R, sun), 0.0), 300.0) * 3.0 * (1.0 - cam2.sk0.w * 0.8);
+  let crest = smoothstep(0.55, 1.3, p.y - cam2.se0.x) * (0.5 + 0.5 * vnoise(vec3f(p.x * 0.9, p.z * 0.9, cam2.sk1.w * 0.8)));
+  let fo = max(crest * 0.8, smoothstep(2.0, 0.1, depth)) * (0.5 + 0.5 * vnoise(vec3f(p.x * 0.7, p.z * 0.7, cam2.sk1.w * 0.5)));     // orilla de las tierras que rodean la rejilla
+  col = mix(col, vec3f(0.85, 0.92, 0.95) * (0.55 + 0.45 * lit), clamp(fo, 0.0, 1.0) * 0.7);
+  return mix(col, skyc(normalize(vec3f(d.x, 0.0, d.z))), 1.0 - exp(-t * 0.0013));
+}
 fn pcg(v: u32) -> u32 { let s = v * 747796405u + 2891336453u; let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
 fn h3(p: vec3i) -> f32 { return f32(pcg((u32(p.x) * 73856093u) ^ pcg((u32(p.y) * 19349663u) ^ pcg(u32(p.z) * 83492791u)))) / 4294967295.0; }
+// ruido de valores desde una textura 3D de 128³ (repetible, 1 lectura bilineal con el suavizado ya aplicado a las coordenadas): sustituye a 8 hashes PCG por llamada
+@group(0) @binding(5) var nzT: texture_3d<f32>;
+@group(0) @binding(6) var rsmp: sampler;
 fn vnoise(p: vec3f) -> f32 {
-  let i = vec3i(floor(p));
-  let f = fract(p);
+  let i = floor(p);
+  let f = p - i;
   let u = f * f * (3.0 - 2.0 * f);
-  let a = mix(mix(h3(i), h3(i + vec3i(1, 0, 0)), u.x), mix(h3(i + vec3i(0, 1, 0)), h3(i + vec3i(1, 1, 0)), u.x), u.y);
-  let b = mix(mix(h3(i + vec3i(0, 0, 1)), h3(i + vec3i(1, 0, 1)), u.x), mix(h3(i + vec3i(0, 1, 1)), h3(i + vec3i(1, 1, 1)), u.x), u.y);
-  return mix(a, b, u.z);
+  return textureSampleLevel(nzT, rsmp, (i + vec3f(0.5) + u) / 128.0, 0.0).r;
 }
-// roca volcánica oscura y rugosa, con puntos claros (percebes / vesículas) y más oscura y brillante en la franja que moja la ola
-fn rockShade(p: vec3f, n: vec3f, rd: vec3f, cut: bool) -> vec3f {
+// roca: estratos de roca sedimentaria (negros, pardos, rojizos y ocres) con puntos claros (percebes), cima gris con líquenes y base mojada (más oscura y brillante)
+fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
   let sun = normalize(cam2.sun.xyz);
-  let n1 = vnoise(p * 0.9);
-  let n2 = vnoise(p * 3.3 + vec3f(5.0, 1.0, 9.0));
-  var alb = mix(vec3f(0.03, 0.03, 0.036), vec3f(0.16, 0.145, 0.13), n1 * 0.6 + n2 * 0.4);
-  let wet = 1.0 - smoothstep(cam2.gl0.w + 0.5, cam2.gl0.w + 3.5, p.y);
-  alb = mix(alb, vec3f(0.40, 0.38, 0.33), smoothstep(0.80, 0.92, n2) * 0.65 * (1.0 - 0.6 * wet));
-  if (cut) { alb = mix(vec3f(0.07, 0.065, 0.06), vec3f(0.20, 0.15, 0.11), h3(vec3i(0, i32(floor(p.y * 0.9)), 0)) * 0.7 + 0.3 * n1); }
+  let wl = cam2.gl0.w;
+  let vert = 1.0 - smoothstep(0.35, 0.8, n0.y);
+  let q = p * 4.5;
+  let nz0 = vnoise(q);
+  let bump = vec3f(vnoise(q + vec3f(0.3, 0.0, 0.0)) - nz0, vnoise(q + vec3f(0.0, 0.3, 0.0)) - nz0, vnoise(q + vec3f(0.0, 0.0, 0.3)) - nz0);
+  let n = normalize(n0 + bump * 1.1);
+  let s = p.y * 0.42 + 1.1 * vnoise(vec3f(p.x * 0.05, 0.0, p.z * 0.05)) + 0.3 * vnoise(p * 0.45);
+  let bi = i32(floor(s));
+  let bf = fract(s);
+  let band = h3(vec3i(bi, 3, 7));
+  let band2 = h3(vec3i(bi, 11, 5));
+  var alb = mix(vec3f(0.055, 0.047, 0.043), vec3f(0.16, 0.135, 0.108), smoothstep(0.0, 0.6, band));
+  alb = mix(alb, vec3f(0.30, 0.125, 0.07), smoothstep(0.55, 0.8, band) * 0.8);
+  alb = mix(alb, vec3f(0.42, 0.29, 0.15), smoothstep(0.6, 0.85, band2) * smoothstep(0.25, 0.6, band) * 0.75);
+  alb *= mix(0.5, 1.0, smoothstep(0.0, 0.09, bf));
+  let n2 = vnoise(p * 4.1 + vec3f(5.0, 1.0, 9.0));
+  alb *= (0.55 + 0.7 * nz0 + 0.25 * n2) * 1.45;
+  let top = (1.0 - vert) * smoothstep(wl + 1.0, wl + 4.0, p.y);     // cima plana: basalto oscuro con manchas de líquen
+  alb = mix(alb, vec3f(0.075, 0.07, 0.065) * (0.6 + 0.9 * n2), top * 0.85);
+  alb = mix(alb, vec3f(0.11, 0.115, 0.06) * (0.6 + 0.8 * n2), top * smoothstep(0.58, 0.78, vnoise(p * 0.17)) * 0.8);
+  let wet = 1.0 - smoothstep(wl + 0.3, wl + 3.5, p.y);
+  alb = mix(alb, vec3f(0.42, 0.40, 0.35), smoothstep(0.80, 0.92, n2) * 0.6 * (1.0 - smoothstep(wl + 2.0, wl + 6.0, p.y)) * (1.0 - 0.5 * wet));
   alb *= mix(1.0, 0.45, wet);
   let ndl = max(dot(n, sun), 0.0);
-  var c = alb * (ndl * vec3f(1.0, 0.92, 0.8) * 1.15 + skyc(n) * 0.30);
-  c += pow(max(dot(reflect(rd, n), sun), 0.0), 40.0) * 0.5 * wet;
-  return c;
+  var sh = 1.0;
+  if (full) {
+    for (var i = 1; i <= 4; i++) {
+      let ts = 0.5 + f32(i) * f32(i) * 1.5;
+      let qq = p + sun * ts;
+      sh = min(sh, clamp((qq.y - tHx(qq.x, qq.z)) * 0.9 + 0.35, 0.0, 1.0));
+    }
+  }
+  let amb = mix(cam2.sk1.xyz, cam2.sk0.xyz, n.y * 0.5 + 0.5) * 0.42 + cam2.wt0.xyz * 0.16 * (1.0 - smoothstep(0.0, 5.0, p.y - wl)) * (1.0 - n.y * 0.5);
+  var c = alb * (cam2.sk2.xyz * ndl * sh * (1.0 - 0.5 * cam2.sk0.w) * 1.15 + amb);
+  if (full) { c += cam2.sk2.xyz * pow(max(dot(reflect(rd, n), sun), 0.0), 40.0) * 0.5 * wet * sh; }
+  return mix(c, skyc(normalize(vec3f(rd.x, 0.0, rd.z))), 1.0 - exp(-dist * 0.0013));
+}
+// entorno de la costa a media resolución: lo más cercano de terreno, mar de fuera y cielo (no depende del fluido)
+@fragment fn fs_env(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+  let pf = fp.xy / cam2.wld.z;
+  let ndc = vec2f(pf.x / cam2.prm.z * 2.0 - 1.0, 1.0 - pf.y / cam2.prm.w * 2.0);
+  let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
+  let c0 = cam2.view[0].xyz; let c1 = cam2.view[1].xyz; let c2 = cam2.view[2].xyz; let tv = cam2.view[3].xyz;
+  let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
+  let d = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
+  let ts = seaHit(o, d);
+  let th = terrainHit(o, d, ts);
+  if (th.t > 0.0) { return vec4f(rockShade(o + d * th.t, th.n, d, th.t, true), th.t); }
+  if (ts < 1000000.0) { return vec4f(seaCol(o, d, ts), -ts); }
+  return vec4f(skyBg(d), -60000.0);
 }
 @fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
   let dimsI = vec2i(textureDimensions(dT));
@@ -855,30 +1094,36 @@ fn rockShade(p: vec3f, n: vec3f, rd: vec3f, cut: bool) -> vec3f {
   let world = cam2.wld.w > 0.5 && cam2.wld.w < 1.5;
   let costa = cam2.wld.w > 1.5;
   var col = vec3f(0.0);
-  if (dc > 0.0) { col = fluidCol(fp, dc, dimsI, dims, bil, s); }
-  else if (!world && !costa) { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
   if (costa) {
-    // rayo del píxel en el sistema de la rejilla; el terreno solo tapa al agua si está más cerca que ella
+    // el entorno ya está dibujado (fs_env); solo se compone con el fluido: gana lo más cercano, y el terreno se ve a través del agua fina
+    let ev = textureSampleLevel(envT, smp, fp.xy / cam2.prm.zw, 0.0);
+    let et = textureLoad(envT, vec2i(fp.xy * cam2.wld.z), 0).a;
+    col = ev.rgb;
+    if (dc > 0.0) {
+      let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
+      let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
+      if (abs(et) >= dc / -dv.z) { col = fluidCol(fp, dc, dimsI, dims, bil, s, vec4f(ev.rgb, select(0.0, 1.0, et > 0.0))); }
+    }
+  } else if (world) {
+    // piscina: rayo del píxel en el sistema de la rejilla (la vista incluye la posición de la piscina en el mundo). Lo más cercano de: terraza, peana, piscina o fluido
     let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
     let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
     let c0 = cam2.view[0].xyz; let c1 = cam2.view[1].xyz; let c2 = cam2.view[2].xyz; let tv = cam2.view[3].xyz;
     let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
     let d = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
-    if (dc <= 0.0) { col = skyc(d); }
-    let th = terrainHit(o, d, select(1000000.0, dc / -dv.z, dc > 0.0));
-    if (th.t > 0.0) { col = rockShade(o + d * th.t, th.n, d, th.cut > 0.5); }
-  }
-  if (world) {
-    // rayo del píxel en el sistema de la rejilla (la vista incluye la posición del vaso en el mundo)
-    let ndc = vec2f(fp.x / cam2.prm.z * 2.0 - 1.0, 1.0 - fp.y / cam2.prm.w * 2.0);
-    let dv = normalize(vec3f(ndc.x / cam2.proj[0][0], ndc.y / cam2.proj[1][1], -1.0));
-    let c0 = cam2.view[0].xyz; let c1 = cam2.view[1].xyz; let c2 = cam2.view[2].xyz; let tv = cam2.view[3].xyz;
-    let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
-    let d = vec3f(dot(c0, dv), dot(c1, dv), dot(c2, dv));
-    if (dc <= 0.0) { col = worldBg(o, d); }
-    let h = coneHits(o, d, cam2.gl1.x + cam2.gl1.z);
-    if (h.ok.y > 0.5 && dc <= 0.0) { col = glassLayer(col, o, d, h.t.y); }                                  // pared trasera (sin agua delante)
-    if (h.ok.x > 0.5 && (dc <= 0.0 || h.t.x * -dv.z < dc)) { col = glassLayer(col, o, d, h.t.x); }          // pared delantera, si el agua no la tapa
+    let ph = poolTrace(o, d);
+    var tf = 1000000.0;
+    if (dc > 0.0) { tf = dc / -dv.z; }
+    if (ph.kind == 0 && dc <= 0.0) { col = skyBg(d); }
+    else if (ph.t < tf) { col = poolShade(ph, d); }
+    else {
+      var bed = vec4f(0.0);
+      if (ph.kind == 5) { bed = vec4f(poolInterior(ph.p, ph.n), 1.0); }       // fondo y paredes del interior vistos a través del agua fina
+      col = fluidCol(fp, dc, dimsI, dims, bil, s, bed);
+    }
+  } else {
+    if (dc > 0.0) { col = fluidCol(fp, dc, dimsI, dims, bil, s, vec4f(0.0)); }
+    else { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
   }
   return vec4f(pow(col, vec3f(1.0 / 2.2)), 1.0);
 }
@@ -1039,9 +1284,26 @@ async function init() {
     { binding: 1, visibility: FS, texture: { sampleType: 'float' } },
     { binding: 2, visibility: FS, buffer: { type: 'uniform' } },
     { binding: 3, visibility: FS, sampler: { type: 'filtering' } },
-    { binding: 4, visibility: FS, buffer: { type: 'read-only-storage' } }] });
+    { binding: 4, visibility: FS, texture: { sampleType: 'float' } },
+    { binding: 5, visibility: FS, texture: { sampleType: 'float', viewDimension: '3d' } },
+    { binding: 6, visibility: FS, sampler: { type: 'filtering' } },
+    { binding: 7, visibility: FS, texture: { sampleType: 'float' } }] });
+  PL.envBGL = dev.createBindGroupLayout({ entries: [
+    { binding: 2, visibility: FS, buffer: { type: 'uniform' } },
+    { binding: 3, visibility: FS, sampler: { type: 'filtering' } },
+    { binding: 4, visibility: FS, texture: { sampleType: 'float' } },
+    { binding: 5, visibility: FS, texture: { sampleType: 'float', viewDimension: '3d' } },
+    { binding: 6, visibility: FS, sampler: { type: 'filtering' } }] });
+  PL.env = dev.createRenderPipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.envBGL] }), vertex: { module: mr, entryPoint: 'vs_full' }, fragment: { module: mr, entryPoint: 'fs_env', targets: [{ format: 'rgba16float' }] } });
   PL.shade = {};
   PL.sampler = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  // ruido de valores 3D repetible (128³, 8 bits) para cielo, mar y roca
+  const NZ = 128, nzd = new Uint8Array(NZ * NZ * NZ), nzr = mulberry32(2024);
+  for (let i = 0; i < nzd.length; i++) nzd[i] = (nzr() * 256) | 0;
+  PL.noiseTex = dev.createTexture({ size: [NZ, NZ, NZ], dimension: '3d', format: 'r8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+  dev.queue.writeTexture({ texture: PL.noiseTex }, nzd, { bytesPerRow: NZ, rowsPerImage: NZ }, [NZ, NZ, NZ]);
+  PL.noiseV = PL.noiseTex.createView({ dimension: '3d' });
+  PL.rsmp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
 }
 function shadePipe(format) {
   return PL.shade[format] || (PL.shade[format] = dev.createRenderPipeline({ layout: dev.createPipelineLayout({ bindGroupLayouts: [PL.shadeBGL] }),
@@ -1054,18 +1316,20 @@ function tilePipe(k) {
 /* ---------------- construcción de la escena ---------------- */
 /* ---------------- el vaso (Fase 3): cono truncado en el sistema de la rejilla; espejo en JS del SDF de WGSL ---------------- */
 // radio interior R(y) = rb + k·(y − yf); fondo del hueco en yf, borde (boca abierta) en yr; el agua llega a yf + depth. La cota de la rejilla bajo yr, fuera del cono, es sólida.
-function vasoGeom(gx, gy, gz, depth, ppc) {
-  const yf = 2, yr = gy - 8, rt = Math.min(gx, gz) / 2 - 4, rb = rt * 0.85, k = (rt - rb) / (yr - yf), tw = 1;
-  const V = { cx: gx / 2, cz: gz / 2, yf, yr, rb, rt, k, c: 1 / Math.sqrt(1 + k * k), tw, twh: tw * Math.sqrt(1 + k * k), pad: 0.05,   // pad pequeño: con 0,9 la primera capa de celdas junto al fondo quedaba sin partículas (= aire) y el agua no tenía presión que la sostuviera
- level: yf + depth, ppc, cells: 0 };
+function vasoGeom(gx, gy, gz, depth, ppc, free) {
+  const yf = 2, yr = yf + depth + free, hx = (gx - 6) / 2, hz = (gz - 6) / 2, tw = 2.5;
+  const V = { box: true, cx: gx / 2, cz: gz / 2, yf, yr, hx, hz, rb: hx, rt: hx, k: 0, c: 1, tw, twh: tw, pad: 0.05, level: yf + depth, ppc, cells: 0 };   // pad pequeño: con 0,9 la primera capa de celdas junto al fondo quedaba sin partículas (= aire) y el agua no tenía presión que la sostuviera
   for (let z = 1; z < gz - 1; z++) for (let y = yf; y < V.level; y++) for (let x = 1; x < gx - 1; x++) if (vasoD(V, x + 0.5, y + 0.5, z + 0.5)[0] >= 0) V.cells++;
   return V;
 }
 // distancia al contorno del hueco (> 0 dentro) y normal hacia dentro
 function vasoD(V, x, y, z) {
-  const dx = x - V.cx, dz = z - V.cz, rho = Math.hypot(dx, dz), R = V.rb + V.k * (y - V.yf);
+  const dx = x - V.cx, dz = z - V.cz, ex = V.hx - Math.abs(dx), ez = V.hz - Math.abs(dz);
   let d = y - V.yf, nx = 0, ny = 1, nz = 0;
-  if (y < V.yr) { const ds = (R - rho) * V.c; if (ds < d) { d = ds; const e = rho > 1e-3 ? 1 / rho : 0; nx = -V.c * dx * e; ny = V.k * V.c; nz = -V.c * dz * e; } }
+  if (y < V.yr) {
+    if (ex < d) { d = ex; nx = dx > 0 ? -1 : 1; ny = 0; nz = 0; }
+    if (ez < d) { d = ez; nx = 0; ny = 0; nz = dz > 0 ? -1 : 1; }
+  }
   return [d, nx, ny, nz];
 }
 function genVaso(c) {
@@ -1087,12 +1351,15 @@ function genVaso(c) {
 // Perfil (x hacia la orilla): fondo plano a y = 2 → talud hasta una plataforma somera (4 celdas de agua) con callaos que asoman → acantilado casi vertical hasta una meseta seca.
 // El terreno es un campo de alturas en los nodos enteros (bilineal): sin voladizos ni cuevas (límite conocido). Espejo en JS de terrH de WGSL.
 function coastGeom(gx, gy, gz, wl, ppc, o) {
-  const yf = 2, sc = gx / 96, W = gx, dep = wl - yf;
-  const xs0 = 0.27 * W, xs1 = 0.54 * W, xc0 = 0.71 * W, xc1 = 0.76 * W;
-  const shelf = wl - Math.max(3, Math.round(dep * 0.3)), plat = Math.min(gy - 8, wl + Math.round(dep * 0.55));
+  // Fase 4b: una cala. Fondo → talud → plataforma con callaos y farallones → acantilado trasero; acantilados laterales que suben hacia el fondo de la cala (y la encierran en z)
+  const yf = 2, sc = gx / 80, W = gx, dep = wl - yf;
+  const xs0 = 0.20 * W, xs1 = 0.46 * W, xc0 = 0.74 * W, xc1 = 0.80 * W;
+  const shelf = wl - Math.max(3, Math.round(dep * 0.3)), plat = Math.min(gy - 6, wl + Math.round(dep * 0.6));
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const rng = mulberry32(777), bumps = [], nb = Math.max(4, Math.round(12 * gx * gz / (96 * 24)));
-  for (let i = 0; i < nb; i++) bumps.push({ x: xs0 + rng() * (xc1 - xs0), z: 2 + rng() * (gz - 4), r: (2.2 + rng() * 2.4) * Math.max(sc, 0.7), a: (1.5 + rng() * 3.5) * dep / 13 });   // callaos
+  const rng = mulberry32(777), bumps = [], nb = Math.max(5, Math.round(14 * gx * gz / (80 * 40)));
+  for (let i = 0; i < nb; i++) bumps.push({ x: xs0 + rng() * (xc1 - xs0), z: 3 + rng() * (gz - 6), r: (2.2 + rng() * 2.4) * Math.max(sc, 0.75), a: (1.5 + rng() * 3.5) * dep / 13 });   // callaos
+  // farallones: pilares de flancos casi verticales que asoman del agua (fx, fz en fracciones de la rejilla; r en celdas; up = altura sobre el nivel del agua)
+  const stacks = [[0.52, 0.30, 3.2, 8, 1], [0.60, 0.70, 2.6, 5, 2], [0.42, 0.56, 2.2, 3.5, 3], [0.67, 0.46, 2.8, 6.5, 4]].map(([fx, fz, r, up, sd]) => ({ x: fx * W, z: fz * gz, r: r * Math.max(sc, 0.8), top: wl + up * dep / 13, sd }));
   const nx = gx + 1, nz = gz + 1, H = new Float32Array(4 + nx * nz);
   H[0] = nx; H[1] = nz;
   let hmax = 0;
@@ -1101,15 +1368,56 @@ function coastGeom(gx, gy, gz, wl, ppc, o) {
     let h = yf + (shelf - yf) * sm(xs0, xs1, x) + (plat - shelf) * sm(xc0 + sh, xc1 + sh * 0.6, x);
     for (const b of bumps) { const d = Math.hypot(x - b.x, z - b.z) / b.r; if (d < 1) h += b.a * (1 - d * d) ** 2; }
     h += 0.3 * Math.sin(1.7 * x + 0.6 * z) * Math.sin(1.1 * z - 0.9 * x) * sm(yf + 0.5, yf + 2, h);       // rugosidad
+    h += 1.3 * Math.sin(0.31 * x + 1) * Math.sin(0.23 * z) * sm(plat - 2, plat - 0.5, h);                     // meseta ondulada
+    for (const s of stacks) {
+      const dx = x - s.x, dz = z - s.z, a = Math.atan2(dz, dx), rr = s.r * (1 + 0.18 * Math.sin(a * 3 + s.sd * 7) + 0.1 * Math.sin(a * 5 + s.sd * 3)), d = Math.hypot(dx, dz) / rr;
+      if (d < 1.45) h = Math.max(h, yf + (s.top - yf) * (1 - sm(0.55, 1.45, d)) * (0.92 + 0.16 * Math.sin(x * 0.9 + s.sd) * Math.sin(z * 0.8)));
+    }
+    // acantilados laterales (z = 0 y z = gz): sobresalen del agua en la boca de la cala y suben hacia el fondo; el derecho es más bajo
+    const hf = 0.5 + 0.5 * sm(0.08 * W, 0.55 * W, x), zl = 4 + 2.5 * Math.sin(x * 0.21 + 1.2) + 1.5 * Math.sin(x * 0.47), zr = gz - (4 + 2.5 * Math.sin(x * 0.17 + 2.4) + 1.5 * Math.sin(x * 0.53 + 1));
+    const topL = wl + 4 + (plat - wl - 4) * hf + 1.2 * Math.sin(0.23 * x) * Math.sin(0.4 * z + 1), topR = wl + 3 + (0.75 * (plat - wl) - 3) * hf + 1.0 * Math.sin(0.29 * x + 2) * Math.sin(0.35 * z);
+    h = Math.max(h, yf + (topL - yf) * (1 - sm(zl - 1.5, zl + 1.5, z)), yf + (topR - yf) * sm(zr - 1.5, zr + 1.5, z));
     h = Math.max(yf, h); hmax = Math.max(hmax, h); H[4 + i + nx * k] = h;
   }
   H[2] = hmax + 0.5;
   // ola del pistón: relación de dispersión ω² = g·k·tanh(k·h) y carrera S = H / (2(cosh 2kh − 1)/(sinh 2kh + 2kh)) (teoría lineal del pistón)
   const w = 2 * Math.PI / o.per; let kk = w * w / SIM.grav; for (let it = 0; it < 40; it++) kk = w * w / (SIM.grav * Math.tanh(kk * dep));
   const tr = 2 * (Math.cosh(2 * kk * dep) - 1) / (Math.sinh(2 * kk * dep) + 2 * kk * dep);
-  const C = { gx, gy, gz, wl, yf, ppc, pad: 0.05, H, nx, nz, hmax: H[2], cells: 0, hw: o.hw, per: o.per, w, k: kk, lam: 2 * Math.PI / kk, S: o.hw / tr, x0: 1, ramp: 2 * o.per, sig: o.sig, xa: xs1, xb: xc0, xs0, xs1, xc0, xc1, shelf, plat, hs: 0, bumps };
+  const C = { gx, gy, gz, wl, yf, ppc, pad: 0.05, H, nx, nz, hmax: H[2], cells: 0, hw: o.hw, per: o.per, w, k: kk, lam: 2 * Math.PI / kk, tr, S: o.hw / tr, x0: 1, ramp: 2 * o.per, sig: o.sig, xa: xs1, xb: xc0, xs0, xs1, xc0, xc1, shelf, plat, hs: 0, bumps };
   for (let z = 1; z < gz - 1; z++) for (let y = 1; y < wl; y++) for (let x = 1; x < gx - 1; x++) if (coastFluid(C, x, y, z)) C.cells++;
+  C.tex = terrTexData(C);
   return C;
+}
+// Textura de alturas para el dibujado: el terreno de la rejilla prolongado con un margen (tierra a los lados y detrás, rampa al mar delante, relieve de meseta que crece con la distancia)
+// y mips de máximos (bloque de 2^L celdas, con los nodos de los dos bordes) para saltar espacio vacío al marchar los rayos. Alturas en f16 (los mips redondeados hacia arriba).
+function terrTexData(C) {
+  const MX0 = 64, MX1 = 96, MZ = 96, W = Math.ceil((MX0 + C.nx + MX1) / 16) * 16, Ht = Math.ceil((2 * MZ + C.nz) / 16) * 16, ox = -MX0, oz = -MZ;
+  const hs = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v; };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const h0 = new Float32Array(W * Ht), yf = C.yf;
+  for (let j = 0; j < Ht; j++) for (let i = 0; i < W; i++) {
+    const x = ox + i, z = oz + j;
+    let h = terrHg(C, x, z)[0];
+    const fx = Math.max(-x, 0), fz = Math.max(-z, z - (C.nz - 1), 0), fb = Math.max(x - (C.nx - 1), 0);
+    if (fx > 0) h += (yf - 1 - h) * sm(0, 9 + 9 * vn(z * 0.06, 1.3), fx);      // delante: las tierras de los lados bajan al mar en una rampa irregular
+    const od = Math.max(fz, fb);
+    if (od > 0) h += sm(0, 25, od) * (vn(x * 0.09 + 5, z * 0.09) - 0.4) * 5 * sm(yf + 6, yf + 12, h);
+    h0[i + W * j] = Math.max(h, 0.5);
+  }
+  const f16 = (v, up) => { const f = new Float32Array([v]), x = new Uint32Array(f.buffer)[0], e = ((x >> 23) & 255) - 112, m = x & 0x7fffff; let h = (e << 10) | (m >> 13); if (up ? (m & 0x1fff) : (m & 0x1000)) h++; return h; };
+  const levels = [Uint16Array.from(h0, v => f16(v, false))];
+  for (let L = 1; L <= 4; L++) {
+    const C2 = 1 << L, w = W >> L, hh = Ht >> L, a = new Uint16Array(w * hh);
+    for (let k = 0; k < hh; k++) for (let j = 0; j < w; j++) {
+      let mx = -1e9;
+      for (let q = k * C2; q <= Math.min(Ht - 1, (k + 1) * C2); q++) for (let p = j * C2; p <= Math.min(W - 1, (j + 1) * C2); p++) mx = Math.max(mx, h0[p + W * q]);
+      a[j + w * k] = f16(mx, true);
+    }
+    levels.push(a);
+  }
+  return { W, H: Ht, levels, dims: [ox, oz, W, Ht, 0, 0, 0, 0].slice(0, 4) };
 }
 function terrHg(C, x, z) {      // (altura, dh/dx, dh/dz) bilineal, igual que terrH de WGSL
   const px = Math.min(Math.max(x, 0), C.nx - 1.001), pz = Math.min(Math.max(z, 0), C.nz - 1.001), i = Math.floor(px), k = Math.floor(pz), fx = px - i, fz = pz - k, b = 4 + i + C.nx * k, H = C.H;
@@ -1123,7 +1431,8 @@ function terrD(C, x, y, z) {    // distancia al plano tangente del terreno (> 0 
 function coastFluid(C, x, y, z) { return y + 0.5 >= terrHg(C, x + 0.5, z + 0.5)[0] && y + 0.5 < C.wl; }      // celda de agua inicial: centro sobre el terreno y bajo el nivel
 function paddleX(t) {           // cara del pistón: x0 + amp(t)·(S/2)·(1 − cos ωt), con la amplitud subiendo suave durante 2 periodos
   const C = cfg.coast, a = Math.min(1, t / C.ramp), amp = a * a * (3 - 2 * a);
-  return C.x0 + amp * 0.5 * C.S * (1 - Math.cos(C.w * t));
+  const b = C.boost !== undefined && C.boost !== null ? boostEnv(t - C.boost, 14) : 0;      // «ola gigante»: carrera mayor durante 14 s
+  return C.x0 + amp * (1 + 0.8 * b) * 0.5 * C.S * (1 - Math.cos(C.w * t));
 }
 function genCosta(c) {
   const C = c.coast, { gx, gz, n } = c, F = new Float32Array(n * 20), rng = mulberry32(12345);
@@ -1176,8 +1485,14 @@ function build(c) {
     pad: mkb(16, U.UNIFORM | U.COPY_DST), padStage: mkb(64, U.COPY_SRC | U.COPY_DST), terr: mkb(Math.max(16, c.coast ? c.coast.H.byteLength : 16)) };
   dev.queue.writeBuffer(B.partsA, 0, gp.F);
   const V = c.vaso, K = c.coast;   // vaso (solo en ?scene=piscina): el SDF de la simulación y de la vista; costa (solo en ?scene=costa): terreno, pistón y esponja
-  dev.queue.writeBuffer(B.wall, 0, new Float32Array(V ? [1, V.rb, V.k, V.yf, V.cx, V.cz, V.yr, V.twh, V.c, V.pad, 0, 0, 0, 0, 0, 0]
+  dev.queue.writeBuffer(B.wall, 0, new Float32Array(V ? [1, V.hx, 0, V.yf, V.cx, V.cz, V.yr, V.tw, 1, V.pad, 0, 0, 0, 0, 0, V.hz]
     : K ? [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, K.pad, K.sig, K.xa, K.xb, 0] : new Array(16).fill(0)));
+  {   // textura de alturas del terreno (dibujado): costa = terreno ampliado con mips de máximos; resto = una textura vacía
+    const TX = K ? K.tex : { W: 16, H: 16, levels: [0, 1, 2, 3, 4].map(L => new Uint16Array((16 >> L) * (16 >> L))), dims: [0, 0, 16, 16] };
+    const tt = dev.createTexture({ size: [TX.W, TX.H], format: 'r16float', mipLevelCount: 5, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); res.push(tt);
+    TX.levels.forEach((a, L) => dev.queue.writeTexture({ texture: tt, mipLevel: L }, a, { bytesPerRow: (TX.W >> L) * 2 }, [TX.W >> L, TX.H >> L]));
+    B.terrTexV = tt.createView();
+  }
   if (K) { dev.queue.writeBuffer(B.terr, 0, K.H); const p0 = new Float32Array([K.x0, 0, 0, 0]); dev.queue.writeBuffer(B.pad, 0, p0); dev.queue.writeBuffer(B.padStage, 0, new Float32Array([K.x0, 0, 0, 0, K.x0, 0, 0, 0, K.x0, 0, 0, 0, K.x0, 0, 0, 0])); }
   const g0 = new Float32Array([0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0, 0, -SIM.grav, 0, 0]);   // gravedad efectiva de cada paso del fotograma (hasta 4)
   dev.queue.writeBuffer(B.geStage, 0, g0); dev.queue.writeBuffer(B.geff, 0, g0, 0, 4);
@@ -1190,7 +1505,7 @@ function build(c) {
   dev.queue.writeBuffer(params, 0, pd);
   const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
   const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
-  const camB = mkb(224, U.UNIFORM | U.COPY_DST);
+  const camB = mkb(352, U.UNIFORM | U.COPY_DST);
   // grupos de enlace de la simulación; [k] según qué búfer de partículas es el actual (la ordenación alterna A y B)
   const side = [0, 1].map(k => {
     const A = k === 0 ? B.partsA : B.partsB, Bp = k === 0 ? B.partsB : B.partsA;
@@ -1214,35 +1529,50 @@ function build(c) {
   // render
   const az = c.az * Math.PI / 180, el = c.el * Math.PI / 180;
   // piscina: la cámara está fija en el mundo (el vaso se mueve); el resto de escenas, centrada en la rejilla
-  const ctr = V ? [0, gy * 0.4, 0] : K ? [gx * 0.52, gy * 0.34, gz / 2] : [gx / 2, gy * 0.33, gz / 2];
-  const dist = V ? 2.6 * gy : 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * (K ? 0.6 : 0.80);
+  const ctr = V ? [0, gy * 0.4, 0] : K ? [gx * 0.5, K.wl * 0.8, gz / 2] : [gx / 2, gy * 0.33, gz / 2];
+  const dist = V ? 2.6 * gy : K ? 1.05 * gx : 0.5 * Math.hypot(gx, gy, gz) / Math.sin(22.5 * Math.PI / 180) * 0.80;
   const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
   const view = lookAt(eye, ctr, [0, 1, 0]), proj = perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3);
   const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
   dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, c.sr])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, c.sr]));
   const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
   cfg.W0 = c.W; cfg.H0 = c.H;       // resolución completa (la dinámica escala cfg.W/H)
-  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(56), mdata: new Float32Array(8), pis: null, coast: K ? { xp: K.x0, vp: 0 } : null, wld: [0, 0, 0, 0] };
+  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(88), mdata: new Float32Array(8), pis: null, coast: K ? { xp: K.x0, vp: 0 } : null, wld: [0, 0, 0, 0] };
   O.S = S;
   if (V) {
     // base de la cámara (para convertir el ratón en un punto del plano z = 0 del mundo) y límites de la sala
     const nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const f = nrm(ctr.map((v, i) => v - eye[i])), r = nrm(cr(f, [0, 1, 0])), u = cr(r, f);
-    S.pisCam = { eye, ctr, f, r, u, Xr: eye[2] * Math.tan(22.5 * Math.PI / 180) * (c.W / c.H) * 0.95 - (V.rt + V.twh + 2) };
+    S.pisCam = { eye, ctr, f, r, u, Xr: eye[2] * Math.tan(22.5 * Math.PI / 180) * (c.W / c.H) * 0.95 - (V.hx + V.tw + 2) };
     S.pis = { P: [c.px, c.py], V: [c.vx, c.vy], grab: false, off: [0, 0], tgt: [0, 0], land: [0, 0], vt: [0, 0], ola: c.olaT === null ? null : { t: -c.olaT, x0: 0 }, acc: [0, 0] };
     pisView();
   }
+  S.orb = { az, el, dist: dist * c.dz, dist0: dist, ctr };      // cámara orbital (ratón: arrastrar gira, rueda acerca)
+  applyCam();
   syncUniforms();
 }
+// la cámara orbita alrededor de ctr; en la piscina la vista se calcula en el sistema de la rejilla (pisView) a partir de pisCam
+function applyCam() {
+  const o = S.orb, ce = Math.cos(o.el), eye = [o.ctr[0] + o.dist * ce * Math.sin(o.az), o.ctr[1] + o.dist * Math.sin(o.el), o.ctr[2] + o.dist * ce * Math.cos(o.az)];
+  S.proj = perspective(45 * Math.PI / 180, cfg.W / cfg.H, o.dist * 0.2, o.dist * 3);
+  if (S.pis) {
+    const nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const f = nrm(o.ctr.map((v, i) => v - eye[i])), r = nrm(cr(f, [0, 1, 0])), u = cr(r, f);
+    Object.assign(S.pisCam, { eye, ctr: o.ctr, f, r, u }); pisView();
+  } else S.view = lookAt(eye, o.ctr, [0, 1, 0]);
+}
 // texturas del SSF a una escala (se crean al usarlas: así el banco puede alternar escalas en caliente)
+// entorno de la costa: textura a escala cfg.envs de la pantalla (1×1 en el resto de escenas)
+function envDims() { return cfg.coast && cfg.world ? [Math.max(1, Math.round(cfg.W * cfg.envs)), Math.max(1, Math.round(cfg.H * cfg.envs))] : [1, 1]; }
 function getRS(scale) {
   let r = S.rsMap.get(scale); if (r) return r;
   const sw = Math.max(1, Math.round(cfg.W * scale)), sh = Math.max(1, Math.round(cfg.H * scale)), TU = GPUTextureUsage;
-  const tex = (format, usage) => { const t = dev.createTexture({ size: [sw, sh], format, usage }); S.rt.push(t); return t; };
+  const tex = (format, usage, size = [sw, sh]) => { const t = dev.createTexture({ size, format, usage }); S.rt.push(t); return t; };
   const tDepth = tex('r32float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), tZ = tex('depth32float', TU.RENDER_ATTACHMENT);
   const tA = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING), tB = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
   const mkBlur = (a, b, buf) => dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: a.createView() }, { binding: 1, resource: b.createView() }, { binding: 2, resource: { buffer: buf } }] });
-  r = { scale, sw, sh, depthV: tDepth.createView(), zV: tZ.createView(), tBv: tB.createView(), bgBlurH: mkBlur(tDepth, tA, S.bpH), bgBlurV: mkBlur(tA, tB, S.bpV), shade: new Map(),
+  const [ew, eh] = envDims(), tEnv = tex('rgba16float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING, [ew, eh]);
+  r = { scale, sw, sh, envV: tEnv.createView(), envBG: dev.createBindGroup({ layout: PL.envBGL, entries: [{ binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }, { binding: 4, resource: S.B.terrTexV }, { binding: 5, resource: PL.noiseV }, { binding: 6, resource: PL.rsmp }] }), depthV: tDepth.createView(), zV: tZ.createView(), tBv: tB.createView(), bgBlurH: mkBlur(tDepth, tA, S.bpH), bgBlurV: mkBlur(tA, tB, S.bpV), shade: new Map(),
     bgMouse: dev.createBindGroup({ layout: PL.mouseBGL, entries: [{ binding: 0, resource: { buffer: S.camB } }, { binding: 1, resource: { buffer: S.B.mIn } }, { binding: 2, resource: tB.createView() }, { binding: 3, resource: { buffer: S.B.ms } }] }) };
   S.rsMap.set(scale, r); return r;
 }
@@ -1253,16 +1583,30 @@ function getTH(ts) {
 }
 function shadeBG(rs, th, ts) {
   let g = rs.shade.get(ts); if (g) return g;
-  g = dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: rs.tBv }, { binding: 1, resource: th.v }, { binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }, { binding: 4, resource: { buffer: S.B.terr } }] });
+  g = dev.createBindGroup({ layout: PL.shadeBGL, entries: [{ binding: 0, resource: rs.tBv }, { binding: 1, resource: th.v }, { binding: 2, resource: { buffer: S.camB } }, { binding: 3, resource: PL.sampler }, { binding: 4, resource: S.B.terrTexV }, { binding: 5, resource: PL.noiseV }, { binding: 6, resource: PL.rsmp }, { binding: 7, resource: rs.envV }] });
   rs.shade.set(ts, g); return g;
 }
 // uniformes que dependen de la configuración (se reescriben al empezar cada tanda de fotogramas)
+// luces del día: elevación del sol, cielo (cenit y horizonte), color del sol, nubosidad y colores del agua (somera y profunda); todo lineal
+const LIGHTS = {
+  dia:      { n: 'Mediodía',  el: 52, zen: [0.18, 0.36, 0.62], hor: [0.60, 0.72, 0.82], sun: [1.0, 0.93, 0.80], cl: 0.35, w0: [0.20, 0.70, 0.72], w1: [0.010, 0.11, 0.19] },
+  tarde:    { n: 'Tarde',     el: 26, zen: [0.20, 0.34, 0.58], hor: [0.80, 0.74, 0.64], sun: [1.0, 0.80, 0.55], cl: 0.35, w0: [0.20, 0.62, 0.62], w1: [0.010, 0.09, 0.16] },
+  ocaso:    { n: 'Atardecer', el: 6,  zen: [0.14, 0.20, 0.40], hor: [0.95, 0.52, 0.30], sun: [1.0, 0.50, 0.22], cl: 0.45, w0: [0.22, 0.48, 0.50], w1: [0.015, 0.06, 0.12] },
+  tormenta: { n: 'Tormenta',  el: 38, zen: [0.13, 0.15, 0.18], hor: [0.30, 0.33, 0.36], sun: [0.45, 0.45, 0.45], cl: 1.0, w0: [0.10, 0.28, 0.30], w1: [0.008, 0.04, 0.07] },
+};
+function boostEnv(u, dur) { return u < 0 || u > dur ? 0 : Math.sin(Math.PI * u / dur) ** 2; }      // «ola gigante» de la costa: serie de olas más grandes durante dur segundos
 function syncUniforms() {
-  const cd = S.cdata;
-  cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, 0], 40);
-  const V = cfg.vaso, K = cfg.coast;
-  if (K) S.wld = [0, 0, 0, cfg.world ? 2 : 0];
-  cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.rb, V.k, V.twh, 0] : K ? [K.nx, K.nz, K.hmax, K.wl, cfg.gx, cfg.gy, cfg.gz, 0] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
+  const cd = S.cdata, V = cfg.vaso, K = cfg.coast;
+  const L = LIGHTS[cfg.light] || LIGHTS.dia, saz = (K ? -50 : 50) * Math.PI / 180, sel = L.el * Math.PI / 180, tS = S.steps * SIM.dt;
+  cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32);
+  cd.set([Math.cos(sel) * Math.sin(saz), Math.sin(sel), Math.cos(sel) * Math.cos(saz), 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, K || V ? 3.0 : 1], 40);
+  if (K) S.wld = [S.coast ? S.coast.xp : K.x0, 0, envDims()[0] / cfg.W, cfg.world ? 2 : 0];
+  cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.hx, V.hz, V.tw, PED] : K ? [K.nx, K.nz, K.hmax, K.wl, cfg.gx, cfg.gy, cfg.gz, K.yf] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
+  cd.set([...L.zen, L.cl], 56); cd.set([...L.hor, tS], 60); cd.set([...L.sun, V ? V.level : 0], 64); cd.set([...L.w0, 0], 68); cd.set([...L.w1, 0], 72);
+  if (K) {
+    const A = 0.5 * 0.77 * K.hw * (1 + 0.8 * (K.boost != null ? boostEnv(tS - K.boost, 14) : 0));
+    cd.set([K.wl - 0.5, A, K.k, K.w], 76); cd.set([tS, K.ramp, K.w / K.k, K.x0], 80); cd.set(K.tex.dims, 84);
+  }
   dev.queue.writeBuffer(S.camB, 0, cd);
   if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
 }
@@ -1330,6 +1674,10 @@ function renderFrame(enc, targetView, shadeFmt) {
   c.setPipeline(PL.blur); c.setBindGroup(0, rs.bgBlurH); c.dispatchWorkgroups(gw, gh); c.end();
   c = enc.beginComputePass({ timestampWrites: prof.tw('blur', 1, 2) });
   c.setPipeline(PL.blur); c.setBindGroup(0, rs.bgBlurV); c.dispatchWorkgroups(gw, gh); c.end();
+  if (cfg.coast && cfg.world) {
+    p = enc.beginRenderPass({ colorAttachments: [{ view: rs.envV, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('env', 0, 1) });
+    p.setPipeline(PL.env); p.setBindGroup(0, rs.envBG); p.draw(3); p.end();
+  }
   p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
   p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3); p.end();
 }
@@ -1348,7 +1696,7 @@ const PISD = { w0: 14, amax: 3.5 * 160, vmax: 55, ymax: 32, rest: 0.2, fric: 3 }
 function pisView() {
   const p = S.pis, C = S.pisCam, org = [p.P[0] - cfg.gx / 2, p.P[1], -cfg.gz / 2];      // origen de la rejilla en el mundo
   S.view = lookAt(C.eye.map((v, i) => v - org[i]), C.ctr.map((v, i) => v - org[i]), [0, 1, 0]);
-  S.wld = [-p.P[1], org[0], org[2], cfg.world ? 1 : 0];
+  S.wld = [-p.P[1] - PED, org[0], org[2], cfg.world ? 1 : 0];
 }
 function mouseWorld() {      // punto del plano z = 0 bajo el cursor
   const m = O.mouse, C = S.pisCam; if (m.u === undefined) return null;
@@ -1357,7 +1705,7 @@ function mouseWorld() {      // punto del plano z = 0 bajo el cursor
   return t > 0 ? [C.eye[0] + d[0] * t, C.eye[1] + d[1] * t] : null;
 }
 function olaOmega() {      // frecuencia del primer modo de chapoteo del vaso (cuenca circular): ω² = g·κ·tanh(κ·h), κ = 1,841/R
-  const V = cfg.vaso, R = V.rb + V.k * cfg.depth, kap = 1.841 / R;
+  const V = cfg.vaso, R = V.hx, kap = Math.PI / (2 * V.hx);      // primer modo de chapoteo a lo largo de la piscina: κ = π / L
   return { w: Math.sqrt(SIM.grav * kap * Math.tanh(kap * cfg.depth)), R };
 }
 function pisStep(dt) {
@@ -1415,8 +1763,8 @@ function encodeFrame(enc, targetView, fmt, steps = 1) {
   uploadMouse();
   steps = Math.min(steps, 4);
   if (S.pis && cfg.sim) prepSteps(steps);
-  if (S.pis) syncUniforms();
   if (S.coast && cfg.sim) prepCoast(steps);
+  syncUniforms();      // cámara, hora del cielo y mar de entrada cambian cada fotograma
   if (cfg.sim) for (let i = 0; i < steps; i++) { enc.copyBufferToBuffer(S.B.geStage, i * 16, S.B.geff, 0, 16); if (S.coast) enc.copyBufferToBuffer(S.B.padStage, i * 16, S.B.pad, 0, 16); simStep(enc); }
   if (cfg.render) renderFrame(enc, targetView || S.outV, fmt || OUTFMT);
 }
@@ -1814,16 +2162,48 @@ async function view() {
   const cv = $('c'); cv.width = cfg.W; cv.height = cfg.H;
   ctx = cv.getContext('webgpu'); canvasFormat = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device: dev, format: canvasFormat, alphaMode: 'opaque' });
-  const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.u = (e.clientX - r.left) / r.width; O.mouse.v = (e.clientY - r.top) / r.height; O.mouse.x = O.mouse.u * cfg.W; O.mouse.y = O.mouse.v * cfg.H; O.mouse.on = 1; if (b !== undefined) O.mouse.b = b; };
-  // piscina: arrastrar agarra el vaso (muelle amortiguado hacia el cursor, sin salto); soltarlo en movimiento lo lanza
-  const grab = () => { const p = S.pis, t = mouseWorld(); if (!p || !t || p.ola) return; p.grab = true; p.off = [p.P[0] - t[0], p.P[1] - t[1]]; p.tgt = [p.P[0], p.P[1]]; };
+  // ---- ratón y menú ----
+  // modos al arrastrar: cámara (orbitar), tocar el agua (fuerza del ratón sobre el fluido), mover la piscina (agarrarla: muelle amortiguado, soltarla en movimiento la lanza). Clic derecho siempre orbita; rueda y pellizco: zoom
+  const mode = { m: cfg.scene === 'presa' ? 'touch' : 'cam' };
+  let drag = null, pinch = 0; const ptrs = new Map();
+  const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.u = (e.clientX - r.left) / r.width; O.mouse.v = (e.clientY - r.top) / r.height; O.mouse.x = O.mouse.u * cfg.W; O.mouse.y = O.mouse.v * cfg.H; O.mouse.on = mode.m === 'touch' && !(drag && drag.orbit) ? 1 : 0; if (b !== undefined) O.mouse.b = O.mouse.on ? b : 0; };
+  const grab = () => { const p = S.pis; if (!p) return; const t = mouseWorld(); if (!t || p.ola) return; p.grab = true; p.off = [p.P[0] - t[0], p.P[1] - t[1]]; p.tgt = [p.P[0], p.P[1]]; };
   const drop = () => { if (S.pis) S.pis.grab = false; };
-  cv.addEventListener('pointermove', e => setM(e));
-  cv.addEventListener('pointerdown', e => { setM(e, 1); cv.setPointerCapture(e.pointerId); grab(); });
-  cv.addEventListener('pointerup', e => { setM(e, 0); drop(); });
-  cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; drop(); });
-  O.ola = () => { if (S.pis && !S.pis.ola) S.pis.ola = { t: 0 }; };
+  const clampOrb = () => { const o = S.orb; o.el = Math.min(1.45, Math.max(0.04, o.el)); o.dist = Math.min(2.4 * o.dist0, Math.max(0.45 * o.dist0, o.dist)); };
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, orbit: e.button === 2 || mode.m === 'cam' || ptrs.size > 1 };
+    setM(e, 1);
+    if (!drag.orbit && mode.m === 'move') grab();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { S.orb.dist *= pinch / d; clampOrb(); applyCam(); } pinch = d; drop(); return; }
+    setM(e);
+    if (drag && drag.orbit) { S.orb.az -= (e.clientX - drag.x) * 0.006; S.orb.el += (e.clientY - drag.y) * 0.005; drag.x = e.clientX; drag.y = e.clientY; clampOrb(); applyCam(); }
+  });
+  const up = e => { ptrs.delete(e.pointerId); pinch = 0; setM(e, 0); drop(); drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; });
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.orb.dist *= Math.exp(e.deltaY * 0.0012); clampOrb(); applyCam(); }, { passive: false });
+  O.ola = () => { if (S.pis) { if (!S.pis.ola) S.pis.ola = { t: 0 }; } else if (cfg.coast) cfg.coast.boost = S.steps * SIM.dt; };
   addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'g' || e.key === 'G') O.ola(); if (e.key === 'r' || e.key === 'R') location.reload(); });
+  {   // panel
+    const $$ = q => [...document.querySelectorAll(q)], K = cfg.coast, pis = cfg.scene === 'piscina';
+    const go = patch => { const u = new URL(location.pathname, location.href); for (const k of ['q', 'light', 'hud']) if (Q.has(k)) u.searchParams.set(k, Q.get(k)); u.searchParams.set('q', cfg.q); u.searchParams.set('light', cfg.light); for (const [k, v] of Object.entries(patch)) u.searchParams.set(k, v); location.href = u.href; };
+    const press = (sel, key, val) => $$(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
+    press('#scenes button', 's', cfg.scene); press('#lights button', 'l', cfg.light); press('#modes button', 'm', mode.m);
+    $$('#scenes button').forEach(b => b.onclick = () => go({ scene: b.dataset.s }));
+    $$('#lights button').forEach(b => b.onclick = () => { cfg.light = b.dataset.l; press('#lights button', 'l', cfg.light); const u = new URL(location.href); u.searchParams.set('light', cfg.light); history.replaceState(null, '', u.href); });
+    $$('#modes button').forEach(b => b.onclick = () => { mode.m = b.dataset.m; press('#modes button', 'm', mode.m); O.mouse.on = 0; });
+    $('bmove').style.display = pis ? '' : 'none'; $('bwave').style.display = cfg.scene === 'presa' ? 'none' : ''; $('costaCtl').style.display = K ? '' : 'none';
+    $('bwave').onclick = () => O.ola(); $('breset').onclick = () => location.reload();
+    $('qual').value = cfg.q; $('qual').onchange = e => go({ q: e.target.value });
+    if (K) { const hw = $('hw'), lab = () => { $('hwv').textContent = K.hw.toFixed(1).replace('.', ',') + ' celdas'; }; hw.value = K.hw; lab(); hw.oninput = () => { K.hw = +hw.value; K.S = K.hw / K.tr; lab(); }; }
+    $('help').innerHTML = { presa: 'Arrastra para empujar el agua y pulsa para golpearla. Clic derecho o «Cámara»: girar; rueda: zoom.', piscina: '«Mover piscina»: arrástrala para agitarla y suéltala en movimiento para lanzarla. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.',
+      costa: 'Un pistón genera olas que remontan el talud y rompen contra los farallones y el acantilado. Arrastra para mirar alrededor; rueda: zoom. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.' }[cfg.scene] || '';
+  }
   if (cfg.t !== null) {       // reproducible: avanza la simulación hasta t segundos y la congela
     const target = Math.round(cfg.t / SIM.dt);
     cfg.render = false; const m0 = cfg.mouse; cfg.mouse = false;
@@ -1881,6 +2261,7 @@ async function view() {
       const p = S.pis, pisTxt = p ? `vaso: arrastra para agitarlo, suéltalo en movimiento para lanzarlo · G = ola gigante · R = reiniciar · posición ${p.P.map(v => v.toFixed(0)).join(', ')}${p.ola ? ' · ola en curso' : ''}\n` : '';
       const K = cfg.coast, nextScene = cfg.scene === 'presa' ? 'piscina' : cfg.scene === 'piscina' ? 'costa' : 'presa';
       const cosTxt = K ? `costa: pistón con ola de ${K.hw} celdas de altura, T = ${K.per.toFixed(2)} s, λ = ${K.lam.toFixed(0)} celdas (carrera ${K.S.toFixed(1)}) · esponja σ = ${K.sig}/s · t = ${(S.steps * SIM.dt).toFixed(1)} s · arrastrar empuja, pulsar golpea · ?hw=0 sin olas\n` : '';
+      $('sub').textContent = `${{ presa: 'Presa', piscina: 'Piscina', costa: 'Costa' }[cfg.scene] || cfg.scene} · ${cfg.gx}×${cfg.gy}×${cfg.gz} celdas · ${Math.round(cfg.n / 1000)}k partículas · ${fps.toFixed(0)} fps${cfg.W < cfg.W0 ? ` · resolución ${Math.round(cfg.W / cfg.W0 * 100)} %` : ''}`;
       hud.innerHTML = `<b>Oleaje realista · Fase 4</b> — fluido 3D FLIP + SSF (WebGPU) · ${p ? 'vaso con agua (paredes SDF)' : K ? 'olas contra rocas y acantilado' : 'arrastra para empujar el agua, pulsa para golpearla'}${sinTs}\n${pisTxt}${cosTxt}`
         + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H} (${Math.round(cfg.W / cfg.W0 * 100)} % ${auto ? 'automática' : 'fija'})\n`
         + `GPU ms (media)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
