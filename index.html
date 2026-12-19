@@ -1102,10 +1102,12 @@ void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = proj
   fragmentShader: COMMON + `varying float vA, vK;
 void main(){ vec2 c = gl_PointCoord*2.0 - 1.0; float d = dot(c, c); if (d > 1.0) discard;
   // gota: disco con brillo del sol; rocío: bruma suave que se deshace
-  float a = vK < 0.5 ? (1.0 - d*d) * 0.9 : (1.0 - d) * 0.5;
+  float a = vK < 0.5 ? (1.0 - d*d) * 0.9 : (vK > 1.5 ? (1.0 - d)*(1.0 - d) * 0.6 : (1.0 - d) * 0.5);
   a *= clamp(vA*3.0, 0.0, 1.0);
   vec3 sky = mix(uHorizon, uZenith, 0.5);
   vec3 col = sky*0.9 + uSunCol*(0.18 + 0.25*(1.0 - d))*(1.0 - uCloudy*0.7);
+  // rocío blanco de las rocas: más claro que el cielo, casi blanco con sol
+  if (vK > 1.5) col = min(mix(col, vec3(1.0), 0.55) + uSunCol*0.12, vec3(1.0));
   gl_FragColor = vec4(toScreen(col), a); }`,
   transparent: true, depthWrite: false });
 function splInit() {
@@ -1122,14 +1124,14 @@ function splInit() {
   SPL.pts = new THREE.Points(g, splMat); SPL.pts.frustumCulled = false; SPL.pts.renderOrder = 20; scene.add(SPL.pts);
 }
 // p: punto de salida (mundo); v: velocidad media; spread: dispersión; floor: altura a la que la gota vuelve al agua
-function splEmit(n, p, v, spread, kind, floor) {
+function splEmit(n, p, v, spread, kind, floor, sz) {
   if (!SPL.max) return;
   for (let k = 0; k < n; k++) {
     const i = SPL.i; SPL.i = (SPL.i + 1) % SPL.max;
     SPL.pos[i * 3] = p.x + (Math.random() - 0.5) * spread * 0.3; SPL.pos[i * 3 + 1] = p.y; SPL.pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * spread * 0.3;
     SPL.vel[i * 3] = v.x + (Math.random() - 0.5) * 2 * spread; SPL.vel[i * 3 + 1] = v.y * (0.5 + Math.random() * 0.7); SPL.vel[i * 3 + 2] = v.z + (Math.random() - 0.5) * 2 * spread;
     SPL.ttl[i] = kind ? 1.2 + Math.random() * 1.5 : 2.5; SPL.life[i] = 1; SPL.kind[i] = kind; SPL.floor[i] = floor;
-    SPL.size[i] = kind ? 0.8 + Math.random() * 1.4 : 0.025 + Math.random() * 0.035;
+    SPL.size[i] = (kind ? 0.8 + Math.random() * 1.4 : 0.025 + Math.random() * 0.035) * (sz || 1);
   }
   SPL.pts.geometry.attributes.aSize.needsUpdate = true; SPL.pts.geometry.attributes.aKind.needsUpdate = true;
 }
@@ -1164,6 +1166,52 @@ function splStep(dt) {
       splEmit(3, p, new V3(wd.x * ws * 0.6, 2.5, wd.y * ws * 0.6), 1.2, 1, d.y - 1.5);
       splEmit(6, p, new V3(wd.x * ws * 0.4, 3.5, wd.y * ws * 0.4), 1.0, 0, d.y - 0.5);
     }
+  }
+}
+// rocas: cada 0,1 s se lee la simulación y, en las celdas de agua pegadas a la roca, el agua que llega con velocidad hacia la pared
+// salta en columnas de rocío y gotas sueltas. Las celdas de contacto se calculan una vez desde la copia en CPU del terreno.
+const RS = { N: 0, c: null, buf: null, acc: 0 };
+function rockSprayInit() {
+  const N = SIM.N, L = ROCK.L, c = [], bed = (i, j) => rockH(((i + 0.5) / N - 0.5) * L, ((j + 0.5) / N - 0.5) * L);
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+    if ((j + 0.5) / N > 0.76) continue; // no en la zona de entrada de las olas
+    const b = bed(i, j); if (b > ROCK.solid) continue;
+    let nx = 0, nz = 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (bed(i + di, j + dj) > ROCK.solid) { nx += di; nz += dj; }
+    if (nx || nz) { const l = Math.hypot(nx, nz); c.push(i, j, nx / l, nz / l, b); }
+  }
+  RS.c = new Float32Array(c); RS.N = N; RS.buf = new Uint16Array(N * N * 4); RS.pe = new Float32Array(c.length / 5); RS.ok = false;
+}
+function rockSpray(dt) {
+  if (!SPL.max || !canSim) return;
+  RS.acc += dt; if (RS.acc < 0.1) return;
+  const T = RS.acc; RS.acc = 0;
+  if (RS.N != SIM.N) rockSprayInit();
+  const N = RS.N, L = ROCK.L; renderer.readRenderTargetPixels(rtA, 0, 0, N, N, RS.buf);
+  const b = RS.buf, c = RS.c, pe = RS.pe, p = new V3(), v = new V3(); let budget = 60;
+  const first = !RS.ok; RS.ok = true;
+  // se empieza por un punto al azar de la lista para que el presupuesto no favorezca siempre las mismas celdas
+  const nc = c.length / 5, k0 = Math.floor(Math.random() * nc);
+  for (let m = 0; m < nc && budget > 0; m++) {
+    const cell = (k0 + m) % nc, k = cell * 5;
+    const i = c[k], j = c[k + 1], nx = c[k + 2], nz = c[k + 3], idx = (j * N + i) * 4;
+    const eta = hf16(b[idx]), rise = first ? 0 : Math.max(0, eta - pe[cell]) / T; pe[cell] = eta;
+    if (eta - c[k + 4] < 0.12) continue;
+    // golpe de la ola contra la pared: pegada a ella el agua se frena y se apila, así que el disparador es la subida de nivel
+    // (m/s) y la velocidad hacia la roca medida aguas arriba (a 0, 2 y 4 celdas)
+    let vn = 0;
+    for (const s of [0, 2, 4]) {
+      const ii = Math.min(N - 1, Math.max(0, Math.round(i - nx * s))), jj = Math.min(N - 1, Math.max(0, Math.round(j - nz * s))), q = (jj * N + ii) * 4;
+      vn = Math.max(vn, hf16(b[q + 1]) * nx + hf16(b[q + 2]) * nz);
+    }
+    const imp = Math.max(vn, rise * 1.5);
+    if (imp < 0.7) continue;
+    let n = (imp - 0.5) * imp * 3.0 * T; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); n = Math.min(n, 4); if (!n) continue;
+    const x = ((i + 0.5) / N - 0.5) * L, z = ((j + 0.5) / N - 0.5) * L, up = Math.min(3.0 + 2.2 * imp, 11);
+    p.set(x, eta + 0.15, z);
+    v.set(-nx * imp * 0.12, up, -nz * imp * 0.12); splEmit(n, p, v, 0.7, 0, eta - 0.25);   // gotas sueltas
+    v.set(-nx * imp * 0.1, up * 0.95, -nz * imp * 0.1); splEmit(n * 3, p, v, 0.18, 2, eta - 0.5, 0.2); // columna fina de rocío blanco
+    budget -= n * 4;
   }
 }
 // tocar el agua: la gota salta (en la piscina, p viene en coordenadas del vaso)
@@ -1618,7 +1666,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
@@ -1673,6 +1721,7 @@ function frame(now) {
   simStep(Math.min(dt, 1 / 50), accel);
   if (canSim) waterU.tSim.value = rtA.texture;
   cascStep(time, dt);
+  if (S.scene == 'rocas') rockSpray(dt);
   // cámara
   const lk = cam.look; // la cámara no sigue al vaso: así se ve que se mueve
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
