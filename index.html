@@ -78,6 +78,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
     <div class="seg" id="scenes">
       <button data-s="mar">Mar abierto</button>
       <button data-s="piscina">Piscina</button>
+      <button data-s="rocas">Rocas</button>
     </div>
   </section>
   <section class="keep">
@@ -118,7 +119,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
     </select>
   </section>
   <p class="note">El agua se calcula en la tarjeta gráfica: el oleaje del mar suma trenes de olas de Gerstner con la longitud de onda y la velocidad de las olas reales, y encima corre una simulación de aguas someras para las ondas que provocas tú y el chapoteo de la piscina. El color sale de la luz: reflejo del cielo según el ángulo (Fresnel), turquesa al trasluz en las crestas, absorción del agua con la profundidad y cáusticas en el fondo.</p>
-  <p class="note">Teclado: <kbd>1</kbd> mar · <kbd>2</kbd> piscina · <kbd>O</kbd> ola · <kbd>L</kbd> lluvia · <kbd>Espacio</kbd> agitar · flechas mueven la piscina · rueda: zoom</p>
+  <p class="note">Teclado: <kbd>1</kbd> mar · <kbd>2</kbd> piscina · <kbd>3</kbd> rocas ·<kbd>O</kbd> ola · <kbd>L</kbd> lluvia · <kbd>Espacio</kbd> agitar · flechas mueven la piscina · rueda: zoom</p>
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -178,7 +179,7 @@ const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 1.0, fo
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
 if (MOB) S.quality = 0;
 // Parámetros de prueba en la URL (capturas reproducibles):
-//   ?scene=mar|piscina  ?light=dia|tarde|ocaso|tormenta  ?wind= ?swell= ?foam= ?dir= ?q=0|1|2
+//   ?scene=mar|piscina|rocas  ?light=dia|tarde|ocaso|tormenta  ?wind= ?swell= ?foam= ?dir= ?q=0|1|2
 //   ?t=segundos (congela el tiempo)  ?cam=giro,altura,distancia  ?ui=0 (sin panel)
 //   ?gpu (tiempo de GPU en la cabecera); en la consola, await __oleaje.medir(3000) da fps y ms de GPU
 const QS = new URLSearchParams(location.search);
@@ -355,6 +356,165 @@ void main(){
   gl_FragColor = vec4(h, c.yzw);
 }` });
 const clearMat = new THREE.ShaderMaterial({ vertexShader: SIMV, fragmentShader: `void main(){ gl_FragColor = vec4(0.0); }` });
+// ----- escenario de rocas: terreno, olas de entrada y obstáculos -----
+// El agua rompe contra un terreno de roca. Terreno = textura con la cota del fondo en R (m; 0 = nivel del agua en reposo).
+// La roca por encima de ROCK.solid es un obstáculo sólido; por debajo (plataformas, bajos) el agua la cubre y la descubre.
+// Las olas entran por el borde +z desde una zona de relajación (onda objetivo) y rompen al subir el fondo.
+const ROCK = { L: 40, res: 512, hd: 2.4, solid: 0.9, rt: null, cpu: null, t: 0, surge: 0 };
+const WM = [ // trenes de olas de entrada: longitud de onda (m), ángulo respecto a -z, amplitud (m), fase
+  { lam: 11, a: -0.10, A: 0.4, ph: 0.3 }, { lam: 7.6, a: 0.22, A: 0.2, ph: 2.1 },
+  { lam: 15, a: -0.28, A: 0.22, ph: 4.0 }, { lam: 5.2, a: 0.06, A: 0.08, ph: 5.2 }
+];
+const rockU = { S: simU.S, tTer: { value: null }, texel: simU.texel, dx: simU.dx, dt: simU.dt, drops: simU.drops, nDrops: simU.nDrops,
+  uL: { value: ROCK.L }, uHd: { value: ROCK.hd }, uFoamK: { value: 0.99 }, uWv: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } };
+const WM_GLSL = `
+uniform vec4 uWv[4]; uniform float uL, uHd;
+const float SOLID = 0.9;
+// onda objetivo de la zona de entrada: (altura, velocidad x, velocidad z); onda progresiva de aguas someras u = eta*sqrt(g/H)
+vec3 wmTarget(vec2 uv){
+  vec2 p = (uv - 0.5) * uL; float e = 0.0; vec2 v = vec2(0.0);
+  for (int i = 0; i < 4; i++) { vec4 w = uWv[i]; float a = w.z * sin(dot(w.xy, p) + w.w);
+    e += a; v += normalize(w.xy + vec2(1e-6)) * a; }
+  return vec3(e, v * sqrt(9.81 / uHd));
+}`;
+const velRockMat = new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: SIMV, fragmentShader: `
+precision highp float; varying vec2 vUv; uniform sampler2D S, tTer; uniform vec2 texel, dx; uniform float dt, uFoamK;
+` + WM_GLSL + `
+float bedAt(vec2 uv){ return texture2D(tTer, uv).x; }
+void main(){
+  vec4 c = texture2D(S, vUv);
+  vec2 tx = vec2(texel.x, 0.0), ty = vec2(0.0, texel.y);
+  vec4 l = texture2D(S, vUv - tx), r = texture2D(S, vUv + tx), d = texture2D(S, vUv - ty), u = texture2D(S, vUv + ty);
+  float bc = bedAt(vUv), bl = bedAt(vUv - tx), br = bedAt(vUv + tx), bd = bedAt(vUv - ty), bu = bedAt(vUv + ty);
+  float eta = c.x;
+  // un vecino cuyo fondo está por encima de mi superficie es un muro: no empuja (secos/mojados)
+  float el = bl > eta ? eta : l.x, er = br > eta ? eta : r.x, ed = bd > eta ? eta : d.x, eu = bu > eta ? eta : u.x;
+  vec2 grad = vec2(er - el, eu - ed) / (2.0*dx);
+  float slope = length(grad);
+  vec2 vel = c.yz - dt * 9.81 * grad;
+  float dep = max(eta - bc, 0.0);
+  // viscosidad numérica, más fuerte en los frentes empinados (el choque se queda en un escalón suave)
+  float steep = smoothstep(0.12, 0.45, slope);
+  vec2 lap = l.yz + r.yz + d.yz + u.yz - 4.0*c.yz;
+  vel += lap * (0.06 + 0.13*steep);
+  // rozamiento con el fondo: crece al hacerse fina la lámina
+  vel /= 1.0 + dt * 0.06 * length(vel) / max(dep, 0.05);
+  vel *= 0.9995 * smoothstep(0.0, 0.03, dep);
+  vel = clamp(vel, vec2(-4.5), vec2(4.5));
+  if (bc > SOLID) vel = vec2(0.0);
+  // zona de entrada: relaja hacia la onda objetivo (también absorbe lo que vuelve rebotado)
+  float zone = smoothstep(0.78, 0.9, vUv.y);
+  vel = mix(vel, wmTarget(vUv).yz, zone);
+  // esponja en los demás bordes
+  float eS = min(min(vUv.x, 1.0 - vUv.x), vUv.y);
+  vel *= mix(0.9, 1.0, smoothstep(0.0, 0.12, eS));
+  // espuma: se arrastra con la corriente y se deshace despacio
+  vec2 back = vUv - vel * dt / uL;
+  float foam = texture2D(S, back).w * uFoamK;
+  float div = (r.y - l.y)/(2.0*dx.x) + (u.z - d.z)/(2.0*dx.y);
+  float near = (step(SOLID, bl) + step(SOLID, br) + step(SOLID, bd) + step(SOLID, bu)) * 0.25;
+  float speed = length(vel);
+  float shal = 1.0 - 0.85*smoothstep(1.2, 2.2, dep); // en aguas hondas las olas no rompen aunque sean empinadas
+  float gen = (smoothstep(0.38, 0.85, slope)*5.0 + smoothstep(1.0, 3.0, -div*max(dep, 0.3))*4.0)*shal
+            + near*smoothstep(0.5, 2.2, speed)*14.0 + (1.0 - smoothstep(0.05, 0.5, dep)) * smoothstep(0.3, 1.6, speed) * step(0.02, dep) * 5.0;
+  foam = clamp(foam + dt*gen*(1.0 - zone), 0.0, 1.0);
+  if (bc > SOLID) foam = 0.0;
+  gl_FragColor = vec4(c.x, vel, foam);
+}` });
+const hRockMat = new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: SIMV, fragmentShader: `
+precision highp float; varying vec2 vUv; uniform sampler2D S, tTer; uniform vec2 texel, dx; uniform float dt; uniform vec4 drops[8]; uniform float nDrops;
+` + WM_GLSL + `
+float bedAt(vec2 uv){ return texture2D(tTer, uv).x; }
+void main(){
+  vec4 c = texture2D(S, vUv);
+  vec2 tx = vec2(texel.x, 0.0), ty = vec2(0.0, texel.y);
+  vec4 l = texture2D(S, vUv - tx), r = texture2D(S, vUv + tx), d = texture2D(S, vUv - ty), u = texture2D(S, vUv + ty);
+  float bc = bedAt(vUv), bl = bedAt(vUv - tx), br = bedAt(vUv + tx), bd = bedAt(vUv - ty), bu = bedAt(vUv + ty);
+  float dl = max(l.x - bl, 0.0), dr = max(r.x - br, 0.0), dd = max(d.x - bd, 0.0), du = max(u.x - bu, 0.0);
+  float div = (r.y*dr - l.y*dl)/(2.0*dx.x) + (u.z*du - d.z*dd)/(2.0*dx.y);
+  float h = c.x - dt*div;
+  float eta = c.x;
+  float el = bl > eta ? eta : l.x, er = br > eta ? eta : r.x, ed = bd > eta ? eta : d.x, eu = bu > eta ? eta : u.x;
+  float st = smoothstep(0.12, 0.45, length(vec2(er - el, eu - ed) / (2.0*dx)));
+  h += (el + er + ed + eu - 4.0*eta) * (0.025 + 0.1*st);
+  float e = min(min(vUv.x, 1.0 - vUv.x), vUv.y);
+  h *= mix(0.93, 1.0, smoothstep(0.0, 0.12, e));
+  for (int i = 0; i < 8; i++) { if (float(i) >= nDrops) break; vec4 dr4 = drops[i];
+    vec2 p = (vUv - dr4.xy) * vec2(dx.x/dx.y, 1.0); h += dr4.w * exp(-dot(p,p)/(dr4.z*dr4.z)); }
+  h = mix(h, wmTarget(vUv).x, smoothstep(0.78, 0.9, vUv.y));
+  h = clamp(h, bc, 2.2);
+  if (bc > SOLID) { // celda sólida: valor fantasma = media de los vecinos con agua (así el agua no se hunde junto a la roca al interpolar)
+    float wl = step(bl, SOLID), wr = step(br, SOLID), wd = step(bd, SOLID), wu = step(bu, SOLID), ws = wl + wr + wd + wu;
+    h = ws > 0.5 ? (wl*l.x + wr*r.x + wd*d.x + wu*u.x) / ws : 0.0; }
+  gl_FragColor = vec4(h, c.yzw);
+}` });
+// terreno: se calcula una vez en una textura (R = cota). Estratos y plataformas se rematan en el sombreador de la roca.
+const terMat = new THREE.ShaderMaterial({ uniforms: { uL: { value: ROCK.L } }, vertexShader: SIMV, fragmentShader: COMMON + `
+varying vec2 vUv; uniform float uL;
+// terrazas: la roca sube a escalones, como las capas de una roca sedimentaria
+float terrace(float h, float st){ float t = h / st; return (floor(t) + smoothstep(0.55, 0.9, fract(t))) * st; }
+// farallón: contorno irregular, cima algo desigual y flancos casi verticales que se hunden en el fondo
+float pillar(vec2 p, vec2 c, float r, float hgt, float sd){
+  vec2 q = p - c; float a = atan(q.y, q.x);
+  float rr = r * (1.0 + 0.2*sin(a*3.0 + sd*7.0) + 0.1*sin(a*5.0 + sd*3.0)) + (noise(p*1.4 + sd*9.0) - 0.5)*0.5;
+  float d = length(q) - rr;
+  return hgt * (0.85 + 0.3*noise(p*0.8 + sd)) - 5.0*max(d + 0.25, 0.0);
+}
+// bloques sueltos en la zona de rompientes; los más bajos quedan sumergidos
+float boulders(vec2 p){
+  vec2 cell = floor(p / 3.4); float b = -9.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = cell + vec2(float(i), float(j));
+    if (hash2(id + 4.3) > 0.6) continue;
+    vec2 c = (id + vec2(hash2(id + 1.7), hash2(id + 3.1))*0.8 + 0.1) * 3.4;
+    float r = 0.35 + 0.65*hash2(id + 5.3), top = mix(-0.5, 1.7, hash2(id + 8.1));
+    b = max(b, top - 4.0*max(length(p - c) - r + 0.1, 0.0));
+  }
+  return b;
+}
+float terr(vec2 p){
+  float n1 = fbm(p*0.06 + 11.0), n2 = fbm(p*0.19 + 3.0), n3 = noise(p*0.8);
+  // fondo: la profundidad baja hacia el fondo de la cala (-z), con una plataforma lavada por las olas al final
+  float t = clamp((p.y + 14.0 + 4.0*(n1 - 0.5)) / 21.0, 0.0, 1.0);
+  float bed = -2.4 * pow(t, 0.85) + (n2 - 0.5)*0.55*smoothstep(0.05, 0.4, t) + 0.35*(1.0 - smoothstep(0.0, 0.25, t));
+  // acantilado de la izquierda y del fondo
+  float cl = (-9.0 + 0.3*clamp(p.y + 6.0, -12.0, 14.0) + 3.0*(n1 - 0.5)) - p.x + (n3 - 0.5)*0.6;
+  float cb = (-13.5 + 3.0*(n1 - 0.5)) - p.y + (n3 - 0.5)*0.6;
+  float top = 4.6 + 1.6*n2;
+  float rock = max(top*smoothstep(-0.1, 1.2, cl) - 6.0*(1.0 - smoothstep(-0.6, 0.0, cl)), top*smoothstep(-0.1, 1.2, cb) - 6.0*(1.0 - smoothstep(-0.6, 0.0, cb)));
+  // farallones
+  rock = max(rock, pillar(p, vec2(-1.5, -5.5), 1.7, 3.2, 1.0));
+  rock = max(rock, pillar(p, vec2(4.5, -8.0), 1.3, 2.4, 2.0));
+  rock = max(rock, pillar(p, vec2(6.5, -1.0), 1.0, 1.6, 3.0));
+  rock = max(rock, pillar(p, vec2(-4.8, 0.5), 1.2, 2.0, 4.0));
+  rock = max(rock, pillar(p, vec2(10.5, -4.5), 0.8, 1.2, 5.0));
+  float zm = smoothstep(-13.0, -9.0, p.y) * (1.0 - smoothstep(2.0, 6.0, p.y));
+  rock = max(rock, mix(-9.0, boulders(p), zm));
+  if (rock > 0.25) rock = terrace(rock, 0.5 + 0.35*n2);
+  return max(bed, rock);
+}
+void main(){ vec2 p = (vUv - 0.5) * uL; gl_FragColor = vec4(terr(p), 0.0, 0.0, 1.0); }` });
+const hf16 = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
+function terBake() {
+  if (ROCK.rt) return;
+  ROCK.rt = makeRT(ROCK.res);
+  quad.material = terMat; renderer.setRenderTarget(ROCK.rt); renderer.render(simScene, simCam); renderer.setRenderTarget(null);
+  // copia en la CPU (dónde está la roca, para emitir salpicaduras)
+  const N = ROCK.res, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(ROCK.rt, 0, 0, N, N, b);
+  ROCK.cpu = new Float32Array(N * N); for (let i = 0; i < N * N; i++) ROCK.cpu[i] = hf16(b[i * 4]);
+  rockU.tTer.value = ROCK.rt.texture;
+}
+function rockH(x, z) {
+  const N = ROCK.res, u = Math.min(N - 1, Math.max(0, Math.floor((x / ROCK.L + 0.5) * N))), v = Math.min(N - 1, Math.max(0, Math.floor((z / ROCK.L + 0.5) * N)));
+  return ROCK.cpu[v * N + u];
+}
+// olas de entrada: la fase llega ya calculada en doble precisión
+function rockWaves(t) {
+  const c = Math.sqrt(9.81 * ROCK.hd), env = ROCK.surge > 0 ? Math.sin(Math.PI * (1 - ROCK.surge / 14)) : 0;
+  const amp = S.swell * (S.light == 'tormenta' ? 1.4 : 1) * (1 + 1.2 * env);
+  WM.forEach((w, i) => { const k = 2 * Math.PI / w.lam;
+    rockU.uWv.value[i].set(k * Math.sin(w.a), -k * Math.cos(w.a), w.A * amp, (w.ph - c * k * t) % (2 * Math.PI)); });
+}
 function simPass(mat, src, dst) { simU.S.value = src.texture; quad.material = mat; renderer.setRenderTarget(dst); renderer.render(simScene, simCam); }
 function simInit() {
   if (!canSim) return;
@@ -368,14 +528,18 @@ function addDrop(u, v, radius, amt) { drops.push([u, v, radius, amt]); }
 function simStep(dtFrame, accel) {
   if (!canSim) return;
   const dt = dtFrame / SIM.sub; simU.dt.value = dt; simU.accel.value.copy(accel);
+  const rk = S.scene == 'rocas', vm = rk ? velRockMat : velMat, hm = rk ? hRockMat : hMat;
+  if (rk) { rockU.uFoamK.value = Math.exp(-dt / 3.0); ROCK.surge = Math.max(0, ROCK.surge - dtFrame); }
   for (let s = 0; s < SIM.sub; s++) {
-    simPass(velMat, rtA, rtB);
+    if (rk) rockWaves(ROCK.t + s * dt);
+    simPass(vm, rtA, rtB);
     // hasta 8 gotas por fotograma, todas en la primera subiteración
     const batch = s == 0 ? drops.splice(0, 8) : [];
     batch.forEach((d, i) => simU.drops.value[i].set(d[0], d[1], d[2], d[3]));
     simU.nDrops.value = batch.length;
-    simPass(hMat, rtB, rtA);
+    simPass(hm, rtB, rtA);
   }
+  if (rk) ROCK.t += dtFrame;
   simU.nDrops.value = 0;
   renderer.setRenderTarget(null);
 }
@@ -464,7 +628,7 @@ function cascSpectrum() {
   waterU.uCSig.value.copy(CASC.sig);
 }
 function cascStep(t, dt) {
-  if (!CASC.on || S.scene != 'mar') return;
+  if (!CASC.on || S.scene == 'piscina') return;
   for (let c = 0; c < 2; c++) {
     CASC.comps[c].forEach((w, i) => specU.uK.value[i].set(w.kx, w.kz, w.a, (w.ph - w.om * t) % (2 * Math.PI)));
     for (let i = CASC.comps[c].length; i < CASC.nw; i++) specU.uK.value[i].set(0, 0, 0, 0);
@@ -504,7 +668,7 @@ const waterU = Object.assign({}, U, {
   uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }, uFree: { value: 0.8 },
   tC0D: { value: null }, tC0N: { value: null }, tC1N: { value: null }, tFoam: { value: null }, uCL: { value: new THREE.Vector2(...CASC.L) },
   uCSig: { value: new THREE.Vector2() }, uCascOn: { value: 0 }, uCRes: { value: 256 },
-  tCaus: { value: null }, uSunL: { value: new V3(0, 1, 0) }
+  tCaus: { value: null }, uSunL: { value: new V3(0, 1, 0) }, tTer: rockU.tTer
 });
 // rizos del viento (los usan el agua y las cáusticas de la piscina; necesitan uWind y uWindDir)
 const RIPPLES = `
@@ -590,6 +754,9 @@ float sunUnder(vec3 p, vec3 n, vec3 r0, vec3 L){
 const WATER_V = `
 uniform sampler2D tSim, tC0D; uniform float uSimOn, uPool, uFree, uCascOn; uniform vec2 uSimL, uSimC, uCL; uniform vec4 uW[6]; uniform float uTime;
 varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
+#ifdef ROCKS
+uniform sampler2D tTer;
+#endif
 vec3 gerstner(vec2 p, out float hsum){
   vec3 o = vec3(0.0); hsum = 0.0;
   for (int i=0;i<6;i++){ vec4 w = uW[i]; vec2 d = w.xy; float A = w.z; float k = 6.2831853/w.w; float om = sqrt(9.81*k);
@@ -609,8 +776,18 @@ void main(){
   float sh = 0.0;
   if (uSimOn > 0.5 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
     float e = min(min(suv.x,1.0-suv.x), min(suv.y,1.0-suv.y));
+#ifdef ROCKS
+    e = min(min(suv.x, 1.0 - suv.x), suv.y); // el borde de entrada de las olas (+z) no se aplana, sólo en el último 5 %
+    sh = texture2D(tSim, suv).x * smoothstep(0.0, 0.08, e) * (1.0 - smoothstep(0.95, 1.0, suv.y));
+#else
     sh = texture2D(tSim, suv).x * (uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e));
+#endif
   }
+#ifdef ROCKS
+  { // sobre poco fondo no hay oleaje de fondo ni de viento
+    float dep = 9.0; if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) dep = sh - texture2D(tTer, suv).x;
+    disp *= clamp(dep * 1.5, 0.0, 1.0); }
+#endif
   // el agua no asoma por encima del muro; el tope es suave para que la ola que choca no forme láminas verticales
   if (uPool > 0.5) { float a = uFree*0.45, b = uFree - 0.05; if (sh > a) sh = a + (b - a)*(1.0 - exp(-(sh - a)/(b - a))); }
   vec3 pos = position + vec3(0.0, sh, 0.0);
@@ -624,6 +801,9 @@ uniform vec2 uCL, uCSig;
 uniform vec2 uSimL, uSimC, uWindDir, uHalf; uniform vec4 uW[6]; uniform vec3 uCam, uDeep, uTur;
 uniform mat4 uPoolInv;
 varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
+#ifdef ROCKS
+uniform sampler2D tTer;
+#endif
 // pendientes del oleaje de Gerstner y plegado de la superficie (para la espuma de las crestas)
 vec3 gerstnerN(vec2 p, out float J){
   vec2 dh = vec2(0.0); float fold = 0.0;
@@ -665,6 +845,14 @@ void main(){
 #ifdef DBG_CAUS
   gl_FragColor = vec4(vec3(texture2D(tCaus, vSimUv).r*0.3), 1.0); return;
 #endif
+#ifdef ROCKS
+  // profundidad sobre el terreno; donde la roca asoma no hay agua
+  float rDepth = 9.0;
+  if (vSimUv.x > 0.0 && vSimUv.x < 1.0 && vSimUv.y > 0.0 && vSimUv.y < 1.0) {
+    rDepth = texture2D(tSim, vSimUv).x - texture2D(tTer, vSimUv).x;
+    if (rDepth < 0.012) discard;
+  }
+#endif
   vec3 V = normalize(uCam - vWorld);
   float dist = length(uCam - vWorld);
   float fade = exp(-dist/70.0);
@@ -674,7 +862,16 @@ void main(){
   vec2 sg = vec2(0.0); float sf = 0.0;
   if (uSimOn > 0.5 && vSimUv.x > 0.0 && vSimUv.x < 1.0 && vSimUv.y > 0.0 && vSimUv.y < 1.0) {
     float s = uSimTexel; vec2 L = uSimL;
+#ifdef ROCKS
+    { // un vecino cuyo terreno está por encima del agua es roca (en sus celdas la altura es un valor fantasma): se sustituye por el valor central
+      float h0 = simH(vSimUv); vec2 ds = vec2(s, 0.), dt2 = vec2(0., s);
+      float hl = texture2D(tTer, vSimUv - ds).x > h0 ? h0 : simH(vSimUv - ds), hr = texture2D(tTer, vSimUv + ds).x > h0 ? h0 : simH(vSimUv + ds);
+      float hd = texture2D(tTer, vSimUv - dt2).x > h0 ? h0 : simH(vSimUv - dt2), hu = texture2D(tTer, vSimUv + dt2).x > h0 ? h0 : simH(vSimUv + dt2);
+      sg = vec2(hr - hl, hu - hd) / (2.0*s*L);
+    }
+#else
     sg = vec2(simH(vSimUv+vec2(s,0.))-simH(vSimUv-vec2(s,0.)), simH(vSimUv+vec2(0.,s))-simH(vSimUv-vec2(0.,s))) / (2.0*s*L);
+#endif
     float e = min(min(vSimUv.x,1.0-vSimUv.x), min(vSimUv.y,1.0-vSimUv.y)); float ef = uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e);
     sg *= ef; if (uPool > 0.5) sg.y = -sg.y; sf = texture2D(tSim, vSimUv).w * ef;
   }
@@ -751,6 +948,18 @@ void main(){
     float trans = pow(clamp(dot(V, -normalize(Ls + N*0.5)), 0.0, 1.0), 4.0);
     float crest = smoothstep(0.42, 0.95, hN);
     body = uDeep * (0.55 + 0.45*diff) + uTur * (trans*1.6 + 0.18) * crest * sunI;
+#ifdef ROCKS
+    { // aguas someras: se ve el fondo (roca oscura y algo de arena) a través del agua, y el agua se vuelve turquesa
+      float dd = clamp(rDepth, 0.0, 9.0);
+      vec3 absorb = exp(-vec3(0.5, 0.09, 0.07) * dd * 1.1);
+      vec3 lit = mix(uHorizon, uZenith, 0.5) * 0.9 + uSunCol * 0.22 * (1.0 - uCloudy*0.6);
+      float sand = smoothstep(0.5, 0.64, fbm(vGrid*0.22 + 4.0)) * smoothstep(0.2, 1.4, dd);
+      vec3 bedC = mix(vec3(0.05, 0.045, 0.04), vec3(0.34, 0.29, 0.22), sand);
+      float sc = 1.0 - exp(-dd*0.75);
+      body = bedC * lit * absorb + uTur * sc * 0.75 * (0.35 + 0.65*sunI) * (0.6 + 0.4*diff)
+           + uDeep * (1.0 - exp(-dd*0.3)) * (0.55 + 0.45*diff) + uTur * (trans*1.6 + 0.18) * crest * sunI * 0.6;
+    }
+#endif
   }
   vec3 col = mix(body, refl, F);
   // reflejo del sol: lóbulo cuya anchura depende de la rugosidad que no se ve en pantalla
@@ -781,6 +990,12 @@ void main(){
     }
   }
   // (en la piscina el agua es limpia: el chapoteo hace menos espuma que una ola rompiendo en el mar)
+#ifdef ROCKS
+  wc *= smoothstep(0.6, 2.2, rDepth); // el mar de viento sólo rompe en aguas hondas
+  const float SOFTF = 1.0;
+#else
+  float SOFTF = uPool > 0.5 ? 1.0 : 0.0;
+#endif
   float f0 = clamp(wc + sf*(uPool > 0.5 ? 0.45 : 1.2), 0.0, 1.6) * uFoam;
   float foam = 0.0;
   if (f0 > 0.004) { // el encaje sólo se calcula donde hay espuma
@@ -796,12 +1011,12 @@ void main(){
     float k = dens*0.78 - 0.13 + (wn.x - 0.5)*0.35*dens;
     float e1 = a1 > 0.0 ? cellEdge(fq*2.2) : 1.0, e2 = a2 > 0.0 ? cellEdge(fq*6.0 + 7.0) : 1.0;
     // piscina: hilos más blandos y un cuerpo de espuma aireada entre ellos (agua blanca de las fotos, no cristal agrietado)
-    float sw = uPool > 0.5 ? 2.2 : 1.0;
+    float sw = 1.0 + 1.2*SOFTF;
     float l1 = 1.0 - smoothstep(k - 0.07*sw, k + 0.07*sw, e1), l2 = 1.0 - smoothstep(k*0.8 - 0.09*sw, k*0.8 + 0.09*sw, e2);
     // donde las celdas ya no caben en el píxel queda su valor medio
     l1 = mix(dens*0.9, l1, a1); l2 = mix(dens*0.7, l2, a2);
     foam = max(l1, l2*0.85) * (0.3 + 0.7*dens);
-    if (uPool > 0.5) { foam = max(foam, smoothstep(0.35, 0.95, dens) * (0.55 + 0.45*noise(fq*3.1 + 11.0)) * 0.8); foam *= smoothstep(0.08, 0.35, f0); }
+    if (SOFTF > 0.5) { foam = max(foam, smoothstep(0.35, 0.95, dens) * (0.55 + 0.45*noise(fq*3.1 + 11.0)) * 0.8); foam *= smoothstep(0.08, 0.35, f0); }
     foam = mix(foam, dens*0.8, 1.0 - fade) ;
     // burbujas bajo la superficie: aclaran el agua a turquesa alrededor de la espuma
     col += uTur * 0.3 * smoothstep(0.0, 0.7, f0) * (1.0 - foam) * clamp(length(sunC)/3.0, 0.2, 1.0);
@@ -819,6 +1034,9 @@ void main(){
 }`;
 const waterMat = new THREE.ShaderMaterial({ uniforms: Object.assign(waterU, { uPoolInv: { value: new THREE.Matrix4() } }), vertexShader: WATER_V, fragmentShader: WATER_F });
 waterMat.extensions = { derivatives: true };
+// el mismo agua con el fondo de rocas: misma luz y mismos uniformes, otro programa
+const waterRockMat = new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: WATER_V, fragmentShader: WATER_F, defines: { ROCKS: 1 } });
+waterRockMat.extensions = { derivatives: true };
 // ----------------------- cáusticas de la piscina -----------------------
 // Una malla fina parte de la superficie y cada vértice baja al fondo siguiendo el rayo de sol refractado.
 // Donde los rayos convergen los triángulos se encogen y la luz se concentra: la intensidad es el cociente
@@ -951,7 +1169,7 @@ function splStep(dt) {
 // tocar el agua: la gota salta (en la piscina, p viene en coordenadas del vaso)
 function splTouch(p, strong) {
   if (!SPL.max) return;
-  const w = S.scene == 'mar' ? p.clone() : p.clone().applyMatrix4(poolGroup.matrixWorld);
+  const w = S.scene != 'piscina' ? p.clone() : p.clone().applyMatrix4(poolGroup.matrixWorld);
   splEmit(strong ? 40 : 12, w, new V3(0, strong ? 3.2 : 2.2, 0), strong ? 0.9 : 0.6, 0, w.y - 0.05);
 }
 // ----------------------- lluvia: estrías en GPU -----------------------
@@ -995,21 +1213,24 @@ function rainStep() {
   RAIN.mesh.visible = a > 0.01; if (!RAIN.mesh.visible) return;
   rainU.uAmt.value = a; rainU.uCamP.value.copy(camera.position);
   const wd = waterU.uWindDir.value, w = 1.5 + 5 * waterU.uWind.value; rainU.uFall.value.set(wd.x * w, -14, wd.y * w);
-  if (S.scene == 'mar') { rainU.uFloor.value = -0.2; rainU.uPoolC.value.set(0, 0, 0, 0); }
+  if (S.scene != 'piscina') { rainU.uFloor.value = S.scene == 'mar' ? -0.2 : -0.1; rainU.uPoolC.value.set(0, 0, 0, 0); }
   else { rainU.uFloor.value = POOL.ground; rainU.uPoolC.value.set(T.p.x, T.p.z, POOL.hx, POOL.hz); }
 }
 // ----------------------- calidad -----------------------
 // Ligera / Normal / Alta: trenes de rizos, octavas de ruido y resolución máxima.
 // Además, la resolución baja sola si no llegamos a 60 fps (y sube cuando sobra GPU). ?dyn=0 la desactiva.
 const QUAL = [
-  { RIP: 5, FBM_OCT: 3, dpr: 1.0, cres: 128, nw: 24, seg: 256, caus: 256, causSeg: 128 },
-  { RIP: 7, FBM_OCT: 4, dpr: 1.5, cres: 256, nw: 32, seg: 400, caus: 512, causSeg: 200 },
-  { RIP: 10, FBM_OCT: 4, dpr: 2.0, cres: 256, nw: 48, seg: 512, caus: 1024, causSeg: 300 }
+  // rN/rsub: celdas y subpasos de la simulación de las rocas; rseg: malla fina de agua y roca; SH: pasos de sombra de la roca
+  { RIP: 5, FBM_OCT: 3, dpr: 1.0, cres: 128, nw: 24, seg: 256, caus: 256, causSeg: 128, rN: 192, rsub: 3, rseg: 192, SH: 4 },
+  { RIP: 7, FBM_OCT: 4, dpr: 1.5, cres: 256, nw: 32, seg: 400, caus: 512, causSeg: 200, rN: 256, rsub: 3, rseg: 320, SH: 8 },
+  { RIP: 10, FBM_OCT: 4, dpr: 2.0, cres: 256, nw: 48, seg: 512, caus: 1024, causSeg: 300, rN: 320, rsub: 4, rseg: 384, SH: 10 }
 ];
 const DYN = { on: !/dyn=0/.test(location.search), k: 1, t: 0, n: 0, acc: 0 };
 function applyQuality() {
   const Q = QUAL[S.quality];
   waterMat.defines = { RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; waterMat.needsUpdate = true;
+  waterRockMat.defines = { ROCKS: 1, RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; waterRockMat.needsUpdate = true;
+  rockMat.defines = { SH: Q.SH, FBM_OCT: Q.FBM_OCT }; rockMat.needsUpdate = true;
   sky.material.defines = { FBM_OCT: Q.FBM_OCT }; sky.material.needsUpdate = true;
   CASC.res = Q.cres; CASC.nw = Q.nw; waterU.uCRes.value = Q.cres; cascInit(); causInit(); splInit(); rainInit();
   DYN.k = 1; setScale();
@@ -1083,15 +1304,103 @@ function openBox(w, h, d, yc, yCut) {
   g.setIndex(keep); return g;
 }
 function disposeTree(o) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== waterMat) m.material.dispose(); }); }
-function buildSea() {
-  if (sea) { scene.remove(sea); sea.geometry.dispose(); }
-  const seg = QUAL[S.quality].seg;
+function seaGeometry(seg) {
   const g = new THREE.PlaneGeometry(900, 900, seg, seg); g.rotateX(-Math.PI / 2);
   // más densidad cerca del centro (donde mira la cámara): comprimimos la malla hacia el origen
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const r = Math.hypot(x, z) / 450; const k = r < 1e-6 ? 1 : Math.pow(r, 2.3) / r; p.setX(i, x * k); p.setZ(i, z * k); }
   g.computeBoundingSphere(); g.boundingSphere.radius = 1e5;
-  sea = new THREE.Mesh(g, waterMat); sea.frustumCulled = false; scene.add(sea);
+  return g;
+}
+function buildSea() {
+  if (sea) { scene.remove(sea); sea.geometry.dispose(); }
+  sea = new THREE.Mesh(seaGeometry(QUAL[S.quality].seg), waterMat); sea.frustumCulled = false; scene.add(sea);
+}
+// ----------------------- escenario de rocas: mallas -----------------------
+// Agua: un parche fino sobre el dominio de la simulación y el mar de siempre alrededor, con un agujero algo menor que el parche
+// (donde se solapan dibujan lo mismo). Roca: un parche fino y una meseta basta alrededor, que repite el borde del terreno
+// para que desde arriba no se vea el fin del mundo.
+const shore = new THREE.Group(); shore.visible = false; scene.add(shore);
+function cutHole(g, half) {
+  const P = g.attributes.position, idx = g.index.array, keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    let inside = true;
+    for (let j = 0; j < 3 && inside; j++) if (Math.abs(P.getX(idx[i + j])) > half || Math.abs(P.getZ(idx[i + j])) > half) inside = false;
+    if (!inside) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  g.setIndex(keep); return g;
+}
+const ROCK_V = `uniform sampler2D tTer; uniform float uL; varying vec3 vW;
+void main(){ float h = texture2D(tTer, position.xz / uL + 0.5).x;
+  // fuera del parche el borde se repite; a la derecha (mar abierto) se hunde en rampa hasta el fondo en vez de seguir el farallón
+  h = mix(h, -2.4, smoothstep(uL*0.5, uL*0.5 + 12.0, position.x)); vW = vec3(position.x, h, position.z); gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.0); }`;
+const ROCK_F = COMMON + `
+uniform sampler2D tTer, tSim; uniform float uL; uniform vec3 uCam, uTur; varying vec3 vW;
+float cellEdge(vec2 p){
+  vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = vec2(float(x), float(y));
+    vec2 o = c + vec2(hash2(i + c), hash2(i + c + vec2(17.0, 31.0))) * 0.8 + 0.1 - f;
+    float d = dot(o, o);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+float hAt(vec2 xz){ return texture2D(tTer, xz / uL + 0.5).x; }
+void main(){
+  vec3 p = vW; float e = uL / 200.0; // la normal se toma a 0,2 m: a un texel el escalón del mapa dibuja rayas verticales en los muros
+  vec3 n = normalize(vec3(hAt(p.xz - vec2(e, 0.0)) - hAt(p.xz + vec2(e, 0.0)), 2.0*e, hAt(p.xz - vec2(0.0, e)) - hAt(p.xz + vec2(0.0, e))));
+  float vert = 1.0 - smoothstep(0.35, 0.8, n.y);                 // 1 en las paredes
+  vec2 tg = normalize(vec2(-n.z, n.x) + vec2(1e-4));
+  float along = dot(p.xz, vec2(abs(n.z), abs(n.x))) / (abs(n.x) + abs(n.z) + 1e-3); // a lo largo de la pared, sin saltos aunque la normal tiemble
+  vec2 tc = mix(p.xz, vec2(along, p.y), vert);                    // coordenadas de textura: en planta, o a lo largo de la pared
+  // relieve fino
+  vec2 bg = noised(tc*2.3).yz*0.16 + noised(tc*7.1).yz*0.07;
+  n = normalize(n + (vec3(bg.x, 0.0, bg.y)*(1.0 - vert) + vec3(tg.x*bg.x, bg.y, tg.y*bg.x)*vert));
+  // estratos horizontales ondulados: capas de roca sedimentaria, oscuras, con vetas rojizas y ocres
+  float s = p.y*1.9 + 1.2*noise(p.xz*0.2) + 0.4*noise(vec2(along*1.3, p.y*2.7));
+  float bi = floor(s), bf = fract(s), band = hash1(bi*1.37 + 0.5), band2 = hash1(bi*2.11 + 7.0);
+  vec3 alb = mix(vec3(0.055, 0.047, 0.043), vec3(0.16, 0.135, 0.108), smoothstep(0.0, 0.6, band));
+  alb = mix(alb, vec3(0.2, 0.095, 0.062), smoothstep(0.72, 0.95, band) * 0.65);
+  alb = mix(alb, vec3(0.29, 0.21, 0.12), smoothstep(0.85, 1.0, band2) * smoothstep(0.4, 0.8, band) * 0.6);
+  alb *= mix(0.5, 1.0, smoothstep(0.0, 0.09, bf));              // junta oscura entre capas
+  float crack = 1.0 - smoothstep(0.02, 0.08, cellEdge(tc*vec2(0.8, 0.9) + 3.0));
+  alb *= (1.0 - 0.55*crack*(0.25 + 0.75*vert)) * (0.7 + 0.5*noise(tc*5.0) + 0.3*noise(tc*17.0)) * 0.9;
+  alb = mix(alb, vec3(0.12, 0.115, 0.1) * (0.6 + 0.8*noise(p.xz*1.7)), (1.0 - vert) * 0.45 * smoothstep(1.2, 2.5, p.y)); // cima: roca gris, con líquenes
+  vec3 L = normalize(uSun);
+  // sombra del propio terreno: se avanza hacia el sol sobre el mapa de alturas
+  float sh = 1.0;
+  for (int i = 1; i <= SH; i++) { float t = 0.05 + float(i)*float(i) * (7.0/float(SH*SH)); vec3 q = p + L*t; sh = min(sh, clamp((q.y - hAt(q.xz))*1.6 + 0.35, 0.0, 1.0)); }
+  // roca mojada: la base y lo que ha salpicado la espuma
+  vec2 uvT = p.xz / uL + 0.5; float fo = 0.0;
+  if (uvT.x > 0.0 && uvT.x < 1.0 && uvT.y > 0.0 && uvT.y < 1.0)
+    fo = max(max(texture2D(tSim, uvT + vec2(0.012, 0.0)).w, texture2D(tSim, uvT - vec2(0.012, 0.0)).w), max(texture2D(tSim, uvT + vec2(0.0, 0.012)).w, texture2D(tSim, uvT - vec2(0.0, 0.012)).w));
+  float wet = max(1.0 - smoothstep(0.1, 1.0, p.y), fo*(1.0 - smoothstep(0.6, 3.2, p.y))*0.9);
+  alb *= mix(1.0, 0.42, wet);
+  vec3 sk = mix(uHorizon, uZenith, n.y*0.5 + 0.5);
+  vec3 amb = mix(vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))), sk, 0.45) * 1.15;
+  amb += uTur * 0.22 * (1.0 - smoothstep(0.0, 1.6, p.y)) * (1.0 - n.y*0.5);   // rebote turquesa del agua en la base
+  vec3 col = alb * (uSunCol * max(dot(n, L), 0.0) * sh * (1.0 - uCloudy*0.6) + amb);
+  vec3 V = normalize(uCam - p), R = reflect(-V, n);
+  float fr = 0.03 + 0.97*pow(1.0 - max(dot(n, V), 0.0), 5.0);
+  col += wet * skyHor(vec3(R.x, abs(R.y), R.z)) * (0.04 + 0.5*fr);
+  col += wet * uSunCol * sh * pow(max(dot(R, L), 0.0), 40.0) * 0.5 * (1.0 - uCloudy*0.7);
+  vec3 vd = p - uCam;
+  col = mix(col, skyHor(normalize(vec3(vd.x, 0.0, vd.z))), smoothstep(40.0, 160.0, length(vd)));
+  gl_FragColor = vec4(toScreen(col), 1.0);
+}`;
+const rockMat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { tTer: rockU.tTer, tSim: waterU.tSim, uL: rockU.uL, uCam: waterU.uCam }), vertexShader: ROCK_V, fragmentShader: ROCK_F, defines: { SH: 8 } });
+rockMat.extensions = { derivatives: true };
+function buildShore() {
+  shore.children.slice().forEach(m => { m.geometry.dispose(); shore.remove(m); });
+  terBake();
+  const Q = QUAL[S.quality], L = ROCK.L, add = (g, mat, order) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; shore.add(m); };
+  const plane = (w, seg) => { const g = new THREE.PlaneGeometry(w, w, seg, seg); g.rotateX(-Math.PI / 2); return g; };
+  add(plane(L, Q.rseg), waterRockMat, 0);
+  add(cutHole(seaGeometry(Q.seg), L / 2 - 1), waterRockMat, 0);
+  // la roca se dibuja después del agua: lo que queda bajo el agua se descarta antes de sombrearlo
+  add(plane(L + 2.0, Math.round(Q.rseg * (L + 2) / L)), rockMat, 1); // 1 m de solape con la meseta: sin grietas entre las dos mallas
+  add(cutHole(plane(240, 120), L / 2 + 0.001), rockMat, 1);
 }
 // textura de azulejos para paredes (vista desde fuera del agua)
 const TILE_V = `varying vec3 vL; varying vec3 vN; void main(){ vL = position; vN = normal; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
@@ -1142,17 +1451,24 @@ function setScene(name) {
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == name));
   $('shake').disabled = name != 'piscina'; document.querySelector('[data-m="move"]').disabled = name != 'piscina';
   if (name == 'mar') {
-    poolScene.visible = false; if (!sea) buildSea(); sea.visible = true;
+    poolScene.visible = false; shore.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
     simU.walls.value = 0; // mar abierto: los bordes absorben las ondas, no rebotan
-    waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz); waterU.uCascOn.value = CASC.on ? 1 : 0;
+    waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz); waterU.uSimC.value.set(0, 0); waterU.uCascOn.value = CASC.on ? 1 : 0;
     cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
     if (S.mode == 'move') setMode('cam');
+  } else if (name == 'rocas') {
+    if (sea) sea.visible = false; poolScene.visible = false; buildShore(); shore.visible = true;
+    SIM.Lx = SIM.Lz = ROCK.L; SIM.H = ROCK.hd; SIM.N = QUAL[S.quality].rN; SIM.sub = QUAL[S.quality].rsub;
+    simU.walls.value = 0; ROCK.t = 0; ROCK.surge = 0;
+    waterU.uPool.value = 0; waterU.uSimL.value.set(ROCK.L, ROCK.L); waterU.uSimC.value.set(0, 0); waterU.uCascOn.value = CASC.on ? 1 : 0;
+    cam.th = 0.55; cam.ph = 0.2; cam.d = MOB ? 27 : 21; cam.look.set(-1, 1, -3);
+    if (S.mode == 'move') setMode('cam');
   } else {
-    if (sea) sea.visible = false; buildPool(); poolScene.visible = true;
+    shore.visible = false; if (sea) sea.visible = false; buildPool(); poolScene.visible = true;
     SIM.N = [160, 256, 320][S.quality]; SIM.sub = [3, 4, 5][S.quality];
     simU.walls.value = 1;
-    waterU.uPool.value = 1; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
+    waterU.uPool.value = 1; waterU.uSimL.value.set(SIM.Lx, SIM.Lz); waterU.uSimC.value.set(0, 0);
     cam.th = 0.7; cam.ph = 0.5; cam.d = MOB ? 17 : 13; cam.look.set(0, -0.6, 0);
   }
   waterU.uSimTexel.value = 1 / SIM.N;
@@ -1225,6 +1541,12 @@ function hitWater(ev) {
     }
     const u = g.x / SIM.Lx + 0.5, v = g.y / SIM.Lz + 0.5; return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.98 ? [u, v, p] : null;
   }
+  if (S.scene == 'rocas') {
+    // plano y=0; sólo vale donde hay agua (no en la roca ni en la zona de entrada de las olas)
+    const p = new V3(); if (!ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null;
+    const u = p.x / ROCK.L + 0.5, v = p.z / ROCK.L + 0.5;
+    return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.78 && rockH(p.x, p.z) < 0.05 ? [u, v, p] : null;
+  }
   const inv = poolGroup.matrixWorld.clone().invert(), lr = ray.ray.clone().applyMatrix4(inv), p = new V3();
   if (!lr.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null;
   const u = p.x / SIM.Lx + 0.5, v = 0.5 - p.z / SIM.Lz; return u > 0 && u < 1 && v > 0 && v < 1 ? [u, v, p] : null;
@@ -1246,7 +1568,7 @@ el.addEventListener('pointerdown', ev => {
   if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchD = cam.d; drag = null; return; }
   const m = ev.button == 2 || ev.shiftKey ? 'cam' : S.mode;
   drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
-  if (m == 'touch') { const h = hitWater(ev); if (h) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.03 : 0.035, S.scene == 'mar' ? -1.6 : -0.12); splTouch(h[2], true); drag.last = h; } }
+  if (m == 'touch') { const h = hitWater(ev); if (h) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.03 : S.scene == 'rocas' ? 0.02 : 0.035, S.scene == 'mar' ? -1.6 : S.scene == 'rocas' ? -0.35 : -0.12); splTouch(h[2], true); drag.last = h; } }
   if (m == 'move') { drag.f = floorHit(ev); drag.t = T.tgt.clone(); drag.a = T.angT.clone(); }
 });
 el.addEventListener('pointermove', ev => {
@@ -1256,7 +1578,7 @@ el.addEventListener('pointermove', ev => {
   if (!drag) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
   if (drag.m == 'cam') { cam.th = drag.th - dx * 0.005; cam.ph = Math.max(0.03, Math.min(1.35, drag.ph + dy * 0.004)); }
-  else if (drag.m == 'touch') { const h = hitWater(ev); if (h && drag.last) { const d = Math.hypot(h[0] - drag.last[0], h[1] - drag.last[1]); if (d > 0.012) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.022 : 0.025, S.scene == 'mar' ? -0.9 : -0.06); splTouch(h[2], false); drag.last = h; } } }
+  else if (drag.m == 'touch') { const h = hitWater(ev); if (h && drag.last) { const d = Math.hypot(h[0] - drag.last[0], h[1] - drag.last[1]); if (d > 0.012) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.022 : S.scene == 'rocas' ? 0.016 : 0.025, S.scene == 'mar' ? -0.9 : S.scene == 'rocas' ? -0.2 : -0.06); splTouch(h[2], false); drag.last = h; } } }
   else if (drag.m == 'move' && drag.f) { const p = floorHit(ev); if (p) { T.tgt.x = Math.max(-4, Math.min(4, drag.t.x + p.x - drag.f.x)); T.tgt.z = Math.max(-3, Math.min(3, drag.t.z + p.z - drag.f.z)); } }
 });
 const up = ev => { ptrs.delete(ev.pointerId); drag = null; };
@@ -1264,12 +1586,13 @@ el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(4, Math.min(80, cam.d * (1 + ev.deltaY * 0.001))); }, { passive: false });
 function bigWave() {
   if (S.scene == 'mar') { for (let i = 0; i < 9; i++) addDrop(0.1 + i * 0.1, 0.12, 0.07, 3.2); }
+  else if (S.scene == 'rocas') ROCK.surge = 14; // una serie de olas más grandes entra durante 14 s
   else { T.angT.z = 0.1; setTimeout(() => T.angT.set(0, 0, 0), 450); }
 }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,select')) return;
   const k = ev.key.toLowerCase();
-  if (k == '1') setScene('mar'); else if (k == '2') setScene('piscina');
+  if (k == '1') setScene('mar'); else if (k == '2') setScene('piscina'); else if (k == '3') setScene('rocas');
   else if (k == 'o') bigWave(); else if (k == 'l') toggleRain();
   else if (k == ' ') { if (S.scene == 'piscina') T.shake = 2.5; }
   else if (k.startsWith('arrow') && S.scene == 'piscina') { const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; T.tgt.x = Math.max(-4, Math.min(4, T.tgt.x + d[0] * 0.7)); T.tgt.z = Math.max(-3, Math.min(3, T.tgt.z + d[1] * 0.7)); }
@@ -1295,7 +1618,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
@@ -1362,6 +1685,7 @@ function frame(now) {
     camLift += (tgt - camLift) * Math.min(1, dt * (tgt > camLift ? 6 : 1.5));
     c.y = Math.max(c.y, camLift);
   }
+  if (S.scene == 'rocas') { const c = camera.position; c.y = Math.max(c.y, rockH(c.x, c.z) + 0.7, 0.8); } // no atravesar la roca
   camera.lookAt(lk);
   camera.updateMatrixWorld(); splStep(dt); rainStep();
   sky.position.copy(camera.position);
@@ -1370,14 +1694,14 @@ function frame(now) {
   renderer.setRenderTarget(null); renderer.clear();
   renderer.render(scene, camera);
   gpuEnd(gOn);
-  Shell.fps(f => `${S.scene == 'mar' ? 'Mar abierto' : 'Piscina'} · ${canSim ? SIM.N + '×' + SIM.N + ' celdas' : 'sin simulación'} · ${f} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '') + (QS.has('gpu') && GT.n ? ` · GPU ${GT.ms.toFixed(1).replace('.', ',')} ms` : ''));
+  Shell.fps(f => `${{ mar: 'Mar abierto', piscina: 'Piscina', rocas: 'Rocas' }[S.scene]} · ${canSim ? SIM.N + '×' + SIM.N + ' celdas' : 'sin simulación'} · ${f} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '') + (QS.has('gpu') && GT.n ? ` · GPU ${GT.ms.toFixed(1).replace('.', ',')} ms` : ''));
 }
 Shell.start(d => {
   for (const k of ['scene', 'mode', 'light']) if (typeof d[k] == 'string') S[k] = d[k];
   for (const k of ['wind', 'swell', 'foam', 'dir', 'quality']) if (typeof d[k] == 'number') { S[k] = d[k]; if ($(k)) { $(k).value = d[k]; $(k).dispatchEvent(new Event('input')); } }
   if (d.rain) toggleRain();
   // los parámetros de la URL mandan sobre el estado guardado
-  if (['mar', 'piscina'].includes(QS.get('scene'))) S.scene = QS.get('scene');
+  if (['mar', 'piscina', 'rocas'].includes(QS.get('scene'))) S.scene = QS.get('scene');
   if (LIGHTS[QS.get('light')]) S.light = QS.get('light');
   for (const [k, p] of [['wind', 'wind'], ['swell', 'swell'], ['foam', 'foam'], ['dir', 'dir'], ['quality', 'q']]) {
     const v = qNum(p); if (v == null) continue; S[k] = v; if ($(k)) { $(k).value = v; $(k).dispatchEvent(new Event('input')); }
