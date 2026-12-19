@@ -98,6 +98,7 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="2" step="0.05" value="0.35"></label>
     <label class="rng">Gravedad <output id="gravO"></output><input id="grav" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label class="rng">Resistencia del tejido <output id="tearO"></output><input id="tear" type="range" min="1.4" max="3.6" step="0.05" value="2.2"></label>
+    <label class="rng">Definición de la malla <output id="defO"></output><input id="def" type="range" min="0.5" max="2" step="0.1" value="1"></label>
     <label class="rng">Precisión <output id="itersO"></output><input id="iters" type="range" min="3" max="16" step="1" value="10"></label>
   </section>
   <section style="display:grid;gap:2px">
@@ -250,7 +251,7 @@ class Cloth {
 </script>
 <script>
 {
-const S = { mode: 'grab', scene: 'cortina', wind: 0.35, windOn: true, grav: 1, tear: 2.2, iters: 10, mesh: false, shade: true, paused: false };
+const S = { mode: 'grab', scene: 'cortina', wind: 0.35, windOn: true, grav: 1, tear: 2.2, iters: 10, def: 1, mesh: false, shade: true, paused: false };
 const SC = {
   cortina: { info: 'Una cortina de terciopelo colgada de anillas. Ábrela agarrando el borde o rásgala tirando fuerte.', wind: 0.35, dir: [0.25, 0, 1] },
   bandera: { info: 'Una bandera en su mástil ondeando con rachas de viento. Sube el viento para verla restallar.', wind: 1.1, dir: [1, 0, 0.35] },
@@ -271,24 +272,25 @@ let props = {}, qr, qg, qb, sky;
 function build() {
   const sc = S.scene, mob = W < 600;
   let cols, rows, s, x0, y0, place;
+  const RES = n => Math.max(6, Math.round(n * S.def));
   if (sc == 'cortina') {
-    cols = mob ? 34 : 58; rows = mob ? 26 : 40;
+    cols = RES(mob ? 34 : 58); rows = RES(mob ? 26 : 40);
     s = Math.min(W * 0.72 / (cols - 1), (H * 0.78) / (rows - 1));
     x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.1, 30);
   } else if (sc == 'bandera') {
-    cols = mob ? 30 : 52; rows = mob ? 20 : 32;
+    cols = RES(mob ? 30 : 52); rows = RES(mob ? 20 : 32);
     s = Math.min(W * 0.6 / (cols - 1), (H * 0.48) / (rows - 1));
     x0 = (W - (cols - 1) * s) / 2 - s * 4; y0 = Math.max(H * 0.12, 34);
   } else if (sc == 'hamaca') {
-    cols = mob ? 32 : 54; rows = mob ? 22 : 34;
+    cols = RES(mob ? 32 : 54); rows = RES(mob ? 22 : 34);
     s = Math.min(W * 0.62 / (cols - 1), (H * 0.42) / (rows - 1));
     x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.2, 50);
   } else if (sc == 'sabana') {
-    cols = mob ? 34 : 56; rows = mob ? 24 : 36;
+    cols = RES(mob ? 34 : 56); rows = RES(mob ? 24 : 36);
     s = Math.min(W * 0.66 / (cols - 1), (H * 0.66) / (rows - 1));
     x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.16, 40);
   } else {
-    cols = mob ? 20 : 30; rows = mob ? 15 : 21;
+    cols = RES(mob ? 20 : 30); rows = RES(mob ? 15 : 21);
     s = Math.min(W * 0.72 / (cols - 1), (H * 0.72) / (rows - 1));
     x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.12, 34);
   }
@@ -297,7 +299,7 @@ function build() {
   PXM = (cols - 1) * s / 2.2;
   const pin = cloth.pin;
   props = { sc, x0, y0, s, cols, rows };
-  if (sc == 'cortina') { for (let i = 0; i < cols; i++) if (i % 3 == 0 || i == cols - 1) pin[i] = 1; }
+  if (sc == 'cortina') { { const st = Math.max(1, Math.round(3 * S.def)); for (let i = 0; i < cols; i++) if (i % st == 0 || i == cols - 1) pin[i] = 1; } }
   else if (sc == 'bandera') { for (let j = 0; j < rows; j++) pin[j * cols] = 1; }
   else if (sc == 'hamaca') { for (const k of [0, 1, 2, cols, 2 * cols, cols - 1, cols - 2, cols - 3, 2 * cols - 1, 3 * cols - 1]) pin[k] = 1; }
   else if (sc == 'sabana') { props.clips = []; const k = mob ? 4 : 6; for (let c = 0; c < k; c++) { const i = Math.round(c * (cols - 1) / (k - 1)); pin[i] = 1; props.clips.push(i); } }
@@ -311,10 +313,10 @@ function build() {
   for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
     let c;
     const u = i / (cols - 1), v = j / (rows - 1);
-    if (sc == 'cortina') { c = hex('#b8202c'); if (i % 6 < 1) c = hex('#9c1824'); if (j >= rows - 4) c = hex('#e0b44a'); if (j == rows - 5) c = hex('#7d1219'); }
+    if (sc == 'cortina') { c = hex('#b8202c'); if (Math.floor(u * 57 + 0.5) % 6 < 1) c = hex('#9c1824'); if (v > 1 - 3.5 / 39) c = hex('#e0b44a'); else if (v > 1 - 4.5 / 39) c = hex('#7d1219'); }
     else if (sc == 'bandera') { c = v < 1 / 3 ? hex('#1f8a8a') : v < 2 / 3 ? hex('#f6f0df') : hex('#e2463a'); const dx = (u - 0.32) * (cols - 1), dy = (v - 0.5) * (rows - 1); if (dx * dx + dy * dy < (rows * 0.16) ** 2) c = hex('#f4b41a'); }
-    else if (sc == 'hamaca') { c = RAIN[Math.floor(u * RAIN.length * 2) % RAIN.length]; if (j < 2 || j >= rows - 3) c = hex('#f6f0df'); }
-    else if (sc == 'sabana') { const a = ((i / 3) | 0) % 2, b = ((j / 3) | 0) % 2; c = a && b ? hex('#3b6fd8') : a || b ? hex('#9fb9ef') : hex('#fbfbf7'); }
+    else if (sc == 'hamaca') { c = RAIN[Math.floor(u * RAIN.length * 2) % RAIN.length]; if (v < 2 / 33 || v > 1 - 3 / 33) c = hex('#f6f0df'); }
+    else if (sc == 'sabana') { const a = ((u * 55 / 3) | 0) % 2, b = ((v * 35 / 3) | 0) % 2; c = a && b ? hex('#3b6fd8') : a || b ? hex('#9fb9ef') : hex('#fbfbf7'); }
     else c = hex('#c9a46a');
     const q = j * (cols - 1) + i; qr[q] = c[0]; qg[q] = c[1]; qb[q] = c[2];
   }
@@ -520,6 +522,8 @@ const setWind = Shell.range('wind', v => v == 0 ? 'calma' : v < 0.6 ? 'brisa' : 
 Shell.range('grav', v => Math.round(v * 100) + '%', v => { S.grav = v; snap(); });
 Shell.range('tear', v => v < 1.8 ? 'frágil' : v < 2.6 ? 'normal' : v < 3.2 ? 'fuerte' : 'muy fuerte', v => { S.tear = v; snap(); });
 const setIters = Shell.range('iters', v => v + ' pasadas', v => { S.iters = v; snap(); });
+let defT = 0;
+const setDef = Shell.range('def', v => { const b = innerWidth < 600 ? [34, 26] : [58, 40]; return Math.round(b[0] * v) + '×' + Math.round(b[1] * v) + ' hilos'; }, v => { S.def = v; snap(); clearTimeout(defT); defT = setTimeout(() => { if (!started) return; build(); }, 250); });
 Shell.check('mesh', v => { S.mesh = v; snap(); });
 Shell.check('shadeOn', v => { S.shade = v; snap(); });
 addEventListener('keydown', ev => {
@@ -531,7 +535,7 @@ addEventListener('keydown', ev => {
   else return;
   ev.preventDefault();
 });
-function snap() { Shell.snap(() => ({ mode: S.mode, scene: S.scene, grav: S.grav, tear: S.tear, iters: S.iters, mesh: S.mesh, shade: S.shade, windOn: S.windOn })); }
+function snap() { Shell.snap(() => ({ mode: S.mode, scene: S.scene, grav: S.grav, tear: S.tear, iters: S.iters, def: S.def, mesh: S.mesh, shade: S.shade, windOn: S.windOn })); }
 
 // ---------- bucle ----------
 let started = false, last = 0, acc = 0;
@@ -543,7 +547,7 @@ function frame(now) {
     acc += real; let n = 0;
     while (acc >= DT && n < 3) {
       T += DT;
-      cloth.step({ dt: DT, gx: 0, gy: 9.8 * S.grav * PXM, gz: 0, wind: windFn(), iters: S.iters, tear: S.tear, damp: 0.994, floor: floorY, grab, sphere });
+      cloth.step({ dt: DT, gx: 0, gy: 9.8 * S.grav * PXM, gz: 0, wind: windFn(), iters: Math.round(S.iters * Math.max(1, S.def)), tear: S.tear * (1 + 0.6 * Math.max(0, S.def - 1)), damp: 0.994, floor: floorY, grab, sphere });
       acc -= DT; n++;
     }
     if (acc > DT * 3) acc = 0;
@@ -558,6 +562,7 @@ Shell.start(d => {
   setScene(S.scene); setMode(S.mode); $('hint').textContent = HINT[S.mode];
   if (typeof d.iters == 'number') setIters(d.iters); else setIters(S.iters);
   if (typeof d.windOn == 'boolean') setWindOn(d.windOn);
+  if (typeof d.def == 'number') { S.def = d.def; $('def').value = d.def; $('defO').textContent = (innerWidth < 600 ? [34, 26] : [58, 40]).map(n => Math.round(n * d.def)).join('×') + ' hilos'; }
   Shell.layout(onResize);
   started = true; build();
   requestAnimationFrame(t => { last = t; frame(t); });
