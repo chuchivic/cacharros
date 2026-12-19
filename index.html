@@ -186,7 +186,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, MOB ? 1.5 : 2));
 renderer.autoClear = false; renderer.outputEncoding = THREE.sRGBEncoding;
 $('stage').appendChild(renderer.domElement);
 const gl = renderer.getContext();
-const canSim = renderer.capabilities.isWebGL2 ? !!renderer.extensions.get('EXT_color_buffer_float') : !!(renderer.extensions.get('OES_texture_half_float') && renderer.extensions.get('EXT_color_buffer_half_float'));
+const noSim = /nosim/.test(location.search);
+const canSim = !noSim && (renderer.capabilities.isWebGL2 ? !!renderer.extensions.get('EXT_color_buffer_float') : !!(renderer.extensions.get('OES_texture_half_float') && renderer.extensions.get('EXT_color_buffer_half_float')));
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
 const scene = new THREE.Scene();
 
