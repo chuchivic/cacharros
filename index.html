@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oleaje realista · Fase 1 · fluido 3D (WebGPU)</title>
+<title>Oleaje realista · Fase 2 · fluido 3D (WebGPU)</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
@@ -48,12 +48,13 @@ window.addEventListener('unhandledrejection', e => logErr('Promesa: ' + (e.reaso
 
 /* ---------------- configuración ---------------- */
 const PRESETS = {
-  ligera: { gx: 40, gy: 32, gz: 40, n: 60000,  iters: 15, scale: 0.5,  blur: 5,  td: 4, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
-  normal: { gx: 64, gy: 48, gz: 64, n: 200000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
+  // Fase 2: nº de partículas y rejilla elegidos con el banco (?bench=cnt) para caber en 0,5 / 1,0 ms: Normal 120k en 48×40×48 = 0,93 ms; Ligera 40k en 32×24×32 = 0,43 ms (sin el reescalado bilateral; con él 0,98 y 0,48 ms)
+  ligera: { gx: 32, gy: 24, gz: 32, n: 40000, iters: 15, scale: 0.5,  blur: 5,  td: 4, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
+  normal: { gx: 48, gy: 40, gz: 48, n: 120000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
   alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
 };
 // Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
-const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3 };
+const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3, bil: true, rad: 0.75, jit: 0, sr: 2.5 };
 const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
@@ -77,6 +78,8 @@ function mkCfg(ov = {}) {
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
     az: num('az', 35), el: num('el', 22),
+    bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
+    jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
     scene, v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
@@ -230,7 +233,7 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
         let w = q * q * (3.0 - 2.0 * q);
         let k = clamp(P.s.x * 14.0, 0.0, 1.0) * clamp(length(m1.xyz) / 8.0, 0.0, 1.0);
         v[c] += w * k * (m1[c] - v[c]);
-        if (m2.x > 0.5) { v[c] += w * clamp(P.s.x * 20.0, 0.0, 1.0) * (r[c] / max(d, 0.001) * 25.0 + select(0.0, -55.0, c == 1u) - v[c]); }   // golpe: como una esfera que se hunde (velocidad objetivo)
+        if (m2.x > 0.5) { v[c] += w * clamp(P.s.x * 20.0, 0.0, 1.0) * (r[c] / max(d, 0.001) * 32.0 + select(0.0, -75.0, c == 1u) - v[c]); }   // golpe: como una esfera que se hunde (velocidad objetivo)
       }
     }
   }
@@ -528,28 +531,75 @@ fn vpos(s: vec2i, d: f32, dims: vec2f) -> vec3f {
   let ndc = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
   return vec3f(ndc.x * d / cam2.proj[0][0], ndc.y * d / cam2.proj[1][1], -d);
 }
+// Reescalado bilateral de la profundidad filtrada (resolución s) a un píxel de pantalla completa: bilineal sobre los 4 texels vecinos con pesos por validez
+// y por cercanía de profundidad; devuelve (profundidad, cobertura). La cobertura bilineal ≥ 0,5 da una silueta suave en vez de escalones de 1/s píxeles.
+fn dsmp(p: vec2f) -> vec2f {
+  let dimsI = vec2i(textureDimensions(dT));
+  let q = p * cam2.prm.y - vec2f(0.5);
+  let b0 = vec2i(floor(q));
+  let f = q - vec2f(b0);
+  var d = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+  var w = array<f32, 4>((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+  var cov = 0.0;
+  var best = 0u;
+  for (var i = 0u; i < 4u; i++) {
+    d[i] = textureLoad(dT, clamp(b0 + vec2i(i32(i & 1u), i32(i >> 1u)), vec2i(0), dimsI - vec2i(1)), 0).r;
+    if (d[i] > 0.0) { cov += w[i]; if (w[i] > w[best] || d[best] <= 0.0) { best = i; } }
+  }
+  if (cov < 0.5 || d[best] <= 0.0) { return vec2f(0.0, cov); }
+  var sum = 0.0;
+  var ws = 0.0;
+  for (var i = 0u; i < 4u; i++) {
+    if (d[i] > 0.0) {
+      let dd = d[i] - d[best];
+      let wi = w[i] / (1.0 + dd * dd);
+      sum += wi * d[i];
+      ws += wi;
+    }
+  }
+  return vec2f(sum / max(ws, 0.000001), cov);
+}
+fn vposF(p: vec2f, d: f32) -> vec3f {   // posición en vista de un píxel de pantalla completa
+  let ndc = vec2f(p.x / cam2.prm.z * 2.0 - 1.0, 1.0 - p.y / cam2.prm.w * 2.0);
+  return vec3f(ndc.x * d / cam2.proj[0][0], ndc.y * d / cam2.proj[1][1], -d);
+}
 @fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
   let dimsI = vec2i(textureDimensions(dT));
   let dims = vec2f(dimsI);
+  let bil = cam2.prm2.z > 0.5;
   let s = clamp(vec2i(fp.xy * cam2.prm.y), vec2i(0), dimsI - vec2i(1));
-  let dc = textureLoad(dT, s, 0).r;
+  var dc = 0.0;
+  if (bil) { dc = dsmp(fp.xy).x; } else { dc = textureLoad(dT, s, 0).r; }
   let sun = normalize(cam2.sun.xyz);
   if (dc <= 0.0) {
     let y = fp.y / cam2.prm.w;
     return vec4f(pow(mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), y), vec3f(1.0 / 2.2)), 1.0);
   }
-  let pc = vpos(s, dc, dims);
-  let dl = textureLoad(dT, clamp(s + vec2i(-1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
-  let dr = textureLoad(dT, clamp(s + vec2i(1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
-  let du = textureLoad(dT, clamp(s + vec2i(0, -1), vec2i(0), dimsI - vec2i(1)), 0).r;
-  let dd = textureLoad(dT, clamp(s + vec2i(0, 1), vec2i(0), dimsI - vec2i(1)), 0).r;
   var ddx = vec3f(1.0, 0.0, 0.0);
   var ddy = vec3f(0.0, 1.0, 0.0);
-  if (dl > 0.0 && dr > 0.0) {
-    if (abs(dc - dl) < abs(dr - dc)) { ddx = pc - vpos(s + vec2i(-1, 0), dl, dims); } else { ddx = vpos(s + vec2i(1, 0), dr, dims) - pc; }
-  }
-  if (du > 0.0 && dd > 0.0) {
-    if (abs(dc - du) < abs(dd - dc)) { ddy = vpos(s + vec2i(0, -1), du, dims) - pc; } else { ddy = pc - vpos(s + vec2i(0, 1), dd, dims); }
+  var pc = vec3f(0.0);
+  if (bil) {
+    // normal por diferencias en píxeles de pantalla completa, eligiendo el lado más cercano en profundidad (respeta los bordes)
+    // (diferencias hacia delante; el lado contrario solo si el de delante es aire o un salto de profundidad)
+    pc = vposF(fp.xy, dc);
+    let dr = dsmp(fp.xy + vec2f(1.0, 0.0)).x;
+    let dd = dsmp(fp.xy + vec2f(0.0, 1.0)).x;
+    if (dr > 0.0 && abs(dr - dc) < 2.0) { ddx = vposF(fp.xy + vec2f(1.0, 0.0), dr) - pc; }
+    else { let dl = dsmp(fp.xy + vec2f(-1.0, 0.0)).x; if (dl > 0.0) { ddx = pc - vposF(fp.xy + vec2f(-1.0, 0.0), dl); } }
+    if (dd > 0.0 && abs(dd - dc) < 2.0) { ddy = pc - vposF(fp.xy + vec2f(0.0, 1.0), dd); }
+    else { let du = dsmp(fp.xy + vec2f(0.0, -1.0)).x; if (du > 0.0) { ddy = vposF(fp.xy + vec2f(0.0, -1.0), du) - pc; } }
+  } else {
+    pc = vpos(s, dc, dims);
+    let dl = textureLoad(dT, clamp(s + vec2i(-1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
+    let dr = textureLoad(dT, clamp(s + vec2i(1, 0), vec2i(0), dimsI - vec2i(1)), 0).r;
+    let du = textureLoad(dT, clamp(s + vec2i(0, -1), vec2i(0), dimsI - vec2i(1)), 0).r;
+    let dd = textureLoad(dT, clamp(s + vec2i(0, 1), vec2i(0), dimsI - vec2i(1)), 0).r;
+    if (dl > 0.0 && dr > 0.0) {
+      if (abs(dc - dl) < abs(dr - dc)) { ddx = pc - vpos(s + vec2i(-1, 0), dl, dims); } else { ddx = vpos(s + vec2i(1, 0), dr, dims) - pc; }
+    }
+    if (du > 0.0 && dd > 0.0) {
+      if (abs(dc - du) < abs(dd - dc)) { ddy = vpos(s + vec2i(0, -1), du, dims) - pc; } else { ddy = pc - vpos(s + vec2i(0, 1), dd, dims); }
+    }
   }
   let n = normalize(cross(ddx, ddy));
   let V = normalize(-pc);
@@ -737,7 +787,7 @@ function tilePipe(k) {
 /* ---------------- construcción de la escena ---------------- */
 function genParticles(c) {
   const { gx, gy, gz, n } = c, bz = gz - 2; let bx, by;
-  if (c.scene === 'piscina') { bx = gx - 2; by = Math.max(2, Math.round((gy - 2) * 0.4)); }
+  if (c.scene === 'piscina') { bx = gx - 2; by = Math.max(2, Math.min(Math.round((gy - 2) * 0.4), Math.round(n / 8 / (bx * bz)))); }   // ~8 partículas por celda
   else { by = Math.round((gy - 2) * 0.8); bx = Math.max(2, Math.min(gx - 2, Math.round(n / 8 / (by * bz)))); }
   if (c.bx && c.by) { bx = Math.min(c.bx, gx - 2); by = Math.min(c.by, gy - 2); }
   const cells = bx * by * bz, F = new Float32Array(n * 20), rng = mulberry32(12345);
@@ -746,7 +796,9 @@ function genParticles(c) {
     const cnt = Math.floor((i + 1) * n / cells) - Math.floor(i * n / cells);
     const cx = i % bx, cy = ((i / bx) | 0) % by, cz = (i / (bx * by)) | 0;
     for (let j = 0; j < cnt; j++, k++) {
-      F[k * 20] = 1 + cx + rng(); F[k * 20 + 1] = 1 + cy + rng(); F[k * 20 + 2] = 1 + cz + rng();
+      // jitter dentro de la celda (+ jit·(±0,5 celda) hacia las vecinas): sin él las partículas quedan en capas a la misma altura y el agua en reposo muestra rayas
+      const jt = c.jit, lo = 1.01, J = (v, g) => Math.min(g - 1.01, Math.max(lo, v + (rng() - 0.5) * jt));
+      F[k * 20] = J(1 + cx + rng(), gx); F[k * 20 + 1] = J(1 + cy + rng(), gy); F[k * 20 + 2] = J(1 + cz + rng(), gz);
       if (c.scene === 'piscina') F[k * 20 + 4] = c.v0;
     }
   }
@@ -754,7 +806,7 @@ function genParticles(c) {
   return { F, bx, by, bz, ppc: n / cells };
 }
 function build(c) {
-  if (S) S.res.forEach(r => r.destroy());
+  if (S) { S.res.forEach(r => r.destroy()); S.rt.forEach(r => r.destroy()); }
   cfg = c; O.cfg = c;
   const { gx, gy, gz, n } = c, D = [gx + 1, gy + 1, gz + 1], N3 = D[0] * D[1] * D[2];
   const res = [], U = GPUBufferUsage;
@@ -800,9 +852,10 @@ function build(c) {
   const eye = [ctr[0] + dist * Math.cos(el) * Math.sin(az), ctr[1] + dist * Math.sin(el), ctr[2] + dist * Math.cos(el) * Math.cos(az)];
   const view = lookAt(eye, ctr, [0, 1, 0]), proj = perspective(45 * Math.PI / 180, c.W / c.H, dist * 0.2, dist * 3);
   const bpH = mkb(16, U.UNIFORM | U.COPY_DST), bpV = mkb(16, U.UNIFORM | U.COPY_DST);
-  dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, 1.2])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, 1.2]));
+  dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, c.sr])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, c.sr]));
   const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
-  S = { res, B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(44), mdata: new Float32Array(8) };
+  cfg.W0 = c.W; cfg.H0 = c.H;       // resolución completa (la dinámica escala cfg.W/H)
+  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(44), mdata: new Float32Array(8) };
   O.S = S;
   syncUniforms();
 }
@@ -810,7 +863,7 @@ function build(c) {
 function getRS(scale) {
   let r = S.rsMap.get(scale); if (r) return r;
   const sw = Math.max(1, Math.round(cfg.W * scale)), sh = Math.max(1, Math.round(cfg.H * scale)), TU = GPUTextureUsage;
-  const tex = (format, usage) => { const t = dev.createTexture({ size: [sw, sh], format, usage }); S.res.push(t); return t; };
+  const tex = (format, usage) => { const t = dev.createTexture({ size: [sw, sh], format, usage }); S.rt.push(t); return t; };
   const tDepth = tex('r32float', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), tZ = tex('depth32float', TU.RENDER_ATTACHMENT);
   const tA = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING), tB = tex('r32float', TU.STORAGE_BINDING | TU.TEXTURE_BINDING);
   const mkBlur = (a, b, buf) => dev.createBindGroup({ layout: PL.blurBGL, entries: [{ binding: 0, resource: a.createView() }, { binding: 1, resource: b.createView() }, { binding: 2, resource: { buffer: buf } }] });
@@ -821,7 +874,7 @@ function getRS(scale) {
 function getTH(ts) {
   let r = S.thMap.get(ts); if (r) return r;
   const t = dev.createTexture({ size: [Math.max(1, Math.round(cfg.W * ts)), Math.max(1, Math.round(cfg.H * ts))], format: 'r16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
-  S.res.push(t); r = { v: t.createView() }; S.thMap.set(ts, r); return r;
+  S.rt.push(t); r = { v: t.createView() }; S.thMap.set(ts, r); return r;
 }
 function shadeBG(rs, th, ts) {
   let g = rs.shade.get(ts); if (g) return g;
@@ -831,13 +884,13 @@ function shadeBG(rs, th, ts) {
 // uniformes que dependen de la configuración (se reescriben al empezar cada tanda de fotogramas)
 function syncUniforms() {
   const cd = S.cdata;
-  cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([0.75, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, 0, 0], 40);
+  cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32); cd.set([0.5, 0.7, 0.3, 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, 0], 40);
   dev.queue.writeBuffer(S.camB, 0, cd);
   if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
 }
 function uploadMouse() {
   const m = O.mouse, md = S.mdata;
-  md[0] = m.x; md[1] = m.y; md[2] = m.b; md[3] = cfg.mouse && m.on ? 1 : 0; md[4] = cfg.gy * 0.3; md[5] = Math.max(3, 0.08 * cfg.gx); md[6] = SIM.dt; md[7] = 0;
+  md[0] = m.x; md[1] = m.y; md[2] = m.b; md[3] = cfg.mouse && m.on ? 1 : 0; md[4] = cfg.gy * 0.3; md[5] = Math.max(3, 0.1 * cfg.gx); md[6] = SIM.dt; md[7] = 0;
   dev.queue.writeBuffer(S.B.mIn, 0, md);
 }
 
@@ -902,9 +955,16 @@ function renderFrame(enc, targetView, shadeFmt) {
   p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
   p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3); p.end();
 }
-function encodeFrame(enc, targetView, fmt) {
+// cambia el tamaño de todo el dibujado (el estado de la simulación no se toca)
+function resizeRender(W, H) {
+  if (W === cfg.W && H === cfg.H) return;
+  S.rt.forEach(t => t.destroy()); S.rt = []; S.rsMap.clear(); S.thMap.clear();
+  cfg.W = W; cfg.H = H; const cv = $('c'); cv.width = W; cv.height = H;
+  syncUniforms();
+}
+function encodeFrame(enc, targetView, fmt, steps = 1) {
   uploadMouse();
-  if (cfg.sim) simStep(enc);
+  if (cfg.sim) for (let i = 0; i < steps; i++) simStep(enc);
   if (cfg.render) renderFrame(enc, targetView || S.outV, fmt || OUTFMT);
 }
 function synthMouse() {   // trayectoria fija para medir el coste del ratón en el banco
@@ -974,7 +1034,7 @@ function roundStats(x) {
   g.wall = x.wallMs / x.frames; g.cpuAll = x.cpu.reduce((a, b) => a + b, 0) / x.cpu.length; g.n = x.samples.length; g.fps = 1000 / g.wall;
   return g;
 }
-const CFGKEYS = ['q', 'n', 'iters', 'scale', 'blur', 'td', 'tk', 'scene', 'shuffle', 'surf', 'flat', 'tsc', 'tsub', 'pm', 'sortN', 'mouse'];
+const CFGKEYS = ['q', 'n', 'iters', 'scale', 'blur', 'td', 'tk', 'scene', 'shuffle', 'surf', 'flat', 'tsc', 'tsub', 'pm', 'sortN', 'mouse', 'kd', 'bil', 'rad'];
 const cfgOf = () => Object.fromEntries(CFGKEYS.map(k => [k, cfg[k]]));
 async function benchCase(name, ov, o = {}) {
   const rounds = o.rounds || 5, frames = o.frames || 60;
@@ -1039,6 +1099,15 @@ async function extras(progress) {
   }
   for (const n of [200000, 150000, 120000, 100000, 80000]) { progress && progress('n ' + n); out.n.push(await benchCase(`normal: ${n} partículas`, { q: 'normal', n })); }
   for (const n of [60000, 45000, 30000]) { progress && progress('n ' + n); out.n.push(await benchCase(`ligera: ${n} partículas`, { q: 'ligera', n })); }
+  return out;
+}
+// Fase 2: candidatos de nº de partículas y rejilla para Normal y Ligera (física ya corregida)
+const COUNT_CASES = [
+  ['normal', 200000, 64, 48, 64], ['normal', 100000, 64, 48, 64], ['normal', 100000, 48, 40, 48], ['normal', 120000, 48, 40, 48], ['normal', 80000, 48, 40, 48],
+  ['ligera', 60000, 40, 32, 40], ['ligera', 30000, 40, 32, 40], ['ligera', 30000, 32, 24, 32], ['ligera', 40000, 32, 24, 32], ['ligera', 20000, 32, 24, 32]];
+async function counts(progress) {
+  const out = [];
+  for (const [q, n, gx, gy, gz] of COUNT_CASES) { const nm = `${q}: ${n / 1000}k · ${gx}×${gy}×${gz}`; progress && progress(nm); out.push(await benchCase(nm, { q, n, gx, gy, gz })); }
   return out;
 }
 async function finals(progress) {
@@ -1195,13 +1264,43 @@ async function view() {
   }
   const hud = $('hud'); let last = 0, frames = 0, t0 = performance.now(), fps = 0;
   const urlq = k => { const u = new URL(location.href); u.search = ''; u.searchParams.set('q', k); return u.href; };
+  // resolución dinámica: escala de toda la cadena de dibujado (profundidad, grosor, filtro y sombreado) en escalones; ?rs=0.7 la fija, ?auto=0 la desactiva
+  const RS = [1, 0.85, 0.72, 0.6, 0.5], fixedRs = Q.has('rs') ? Math.min(1, Math.max(0.25, +Q.get('rs'))) : null, auto = Q.get('auto') !== '0' && fixedRs === null;
+  const dyn = O.dyn = { lvl: 0, slow: 0, fast: 0, hold: 6, trying: false, skip: 1, atMin: 0, log: [] };
+  const setScale = s => resizeRender(Math.max(64, Math.round(cfg.W0 * s)), Math.max(64, Math.round(cfg.H0 * s)));
+  const setLvl = l => { dyn.lvl = l; setScale(RS[l]); dyn.log.push([+(performance.now() / 1000).toFixed(1), RS[l]]); };
+  if (fixedRs !== null) setScale(fixedRs);
+  const adapt = avg => {
+    const slow = avg > 19.5, fast = avg < 17.6;     // objetivo 60 fps (rAF con vsync a 60 Hz da 16,7 ms)
+    if (slow) {
+      dyn.fast = 0; dyn.slow++;
+      if (dyn.trying || dyn.slow >= 2) {
+        if (dyn.trying) { dyn.trying = false; dyn.hold = Math.min(dyn.hold * 2, 60); }     // la subida de resolución no cabe: espera el doble antes de reintentar
+        dyn.slow = 0;
+        if (dyn.lvl < RS.length - 1) { setLvl(dyn.lvl + 1); dyn.skip = 1; }
+        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
+      }
+    } else if (fast) {
+      dyn.slow = 0; dyn.atMin = 0; dyn.fast++;
+      if (dyn.trying) { if (dyn.fast >= 2) { dyn.trying = false; dyn.hold = 6; } }
+      else if (dyn.lvl > 0 && dyn.fast >= dyn.hold) { setLvl(dyn.lvl - 1); dyn.trying = true; dyn.fast = 0; dyn.skip = 1; }
+    } else dyn.slow = 0;
+  };
+  let prevTs = 0, wN = 0, wT = 0, wStart = 0, acc = 0;
   syncUniforms();
-  const loop = () => {
-    if (O.pause) { requestAnimationFrame(loop); return; }     // para pruebas deterministas desde la consola
+  const loop = ts => {
+    if (O.pause) { requestAnimationFrame(loop); prevTs = 0; return; }     // para pruebas deterministas desde la consola
+    const dt = prevTs ? ts - prevTs : 16.7; prevTs = ts;
+    if (dt < 250) { wN++; wT += dt; }     // los parones (pestaña oculta) no cuentan
+    if (!wStart) wStart = ts;
+    if (ts - wStart >= 1000) { const avg = wN ? wT / wN : 0; wN = 0; wT = 0; wStart = ts; if (dyn.skip > 0) dyn.skip--; else if (auto && avg > 0) adapt(avg); }
+    acc = Math.min(acc + Math.min(dt, 50) / 1000, 2 * SIM.dt + 0.001);     // paso fijo de simulación: a 144 Hz el agua no va más deprisa; con retraso, hasta 2 pasos por fotograma
+    const nSteps = Math.floor((acc + 0.002) / SIM.dt); acc = Math.max(0, acc - nSteps * SIM.dt);   // 2 ms de tolerancia: sin tirones 0/2 pasos con un monitor de 60 Hz
+    if (O.fake) { const w0 = performance.now(), ms = O.fake * (cfg.W * cfg.H) / (cfg.W0 * cfg.H0); while (performance.now() - w0 < ms); }   // carga sintética ∝ píxeles (solo para probar el controlador)
     const tv = ctx.getCurrentTexture().createView();   // fuera de la medida de CPU: puede esperar al sistema de presentación
     const c0 = performance.now();
     const enc = dev.createCommandEncoder();
-    encodeFrame(enc, tv, canvasFormat);
+    encodeFrame(enc, tv, canvasFormat, nSteps);
     const tok = prof.endFrame(enc);
     dev.queue.submit([enc.finish()]);
     if (tok) tok.cpu = performance.now() - c0;
@@ -1211,8 +1310,8 @@ async function view() {
       fps = frames * 1000 / (now - t0); frames = 0; t0 = now; last = now;
       const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(mean(s.map(x => Number.isFinite(x[k]) ? x[k] : 0)), 2);
       const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
-      hud.innerHTML = `<b>Oleaje realista · Fase 1</b> — fluido 3D FLIP + SSF (WebGPU) · arrastra para empujar el agua, pulsa para golpearla${sinTs}\n`
-        + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H}\n`
+      hud.innerHTML = `<b>Oleaje realista · Fase 2</b> — fluido 3D FLIP + SSF (WebGPU) · arrastra para empujar el agua, pulsa para golpearla${sinTs}\n`
+        + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H} (${Math.round(cfg.W / cfg.W0 * 100)} % ${auto ? 'automática' : 'fija'})\n`
         + `GPU ms (media)  sim ${g('sim')} · dibujado ${g('ssf')} · total ${g('frame')}   (presupuesto: 1,00 Normal / 0,50 Ligera)\n`
         + `CPU ms ${fmt(mean(s.map(x => x.cpu || 0)), 2)} (media, codificar+enviar) · ${fps.toFixed(0)} fps · cifras fiables: banco (bucle libre, A/B)\n`
         + `<a href="?bench=f1">▶ banco de la Fase 1</a><a href="${urlq('ligera')}">Ligera</a><a href="${urlq('normal')}">Normal</a><a href="${urlq('alta')}">Alta</a><a href="?scene=${cfg.scene === 'presa' ? 'piscina' : 'presa'}&q=${cfg.q}">escena: ${cfg.scene === 'presa' ? 'piscina' : 'presa'}</a>`;
@@ -1244,6 +1343,7 @@ async function view() {
       if (mode === 'press') for (const q of ['normal', 'ligera']) r.press.push(...await study(PRESS_CASES(q), prog));
       if (mode === 'sort') for (const q of ['normal', 'ligera']) r.sort.push(...await study(SORT_CASES(q), prog));
       if (mode === 'final') r.final = await finals(prog);
+      if (mode === 'cnt') r.final = await counts(prog);
       if (mode === 'extra') r.extra = await extras(prog);
       O.result = r; renderResults(r);
     } else {
