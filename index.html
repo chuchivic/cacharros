@@ -397,7 +397,9 @@ vec2 rippleGrad(vec2 p, float fade){
     float k = 6.2831853/lam; float om = sqrt(9.81*k + 0.074/1000.0*k*k*k);
     float A = (0.03 + 0.02*hash1(fi*7.1)) / k * uWind;
     float ph = k*dot(d,p) - om*uTime + hash1(fi*11.3)*6.2831;
-    g += A*k*d*cos(ph) * fade;
+    // crestas cortas: cada tren de rizos sólo existe a parches (como en el mar real)
+    float env = smoothstep(0.25, 0.85, noise(p * (0.55/lam) + vec2(fi*7.3, fi*3.9)));
+    g += A*k*d*cos(ph) * fade * env * 1.8;
   }
   // rugosidad irregular
   float e = 0.06; vec2 q = p*0.9 + uWindDir*uTime*0.6;
