@@ -272,6 +272,12 @@ vec3 skyColQ(vec3 d, float hi){
 vec3 skyCol(vec3 d){ return skyColQ(d, 1.0); }
 vec3 skyRefl(vec3 d){ return skyColQ(d, 0.0); }
 vec3 skyHor(vec3 d){ vec3 c = mix(uHorizon, uZenith, pow(clamp(d.y,0.0,1.0), 0.42)); float s = max(dot(d, uSun), 0.0); return c + uSunCol*(pow(s,60.0)*0.16 + pow(s,6.0)*uGlow + pow(s,2.0)*uGlow*0.3*exp(-max(d.y,0.0)*7.0)); }
+// tono de la espuma (agua blanca): lo comparten el agua y las partículas de rocío para que se vean del mismo material.
+// ndl: luz del sol sobre la normal; refl: reflejo del cielo. Con tormenta es gris azulada pero sigue siendo lo más claro.
+vec3 foamTone(float ndl, vec3 refl){
+  vec3 c = vec3(0.9, 0.95, 0.97) * (0.55 + 0.45*ndl) * (0.35 + 0.65*length(uSunCol)/3.0) + refl*0.25;
+  return mix(c, vec3(0.78, 0.84, 0.9) * (0.7 + 0.3*ndl) + refl*0.2, uStorm*0.6);
+}
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 toScreen(vec3 c){ vec3 m = aces(c*0.72); float l = dot(m, vec3(0.2126,0.7152,0.0722)); m = mix(vec3(l), m, 1.18); return pow(clamp(m,0.0,1.0), vec3(1.0/2.2)); }
 `;
@@ -328,10 +334,11 @@ function makeRT(N) {
 const SIMV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const simU = {
   S: { value: null }, texel: { value: new THREE.Vector2() }, dt: { value: 0.004 }, dx: { value: new THREE.Vector2() }, H: { value: 1 }, accel: { value: new THREE.Vector2() },
-  walls: { value: 1 }, foamGen: { value: 1 }, adv: { value: 0.25 }, drops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, nDrops: { value: 0 }
+  walls: { value: 1 }, foamGen: { value: 1 }, adv: { value: 0.25 }, tvd: { value: 0 }, drops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, dropFoam: { value: new Array(8).fill(0) }, nDrops: { value: 0 }
 };
 const velMat = new THREE.ShaderMaterial({ uniforms: simU, vertexShader: SIMV, fragmentShader: `
-precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx, accel; uniform float dt, walls, foamGen, H, adv;
+precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx, accel; uniform float dt, walls, foamGen, H, adv, tvd;
+vec2 minmod2(vec2 a, vec2 b){ return 0.5*(sign(a) + sign(b))*min(abs(a), abs(b)); }
 void main(){
   vec4 c = texture2D(S, vUv);
   vec4 l = texture2D(S, vUv - vec2(texel.x,0.)), r = texture2D(S, vUv + vec2(texel.x,0.));
@@ -344,9 +351,26 @@ void main(){
   // nunca se empina; con ella la cresta se adelanta a su valle, el frente se frunce y las olas que chocan se deforman entre sí
   // (diferencias contracorriente: las centradas dejaban agujas en la malla colocada. adv = 0,25: con 0,6 o más la malla colocada
   // acaba llena de agujas tras varias sacudidas; con 0,25 aguanta agitar y ola gigante repetidas)
+  // Probado un esquema TVD (contracorriente de segundo orden con limitador minmod, uniforme tvd = 1): con 0,25 aguanta igual (algo
+  // menos difusivo), pero con 0,4, 0,6 y 1,0 la malla se satura igual que con el de primer orden (hMin en el tope, espuma 1, vMax 6)
+  // tras 2 sacudidas y 3 olas gigantes seguidas. La inestabilidad no viene de la calidad de la derivada sino de la malla colocada
+  // (modos de damero que la advección alimenta): no sirve un esquema mejor, habría que amortiguar la celda cuando se dispara el
+  // detector de choques o pasar a malla escalonada. Por eso tvd = 0 por defecto y adv = 0,25.
   if (walls > 0.5 && adv > 0.0) {
-    vec4 dxm = (c - l) / dx.x, dxp = (r - c) / dx.x, dym = (c - d) / dx.y, dyp = (u - c) / dx.y;
-    vec2 ddx = c.y > 0.0 ? dxm.yz : dxp.yz, ddy = c.z > 0.0 ? dym.yz : dyp.yz;
+    vec2 ddx, ddy;
+    if (tvd > 0.5) {
+      // contracorriente de segundo orden con limitador minmod (TVD): la derivada de primer orden más media corrección de la
+      // curvatura aguas arriba, limitada por la curvatura local para no crear máximos nuevos (los de primer orden difunden demasiado)
+      vec2 ll = texture2D(S, vUv - vec2(2.0*texel.x,0.)).yz, rr = texture2D(S, vUv + vec2(2.0*texel.x,0.)).yz;
+      vec2 dd = texture2D(S, vUv - vec2(0.,2.0*texel.y)).yz, uu = texture2D(S, vUv + vec2(0.,2.0*texel.y)).yz;
+      vec2 gm = c.yz - l.yz, gp = r.yz - c.yz;
+      ddx = (c.y > 0.0 ? gm + 0.5*minmod2(gm - (l.yz - ll), gp - gm) : gp - 0.5*minmod2((rr - r.yz) - gp, gp - gm)) / dx.x;
+      gm = c.yz - d.yz; gp = u.yz - c.yz;
+      ddy = (c.z > 0.0 ? gm + 0.5*minmod2(gm - (d.yz - dd), gp - gm) : gp - 0.5*minmod2((uu - u.yz) - gp, gp - gm)) / dx.y;
+    } else {
+      vec4 dxm = (c - l) / dx.x, dxp = (r - c) / dx.x, dym = (c - d) / dx.y, dyp = (u - c) / dx.y;
+      ddx = c.y > 0.0 ? dxm.yz : dxp.yz; ddy = c.z > 0.0 ? dym.yz : dyp.yz;
+    }
     vel -= adv * dt * (c.y * ddx + c.z * ddy);
   }
   // viscosidad numérica (estabiliza la malla colocada); mucho más fuerte donde la pendiente es de ola rompiendo
@@ -376,7 +400,7 @@ void main(){
   gl_FragColor = vec4(c.x, vel, foam);
 }` });
 const hMat = new THREE.ShaderMaterial({ uniforms: simU, vertexShader: SIMV, fragmentShader: `
-precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx; uniform float dt, H, walls; uniform vec4 drops[8]; uniform float nDrops;
+precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx; uniform float dt, H, walls; uniform vec4 drops[8]; uniform float dropFoam[8]; uniform float nDrops;
 void main(){
   vec4 c = texture2D(S, vUv);
   vec4 l = texture2D(S, vUv - vec2(texel.x,0.)), r = texture2D(S, vUv + vec2(texel.x,0.));
@@ -388,10 +412,11 @@ void main(){
   float st = walls > 0.5 ? smoothstep(0.12, 0.45, length(vec2(r.x - l.x, u.x - d.x) / (2.0*dx))) : 0.0;
   h += (l.x + r.x + d.x + u.x - 4.0*c.x) * (0.025 + 0.1*st);
   if (walls < 0.5) { float e = min(min(vUv.x, 1.0-vUv.x), min(vUv.y, 1.0-vUv.y)); h *= mix(0.93, 1.0, smoothstep(0.0, 0.12, e)); }
+  float fAdd = 0.0; // espuma que devuelven las gotas al caer (mismo núcleo gaussiano que la masa)
   for (int i = 0; i < 8; i++) { if (float(i) >= nDrops) break; vec4 dr = drops[i];
-    vec2 p = (vUv - dr.xy) * vec2(dx.x/dx.y, 1.0); h += dr.w * exp(-dot(p,p)/(dr.z*dr.z)); }
+    vec2 p = (vUv - dr.xy) * vec2(dx.x/dx.y, 1.0); float kg = exp(-dot(p,p)/(dr.z*dr.z)); h += dr.w * kg; fAdd += dropFoam[i] * kg; }
   h = clamp(h, -H*0.9, H*0.8); // más profundidad = onda más rápida: sin tope la malla pierde la estabilidad
-  gl_FragColor = vec4(h, c.yzw);
+  gl_FragColor = vec4(h, c.y, c.z, min(c.w + fAdd, 1.0));
 }` });
 const clearMat = new THREE.ShaderMaterial({ vertexShader: SIMV, fragmentShader: `void main(){ gl_FragColor = vec4(0.0); }` });
 // ----- escenario de rocas: terreno, olas de entrada y obstáculos -----
@@ -403,7 +428,7 @@ const WM = [ // trenes de olas de entrada: longitud de onda (m), ángulo respect
   { lam: 11, a: -0.10, A: 0.4, ph: 0.3 }, { lam: 7.6, a: 0.22, A: 0.2, ph: 2.1 },
   { lam: 15, a: -0.28, A: 0.22, ph: 4.0 }, { lam: 5.2, a: 0.06, A: 0.08, ph: 5.2 }
 ];
-const rockU = { S: simU.S, tTer: { value: null }, texel: simU.texel, dx: simU.dx, dt: simU.dt, drops: simU.drops, nDrops: simU.nDrops,
+const rockU = { S: simU.S, tTer: { value: null }, texel: simU.texel, dx: simU.dx, dt: simU.dt, drops: simU.drops, dropFoam: simU.dropFoam, nDrops: simU.nDrops,
   uL: { value: ROCK.L }, uHd: { value: ROCK.hd }, uFoamK: { value: 0.99 }, uWv: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } };
 const WM_GLSL = `
 uniform vec4 uWv[4]; uniform float uL, uHd;
@@ -460,7 +485,7 @@ void main(){
   gl_FragColor = vec4(c.x, vel, foam);
 }` });
 const hRockMat = new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: SIMV, fragmentShader: `
-precision highp float; varying vec2 vUv; uniform sampler2D S, tTer; uniform vec2 texel, dx; uniform float dt; uniform vec4 drops[8]; uniform float nDrops;
+precision highp float; varying vec2 vUv; uniform sampler2D S, tTer; uniform vec2 texel, dx; uniform float dt; uniform vec4 drops[8]; uniform float dropFoam[8]; uniform float nDrops;
 ` + WM_GLSL + `
 float bedAt(vec2 uv){ return texture2D(tTer, uv).x; }
 void main(){
@@ -477,14 +502,15 @@ void main(){
   h += (el + er + ed + eu - 4.0*eta) * (0.025 + 0.1*st);
   float e = min(min(vUv.x, 1.0 - vUv.x), vUv.y);
   h *= mix(0.93, 1.0, smoothstep(0.0, 0.12, e));
+  float fAdd = 0.0;
   for (int i = 0; i < 8; i++) { if (float(i) >= nDrops) break; vec4 dr4 = drops[i];
-    vec2 p = (vUv - dr4.xy) * vec2(dx.x/dx.y, 1.0); h += dr4.w * exp(-dot(p,p)/(dr4.z*dr4.z)); }
+    vec2 p = (vUv - dr4.xy) * vec2(dx.x/dx.y, 1.0); float kg = exp(-dot(p,p)/(dr4.z*dr4.z)); h += dr4.w * kg; fAdd += dropFoam[i] * kg; }
   h = mix(h, wmTarget(vUv).x, smoothstep(0.78, 0.9, vUv.y));
   h = clamp(h, bc, 2.2);
   if (bc > SOLID) { // celda sólida: valor fantasma = media de los vecinos con agua (así el agua no se hunde junto a la roca al interpolar)
     float wl = step(bl, SOLID), wr = step(br, SOLID), wd = step(bd, SOLID), wu = step(bu, SOLID), ws = wl + wr + wd + wu;
     h = ws > 0.5 ? (wl*l.x + wr*r.x + wd*d.x + wu*u.x) / ws : 0.0; }
-  gl_FragColor = vec4(h, c.yzw);
+  gl_FragColor = vec4(h, c.y, c.z, bc > SOLID ? 0.0 : min(c.w + fAdd, 1.0));
 }` });
 // terreno: se calcula una vez en una textura (R = cota). Estratos y plataformas se rematan en el sombreador de la roca.
 const terMat = new THREE.ShaderMaterial({ uniforms: { uL: { value: ROCK.L } }, vertexShader: SIMV, fragmentShader: COMMON + `
@@ -562,7 +588,8 @@ function simInit() {
   simU.texel.value.set(1 / SIM.N, 1 / SIM.N); simU.dx.value.set(SIM.Lx / SIM.N, SIM.Lz / SIM.N); simU.H.value = SIM.H;
 }
 const drops = [];
-function addDrop(u, v, radius, amt) { drops.push([u, v, radius, amt]); }
+// gota de masa (amt en m, negativa = hunde) y, opcional, espuma que se suma al canal w con el mismo núcleo gaussiano
+function addDrop(u, v, radius, amt, foam = 0) { drops.push([u, v, radius, amt, foam]); }
 function simStep(dtFrame, accel) {
   if (!canSim) return;
   const dt = dtFrame / SIM.sub; simU.dt.value = dt; simU.accel.value.copy(accel);
@@ -573,7 +600,7 @@ function simStep(dtFrame, accel) {
     simPass(vm, rtA, rtB);
     // hasta 8 gotas por fotograma, todas en la primera subiteración
     const batch = s == 0 ? drops.splice(0, 8) : [];
-    batch.forEach((d, i) => simU.drops.value[i].set(d[0], d[1], d[2], d[3]));
+    batch.forEach((d, i) => { simU.drops.value[i].set(d[0], d[1], d[2], d[3]); simU.dropFoam.value[i] = d[4] || 0; });
     simU.nDrops.value = batch.length;
     simPass(hm, rtB, rtA);
   }
@@ -1059,9 +1086,8 @@ void main(){
     // burbujas bajo la superficie: aclaran el agua a turquesa alrededor de la espuma
     col += uTur * 0.3 * smoothstep(0.0, 0.7, f0) * (1.0 - foam) * clamp(length(sunC)/3.0, 0.2, 1.0);
   }
-  vec3 foamCol = (vec3(0.9, 0.95, 0.97) * (0.55 + 0.45*max(dot(N, normalize(uSun)), 0.0)) * (0.35 + 0.65*length(sunC)/3.0)) + refl*0.25;
-  // con la tormenta la espuma sigue siendo lo más claro de la escena aunque el sol esté apagado
-  foamCol = mix(foamCol, vec3(0.78, 0.84, 0.9) * (0.7 + 0.3*max(dot(N, normalize(uSun)), 0.0)) + refl*0.2, uStorm*0.6);
+  // (con la tormenta la espuma sigue siendo lo más claro de la escena aunque el sol esté apagado; ver foamTone en COMMON)
+  vec3 foamCol = foamTone(max(dot(N, normalize(uSun)), 0.0), refl);
   col = mix(col, foamCol, clamp(foam, 0.0, 1.0));
   col *= 1.0 + uFlash * 0.7; // relámpago
   // niebla hacia el horizonte
@@ -1133,67 +1159,192 @@ function causStep() {
   renderer.setRenderTarget(null); renderer.setClearColor(cc, ca);
 }
 // ----------------------- salpicaduras -----------------------
-// Gotas y rocío como puntos (sólo en Normal y Alta). Se mueven en la CPU: caen con la gravedad,
-// el viento arrastra el rocío y desaparecen al volver al agua.
-const SPL = { max: 0, i: 0, pts: null, pos: null, vel: null, life: null, ttl: null, size: null, kind: null, floor: null, acc: 0, wall: null };
+// Gotas y rocío como cápsulas con volumen (sólo en Normal y Alta): una InstancedBufferGeometry con un quad por partícula.
+// El vértice estira cada gota según su velocidad proyectada en pantalla (desenfoque de movimiento de ~0,035 s) y el fragmento
+// la sombrea como una esfera de agua: reflejo del cielo con Fresnel, centro casi transparente, borde brillante y destello del sol.
+// El rocío y la niebla (tipos 1 y 2) no se estiran y llevan el mismo tono que la espuma del agua (foamTone).
+// Las partículas viven en el espacio de la simulación: el mundo en mar y rocas y, en la piscina, el espacio del vaso
+// (SPL.pts.matrix = poolGroup.matrixWorld), con la gravedad efectiva local T.gEff. Al caer devuelven masa y espuma a la malla.
+// aMisc = [vida (1 → 0), tamaño (diámetro en m), tipo (0 gota, 1 rocío del viento, 2 niebla blanca)]
+const SPL = { max: 0, hi: 0, i: 0, pts: null, pos: null, vel: null, misc: null, ttl: null, floor: null, acc: 0, land: [] };
 const splMat = new THREE.ShaderMaterial({
-  uniforms: Object.assign({}, U, { uPx: { value: 500 } }),
-  vertexShader: `uniform float uPx; attribute float aLife, aSize, aKind; varying float vA, vK;
-void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-  vA = aLife; vK = aKind; gl_PointSize = aLife > 0.0 ? max(aSize * uPx / -mv.z, 1.5) : 0.0; }`,
-  fragmentShader: COMMON + `varying float vA, vK;
-void main(){ vec2 c = gl_PointCoord*2.0 - 1.0; float d = dot(c, c); if (d > 1.0) discard;
-  // gota: disco con brillo del sol; rocío: bruma suave que se deshace
-  float a = vK < 0.5 ? (1.0 - d*d) * 0.9 : (vK > 1.5 ? (1.0 - d)*(1.0 - d) * 0.6 : (1.0 - d) * 0.5);
-  a *= clamp(vA*3.0, 0.0, 1.0);
-  vec3 sky = mix(uHorizon, uZenith, 0.5);
-  vec3 col = sky*0.9 + uSunCol*(0.18 + 0.25*(1.0 - d))*(1.0 - uCloudy*0.7);
-  // rocío blanco de las rocas: más claro que el cielo, casi blanco con sol
-  if (vK > 1.5) col = min(mix(col, vec3(1.0), 0.55) + uSunCol*0.12, vec3(1.0));
-  gl_FragColor = vec4(toScreen(col), a); }`,
+  uniforms: Object.assign({}, U, { uHalfH: { value: 500 }, uBlur: { value: 0.035 }, uRain: waterU.uRain, uFog: { value: 1 } }),
+  vertexShader: `uniform float uHalfH, uBlur; attribute vec3 aPos, aVel, aMisc;
+varying vec2 vQ, vDir; varying float vH, vLife, vKind, vAl; varying vec3 vView, vWorld;
+void main(){
+  vec4 pv = modelViewMatrix * vec4(aPos, 1.0);
+  vLife = aMisc.x; vKind = aMisc.z; vAl = 1.0; vQ = vec2(0.0); vDir = vec2(1.0, 0.0); vH = 0.0; vView = pv.xyz; vWorld = (modelMatrix * vec4(aPos, 1.0)).xyz;
+  if (aMisc.x <= 0.0 || pv.z > -0.15) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec4 c0 = projectionMatrix * pv; vec2 s0 = c0.xy / c0.w;
+  float asp = projectionMatrix[1][1] / projectionMatrix[0][0];       // en unidades (ndc.x*asp, ndc.y) un círculo sale redondo
+  float rr = aMisc.y * 0.5 * projectionMatrix[1][1] / -pv.z, rmin = 1.0 / uHalfH, rad = max(rr, rmin);
+  vAl = min(1.0, rr / rmin);                                          // lo que no llega a un píxel se apaga en vez de parpadear
+  vec2 dirq = vec2(1.0, 0.0); float len = 0.0;
+  if (aMisc.z < 0.5) {                                                // sólo las gotas se estiran con la velocidad
+    vec4 pe = pv + vec4(mat3(modelViewMatrix) * aVel * uBlur, 0.0);
+    if (pe.z < -0.15) { vec4 c1 = projectionMatrix * pe; vec2 d = (c1.xy / c1.w - s0) * vec2(asp, 1.0); float l = length(d);
+      len = min(l, 0.3); if (l > 1e-6) dirq = d / l; }
+  }
+  float ext = len * 0.5 + rad;
+  vec2 offq = dirq * (position.x * ext) + vec2(-dirq.y, dirq.x) * (position.y * rad);
+  vQ = vec2(position.x * ext / rad, position.y); vH = len * 0.5 / rad; vDir = dirq;
+  gl_Position = vec4((s0 + vec2(offq.x / asp, offq.y)) * c0.w, c0.z, c0.w);
+}`,
+  fragmentShader: COMMON + `uniform float uRain, uFog;
+varying vec2 vQ, vDir; varying float vH, vLife, vKind, vAl; varying vec3 vView, vWorld;
+void main(){
+  float dq = max(abs(vQ.x) - vH, 0.0); vec2 o = vec2(sign(vQ.x) * dq, vQ.y); float d2 = dot(o, o);
+  if (d2 > 1.0) discard;
+  vec2 oq = vDir * o.x + vec2(-vDir.y, vDir.x) * o.y;
+  vec3 nv = normalize(vec3(oq, sqrt(1.0 - d2)));                     // normal de la esfera en espacio vista
+  vec3 Vv = normalize(-vView);
+  mat3 vm = mat3(viewMatrix);
+  vec3 nw = nv * vm;                                                  // vista -> mundo (v * M = transpose(M) * v)
+  vec3 Rw = reflect(-Vv, nv) * vm; Rw.y = abs(Rw.y);
+  vec3 Ls = normalize(uSun), sk = skyHor(Rw);
+  vec3 col; float a;
+  float birth = smoothstep(0.0, 0.07, 1.0 - vLife);                  // nacen desde la espuma
+  if (vKind < 0.5) {
+    float F = 0.03 + 0.97 * pow(1.0 - clamp(dot(nv, Vv), 0.0, 1.0), 4.0);
+    float spec = pow(max(dot(Rw, Ls), 0.0), 90.0);
+    // el agua en el aire se ve blanca (aire atrapado y luz dispersa): el cuerpo lleva el tono de la espuma y el borde, el cielo
+    vec3 ft = foamTone(max(dot(nw, Ls), 0.0), sk);
+    col = mix(sk * (0.3 + 0.9*F), ft, 0.5) + uSunCol * spec * 1.4 * (1.0 - uCloudy*0.7);
+    a = clamp(0.3 + 0.6*F + 0.5*min(spec, 1.0), 0.0, 0.95) * clamp(vLife * 20.0, 0.0, 1.0);
+  } else {
+    col = foamTone(max(dot(nw, Ls), 0.0), sk);
+    a = (vKind > 1.5 ? (1.0 - d2)*(1.0 - d2) * 0.85 : (1.0 - d2) * 0.6) * clamp(vLife * 3.0, 0.0, 1.0);
+  }
+  a *= birth * vAl;
+  col *= 1.0 + uFlash * 0.7;
+  if (uFog > 0.5) { // la misma niebla que el agua
+    vec3 wd = vWorld - cameraPosition; vec3 hdir = normalize(vec3(wd.x, 0.015, wd.z));
+    float fog = 1.0 - exp(-length(vView) * (0.0028 + 0.006*uRain + uStorm*0.003*(0.5 + 2.0*rainShaft(hdir))));
+    col = mix(col, skyHor(hdir), clamp(fog, 0.0, 1.0));
+  }
+  gl_FragColor = vec4(toScreen(col), a);
+}`,
   transparent: true, depthWrite: false });
 function splInit() {
-  const n = [0, 1500, 3000][S.quality];
+  const n = [0, 2500, 4000][S.quality];
   if (SPL.pts) { scene.remove(SPL.pts); SPL.pts.geometry.dispose(); SPL.pts = null; }
-  SPL.max = n; SPL.i = 0; if (!n) return;
-  SPL.pos = new Float32Array(n * 3); SPL.vel = new Float32Array(n * 3); SPL.life = new Float32Array(n); SPL.ttl = new Float32Array(n);
-  SPL.size = new Float32Array(n); SPL.kind = new Float32Array(n); SPL.floor = new Float32Array(n);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(SPL.pos, 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aLife', new THREE.BufferAttribute(SPL.life, 1).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aSize', new THREE.BufferAttribute(SPL.size, 1));
-  g.setAttribute('aKind', new THREE.BufferAttribute(SPL.kind, 1));
-  SPL.pts = new THREE.Points(g, splMat); SPL.pts.frustumCulled = false; SPL.pts.renderOrder = 20; scene.add(SPL.pts);
+  SPL.max = n; SPL.i = 0; SPL.hi = 0; SPL.land.length = 0; if (!n) return;
+  SPL.pos = new Float32Array(n * 3); SPL.vel = new Float32Array(n * 3); SPL.misc = new Float32Array(n * 3);
+  SPL.ttl = new Float32Array(n); SPL.floor = new Float32Array(n);
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  [['aPos', SPL.pos], ['aVel', SPL.vel], ['aMisc', SPL.misc]].forEach(([k, a]) => g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage)));
+  g.instanceCount = 0;
+  SPL.pts = new THREE.Mesh(g, splMat); SPL.pts.frustumCulled = false; SPL.pts.renderOrder = 20; SPL.pts.matrixAutoUpdate = false; scene.add(SPL.pts);
 }
-// p: punto de salida (mundo); v: velocidad media; spread: dispersión; floor: altura a la que la gota vuelve al agua
+// vacía las partículas (al cambiar de escena cambian el espacio y la simulación)
+function splClear() {
+  if (!SPL.max) return;
+  SPL.misc.fill(0); SPL.i = 0; SPL.hi = 0; SPL.land.length = 0; SC.ok = false; SC.acc = 0; RS.scene = '';
+  SPL.pts.geometry.instanceCount = 0; SPL.pts.matrix.identity(); SPL.pts.matrixWorldNeedsUpdate = true;
+}
+// n partículas desde p (espacio de la simulación); v: velocidad media; spread: dispersión; kind: 0 gota, 1 rocío, 2 niebla;
+// floor: altura a la que vuelve al agua en el mar (rocas y piscina leen la simulación); sz: multiplicador del tamaño
 function splEmit(n, p, v, spread, kind, floor, sz) {
   if (!SPL.max) return;
   for (let k = 0; k < n; k++) {
-    const i = SPL.i; SPL.i = (SPL.i + 1) % SPL.max;
-    SPL.pos[i * 3] = p.x + (Math.random() - 0.5) * spread * 0.3; SPL.pos[i * 3 + 1] = p.y; SPL.pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * spread * 0.3;
-    SPL.vel[i * 3] = v.x + (Math.random() - 0.5) * 2 * spread; SPL.vel[i * 3 + 1] = v.y * (0.5 + Math.random() * 0.7); SPL.vel[i * 3 + 2] = v.z + (Math.random() - 0.5) * 2 * spread;
-    SPL.ttl[i] = kind ? 1.2 + Math.random() * 1.5 : 2.5; SPL.life[i] = 1; SPL.kind[i] = kind; SPL.floor[i] = floor;
-    SPL.size[i] = (kind ? 0.8 + Math.random() * 1.4 : 0.025 + Math.random() * 0.035) * (sz || 1);
+    const i = SPL.i, j = i * 3; SPL.i = (SPL.i + 1) % SPL.max; if (i >= SPL.hi) SPL.hi = i + 1;
+    SPL.pos[j] = p.x + (Math.random() - 0.5) * spread * 0.3; SPL.pos[j + 1] = p.y; SPL.pos[j + 2] = p.z + (Math.random() - 0.5) * spread * 0.3;
+    SPL.vel[j] = v.x + (Math.random() - 0.5) * 2 * spread; SPL.vel[j + 1] = v.y * (0.5 + Math.random() * 0.7); SPL.vel[j + 2] = v.z + (Math.random() - 0.5) * 2 * spread;
+    SPL.ttl[i] = kind ? 1.2 + Math.random() * 1.5 : 2.5; SPL.floor[i] = floor;
+    SPL.misc[j] = 1; SPL.misc[j + 2] = kind;
+    SPL.misc[j + 1] = (kind ? 0.8 + Math.random() * 1.4 : 0.025 + Math.random() * 0.035) * (sz || 1);
   }
-  SPL.pts.geometry.attributes.aSize.needsUpdate = true; SPL.pts.geometry.attributes.aKind.needsUpdate = true;
+}
+// ----- copia en CPU de la simulación (cada 0,1 s): dónde está el agua bajo cada gota y dónde chocan las olas -----
+// Tabla de half-float a float (la conversión directa es lenta con cientos de miles de celdas)
+const HF = new Float32Array(65536); for (let i = 0; i < 65536; i++) HF[i] = hf16(i);
+const SC = { N: 0, eta: null, vx: null, vv: null, pe: null, buf: null, acc: 0, T: 0.1, ok: false };
+function simCopy(dt) {
+  if (!canSim || !rtA) return false;
+  SC.acc += dt; if (SC.acc < 0.1) return false;
+  SC.T = SC.acc; SC.acc = 0;
+  const N = SIM.N, n = N * N;
+  if (SC.N != N) { SC.N = N; SC.buf = new Uint16Array(n * 4); SC.eta = new Float32Array(n); SC.pe = new Float32Array(n); SC.vx = new Float32Array(n); SC.vv = new Float32Array(n); SC.ok = false; }
+  renderer.readRenderTargetPixels(rtA, 0, 0, N, N, SC.buf); // (bloquea la GPU: en la fase de rendimiento, pasarlo a lectura asíncrona)
+  const b = SC.buf, e = SC.eta, vx = SC.vx, vv = SC.vv;
+  if (SC.ok) SC.pe.set(e);
+  for (let k = 0, q = 0; k < n; k++, q += 4) { e[k] = HF[b[q]]; vx[k] = HF[b[q + 1]]; vv[k] = HF[b[q + 2]]; }
+  if (!SC.ok) SC.pe.set(e);
+  SC.ok = true; return true;
+}
+// mapeo celda <-> espacio de la simulación: mar y rocas u = x/Lx + 0,5, v = z/Lz + 0,5; piscina u = x/Lx + 0,5, v = 0,5 - z/Lz
+// (en la piscina la velocidad .z de la simulación va hacia -z)
+function scIdx(x, z) {
+  const N = SC.N, u = x / SIM.Lx + 0.5, v = S.scene == 'piscina' ? 0.5 - z / SIM.Lz : z / SIM.Lz + 0.5;
+  if (u < 0 || u >= 1 || v < 0 || v >= 1) return -1;
+  return Math.floor(v * N) * N + Math.floor(u * N);
+}
+function scPos(i, j, o) {
+  const N = SC.N; o.x = ((i + 0.5) / N - 0.5) * SIM.Lx; o.z = S.scene == 'piscina' ? (0.5 - (j + 0.5) / N) * SIM.Lz : ((j + 0.5) / N - 0.5) * SIM.Lz; return o;
+}
+// una gota que cae al agua devuelve masa y espuma. Como mucho 4 aterrizajes por fotograma: los cercanos se funden en uno
+function landDrop(x, z, size) {
+  const N = SC.N, pool = S.scene == 'piscina', u = x / SIM.Lx + 0.5, v = pool ? 0.5 - z / SIM.Lz : z / SIM.Lz + 0.5;
+  if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) return;
+  const amt = 0.012 * Math.min(2, size / 0.04) * (pool ? 0.5 : 1), foam = 0.5, q = SPL.land;
+  for (const d of q) if (Math.abs(d[0] - u) < 3 / N && Math.abs(d[1] - v) < 3 / N) { d[3] = Math.min(d[3] + amt, 0.05); d[4] = Math.min(d[4] + foam, 1.2); return; }
+  if (q.length < 4) q.push([u, v, 1.3 / N, amt, foam]);
 }
 function splStep(dt) {
   if (!SPL.max) return;
-  const wd = waterU.uWindDir.value, ws = 2 + 6 * waterU.uWind.value;
+  const sc = S.scene, pool = sc == 'piscina', wd = waterU.uWindDir.value, ws = 2 + 6 * waterU.uWind.value;
+  const gx = pool ? T.gEff.x : 0, gy = pool ? T.gEff.y : -9.81, gz = pool ? T.gEff.z : 0;
+  const P = SPL.pos, V = SPL.vel, M = SPL.misc, hx = POOL.hx, hz = POOL.hz, fr = POOL.free, sim = SC.ok && SC.N == SIM.N;
+  let mist = 0;
   for (let i = 0; i < SPL.max; i++) {
-    if (SPL.life[i] <= 0) continue;
-    const j = i * 3;
-    if (SPL.kind[i]) { // rocío: lo frena el aire y lo empuja el viento
-      SPL.vel[j] += (wd.x * ws - SPL.vel[j]) * dt * 1.5; SPL.vel[j + 2] += (wd.y * ws - SPL.vel[j + 2]) * dt * 1.5; SPL.vel[j + 1] += (-0.6 - SPL.vel[j + 1]) * dt * 1.2;
-    } else SPL.vel[j + 1] -= 9.81 * dt;
-    SPL.pos[j] += SPL.vel[j] * dt; SPL.pos[j + 1] += SPL.vel[j + 1] * dt; SPL.pos[j + 2] += SPL.vel[j + 2] * dt;
-    SPL.life[i] -= dt / SPL.ttl[i];
-    if (SPL.pos[j + 1] < SPL.floor[i] && SPL.vel[j + 1] < 0) SPL.life[i] = 0;
+    const j = i * 3; if (M[j] <= 0) continue;
+    if (M[j + 2] > 0.5) { // rocío y niebla: los frena el aire y, fuera de la piscina, los empuja el viento
+      const tx = pool ? 0 : wd.x * ws, tz = pool ? 0 : wd.y * ws;
+      V[j] += (tx - V[j]) * dt * 1.5; V[j + 2] += (tz - V[j + 2]) * dt * 1.5; V[j + 1] += (-0.6 - V[j + 1]) * dt * 1.2;
+    } else { V[j] += gx * dt; V[j + 1] += gy * dt; V[j + 2] += gz * dt; }
+    const px = P[j], pz = P[j + 2];
+    P[j] += V[j] * dt; P[j + 1] += V[j + 1] * dt; P[j + 2] += V[j + 2] * dt;
+    M[j] -= dt / SPL.ttl[i];
+    if (M[j] <= 0) { M[j] = 0; continue; }
+    const y = P[j + 1];
+    if (pool) { // las paredes del vaso rebotan lo que vuela por dentro; lo que ha pasado por encima de ellas muere al llegar a la albardilla
+      if (y < fr) {
+        if (Math.abs(P[j]) > hx && Math.abs(px) <= hx) { P[j] = px; V[j] *= -0.35; }
+        if (Math.abs(P[j + 2]) > hz && Math.abs(pz) <= hz) { P[j + 2] = pz; V[j + 2] *= -0.35; }
+      }
+      if ((Math.abs(P[j]) > hx || Math.abs(P[j + 2]) > hz) && y < fr + 0.08 && V[j + 1] < 0) { M[j] = 0; continue; }
+    }
+    if (V[j + 1] >= 0) continue;
+    // altura de la superficie bajo la gota
+    let surf, water = true;
+    if (sc == 'mar') surf = SPL.floor[i];
+    else {
+      const k = sim ? scIdx(P[j], P[j + 2]) : -1;
+      if (k < 0) surf = pool ? -SIM.H : -0.3;
+      else {
+        surf = SC.eta[k];
+        if (!pool) { const b = rockH(P[j], P[j + 2]); if (b > ROCK.solid) { surf = b; water = false; } else if (b > surf - 0.02) { surf = Math.max(surf, b); water = false; } }
+      }
+    }
+    if (y >= surf) continue;
+    M[j] = 0;
+    if (M[j + 2] < 0.5) {
+      if (water && sc != 'mar') {
+        landDrop(P[j], P[j + 2], M[j + 1]);
+        if (V[j + 1] < -3 && mist < 2 && Math.random() < 0.35) { mist++; // bocanada diminuta de rocío al caer
+          _pm.set(P[j], surf + 0.03, P[j + 2]); _vm.set(0, 0.8, 0); splEmit(1, _pm, _vm, 0.3, 2, -1e9, pool ? 0.1 : 0.14); }
+      }
+    }
   }
-  const a = SPL.pts.geometry.attributes; a.position.needsUpdate = true; a.aLife.needsUpdate = true;
-  splMat.uniforms.uPx.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5];
+  // aterrizajes: se devuelven a la malla (la masa y la espuma salen en el siguiente paso de la simulación)
+  for (const d of SPL.land) drops.push(d);
+  SPL.land.length = 0;
+  const hi = SPL.hi, g = SPL.pts.geometry; g.instanceCount = hi;
+  ['aPos', 'aVel', 'aMisc'].forEach(k => { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = hi * 3; a.needsUpdate = true; });
+  splMat.uniforms.uHalfH.value = renderer.domElement.height * 0.5; splMat.uniforms.uFog.value = pool ? 0 : 1;
   // mar: con mucho viento, las crestas más altas sueltan rocío
-  if (S.scene == 'mar') {
+  if (sc == 'mar') {
     const wv = Math.min(Math.max((waterU.uWind.value - 0.9) * 0.8 + (waterU.uSwell.value - 0.8) * 0.2, 0), 1);
     SPL.acc += wv * dt * 70;
     const c = camera.position, fx = cam.look.x - c.x, fz = cam.look.z - c.z, fl = Math.hypot(fx, fz) || 1;
@@ -1210,57 +1361,106 @@ function splStep(dt) {
     }
   }
 }
-// rocas: cada 0,1 s se lee la simulación y, en las celdas de agua pegadas a la roca, el agua que llega con velocidad hacia la pared
-// salta en columnas de rocío y gotas sueltas. Las celdas de contacto se calculan una vez desde la copia en CPU del terreno.
-const RS = { N: 0, c: null, buf: null, acc: 0 };
-function rockSprayInit() {
-  const N = SIM.N, L = ROCK.L, c = [], bed = (i, j) => rockH(((i + 0.5) / N - 0.5) * L, ((j + 0.5) / N - 0.5) * L);
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-    if ((j + 0.5) / N > 0.76) continue; // no en la zona de entrada de las olas
-    const b = bed(i, j); if (b > ROCK.solid) continue;
-    let nx = 0, nz = 0;
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (bed(i + di, j + dj) > ROCK.solid) { nx += di; nz += dj; }
-    if (nx || nz) { const l = Math.hypot(nx, nz); c.push(i, j, nx / l, nz / l, b); }
-  }
-  RS.c = new Float32Array(c); RS.N = N; RS.buf = new Uint16Array(N * N * 4); RS.pe = new Float32Array(c.length / 5); RS.ok = false;
-}
-function rockSpray(dt) {
-  if (!SPL.max || !canSim) return;
-  RS.acc += dt; if (RS.acc < 0.1) return;
-  const T = RS.acc; RS.acc = 0;
-  if (RS.N != SIM.N) rockSprayInit();
-  const N = RS.N, L = ROCK.L; renderer.readRenderTargetPixels(rtA, 0, 0, N, N, RS.buf);
-  const b = RS.buf, c = RS.c, pe = RS.pe, p = new V3(), v = new V3(); let budget = 60;
-  const first = !RS.ok; RS.ok = true;
-  // se empieza por un punto al azar de la lista para que el presupuesto no favorezca siempre las mismas celdas
-  const nc = c.length / 5, k0 = Math.floor(Math.random() * nc);
-  for (let m = 0; m < nc && budget > 0; m++) {
-    const cell = (k0 + m) % nc, k = cell * 5;
-    const i = c[k], j = c[k + 1], nx = c[k + 2], nz = c[k + 3], idx = (j * N + i) * 4;
-    const eta = hf16(b[idx]), rise = first ? 0 : Math.max(0, eta - pe[cell]) / T; pe[cell] = eta;
-    if (eta - c[k + 4] < 0.12) continue;
-    // golpe de la ola contra la pared: pegada a ella el agua se frena y se apila, así que el disparador es la subida de nivel
-    // (m/s) y la velocidad hacia la roca medida aguas arriba (a 0, 2 y 4 celdas)
-    let vn = 0;
-    for (const s of [0, 2, 4]) {
-      const ii = Math.min(N - 1, Math.max(0, Math.round(i - nx * s))), jj = Math.min(N - 1, Math.max(0, Math.round(j - nz * s))), q = (jj * N + ii) * 4;
-      vn = Math.max(vn, hf16(b[q + 1]) * nx + hf16(b[q + 2]) * nz);
+const _pm = new V3(), _vm = new V3();
+// ----- detector de choques (mar, piscina y rocas) -----
+// Cada 0,1 s, sobre la copia en CPU de la simulación:
+//  (a) celdas de contacto con una pared (la roca o el anillo interior del vaso): el agua que llega con velocidad hacia la pared,
+//      medida aguas arriba (a 0, 2 y 4 celdas), o que sube de nivel pegada a ella, golpea y salta;
+//  (b) picos libres, donde chocan los frentes entre sí: el nivel sube deprisa (dη/dt) y el flujo converge (-div v) a la vez.
+// Cada choque suelta un chorro (gotas pequeñas en cono estrecho con velocidades verticales variadas), gotas grandes balísticas
+// con dispersión ancha y niebla blanca. RS.dbg guarda los máximos medidos para calibrar los umbrales.
+// Umbrales medidos en cada escena (ver estadísticas en RS.dbg): imp = max(vn*vk, subida*rk) debe pasar de 'wall'; los picos libres
+// necesitan subida > rise (m/s) y convergencia > conv (1/s) a la vez. vs/ss: escala de velocidad y de tamaño de lo que sale.
+// (en la piscina la subida de nivel junto a la pared es enorme en cada chapoteo: lo que distingue un choque es la velocidad)
+const CFG = { rocas: { vk: 1, rk: 1.2, wall: 1.0, rise: 2.5, conv: 2.0, vs: 1, ss: 1 }, piscina: { vk: 4, rk: 0.5, wall: 1.6, rise: 2.5, conv: 3.0, vs: 0.35, ss: 0.55 },
+  // mar: la simulación sólo lleva lo que provocas tú; la convergencia máxima medida con una ola gigante es 0,8, así que sólo salta con choques fuertes entre olas
+  mar: { vk: 1, rk: 1, wall: 1, rise: 3.0, conv: 1.0, vs: 1, ss: 1 } };
+const RS = { N: 0, scene: '', cs: null, dbg: { rise: 0, conv: 0, vn: 0, peaks: 0, walls: 0, emit: 0, scans: 0, top: [] } };
+const _sp = { x: 0, z: 0 };
+function impactInit() {
+  const N = SC.N, c = [];
+  if (S.scene == 'rocas') {
+    const bed = (i, j) => { scPos(i, j, _sp); return rockH(_sp.x, _sp.z); };
+    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+      if ((j + 0.5) / N > 0.76) continue; // no en la zona de entrada de las olas
+      const b = bed(i, j); if (b > ROCK.solid) continue;
+      let nx = 0, nz = 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (bed(i + di, j + dj) > ROCK.solid) { nx += di; nz += dj; }
+      if (nx || nz) { const l = Math.hypot(nx, nz); c.push(i, j, nx / l, nz / l, b); }
     }
-    const imp = Math.max(vn, rise * 1.5);
-    if (imp < 0.7) continue;
-    let n = (imp - 0.5) * imp * 3.0 * T; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); n = Math.min(n, 4); if (!n) continue;
-    const x = ((i + 0.5) / N - 0.5) * L, z = ((j + 0.5) / N - 0.5) * L, up = Math.min(3.0 + 2.2 * imp, 11);
-    p.set(x, eta + 0.15, z);
-    v.set(-nx * imp * 0.12, up, -nz * imp * 0.12); splEmit(n, p, v, 0.7, 0, eta - 0.25);   // gotas sueltas
-    v.set(-nx * imp * 0.1, up * 0.95, -nz * imp * 0.1); splEmit(n * 3, p, v, 0.18, 2, eta - 0.5, 0.2); // columna fina de rocío blanco
-    budget -= n * 4;
+  } else if (S.scene == 'piscina') { // anillo interior pegado a las paredes (normal en índices de textura, hacia la pared)
+    for (let j = 2; j <= N - 3; j++) for (let i = 2; i <= N - 3; i++) {
+      if (i != 2 && i != N - 3 && j != 2 && j != N - 3) continue;
+      const nx = i == 2 ? -1 : i == N - 3 ? 1 : 0, nz = j == 2 ? -1 : j == N - 3 ? 1 : 0, l = Math.hypot(nx, nz);
+      c.push(i, j, nx / l, nz / l, -SIM.H);
+    }
+  }
+  RS.cs = new Float32Array(c); RS.N = N; RS.scene = S.scene;
+}
+// imp: intensidad del choque (m/s); (ni, nj): normal hacia la pared en índices de textura (0 si es un pico libre)
+function emitImpact(i, j, e, imp, ni, nj, wall, Tm) {
+  let n = (imp - 0.5) * imp * 3.0 * Tm; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); n = Math.min(n, 4); if (!n) return 0;
+  const sc = S.scene, pool = sc == 'piscina', vs = CFG[sc].vs, ss = CFG[sc].ss;
+  scPos(i, j, _sp);
+  const nx = ni, nz = pool ? -nj : nj, off = wall ? 1.5 * SIM.Lx / SC.N : 0; // la salida se aleja de la pared
+  let y = e + 0.12 * ss, fl = -1e9, x = _sp.x - nx * off, z = _sp.z - nz * off;
+  if (sc == 'mar') { const d = gerstnerCPU(x, z); y += d.y; x += d.x; z += d.z; fl = y - 0.6; }
+  _pm.set(x, y, z);
+  const up = Math.min(3.0 + 2.2 * imp, 11) * vs, aw = imp * vs;
+  let nb = n * 0.5; nb = Math.floor(nb) + (Math.random() < nb % 1 ? 1 : 0);
+  _vm.set(-nx * aw * 0.08, up, -nz * aw * 0.08); splEmit(n * 3, _pm, _vm, 0.22 * vs, 0, fl, 0.8 * ss);        // chorro: cono estrecho
+  _vm.set(-nx * aw * 0.15, up * 0.75, -nz * aw * 0.15); splEmit(nb, _pm, _vm, 1.0 * vs, 0, fl, 1.5 * ss);        // gotas grandes balísticas
+  _vm.set(-nx * aw * 0.1, up * 0.95, -nz * aw * 0.1); splEmit(n * 3, _pm, _vm, 0.2 * vs, 2, fl, 0.32 * ss);       // niebla blanca
+  return n * 3 + nb + n * 3;
+}
+function impactScan(dt) {
+  if (!SPL.max || !canSim || !simCopy(dt)) return;
+  const N = SC.N, Tm = SC.T, sc = S.scene, pool = sc == 'piscina', rocks = sc == 'rocas';
+  if (RS.N != N || RS.scene != sc) impactInit();
+  const eta = SC.eta, vx = SC.vx, vv = SC.vv, pe = SC.pe, th = CFG[sc], dbg = RS.dbg, cs = RS.cs;
+  const dxm = SIM.Lx / N, dzm = SIM.Lz / N, cl = k => Math.min(N - 1, Math.max(0, k));
+  let budget = SPL.max * 0.015; dbg.scans++; // presupuesto de partículas por escaneo: contactos con pared y, aparte, picos libres
+  if (!SC.ok) return;
+  // (a) contactos con la pared; se empieza por una celda al azar para que el presupuesto no favorezca siempre las mismas
+  const nc = cs.length / 5, k0 = Math.floor(Math.random() * nc);
+  for (let m = 0; m < nc && budget > 0; m++) {
+    const k = ((k0 + m) % nc) * 5, i = cs[k], j = cs[k + 1], ni = cs[k + 2], nj = cs[k + 3], idx = j * N + i;
+    const e = eta[idx], rise = Math.max(0, e - pe[idx]) / Tm;
+    if (e - cs[k + 4] < (pool ? SIM.H + 0.06 : 0.12)) continue;
+    let vn = 0;
+    for (const s of [0, 2, 4]) { const q = cl(Math.round(j - nj * s)) * N + cl(Math.round(i - ni * s)); vn = Math.max(vn, vx[q] * ni + vv[q] * nj); }
+    if (vn > dbg.vn) dbg.vn = vn; if (rise > dbg.rise) dbg.rise = rise;
+    const imp = Math.max(vn * th.vk, rise * th.rk); if (imp < th.wall) continue;
+    const used = emitImpact(i, j, e, imp, ni, nj, true, Tm); budget -= used; if (used) dbg.walls++;
+  }
+  budget = Math.max(budget, 0) + SPL.max * 0.01;
+  // (b) picos libres: muestreo cada 2 celdas con desfase aleatorio
+  const o1 = Math.floor(Math.random() * 2), o2 = Math.floor(Math.random() * 2), cand = [];
+  for (let j = 3 + o2; j < N - 3; j += 2) {
+    if (rocks && (j + 0.5) / N > 0.76) break;
+    for (let i = 3 + o1; i < N - 3; i += 2) {
+      const k = j * N + i, rise = (eta[k] - pe[k]) / Tm; if (rise < th.rise * 0.5) continue;
+      const conv = -((vx[k + 1] - vx[k - 1]) / (2 * dxm) + (vv[k + N] - vv[k - N]) / (2 * dzm));
+      if (rise > dbg.rise) dbg.rise = rise; if (conv > dbg.conv) dbg.conv = conv;
+      if (rise < th.rise || conv < th.conv) continue;
+      if (rocks) { scPos(i, j, _sp); const b = rockH(_sp.x, _sp.z); if (eta[k] - b < 0.5) continue; }
+      cand.push([k, i, j, Math.min(rise / th.rise, conv / th.conv)]); // fuerza >= 1
+    }
+  }
+  cand.sort((a, b) => b[3] - a[3]);
+  const done = [];
+  for (const [k, i, j, st] of cand) {
+    if (budget <= 0) break;
+    if (done.some(d => Math.abs(d[0] - i) < 5 && Math.abs(d[1] - j) < 5)) continue;
+    done.push([i, j]); // el sitio queda ocupado aunque esta vez no suelte nada: los vecinos son el mismo choque
+    const used = emitImpact(i, j, eta[k], 1.5 + 1.5 * (st - 1), 0, 0, false, Tm); budget -= used;
+    if (used) dbg.peaks++;
   }
 }
-// tocar el agua: la gota salta (en la piscina, p viene en coordenadas del vaso)
+// tocar el agua: la gota salta (en la piscina, p viene ya en coordenadas del vaso, que es el espacio de las partículas)
 function splTouch(p, strong) {
   if (!SPL.max) return;
-  const w = S.scene != 'piscina' ? p.clone() : p.clone().applyMatrix4(poolGroup.matrixWorld);
-  splEmit(strong ? 40 : 12, w, new V3(0, strong ? 3.2 : 2.2, 0), strong ? 0.9 : 0.6, 0, w.y - 0.05);
+  splEmit(strong ? 40 : 12, p, new V3(0, strong ? 3.2 : 2.2, 0), strong ? 0.9 : 0.6, 0, p.y - 0.05);
 }
 // ----------------------- rayos -----------------------
 // Con la tormenta, cada 3 a 9 s cae un relámpago en un punto del cielo cercano a lo que mira la cámara: destello doble que ilumina nubes,
@@ -1550,7 +1750,7 @@ function buildPool() {
 }
 
 // ======================= Escena y cámara =======================
-const T = { p: new V3(), v: new V3(), tgt: new V3(), acc: new V3(), ang: new V3(), angV: new V3(), angT: new V3(), shake: 0, t: 0, sa: 0, sp: 0 };
+const T = { gEff: new V3(0, -9.81, 0), p: new V3(), v: new V3(), tgt: new V3(), acc: new V3(), ang: new V3(), angV: new V3(), angT: new V3(), shake: 0, t: 0, sa: 0, sp: 0 };
 function shakePool() { T.shake = 2.5; T.sa = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.6); T.sp = Math.random() * 6.28; }
 const cam = { th: 0.6, ph: 0.12, d: 26, look: new V3(0, 1, 0) };
 function setScene(name) {
@@ -1580,7 +1780,7 @@ function setScene(name) {
   }
   waterU.uSimTexel.value = 1 / SIM.N;
   T.p.set(0, 0, 0); T.v.set(0, 0, 0); T.tgt.set(0, 0, 0); T.ang.set(0, 0, 0); T.angV.set(0, 0, 0); T.angT.set(0, 0, 0);
-  simInit(); fit(); snap();
+  simInit(); splClear(); fit(); snap();
 }
 function fit() {
   const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false);
@@ -1612,6 +1812,8 @@ function tankStep(dt) {
   tankU.uTank.value.set(T.p.x, T.p.z, POOL.hx + POOL.wall, POOL.hz + POOL.wall);
   // aceleración efectiva en el plano de la piscina: componente de la gravedad por la inclinación menos la aceleración del vaso
   const gL = new V3(0, -9.81, 0).applyQuaternion(qInv), aL = T.acc.clone().applyQuaternion(qInv);
+  // gravedad efectiva local de las partículas (la gravedad menos la aceleración del vaso, en sus ejes), con un tope
+  T.gEff.copy(gL).sub(aL); if (T.gEff.length() > 30) T.gEff.setLength(30);
   // límite de aceleración: un tirón brusco (flechas, arrastre rápido) hacía explotar la simulación
   const a2 = new THREE.Vector2(gL.x - aL.x, -(gL.z - aL.z)); // el eje v de la textura apunta hacia -z
   // (con 4,5 m/s² el agua se inclinaba casi 0,5 y se amontonaba contra un muro más alta que la profundidad: 2,2 ya es un chapoteo fuerte)
@@ -1735,7 +1937,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { FL, flashStart, simU, velMat, hMat, RS, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+window.__oleaje = { FL, flashStart, simU, velMat, hMat, RS, SC, HF, drops, splStep, impactScan, errLog, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
   simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
     const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
@@ -1790,7 +1992,7 @@ function frame(now) {
   simStep(Math.min(dt, 1 / 50), accel);
   if (canSim) waterU.tSim.value = rtA.texture;
   cascStep(time, dt);
-  if (S.scene == 'rocas') rockSpray(dt);
+  impactScan(dt);
   // cámara
   const lk = cam.look; // la cámara no sigue al vaso: así se ve que se mueve
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
@@ -1808,7 +2010,10 @@ function frame(now) {
   camera.updateMatrixWorld(); splStep(dt); rainStep();
   sky.position.copy(camera.position);
   waterU.uCam.value.copy(camera.position);
-  if (S.scene == 'piscina') { poolGroup.updateMatrixWorld(true); waterU.uPoolInv.value.copy(poolGroup.matrixWorld).invert(); causStep(); }
+  if (S.scene == 'piscina') {
+    poolGroup.updateMatrixWorld(true); waterU.uPoolInv.value.copy(poolGroup.matrixWorld).invert(); causStep();
+    if (SPL.pts) { SPL.pts.matrix.copy(poolGroup.matrixWorld); SPL.pts.matrixWorldNeedsUpdate = true; } // las partículas viven en el espacio del vaso
+  }
   renderer.setRenderTarget(null); renderer.clear();
   renderer.render(scene, camera);
   gpuEnd(gOn);
