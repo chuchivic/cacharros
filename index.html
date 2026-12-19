@@ -55,7 +55,7 @@
   <h2>Luz</h2>
   <div class="seg" id="lights"><button data-l="dia">Mediodía</button><button data-l="tarde">Tarde</button><button data-l="ocaso">Atardecer</button><button data-l="tormenta">Tormenta</button></div>
   <h2>Calidad</h2>
-  <select id="qual"><option value="ligera">Ligera</option><option value="normal">Normal</option><option value="alta">Alta</option></select>
+  <select id="qual"><option value="ligera">Ligera</option><option value="normal">Normal</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select>
   <p id="help"></p>
 </div>
 <div id="hud">cargando…</div>
@@ -90,17 +90,18 @@ const PRESETS = {
   ligera: { gx: 32, gy: 24, gz: 32, n: 40000, iters: 15, scale: 0.5,  blur: 5,  td: 4, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
   normal: { gx: 48, gy: 40, gz: 48, n: 120000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
   alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
+  ultra:  { gx: 128, gy: 80, gz: 128, n: 1000000, iters: 56, scale: 1.0, blur: 12, td: 10, tk: 4, sortN: 32 },   // Fase 5: sin tope de ms (más partículas, rejilla más fina, resolución completa)
 };
 // Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
 const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3, bil: true, rad: 0.75, jit: 0, sr: 2.5 };
 const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
-const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
+const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0, ultra: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 // Fase 3: rejilla y profundidad del agua del vaso por calidad (profundidad ≤ ~14-20 celdas: límite del solver de presión, ver CLAUDE.md)
 // Fase 4b: la piscina es rectangular (caja de hx × hz = (gx − 6)/2 × (gz − 6)/2 con paredes de 3 celdas); free = altura del borde sobre el agua
-const PIS = { ligera: { gx: 36, gy: 26, gz: 23, depth: 10, free: 6 }, normal: { gx: 48, gy: 32, gz: 29, depth: 14, free: 8 }, alta: { gx: 76, gy: 38, gz: 41, depth: 18, free: 10 } };
+const PIS = { ligera: { gx: 36, gy: 26, gz: 23, depth: 10, free: 6 }, normal: { gx: 48, gy: 32, gz: 29, depth: 14, free: 8 }, alta: { gx: 76, gy: 38, gz: 41, depth: 18, free: 10 }, ultra: { gx: 100, gy: 46, gz: 53, depth: 19, free: 12 } };
 const PED = 5;   // alto de la peana (celdas) bajo la piscina
 // Fase 4: costa. Rejilla por calidad (x = hacia la orilla; la profundidad del agua = wl − 2 ≤ ~17 celdas, límite del solver); hw = altura de la ola generada por el pistón
-const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 } };   // Fase 4b: cala (más ancha en z)
+const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 }, ultra: { gx: 176, gy: 60, gz: 88, wl: 21, hw: 6 } };   // Fase 5: Ultra (agua de 19 celdas, en el límite del solver: comprobar el reposo antes de dar cifras)   // Fase 4b: cala (más ancha en z)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
 const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'env', 'shade'];
 const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'env', 'shade'];
@@ -131,7 +132,8 @@ function mkCfg(ov = {}) {
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 21 : 22), light: str('light', 'dia'), dz: num('dz', 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5 }[q] ?? 0.5),
+    rain: num('rain', { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000 }[q] ?? 5000),      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia)
+    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 21 : 22), light: str('light', 'dia'), dz: num('dz', 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0 }[q] ?? 0.5),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
@@ -586,7 +588,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
 const WGSL_REN = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
 struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f, wld: vec4f, gl0: vec4f, gl1: vec4f,
-  sk0: vec4f, sk1: vec4f, sk2: vec4f, wt0: vec4f, wt1: vec4f, se0: vec4f, se1: vec4f, tx0: vec4f, sw0: vec4f, sw1: vec4f, sw2: vec4f };   // prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
+  sk0: vec4f, sk1: vec4f, sk2: vec4f, wt0: vec4f, wt1: vec4f, se0: vec4f, se1: vec4f, tx0: vec4f, sw0: vec4f, sw1: vec4f, sw2: vec4f, fl0: vec4f };   // fl0 (Fase 5, tormenta) = (destello 0..1, acimut del rayo, semilla del rayo, hay rayo 0/1)   prm=(radio, escala SSF, W, H)  sun=(dir xyz, k de grosor)  prm2=(submuestreo del grosor, escala del grosor,0,0)
 // Fase 4b (luz y entorno): sk0=(cenit rgb, nubosidad) sk1=(horizonte rgb, tiempo s) sk2=(color del sol rgb, 0) wt0=(agua somera rgb, densidad de la niebla) wt1=(agua profunda rgb)
 // se0=(nivel del mar, tormenta 0..1, 0, 0) se1=(t, rampa, velocidad de fase, x de la cara del pistón)  tx0=(origen x, z y tamaño de la textura de alturas)
 // Fase 5: sw0..sw2 = componentes del oleaje de entrada (amplitud, k, ω, fase): las mismas que mueven el pistón
@@ -680,7 +682,50 @@ fn skyc(d: vec3f) -> vec3f {     // cielo sin nubes (reflejos y luz ambiente)
   var c = mix(cam2.sk1.xyz, cam2.sk0.xyz, pow(max(d.y, 0.0), 0.55));
   c = mix(c, cam2.sk1.xyz * 0.45, clamp(-d.y * 2.0, 0.0, 1.0));
   let s = max(dot(d, sun), 0.0);
-  return c + cam2.sk2.xyz * (pow(s, 200.0) * 4.0 * (1.0 - cam2.sk0.w * 0.85) + pow(s, 8.0) * 0.15);
+  return c + cam2.sk2.xyz * (pow(s, 200.0) * 4.0 * (1.0 - cam2.sk0.w * 0.85) + pow(s, 8.0) * 0.15) + vec3f(0.16, 0.2, 0.3) * cam2.fl0.x;   // + el destello del relámpago (luz difusa en reflejos, niebla y ambiente)
+}
+// Fase 5 (tormenta, portado de oleaje): cortinas de lluvia = franjas verticales bajo las nubes que cambian despacio con el acimut; tono de la espuma; ACES
+fn rainShaft(d: vec3f) -> f32 { return smoothstep(0.35, 0.85, vnoise(vec3f(atan2(d.x, d.z) * 4.0 + 2.0, 0.5, cam2.sk1.w * 0.02))); }
+fn foamTone(ndl: f32, refl: vec3f) -> vec3f {
+  let c = vec3f(0.9, 0.95, 0.97) * (0.55 + 0.45 * ndl) * (0.35 + 0.65 * length(cam2.sk2.xyz) / 3.0) + refl * 0.25;
+  return mix(c, vec3f(0.78, 0.84, 0.9) * (0.7 + 0.3 * ndl) + refl * 0.2, cam2.se0.y * 0.6);
+}
+fn acesF(x: vec3f) -> vec3f { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3f(0.0), vec3f(1.0)); }
+fn toScreen(c: vec3f) -> vec3f {
+  var m = acesF(c * 0.72);
+  let l = dot(m, vec3f(0.2126, 0.7152, 0.0722));
+  m = mix(vec3f(l), m, 1.18);
+  return pow(clamp(m, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2));
+}
+// niebla: con tormenta se espesa en las cortinas de lluvia (rainShaft del acimut del rayo)
+fn fogK(d: vec3f) -> f32 { return cam2.wt0.w * (1.0 + cam2.se0.y * 0.7 * rainShaft(d)); }
+// cielo de tormenta sobre el cielo normal c: nubes de dos capas con el núcleo casi negro (la luz se cuela por los bordes finos y los huecos), cortinas de lluvia y relámpago con rayo ramificado
+fn stormSky(d: vec3f, c0: vec3f, n: f32, thr: f32, q0: vec2f) -> vec3f {
+  let st = cam2.se0.y;
+  let y = d.y;
+  let fl = cam2.fl0.x;
+  let thin = 1.0 - smoothstep(thr, thr + 0.35, n);
+  let big = vnoise(vec3f(q0 * 0.3 + 3.0, 1.0));
+  var cs = cam2.sk1.xyz * 1.25 * (0.035 + 0.55 * thin * thin * thin * (0.4 + big) + 0.1 * thin);
+  var da = atan2(d.x, d.z) - cam2.fl0.y;
+  da = da - 6.2831853 * floor((da + 3.1415927) / 6.2831853);
+  if (fl > 0.003) { cs += vec3f(0.5, 0.62, 0.85) * fl * (0.15 + 0.85 * exp(-da * da * 2.5)) * (0.15 + 0.9 * thin) * 0.5; }   // el relámpago ilumina las nubes desde dentro, más cerca del rayo
+  let cl = smoothstep(thr - 0.12, thr + 0.12, n) * smoothstep(0.0, 0.05, y);
+  var c = mix(c0, mix(c0, cs, cl * 0.92), st);
+  let a = atan2(d.x, d.z);
+  let cur = rainShaft(d) * exp(-y * 8.0) * (0.55 + 0.45 * vnoise(vec3f(a * 80.0, y * 2.0, 5.0))) * smoothstep(0.0, 0.02, y);
+  c = mix(c, cam2.sk1.xyz * 1.15, clamp(cur * 0.8 * st, 0.0, 1.0));
+  if (fl > 0.003 && cam2.fl0.w > 0.5) {      // rayo: trazo quebrado desde la nube hasta el horizonte, con una rama
+    let sd = cam2.fl0.z;
+    let jag = (vnoise(vec3f(y * 26.0, sd, 2.0)) - 0.5) * 0.12 + (vnoise(vec3f(y * 90.0, sd + 5.0, 2.0)) - 0.5) * 0.03 + (y - 0.2) * 0.18;
+    let jb = jag + (vnoise(vec3f(y * 40.0, sd + 9.0, 2.0)) - 0.5) * 0.04 + (y - 0.18) * 0.35;
+    let e1 = da - jag;
+    let e2 = da - jb;
+    let m = smoothstep(0.015, 0.05, y) * (1.0 - smoothstep(0.42, 0.55, y));
+    let b = exp(-e1 * e1 / 0.0000090) + 0.12 * exp(-e1 * e1 / 0.0012) + 0.6 * exp(-e2 * e2 / 0.0000060) * smoothstep(0.1, 0.12, y) * (1.0 - smoothstep(0.26, 0.3, y));
+    c += vec3f(0.8, 0.9, 1.2) * b * m * fl * 5.0;
+  }
+  return c;
 }
 // nubes: ruido fractal sobre un plano alto, que avanzan con el tiempo; más densas y oscuras con la nubosidad
 fn skyBg(d: vec3f) -> vec3f {
@@ -695,6 +740,7 @@ fn skyBg(d: vec3f) -> vec3f {
     let cov = smoothstep(thr, thr + 0.22, s) * smoothstep(0.01, 0.16, d.y);
     let lum = (cam2.sk0.xyz * 0.3 + cam2.sk1.xyz * 0.7 + cam2.sk2.xyz * 0.45) * (1.25 - 0.6 * cl);
     c = mix(c, lum * mix(1.0, 0.7, smoothstep(thr, thr + 0.5, s)), cov * (0.55 + 0.4 * cl));
+    if (cam2.se0.y > 0.0) { c = stormSky(d, c, s, thr, d.xz / (d.y + 0.18) * 1.3 + vec2f(cam2.sk1.w * 0.012, cam2.sk1.w * 0.004)); }
   }
   return c;
 }
@@ -1023,8 +1069,18 @@ fn seaCol(o: vec3f, d: vec3f, t: f32) -> vec3f {
   let crest = smoothstep(0.55, 1.3, p.y - cam2.se0.x) * (0.5 + 0.5 * vnoise(vec3f(p.x * 0.9, p.z * 0.9, cam2.sk1.w * 0.8)));
   let steep = smoothstep(0.30 - 0.12 * cam2.se0.y, 0.55 - 0.12 * cam2.se0.y, 1.0 - nrm.y);     // Fase 5: espuma donde la pendiente de las olas es fuerte (rompientes del mar de viento; con tormenta, mucha más)
   let fo = max(max(crest * 0.8, steep * 0.85), smoothstep(2.0, 0.1, depth)) * (0.5 + 0.5 * vnoise(vec3f(p.x * 0.7, p.z * 0.7, cam2.sk1.w * 0.5)));     // orilla de las tierras que rodean la rejilla
-  col = mix(col, vec3f(0.85, 0.92, 0.95) * (0.55 + 0.45 * lit), clamp(fo, 0.0, 1.0) * 0.7);
-  return mix(col, skyc(normalize(vec3f(d.x, 0.0, d.z))), 1.0 - exp(-t * cam2.wt0.w));
+  col = mix(col, foamTone(max(dot(nrm, sun), 0.0), skyc(R)), clamp(fo, 0.0, 1.0) * 0.7);      // espuma del tono de oleaje (con tormenta, gris azulada pero más clara que el agua)
+  if (cam2.se0.y > 0.0) {      // anillos de las gotas de lluvia sobre el mar cercano: cada celda de 0,8 u tiene una gota con su propio tiempo
+    let gp = p.xz * 1.25;
+    let ci = vec3i(vec3f(floor(gp.x), floor(gp.y), 0.0));
+    let hh = h3(ci);
+    let ph = fract(cam2.sk1.w * 0.9 + hh * 7.0);
+    let cc = vec2f(0.25 + 0.5 * h3(ci + vec3i(1, 2, 3)), 0.25 + 0.5 * h3(ci + vec3i(4, 5, 6)));
+    let r = length(fract(gp) - cc);
+    let ring = exp(-pow((r - ph * 0.42) * 22.0, 2.0)) * (1.0 - ph) * step(0.4, hh);
+    col += foamTone(0.5, skyc(R)) * ring * 0.22 * cam2.se0.y * (1.0 - smoothstep(25.0, 90.0, t));
+  }
+  return mix(col, skyc(normalize(vec3f(d.x, 0.0, d.z))), 1.0 - exp(-t * fogK(d)));
 }
 fn pcg(v: u32) -> u32 { let s = v * 747796405u + 2891336453u; let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
 fn h3(p: vec3i) -> f32 { return f32(pcg((u32(p.x) * 73856093u) ^ pcg((u32(p.y) * 19349663u) ^ pcg(u32(p.z) * 83492791u)))) / 4294967295.0; }
@@ -1075,7 +1131,8 @@ fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
   let amb = mix(cam2.sk1.xyz, cam2.sk0.xyz, n.y * 0.5 + 0.5) * 0.42 + cam2.wt0.xyz * 0.16 * (1.0 - smoothstep(0.0, 5.0, p.y - wl)) * (1.0 - n.y * 0.5);
   var c = alb * (cam2.sk2.xyz * ndl * sh * (1.0 - 0.5 * cam2.sk0.w) * 1.15 + amb);
   if (full) { c += cam2.sk2.xyz * pow(max(dot(reflect(rd, n), sun), 0.0), 40.0) * 0.5 * wet * sh; }
-  return mix(c, skyc(normalize(vec3f(rd.x, 0.0, rd.z))), 1.0 - exp(-dist * cam2.wt0.w));
+  c += alb * vec3f(0.12, 0.15, 0.22) * cam2.fl0.x;      // relámpago
+  return mix(c, skyc(normalize(vec3f(rd.x, 0.0, rd.z))), 1.0 - exp(-dist * fogK(rd)));
 }
 // entorno de la costa a media resolución: lo más cercano de terreno, mar de fuera y cielo (no depende del fluido)
 @fragment fn fs_env(@builtin(position) fp: vec4f) -> @location(0) vec4f {
@@ -1091,6 +1148,32 @@ fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
   if (ts < 1000000.0) { return vec4f(seaCol(o, d, ts), -ts); }
   return vec4f(skyBg(d), -60000.0);
 }
+// Lluvia (Fase 5, portada de oleaje): cada estría cae sola en el vértice (sin coste en CPU) dentro de una caja alrededor de la cámara y se recoloca con fract(), así que se repite sin fin;
+// se ve más cerca y se funde con la distancia. Se dibuja encima del fotograma ya compuesto (line-list, 2 vértices por estría, mezcla alfa). Solo con tormenta.
+struct RV { @builtin(position) pos: vec4f, @location(0) col: vec4f };
+@vertex fn vs_rain(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> RV {
+  let c0 = cam.view[0].xyz; let c1 = cam.view[1].xyz; let c2 = cam.view[2].xyz; let tv = cam.view[3].xyz;
+  let o = vec3f(dot(c0, -tv), dot(c1, -tv), dot(c2, -tv));
+  let id = pcg(ii);
+  let s = vec3f(f32(id & 1023u), f32((id >> 10u) & 1023u), f32((id >> 20u) & 1023u)) / 1024.0;
+  let hr = f32(pcg(id ^ 0x9e3779b9u) & 1023u) / 1023.0;
+  let box = vec3f(64.0, 30.0, 64.0);
+  let fall = vec3f(5.0, -34.0, 2.0) * (0.8 + 0.4 * hr);
+  let f = fract(s - o / box + fall * cam.sk1.w / box);
+  let rel = box * (f - 0.5);
+  var w = o + rel;
+  w -= normalize(fall) * (1.2 + 1.6 * hr) * f32(vi & 1u);
+  let d = length(rel);
+  let st = cam.se0.y;
+  let a = (1.0 - smoothstep(20.0, 31.0, d)) * smoothstep(1.0, 4.0, d) * step(cam.se0.x, w.y) * (0.45 + 0.55 * hr) * st * select(1.0, 0.25, (vi & 1u) == 1u);
+  var c = mix(cam.sk1.xyz, cam.sk0.xyz, 0.3) * 1.25 + cam.sk2.xyz * 0.04;
+  c = mix(c, vec3f(0.5, 0.56, 0.64), st * 0.8) + vec3f(0.5, 0.6, 0.8) * cam.fl0.x;
+  var o2: RV;
+  o2.pos = cam.proj * (cam.view * vec4f(w, 1.0));
+  o2.col = vec4f(toScreen(c), a * 0.7);
+  return o2;
+}
+@fragment fn fs_rain(in: RV) -> @location(0) vec4f { if (in.col.a < 0.003) { discard; } return in.col; }
 @fragment fn fs_shade(@builtin(position) fp: vec4f) -> @location(0) vec4f {
   let dimsI = vec2i(textureDimensions(dT));
   let dims = vec2f(dimsI);
@@ -1132,7 +1215,7 @@ fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
     if (dc > 0.0) { col = fluidCol(fp, dc, dimsI, dims, bil, s, vec4f(0.0)); }
     else { col = mix(vec3f(0.10, 0.18, 0.24), vec3f(0.03, 0.06, 0.09), fp.y / cam2.prm.w); }
   }
-  return vec4f(pow(col, vec3f(1.0 / 2.2)), 1.0);
+  return vec4f(toScreen(col), 1.0);      // Fase 5: ACES (antes pow(1/2,2))
 }
 
 // ---- ratón: punto 3D bajo el cursor a partir de la profundidad (filtrada) del fotograma anterior; todo en GPU, sin lecturas ----
@@ -1520,7 +1603,7 @@ function build(c) {
   dev.queue.writeBuffer(params, 0, pd);
   const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
   const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
-  const camB = mkb(400, U.UNIFORM | U.COPY_DST);
+  const camB = mkb(416, U.UNIFORM | U.COPY_DST);
   // grupos de enlace de la simulación; [k] según qué búfer de partículas es el actual (la ordenación alterna A y B)
   const side = [0, 1].map(k => {
     const A = k === 0 ? B.partsA : B.partsB, Bp = k === 0 ? B.partsB : B.partsA;
@@ -1552,7 +1635,7 @@ function build(c) {
   dev.queue.writeBuffer(bpH, 0, new Float32Array([1, 0, c.blur, c.sr])); dev.queue.writeBuffer(bpV, 0, new Float32Array([0, 1, c.blur, c.sr]));
   const tOut = dev.createTexture({ size: [c.W, c.H], format: OUTFMT, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); res.push(tOut);
   cfg.W0 = c.W; cfg.H0 = c.H;       // resolución completa (la dinámica escala cfg.W/H)
-  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(100), mdata: new Float32Array(8), pis: null, coast: K ? { xp: K.x0, vp: 0 } : null, wld: [0, 0, 0, 0] };
+  S = { res, rt: [], B, side, common, params, camB, bpH, bpV, D, N3, gp, steps: 0, cur: 0, view, proj, tOut, outV: tOut.createView(), rsMap: new Map(), thMap: new Map(), cdata: new Float32Array(104), mdata: new Float32Array(8), pis: null, coast: K ? { xp: K.x0, vp: 0 } : null, wld: [0, 0, 0, 0] };
   O.S = S;
   if (V) {
     // base de la cámara (para convertir el ratón en un punto del plano z = 0 del mundo) y límites de la sala
@@ -1607,8 +1690,23 @@ const LIGHTS = {
   dia:      { n: 'Mediodía',  el: 52, zen: [0.18, 0.36, 0.62], hor: [0.60, 0.72, 0.82], sun: [1.0, 0.93, 0.80], cl: 0.35, w0: [0.20, 0.70, 0.72], w1: [0.010, 0.11, 0.19], fog: 0.0013, storm: 0 },
   tarde:    { n: 'Tarde',     el: 26, zen: [0.20, 0.34, 0.58], hor: [0.80, 0.74, 0.64], sun: [1.0, 0.80, 0.55], cl: 0.35, w0: [0.20, 0.62, 0.62], w1: [0.010, 0.09, 0.16], fog: 0.0016, storm: 0.1 },
   ocaso:    { n: 'Atardecer', el: 6,  zen: [0.14, 0.20, 0.40], hor: [0.95, 0.52, 0.30], sun: [1.0, 0.50, 0.22], cl: 0.45, w0: [0.22, 0.48, 0.50], w1: [0.015, 0.06, 0.12], fog: 0.0019, storm: 0.15 },
-  tormenta: { n: 'Tormenta',  el: 38, zen: [0.13, 0.15, 0.18], hor: [0.30, 0.33, 0.36], sun: [0.45, 0.45, 0.45], cl: 1.0, w0: [0.10, 0.28, 0.30], w1: [0.008, 0.04, 0.07], fog: 0.0055, storm: 1 },
+  // tormenta (valores de oleaje): mar azul pizarra casi negro, cielo cargado con luz solo por los huecos y el horizonte, bruma gris
+  tormenta: { n: 'Tormenta',  el: 38, zen: [0.035, 0.042, 0.055], hor: [0.2, 0.235, 0.27], sun: [0.75, 0.78, 0.82], cl: 1.0, w0: [0.02, 0.12, 0.16], w1: [0.004, 0.016, 0.03], fog: 0.0055, storm: 1 },
 };
+// Relámpagos (Fase 5, portado de oleaje): con tormenta, cada 3 a 9 s cae uno hacia donde mira la cámara: destello doble (sube de golpe, se apaga y vuelve a los 0,17 s)
+// y, casi siempre, un rayo ramificado. Va por reloj de pared (no por pasos de simulación) y con semilla fija, así que es reproducible en las capturas.
+// `?flash=0` lo apaga (el banco lo apaga por defecto, para no mezclar su coste), `?flash=hold` lo deja encendido (para capturas).
+const FL = { t: -1, next: 2, last: 0, rng: mulberry32(77), az: 0, seed: 0, bolt: 0, v: 0 };
+function flashStep() {
+  const now = performance.now(), dt = FL.last ? Math.min(0.1, (now - FL.last) / 1000) : 0; FL.last = now;
+  const L = LIGHTS[cfg.light] || LIGHTS.dia, mode = Q.get('flash') ?? (Q.has('bench') ? '0' : 'auto');
+  if (!(L.storm >= 0.5) || mode === '0') { FL.v = 0; FL.t = -1; return; }
+  if (mode === 'hold') { FL.v = 1; if (!FL.bolt) { FL.az = Math.atan2(-S.view[2], -S.view[10]); FL.bolt = 1; } return; }
+  if (FL.t < 0) { FL.next -= dt; if (FL.next <= 0) { FL.az = Math.atan2(-S.view[2], -S.view[10]) + (FL.rng() - 0.5) * 0.9; FL.seed = FL.rng() * 50; FL.bolt = FL.rng() < 0.8 ? 1 : 0; FL.t = 0; } }
+  else { FL.t += dt; if (FL.t > 1.3) { FL.t = -1; FL.next = 3 + FL.rng() * 6; } }
+  const t = FL.t;
+  FL.v = t < 0 ? 0 : Math.min(1, Math.exp(-t * 9) + 0.7 * Math.exp(-Math.pow((t - 0.17) * 9, 2))) * 0.95;
+}
 function boostEnv(u, dur) { return u < 0 || u > dur ? 0 : Math.sin(Math.PI * u / dur) ** 2; }      // «ola gigante» de la costa: serie de olas más grandes durante dur segundos
 function syncUniforms() {
   const cd = S.cdata, V = cfg.vaso, K = cfg.coast;
@@ -1623,6 +1721,7 @@ function syncUniforms() {
     cd.set([K.wl - 0.5, L.storm || 0, 0, 0], 76); cd.set([tS, K.ramp, K.w / K.k, K.x0], 80); cd.set(K.tex.dims, 84);
     for (let i = 0; i < 3; i++) { const c = K.comps[i]; cd.set(c ? [A * c.f, c.k, c.w, c.ph] : [0, 1, 1, 0], 88 + 4 * i); }
   }
+  flashStep(); cd.set([FL.v, FL.az, FL.seed, FL.bolt], 100);
   dev.queue.writeBuffer(S.camB, 0, cd);
   if (!cfg.mouse) dev.queue.writeBuffer(S.B.ms, 12, new Float32Array([0]));
 }
@@ -1695,7 +1794,17 @@ function renderFrame(enc, targetView, shadeFmt) {
     p.setPipeline(PL.env); p.setBindGroup(0, rs.envBG); p.draw(3); p.end();
   }
   p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
-  p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3); p.end();
+  p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3);
+  if (cfg.coast && cfg.world && cfg.rain > 0 && (LIGHTS[cfg.light] || LIGHTS.dia).storm >= 0.5) {      // lluvia: estrías en GPU encima del fotograma ya compuesto
+    const rp = rainPipe(shadeFmt); S.rainBG = S.rainBG || dev.createBindGroup({ layout: rp.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: S.camB } }] });
+    p.setPipeline(rp); p.setBindGroup(0, S.rainBG); p.draw(2, cfg.rain);
+  }
+  p.end();
+}
+function rainPipe(format) {
+  return PL.rain && PL.rain[format] || ((PL.rain = PL.rain || {})[format] = dev.createRenderPipeline({ layout: 'auto', primitive: { topology: 'line-list' },
+    vertex: { module: PL.mr, entryPoint: 'vs_rain' },
+    fragment: { module: PL.mr, entryPoint: 'fs_rain', targets: [{ format, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }));
 }
 // cambia el tamaño de todo el dibujado (el estado de la simulación no se toca)
 function resizeRender(W, H) {
@@ -2242,7 +2351,7 @@ async function view() {
         if (dyn.trying) { dyn.trying = false; dyn.hold = Math.min(dyn.hold * 2, 60); }     // la subida de resolución no cabe: espera el doble antes de reintentar
         dyn.slow = 0;
         if (dyn.lvl < RS.length - 1) { setLvl(dyn.lvl + 1); dyn.skip = 1; }
-        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
+        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'ultra' ? 'alta' : cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
       }
     } else if (fast) {
       dyn.slow = 0; dyn.atMin = 0; dyn.fast++;
