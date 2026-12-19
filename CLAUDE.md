@@ -4,6 +4,7 @@ Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** 
 
 ## Reglas
 - Interfaz, textos y mensajes de commit en español. Commits pequeños por fase.
+- **Al terminar cada fase, actualizar el README** (sección «Estado»: qué se hizo, cifras medidas, límites conocidos y fases que faltan) y commitearlo con la fase.
 - **No hacer push a `main` sin el visto bueno del usuario**: cada push despliega (`.github/workflows/pages.yml`). Excepción ya concedida: el usuario autorizó subir y desplegar al terminar la Fase 0.
 - No decir que algo funciona sin haberlo medido. Si una técnica no cabe en el presupuesto, decirlo con datos.
 - Todo en WSL (`/home/jesus/oleaje-realista`); Edge corre en Windows (PowerShell solo para lanzarlo).
