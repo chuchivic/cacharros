@@ -53,7 +53,7 @@ const PRESETS = {
   alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
 };
 // Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
-const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true };
+const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3 };
 const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0, mouse: false };
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
@@ -66,13 +66,19 @@ function mkCfg(ov = {}) {
   const str = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) : d);
   const flag = (k, d) => !!(ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) !== '0' : d);
   const bench = !!Q.get('bench');
+  const gx = num('gx', base.gx), gy = num('gy', base.gy), gz = num('gz', base.gz), scene = str('scene', 'presa'), ppc = num('ppc', 8);
+  // caja de agua inicial: ?bx= ?by= (celdas; la profundidad en z llena el tanque); 'reposo' = agua quieta llenando todo el fondo. Si no se da ?n, n = bx·by·bz·ppc
+  let bx = num('bx', 0), by = num('by', 0), n = num('n', base.n);
+  if (scene === 'reposo') { bx = gx - 2; if (!by) by = Math.round((gy - 2) * 0.4); }
+  if (ov.n === undefined && !Q.has('n') && bx && by) n = Math.round(bx * by * (gz - 2) * ppc);
   return {
-    q, gx: num('gx', base.gx), gy: num('gy', base.gy), gz: num('gz', base.gz), n: num('n', base.n),
+    q, gx, gy, gz, n, bx, by, ppc,
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
     az: num('az', 35), el: num('el', 22),
-    scene: str('scene', 'presa'), v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
+    kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
+    scene, v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
     surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', FINAL.mouse),
@@ -84,7 +90,7 @@ function mkCfg(ov = {}) {
 /* ---------------- WGSL: simulación ---------------- */
 const WGSL_SIM = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
-struct Params { g: vec4u, d: vec4u, s: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,nodos) s=(dt,-gravedad,mezcla FLIP,0)
+struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,nodos) s=(dt,-gravedad,mezcla FLIP,0) e=(k de corrección de densidad (1/s), partículas por celda en reposo,0,0)
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> parts: array<Part>;
 @group(0) @binding(2) var<storage, read_write> acc: array<atomic<i32>>;      // 6 por nodo: (momento, peso) × (u,v,w)
@@ -162,7 +168,7 @@ fn p2g(@builtin(global_invocation_id) gid: vec3u) {
   let pa = parts[i];
   let xp = pa.pos.xyz;
   let cell = vec3u(floor(xp));
-  atomicMax(&marker[nid(cell.x, cell.y, cell.z)], 1u);
+  atomicAdd(&marker[nid(cell.x, cell.y, cell.z)], 1u);     // nº de partículas por celda (marca fluido y da la densidad)
   for (var c = 0u; c < 3u; c++) {
     let off = compOff(c);
     let q = xp - off;
@@ -193,15 +199,21 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= P.d.x || id.y >= P.d.y || id.z >= P.d.z) { return; }
   let n = nid(id.x, id.y, id.z);
   var v = vec3f(0.0);
+  var v0 = vec3f(0.0);     // velocidad tras el P2G, antes de las fuerzas: es la "vieja" del FLIP (Δ = fuerzas + presión)
+  var dens = 0.0;          // densidad suavizada en el nodo (suma de pesos del P2G ≈ partículas por celda en el interior del fluido)
   for (var c = 0u; c < 3u; c++) {
     let m = atomicLoad(&acc[n * 6u + c * 2u]);
     let w = atomicLoad(&acc[n * 6u + c * 2u + 1u]);
     var x = 0.0;
+    var x0 = 0.0;
+    dens += f32(w) / (3.0 * FP);
     if (w > 0) {
-      x = f32(m) / f32(w);
+      x0 = f32(m) / f32(w);
+      x = x0;
       if (c == 1u) { x += P.s.y * P.s.x; }
     }
     v[c] = x;
+    v0[c] = x0;
     atomicStore(&acc[n * 6u + c * 2u], 0);
     atomicStore(&acc[n * 6u + c * 2u + 1u], 0);
   }
@@ -224,17 +236,18 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   }
   let g = P.g.xyz;
   var t = 2u;
+  var pc = 0u;
   if (id.x < g.x && id.y < g.y && id.z < g.z) {
     let solid = id.x == 0u || id.y == 0u || id.z == 0u || id.x == g.x - 1u || id.y == g.y - 1u || id.z == g.z - 1u;
-    if (!solid) { t = select(0u, 1u, atomicLoad(&marker[n]) > 0u); }
+    if (!solid) { pc = atomicLoad(&marker[n]); t = select(0u, 1u, pc > 0u); }
   }
   atomicStore(&marker[n], 0u);
   ctype[n] = t;
-  if (id.x <= 1u || id.x >= g.x - 1u) { v.x = 0.0; }
-  if (id.y <= 1u || id.y >= g.y - 1u) { v.y = 0.0; }
-  if (id.z <= 1u || id.z >= g.z - 1u) { v.z = 0.0; }
+  if (id.x <= 1u || id.x >= g.x - 1u) { v.x = 0.0; v0.x = 0.0; }
+  if (id.y <= 1u || id.y >= g.y - 1u) { v.y = 0.0; v0.y = 0.0; }
+  if (id.z <= 1u || id.z >= g.z - 1u) { v.z = 0.0; v0.z = 0.0; }
   grid[n] = vec4f(v, 0.0);
-  gridOld[n] = vec4f(v, 0.0);
+  gridOld[n] = vec4f(v0, dens);        // .w = densidad suavizada (para la corrección de volumen)
 }
 
 // divergencia + coeficientes de la presión (una vez por paso): p = (suma_vecinos − rhs) / nº_vecinos = suma·ic − rhs·ic
@@ -245,7 +258,11 @@ fn divergence(@builtin(global_invocation_id) id: vec3u) {
   if (ctype[n] != 1u) { divg[n] = 0.0; coef[n] = vec2f(0.0); pr[n] = 0.0; return; }
   let sy = P.d.x;
   let sz = P.d.x * P.d.y;
-  let d = grid[n + 1u].x - grid[n].x + grid[n + sy].y - grid[n].y + grid[n + sz].z - grid[n].z;
+  var d = grid[n + 1u].x - grid[n].x + grid[n + sy].y - grid[n].y + grid[n + sz].z - grid[n].z;
+  // corrección de volumen: en una celda con más partículas que en reposo se pide una divergencia positiva (expansión) proporcional al exceso
+  var rho = 0.0;
+  for (var k = 0u; k < 8u; k++) { rho += gridOld[n + (k & 1u) + ((k >> 1u) & 1u) * sy + (k >> 2u) * sz].w; }
+  d -= P.e.x * clamp(rho / (8.0 * P.e.y) - 1.0, 0.0, 0.5);
   divg[n] = d;
   let cnt = f32(ctype[n - 1u] != 2u) + f32(ctype[n + 1u] != 2u) + f32(ctype[n - sy] != 2u) + f32(ctype[n + sy] != 2u) + f32(ctype[n - sz] != 2u) + f32(ctype[n + sz] != 2u);
   let ic = select(0.0, 1.0 / cnt, cnt > 0.0);
@@ -722,6 +739,7 @@ function genParticles(c) {
   const { gx, gy, gz, n } = c, bz = gz - 2; let bx, by;
   if (c.scene === 'piscina') { bx = gx - 2; by = Math.max(2, Math.round((gy - 2) * 0.4)); }
   else { by = Math.round((gy - 2) * 0.8); bx = Math.max(2, Math.min(gx - 2, Math.round(n / 8 / (by * bz)))); }
+  if (c.bx && c.by) { bx = Math.min(c.bx, gx - 2); by = Math.min(c.by, gy - 2); }
   const cells = bx * by * bz, F = new Float32Array(n * 20), rng = mulberry32(12345);
   let k = 0;
   for (let i = 0; i < cells; i++) {
@@ -747,8 +765,9 @@ function build(c) {
     ind: mkb(16, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ms: mkb(64), mIn: mkb(32, U.UNIFORM | U.COPY_DST) };
   dev.queue.writeBuffer(B.partsA, 0, gp.F);
   dev.queue.writeBuffer(B.ind, 0, new Uint32Array([4, 0, 0, 0]));
-  const params = mkb(48, U.UNIFORM | U.COPY_DST);
-  const pd = new ArrayBuffer(48), dv = new DataView(pd);
+  const params = mkb(64, U.UNIFORM | U.COPY_DST);
+  const pd = new ArrayBuffer(64), dv = new DataView(pd);
+  [c.kd, gp.ppc, 0, 0].forEach((v, i) => dv.setFloat32(48 + i * 4, v, true));
   [gx, gy, gz, n, D[0], D[1], D[2], N3].forEach((v, i) => dv.setUint32(i * 4, v, true));
   [SIM.dt, -SIM.grav, SIM.flip, 0].forEach((v, i) => dv.setFloat32(32 + i * 4, v, true));
   dev.queue.writeBuffer(params, 0, pd);
@@ -768,7 +787,7 @@ function build(c) {
   });
   const common = {
     grid: bg(PL.grid, { 0: params, 2: B.acc, 3: B.marker, 4: B.grid, 5: B.gridOld, 6: B.ctype, 12: B.ms }),
-    div: bg(PL.div, { 0: params, 4: B.grid, 6: B.ctype, 7: B.divg, 8: B.pr, 11: B.coef }),
+    div: bg(PL.div, { 0: params, 4: B.grid, 5: B.gridOld, 6: B.ctype, 7: B.divg, 8: B.pr, 11: B.coef }),
     press: [0, 1].map(k => bg(PL.press, { 0: params, 6: B.ctype, 7: B.divg, 8: B.pr, 9: colB[k] })),
     pressC: [0, 1].map(k => bg(PL.pressC, { 0: params, 8: B.pr, 9: colB[k], 11: B.coef })),
     tile: dev.createBindGroup({ layout: PL.tileBGL, entries: [{ binding: 0, resource: { buffer: params } }, { binding: 8, resource: { buffer: B.pr } }, { binding: 11, resource: { buffer: B.coef } }] }),
@@ -1027,6 +1046,102 @@ async function finals(progress) {
   for (const q of ['ligera', 'normal']) { progress && progress('final ' + q); out.push(await benchCase(`${q}: configuración final`, { q })); }
   return out;
 }
+/* ---------------- validación física (Fase 2) ---------------- */
+// Lee partículas, presión y tipos de celda (mapAsync, asíncrono)
+async function snap() {
+  const cur = S.cur === 0 ? S.B.partsA : S.B.partsB, N3 = S.N3;
+  return { f: new Float32Array(await readBuf(cur, cfg.n * 80)), pr: new Float32Array(await readBuf(S.B.pr, N3 * 4)), ct: new Uint32Array(await readBuf(S.B.ctype, N3 * 4)) };
+}
+const GRAV = () => SIM.grav;
+// Agua en reposo: energía, nivel (nº de partículas → altura equivalente), gotas sueltas, densidad y perfil de presión frente a la hidrostática p = g·(nivel − y)
+function restMetrics(sn) {
+  const { f, pr, ct } = sn, n = cfg.n, by = cfg.by, L0 = 1 + by;
+  let sy = 0, ek = 0, vmax = 0, above = 0, above3 = 0, ymax = -1, nan = 0;
+  for (let i = 0; i < n; i++) {
+    const y = f[i * 20 + 1], vx = f[i * 20 + 4], vy = f[i * 20 + 5], vz = f[i * 20 + 6];
+    if (![y, vx, vy, vz].every(Number.isFinite)) { nan++; continue; }
+    sy += y; const v2 = vx * vx + vy * vy + vz * vz; ek += 0.5 * v2; vmax = Math.max(vmax, Math.sqrt(v2)); ymax = Math.max(ymax, y);
+    if (y > L0 + 1) above++; if (y > L0 + 3) above3++;
+  }
+  const m = n - nan, D = S.D, sY = D[0], sZ = D[0] * D[1];
+  // presión por capas (celdas de fluido; se descartan 2 celdas junto a las paredes laterales)
+  let nf = 0; const ls = [], lc = [];
+  for (let y = 1; y < cfg.gy - 1; y++) {
+    let s = 0, c = 0, tot = 0;
+    for (let z = 1; z < cfg.gz - 1; z++) for (let x = 1; x < cfg.gx - 1; x++) {
+      const i = x + sY * y + sZ * z; if (ct[i] === 1) nf++;
+      if (x < 3 || z < 3 || x > cfg.gx - 4 || z > cfg.gz - 4) continue;
+      tot++; if (ct[i] === 1) { s += pr[i]; c++; }
+    }
+    ls.push(c ? s / c : NaN); lc.push(tot ? c / tot : 0);
+  }
+  // regresión p(yc) sobre las capas casi llenas de fluido (≥ 90 %), excluyendo la capa superior (la que toca el aire)
+  const xs = [], ys = [];
+  ls.forEach((p, k) => { if (lc[k] >= 0.9 && Number.isFinite(p)) { xs.push(1 + k + 0.5); ys.push(p); } });
+  let slope = NaN, icpt = NaN;
+  if (xs.length >= 3) { const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0; xs.forEach((x, k) => { sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); }); slope = sxy / sxx; icpt = my - slope * mx; }
+  const pBot = ls[0], pTeo = GRAV() * (L0 - 1.5);
+  return { vrms: +Math.sqrt(2 * ek / m).toFixed(3), vmax: +vmax.toFixed(2), nivel: +(2 * (sy / m - 1)).toFixed(2), nivel0: by, sobre1: +(above / m).toFixed(5), sobre3: +(above3 / m).toFixed(5), yMax: +ymax.toFixed(2),
+    ppc: +(m / nf).toFixed(2), ppc0: +S.gp.ppc.toFixed(2), pendiente: +(slope / -GRAV()).toFixed(3), nivelP: +(-icpt / slope).toFixed(2), pFondo: +(pBot / pTeo).toFixed(3), capas: xs.length, nan };
+}
+async function fisRest(name, ov, marks = [30, 60, 120, 240, 480]) {
+  build(mkCfg({ ...ov, render: false, mouse: false, scene: 'reposo' })); cfg.render = false; cfg.mouse = false;
+  const rows = [];
+  for (const t of marks) { await run(t - S.steps); rows.push({ t: +(S.steps * SIM.dt).toFixed(2), ...restMetrics(await snap()) }); }
+  return { name, ov, grid: [cfg.gx, cfg.gy, cfg.gz], n: cfg.n, solver: { iters: cfg.iters, td: cfg.td, tk: cfg.tk, pm: cfg.pm }, rows };
+}
+// Presa en un canal (bz estrecho, casi 2D) frente a Ritter (aguas someras, lecho seco, sin fricción): frente x = x0 + 2·c0·t, perfil h = 4/(9g)·(c0 − (x−x0)/(2t))², c0 = √(g·h0)
+function ritter(x, x0, h0, t) {
+  const c0 = Math.sqrt(GRAV() * h0), xi = (x - x0) / t;
+  if (xi < -c0) return h0;
+  if (xi > 2 * c0) return 0;
+  return 4 / (9 * GRAV()) * (c0 - xi / 2) ** 2;
+}
+function damMetrics(sn, x0, h0) {
+  const { f } = sn, n = cfg.n, bz = cfg.gz - 2, t = S.steps * SIM.dt, nb = cfg.gx, H = new Float64Array(nb), mn = 1 / (S.gp.ppc * bz);
+  let xmax = 0;
+  for (let i = 0; i < n; i++) { const x = f[i * 20]; if (!Number.isFinite(x)) continue; H[Math.min(nb - 1, Math.floor(x))] += mn; xmax = Math.max(xmax, x); }
+  const c0 = Math.sqrt(GRAV() * h0), xf = x0 + 2 * c0 * t;
+  let front = x0; for (let x = nb - 2; x >= x0; x--) if (H[x] >= 0.25) { front = x + 1; break; }      // último bin con altura media ≥ 0,25 celda
+  // error del perfil entre la cola de la onda negativa y el frente teórico (celdas de profundidad), solo mientras no llega a las paredes
+  const xa = Math.max(1.5, x0 - c0 * t) , xb = Math.min(cfg.gx - 2, xf); let se = 0, ne = 0, sh = 0;
+  for (let x = Math.ceil(xa); x < xb; x++) { const hm = H[x], ht = ritter(x + 0.5, x0, h0, t); se += (hm - ht) ** 2; sh += ht ** 2; ne++; }
+  return { t: +t.toFixed(3), frenteSim: front, frenteMax: +xmax.toFixed(1), frenteRitter: +xf.toFixed(1), ratio: +((front - x0) / (xf - x0)).toFixed(3), rmsPerfil: +Math.sqrt(se / ne).toFixed(3), rmsRel: +(Math.sqrt(se / sh)).toFixed(3), hCola: +H[Math.round(x0 - c0 * t * 0.5)].toFixed(2), hCero: +H[x0 - 1].toFixed(2), perfil: Array.from(H, v => +v.toFixed(2)) };
+}
+async function fisDam(name, ov, marks = [6, 12, 18, 24, 30, 36, 42]) {
+  const o = { gx: 80, gy: 24, gz: 10, bx: 30, by: 10, scene: 'presa', ...ov };
+  build(mkCfg({ ...o, mouse: false })); cfg.render = false; cfg.mouse = false;
+  const x0 = 1 + cfg.bx, h0 = cfg.by, rows = [];
+  for (const t of marks) { await run(t - S.steps); rows.push(damMetrics(await snap(), x0, h0)); }
+  return { name, ov: o, n: cfg.n, x0, h0, c0: Math.sqrt(GRAV() * h0), solver: { iters: cfg.iters, td: cfg.td, tk: cfg.tk, pm: cfg.pm }, rows };
+}
+async function fisuite(progress) {
+  const out = { meta: meta(), rest: [], dam: [] };
+  for (const q of ['normal', 'ligera']) {
+    progress && progress('reposo hidrostático ' + q);
+    out.rest.push(await fisRest(`${q}: tanque alto 16×40×16, agua 30 celdas`, { q, gx: 16, gy: 40, gz: 16, by: 30 }));
+    progress && progress('reposo cuenca ' + q);
+    out.rest.push(await fisRest(`${q}: cuenca 32×32×32, agua 14 celdas`, { q, gx: 32, gy: 32, gz: 32, by: 14 }));
+    progress && progress('presa ' + q);
+    out.dam.push(await fisDam(`${q}: presa en canal 80×24×10`, { q }));
+  }
+  return out;
+}
+function renderFis(res) {
+  let h = `<h1 style="font-size:17px;margin:0 0 4px">Oleaje realista · Fase 2 · validación física</h1><div>${res.meta.gpu} · g = ${SIM.grav} celdas/s² · dt = 1/60 s</div>`;
+  for (const r of res.rest) {
+    h += `<h2>Reposo · ${r.name} · ${r.n.toLocaleString('es')} partículas · presión ${r.solver.td}×${r.solver.tk}</h2><table><tr><th>t (s)</th><th>v rms</th><th>v máx</th><th>nivel (de nº partículas)</th><th>por encima de +1</th><th>por encima de +3</th><th>partículas/celda</th><th>pendiente p / g</th><th>p fondo / teórica</th><th>cota p=0</th></tr>`;
+    for (const x of r.rows) h += `<tr><td>${x.t}</td><td>${x.vrms}</td><td>${x.vmax}</td><td>${x.nivel} (inicial ${x.nivel0})</td><td>${x.sobre1}</td><td>${x.sobre3}</td><td>${x.ppc} (inicial ${x.ppc0})</td><td>${x.pendiente}</td><td>${x.pFondo}</td><td>${x.nivelP} (inicial ${x.nivel0 + 1})</td></tr>`;
+    h += '</table>';
+  }
+  for (const r of res.dam) {
+    h += `<h2>Presa · ${r.name} · ${r.n.toLocaleString('es')} partículas · h0 = ${r.h0}, c0 = √(g·h0) = ${r.c0.toFixed(1)} celdas/s</h2><table><tr><th>t (s)</th><th>frente simulado (x)</th><th>frente Ritter (x)</th><th>(sim − x0)/(Ritter − x0)</th><th>rms perfil (celdas)</th><th>rms relativo</th></tr>`;
+    for (const x of r.rows) h += `<tr><td>${x.t}</td><td>${x.frenteSim}</td><td>${x.frenteRitter}</td><td>${x.ratio}</td><td>${x.rmsPerfil}</td><td>${x.rmsRel}</td></tr>`;
+    h += '</table>';
+  }
+  h += `<details><summary>JSON completo</summary><pre>${JSON.stringify(res)}</pre></details><div style="margin-top:12px"><a href="./" style="color:#8fd3f4">← volver a la simulación</a></div>`;
+  $('res').innerHTML = h; $('res').style.display = 'block'; $('hud').style.display = 'none'; $('c').style.display = 'none';
+}
 async function suite(progress) {
   const out = { meta: meta(), ladder: {}, press: [], sort: [], final: [] };
   for (const q of ['normal', 'ligera']) out.ladder[q] = await ladder(q, progress);
@@ -1112,9 +1227,13 @@ async function view() {
   try {
     await init();
     build(mkCfg());
-    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS });
+    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics });
     const mode = Q.get('bench');
-    if (mode === 'f1') {
+    if (mode === 'fis') {
+      $('hud').textContent = 'Validación física…';
+      O.result = await fisuite(n => { $('hud').textContent = 'Fisica: ' + n; O.progress = n; });
+      renderFis(O.result);
+    } else if (mode === 'f1') {
       $('hud').textContent = 'Ejecutando el banco…';
       O.result = await suite(n => { $('hud').textContent = 'Banco: ' + n; O.progress = n; });
       renderResults(O.result);
