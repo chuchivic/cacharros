@@ -490,7 +490,7 @@ class Prof {
       if (s !== undefined) G.sim = s;
       if (r !== undefined) G.ssf = r;
       G.frame = span(tok.act);
-      G.cpu = tok.cpu;
+      G.cpu = tok.cpu; G.t = performance.now();
       this.samples.push(G);
       if (this.samples.length > 600) this.samples.shift();
     }));
@@ -696,7 +696,7 @@ async function stats() {
 const summarize = (rounds, key) => { const v = rounds.map(r => r[key]).filter(Number.isFinite); return { med: med(v), min: Math.min(...v), max: Math.max(...v) }; };
 function roundStats(x) {
   const g = {}, names = new Set(); x.samples.forEach(s => Object.keys(s).forEach(k => names.add(k)));
-  for (const k of names) g[k] = med(x.samples.map(s => s[k]).filter(Number.isFinite));
+  for (const k of names) if (k !== 't') g[k] = med(x.samples.map(s => s[k]).filter(Number.isFinite));
   // performance.now() está cuantizado a 0,1 ms: la mediana por fotograma no sirve para <0,1 ms; la media sí es insesgada
   g.wall = x.wallMs / x.frames; g.cpuAll = x.cpu.reduce((a, b) => a + b, 0) / x.cpu.length; g.n = x.samples.length; g.fps = 1000 / g.wall;
   return g;
@@ -797,9 +797,10 @@ async function view() {
   const hud = $('hud'); let last = 0, frames = 0, t0 = performance.now(), fps = 0, stText = '';
   const urlq = k => { const u = new URL(location.href); u.search = ''; u.searchParams.set('q', k); return u.href; };
   const loop = () => {
+    const tv = ctx.getCurrentTexture().createView();   // fuera de la medida de CPU: puede esperar al sistema de presentación
     const c0 = performance.now();
     const enc = dev.createCommandEncoder();
-    encodeFrame(enc, ctx.getCurrentTexture().createView(), canvasFormat);
+    encodeFrame(enc, tv, canvasFormat);
     const tok = prof.endFrame(enc);
     dev.queue.submit([enc.finish()]);
     if (tok) tok.cpu = performance.now() - c0;
@@ -807,7 +808,7 @@ async function view() {
     const now = performance.now();
     if (now - last > 500) {
       fps = frames * 1000 / (now - t0); frames = 0; t0 = now; last = now;
-      const s = prof.samples.slice(-60), g = k => fmt(med(s.map(x => x[k]).filter(Number.isFinite)), 2);
+      const s = prof.samples.filter(x => now - x.t < 1500).slice(-90), g = k => fmt(med(s.map(x => x[k]).filter(Number.isFinite)), 2);
       const sinTs = prof.ok && s.length < 3 && prof.bad > 5 ? '\n⚠ timestamps de GPU cuantizados (~0,1 ms): para medir arranca Edge con --enable-webgpu-developer-features' : '';
       hud.innerHTML = `<b>Oleaje realista · Fase 0</b> — fluido 3D FLIP + SSF (WebGPU)${sinTs}\n`
         + `${cfg.scene} · ${cfg.q} · ${cfg.n.toLocaleString('es')} partículas · rejilla ${cfg.gx}×${cfg.gy}×${cfg.gz} · ${cfg.W}×${cfg.H}\n`
