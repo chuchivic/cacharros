@@ -195,7 +195,7 @@ const COMMON = `
 uniform float uTime; uniform vec3 uSun, uSunCol, uZenith, uHorizon, uCloud; uniform float uCloudy;
 float hash1(float n){ return fract(sin(n)*43758.5453123); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*f*(f*(f*6.0-15.0)+10.0);
   return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),u.x), mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0,1.0)),u.x), u.y); }
 float fbm(vec2 p){ float s=0.0, a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<4;i++){ s+=a*noise(p); p=m*p; a*=0.5; } return s; }
 vec3 skyCol(vec3 d){
@@ -401,7 +401,7 @@ vec2 rippleGrad(vec2 p, float fade){
   // rugosidad irregular
   float e = 0.06; vec2 q = p*0.9 + uWindDir*uTime*0.6;
   float n0 = fbm(q), nx = fbm(q+vec2(e,0.0)), nz = fbm(q+vec2(0.0,e));
-  g += vec2(nx-n0, nz-n0)/e * 0.11 * (0.3 + uWind) * fade;
+  g += vec2(nx-n0, nz-n0)/e * 0.08 * (0.3 + uWind) * fade;
   return g;
 }
 float simH(vec2 uv){ return texture2D(tSim, uv).x; }
