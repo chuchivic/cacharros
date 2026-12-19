@@ -279,7 +279,7 @@ function makeRT(N) {
 const SIMV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const simU = {
   S: { value: null }, texel: { value: new THREE.Vector2() }, dt: { value: 0.004 }, dx: { value: new THREE.Vector2() }, H: { value: 1 }, accel: { value: new THREE.Vector2() },
-  walls: { value: 1 }, foamGen: { value: 1 }, drop: { value: new THREE.Vector4() }, dropAmt: { value: 0 }
+  walls: { value: 1 }, foamGen: { value: 1 }, drops: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, nDrops: { value: 0 }
 };
 const velMat = new THREE.ShaderMaterial({ uniforms: simU, vertexShader: SIMV, fragmentShader: `
 precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx, accel; uniform float dt, walls, foamGen, H;
@@ -293,6 +293,7 @@ void main(){
   vec2 lap = (l.yz + r.yz + d.yz + u.yz - 4.0*c.yz);
   vel += lap * 0.06;
   vel *= 0.9995;
+  vel = clamp(vel, vec2(-6.0), vec2(6.0)); // red de seguridad contra inestabilidades
   // advección de la espuma por la corriente
   vec2 back = vUv - vel*dt*texel/dx;
   float foam = texture2D(S, back).w * 0.994;
@@ -311,7 +312,7 @@ void main(){
   gl_FragColor = vec4(c.x, vel, foam);
 }` });
 const hMat = new THREE.ShaderMaterial({ uniforms: simU, vertexShader: SIMV, fragmentShader: `
-precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx; uniform float dt, H, walls; uniform vec4 drop; uniform float dropAmt;
+precision highp float; varying vec2 vUv; uniform sampler2D S; uniform vec2 texel, dx; uniform float dt, H, walls; uniform vec4 drops[8]; uniform float nDrops;
 void main(){
   vec4 c = texture2D(S, vUv);
   vec4 l = texture2D(S, vUv - vec2(texel.x,0.)), r = texture2D(S, vUv + vec2(texel.x,0.));
@@ -321,7 +322,9 @@ void main(){
   float h = c.x - dt*div;
   h += (l.x + r.x + d.x + u.x - 4.0*c.x) * 0.025;
   if (walls < 0.5) { float e = min(min(vUv.x, 1.0-vUv.x), min(vUv.y, 1.0-vUv.y)); h *= mix(0.93, 1.0, smoothstep(0.0, 0.12, e)); }
-  if (dropAmt != 0.0) { vec2 p = (vUv - drop.xy) * vec2(dx.x/dx.y, 1.0); float g = exp(-dot(p,p)/(drop.z*drop.z)); h += dropAmt * g; }
+  for (int i = 0; i < 8; i++) { if (float(i) >= nDrops) break; vec4 dr = drops[i];
+    vec2 p = (vUv - dr.xy) * vec2(dx.x/dx.y, 1.0); h += dr.w * exp(-dot(p,p)/(dr.z*dr.z)); }
+  h = clamp(h, -H*0.95, H*1.2);
   gl_FragColor = vec4(h, c.yzw);
 }` });
 const clearMat = new THREE.ShaderMaterial({ vertexShader: SIMV, fragmentShader: `void main(){ gl_FragColor = vec4(0.0); }` });
@@ -340,11 +343,13 @@ function simStep(dtFrame, accel) {
   const dt = dtFrame / SIM.sub; simU.dt.value = dt; simU.accel.value.copy(accel);
   for (let s = 0; s < SIM.sub; s++) {
     simPass(velMat, rtA, rtB);
-    const dr = s == 0 ? drops.splice(0, 1)[0] : null;
-    if (dr) { simU.drop.value.set(dr[0], dr[1], dr[2], 0); simU.dropAmt.value = dr[3]; } else simU.dropAmt.value = 0;
+    // hasta 8 gotas por fotograma, todas en la primera subiteración
+    const batch = s == 0 ? drops.splice(0, 8) : [];
+    batch.forEach((d, i) => simU.drops.value[i].set(d[0], d[1], d[2], d[3]));
+    simU.nDrops.value = batch.length;
     simPass(hMat, rtB, rtA);
   }
-  simU.dropAmt.value = 0;
+  simU.nDrops.value = 0;
   renderer.setRenderTarget(null);
 }
 
@@ -353,10 +358,10 @@ const waterU = Object.assign({}, U, {
   tSim: { value: null }, uSimOn: { value: canSim ? 1 : 0 }, uSimL: { value: new THREE.Vector2(8, 8) }, uSimC: { value: new THREE.Vector2() }, uSimTexel: { value: 1 / 256 },
   uWind: { value: 0.7 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uSwell: { value: 0.8 }, uFoam: { value: 1 }, uCam: { value: new V3() },
   uW: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
-  uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }
+  uPool: { value: 0 }, uDepth: { value: 1.2 }, uHalf: { value: new THREE.Vector2(4, 2) }, uRain: { value: 0 }, uFree: { value: 0.8 }
 });
 const WATER_V = `
-uniform sampler2D tSim; uniform float uSimOn, uPool; uniform vec2 uSimL, uSimC; uniform vec4 uW[6]; uniform float uTime;
+uniform sampler2D tSim; uniform float uSimOn, uPool, uFree; uniform vec2 uSimL, uSimC; uniform vec4 uW[6]; uniform float uTime;
 varying vec3 vWorld; varying vec2 vGrid; varying vec2 vSimUv; varying float vH;
 vec3 gerstner(vec2 p, out float hsum){
   vec3 o = vec3(0.0); hsum = 0.0;
@@ -378,6 +383,7 @@ void main(){
     float e = min(min(suv.x,1.0-suv.x), min(suv.y,1.0-suv.y));
     sh = texture2D(tSim, suv).x * (uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e));
   }
+  if (uPool > 0.5) sh = min(sh, uFree - 0.03); // el agua no asoma por encima del muro
   vec3 pos = position + vec3(0.0, sh, 0.0);
   if (uPool < 0.5) { wp.xyz += disp; wp.y += sh; vH = disp.y + sh; vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }
   else { vH = sh; vec4 w2 = modelMatrix * vec4(pos, 1.0); vWorld = w2.xyz; gl_Position = projectionMatrix * viewMatrix * w2; }
@@ -477,6 +483,10 @@ void main(){
       rg += (f-o)/(r+1e-3) * ring * 0.25 * uRain; }
   }
   vec3 N = normalize(vec3(n.x - sg.x - rg.x, n.y, n.z - sg.y - rg.y));
+  // en la piscina N está en el espacio del vaso: para reflejar y iluminar hace falta en el del mundo
+  // (v * M equivale a transpose(M) * v; la inversa de una rotación es su traspuesta)
+  vec3 Nl = N;
+  if (uPool > 0.5) N = normalize((vec4(Nl, 0.0) * uPoolInv).xyz);
   if (dot(N, V) < 0.02) N = normalize(N + V*(0.02 - dot(N,V)));
   float NdV = clamp(dot(N, V), 0.0, 1.0);
   float F = 0.02 + 0.98*pow(1.0 - NdV, 5.0) * 0.85;
@@ -488,7 +498,7 @@ void main(){
   if (uPool > 0.5) {
     vec3 lp = (uPoolInv * vec4(vWorld,1.0)).xyz;
     vec3 lv = normalize((uPoolInv * vec4(-V,0.0)).xyz);
-    vec3 ln = normalize((uPoolInv * vec4(N,0.0)).xyz);
+    vec3 ln = Nl;
     vec3 rd = refract(lv, ln, 1.0/1.333);
     float d; vec3 fl = poolFloor(lp, rd, d);
     vec3 absorb = exp(-vec3(0.45, 0.075, 0.055) * d * 1.6);
@@ -512,10 +522,12 @@ void main(){
   float glint = step(0.9985, hash2(floor(vGrid*34.0 + floor(uTime*10.0)*vec2(0.37,0.71)))) * pow(sd, 90.0) * fade;
   col += sunC * glint * 3.0 * (1.0 - uCloudy*0.8);
   // espuma: crestas que se pliegan + espuma de la simulación, con textura de encaje
-  // borreguillos: crestas altas y empinadas rompen cuando hay viento suficiente
-  float hN2 = clamp(vH / (0.35 + 1.4*uSwell) * 0.5 + 0.5, 0.0, 1.0);
-  float steep = length(vec2(n.x, n.z));
-  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.58, 0.82, hN2) * smoothstep(0.08, 0.3, steep) * smoothstep(0.86, 0.6, J + 0.25) * clamp((uWind - 0.3)*1.6 + (uSwell - 0.6)*0.5, 0.0, 1.0) * 1.6;
+  // borreguillos: rompen las crestas que más se pliegan (el pliegue es máximo en la cresta);
+  // cuanto más viento y mar de fondo, más bajo el umbral
+  float fold = 1.0 - J;
+  float wv = clamp((uWind - 0.35)*0.9 + (uSwell - 0.8)*0.25, 0.0, 1.0);
+  float thr = mix(0.5, 0.2, wv);
+  float wc = uPool > 0.5 ? 0.0 : smoothstep(thr, thr + 0.12, fold) * smoothstep(0.0, 0.15, wv) * 1.4;
   float f0 = clamp(wc + sf*1.2, 0.0, 1.5) * uFoam;
   vec2 fq = vGrid*0.9 + uWindDir*uTime*0.15;
   float lace = fbm(fq*2.2) * 0.6 + fbm(fq*7.0 + 3.0) * 0.4;
@@ -536,8 +548,62 @@ const waterMat = new THREE.ShaderMaterial({ uniforms: Object.assign(waterU, { uP
 waterMat.extensions = { derivatives: true };
 
 // ----------------------- Mallas -----------------------
-let sea = null, pool = null, poolWater = null;
-const poolGroup = new THREE.Group(); scene.add(poolGroup);
+let sea = null, poolWater = null;
+// escena de la piscina: terraza fija, peana que se desliza (standGroup) y vaso que además se inclina (poolGroup)
+const poolScene = new THREE.Group(), poolGroup = new THREE.Group(), standGroup = new THREE.Group();
+poolScene.add(poolGroup, standGroup); scene.add(poolScene);
+// ground: 0,7 m bajo la base del vaso, lo justo para que al inclinarlo (0,16 rad) la esquina no toque el suelo
+const POOL = { hx: 4, hz: 2.2, free: 0.8, wall: 0.12, base: 0.15, ground: -2.15 };
+const tankU = { uTank: { value: new THREE.Vector4() }, uTankY: { value: new THREE.Vector2() } };
+// piedra, terraza y revestimiento con la misma luz y el mismo tonemap que el agua y el cielo
+const STONE_V = `varying vec3 vW; varying vec3 vL; varying vec3 vNw; varying vec3 vNl;
+void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; vL = position; vNl = normal; vNw = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`;
+const STONE_F = COMMON + `uniform float uKind; uniform vec4 uTank; uniform vec2 uTankY; uniform vec3 uCam;
+varying vec3 vW; varying vec3 vL; varying vec3 vNw; varying vec3 vNl;
+float boxD(vec2 p){ vec2 q = abs(p - uTank.xy) - uTank.zw; return max(q.x, q.y); }
+void main(){
+  vec3 n = normalize(vNw), L = normalize(uSun);
+  vec3 alb; float sh = 1.0, ao = 1.0;
+  if (uKind < 0.5) {
+    // terraza: losas de 60 cm con junta
+    vec2 t = vW.xz / 0.6; vec2 id = floor(t); vec2 f = fract(t);
+    float grout = smoothstep(0.0, 0.03, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y)));
+    alb = vec3(0.56, 0.52, 0.46) * (0.85 + 0.15*hash2(id)) * (0.9 + 0.1*noise(vW.xz*6.0));
+    alb = mix(alb*0.6, alb, grout);
+    // sombra del vaso: el rayo hacia el sol atraviesa la caja entre su base y su borde
+    vec2 dir = L.xz / max(L.y, 0.12);
+    float dmin = 1e3;
+    for (int i = 0; i < 16; i++) { float y = mix(uTankY.x, uTankY.y, float(i)/15.0); dmin = min(dmin, boxD(vW.xz + dir*(y - vW.y))); }
+    sh = smoothstep(-0.15, 0.45, dmin);
+    ao = 0.55 + 0.45*smoothstep(0.0, 1.4, boxD(vW.xz));
+  } else if (uKind < 1.5) {
+    // piedra del bordillo y de la peana
+    alb = vec3(0.64, 0.62, 0.58) * (0.88 + 0.12*noise(vL.xz*8.0 + vL.y*5.0));
+  } else {
+    // revestimiento exterior del vaso: gresite azul de 10 cm (la junta se funde a lo lejos para no hacer moiré)
+    vec2 t = (abs(vNl.x) > 0.5 ? vL.zy : vL.xy) / 0.1; vec2 id = floor(t); vec2 f = fract(t);
+    float aa = clamp(1.0 - fwidth(t.x)*3.0, 0.0, 1.0);
+    float grout = mix(1.0, smoothstep(0.0, 0.07, min(min(f.x,1.0-f.x), min(f.y,1.0-f.y))), aa);
+    alb = mix(vec3(0.62, 0.66, 0.66), vec3(0.10, 0.36, 0.50) * (0.8 + 0.4*hash2(id)*aa), grout);
+  }
+  // luz del cielo: azulada pero no saturada (la sombra al aire libre es fría, no azul)
+  vec3 sk = mix(uHorizon, uZenith, n.y*0.5 + 0.5);
+  vec3 amb = mix(vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))), sk, 0.45) * 1.25;
+  vec3 col = alb * (uSunCol * max(dot(n, L), 0.0) * sh * (1.0 - uCloudy*0.6) + amb * ao);
+  // a lo lejos la terraza se funde con el horizonte
+  vec3 vd = vW - uCam; float dist = length(vd);
+  col = mix(col, skyHor(normalize(vec3(vd.x, 0.0, vd.z))), smoothstep(25.0, 70.0, dist));
+  gl_FragColor = vec4(toScreen(col), 1.0);
+}`;
+function stoneMat(kind) { const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, tankU, { uKind: { value: kind }, uCam: waterU.uCam }), vertexShader: STONE_V, fragmentShader: STONE_F }); m.extensions = { derivatives: true }; return m; }
+// caja sin tapa (quita las caras cuyo vértice está todo por encima de yCut)
+function openBox(w, h, d, yc, yCut) {
+  const g = new THREE.BoxGeometry(w, h, d); g.translate(0, yc, 0);
+  const idx = g.index.array, P = g.attributes.position, keep = [];
+  for (let i = 0; i < idx.length; i += 3) { if ([0, 1, 2].every(j => P.getY(idx[i + j]) > yCut - 1e-3)) continue; keep.push(idx[i], idx[i + 1], idx[i + 2]); }
+  g.setIndex(keep); return g;
+}
+function disposeTree(o) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== waterMat) m.material.dispose(); }); }
 function buildSea() {
   if (sea) { scene.remove(sea); sea.geometry.dispose(); }
   const seg = [200, 300, 420][S.quality];
@@ -551,9 +617,11 @@ function buildSea() {
 // textura de azulejos para paredes (vista desde fuera del agua)
 const TILE_V = `varying vec3 vL; varying vec3 vN; void main(){ vL = position; vN = normal; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
 function buildPool() {
-  poolGroup.clear();
-  const hx = 4, hz = 2.2, D = 1.6; SIM.Lx = hx * 2; SIM.Lz = hz * 2; SIM.H = 1.3;
-  waterU.uHalf.value.set(hx, hz); waterU.uDepth.value = SIM.H;
+  [poolGroup, standGroup].forEach(g => { disposeTree(g); g.clear(); });
+  poolScene.children.filter(c => c !== poolGroup && c !== standGroup).forEach(c => { disposeTree(c); poolScene.remove(c); });
+  const { hx, hz, free, wall, base, ground } = POOL; SIM.Lx = hx * 2; SIM.Lz = hz * 2; SIM.H = 1.3;
+  const D = SIM.H + free; // altura del vaso: profundidad más resguardo para que el chapoteo no rebose
+  waterU.uHalf.value.set(hx, hz); waterU.uDepth.value = SIM.H; waterU.uFree.value = free;
   const segs = [160, 256, 320][S.quality];
   const wg = new THREE.PlaneGeometry(hx * 2, hz * 2, segs, Math.round(segs * hz / hx)); wg.rotateX(-Math.PI / 2);
   poolWater = new THREE.Mesh(wg, waterMat); poolWater.frustumCulled = false; poolGroup.add(poolWater);
@@ -566,24 +634,24 @@ function buildPool() {
       float sunI = max(uSun.y, 0.05); float ao = smoothstep(-0.0, 0.5, min(uHalf.x - abs(vL.x), uHalf.y - abs(vL.z)));
       c *= (0.45 + 0.55*sunI) * (0.7 + 0.3*ao);
       gl_FragColor = vec4(toScreen(c*1.2), 1.0); }` });
-  const box = new THREE.BoxGeometry(hx * 2, D, hz * 2); box.translate(0, -SIM.H + D / 2, 0);
-  const idx = box.index.array; // quitar la tapa superior (caras +Y)
-  const keep = []; for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2], y = box.attributes.position; if (y.getY(a) > -SIM.H + D - 1e-3 && y.getY(b) > -SIM.H + D - 1e-3 && y.getY(c) > -SIM.H + D - 1e-3) continue; keep.push(a, b, c); }
-  box.setIndex(keep);
-  poolGroup.add(new THREE.Mesh(box, tileMat));
-  // bordillo de piedra y terraza
-  const stone = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.85 });
-  const top = -SIM.H + D, t = 0.32;
-  [[hx * 2 + 2 * t, t, 0, hz + t / 2], [hx * 2 + 2 * t, t, 0, -hz - t / 2], [t, hz * 2, hx + t / 2, 0], [t, hz * 2, -hx - t / 2, 0]].forEach(([w, d, x, z]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), stone); m.position.set(x, top + 0.06, z); poolGroup.add(m);
+  const top = -SIM.H + D, bot = -SIM.H - base;
+  // interior con azulejos (se ve por encima del agua)
+  poolGroup.add(new THREE.Mesh(openBox(hx * 2, D, hz * 2, -SIM.H + D / 2, top), tileMat));
+  // exterior del vaso: gresite
+  const ow = hx + wall, oz = hz + wall;
+  poolGroup.add(new THREE.Mesh(openBox(ow * 2, top - bot, oz * 2, (top + bot) / 2, top), stoneMat(2)));
+  // albardilla de piedra sobre el muro, con un poco de vuelo
+  const cw = wall + 0.06, ch = 0.08, cm = stoneMat(1);
+  [[2 * (hx + cw), cw, 0, hz + cw / 2], [2 * (hx + cw), cw, 0, -hz - cw / 2], [cw, 2 * hz, hx + cw / 2, 0], [cw, 2 * hz, -hx - cw / 2, 0]].forEach(([w, d, x, z]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, ch, d), cm); m.position.set(x, top + ch / 2, z); poolGroup.add(m);
   });
-  const deck = new THREE.Mesh(new THREE.RingGeometry(1, 1, 4, 1), stone);
-  poolGroup.add(new THREE.HemisphereLight(0xcfe8ff, 0x445544, 0.9));
-  const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 6, 2); poolGroup.add(dl);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xd9d2c3, roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = top - 0.001;
-  // agujero para el vaso: cuatro planos alrededor
-  const gm = ground.material; poolGroup.add(...[[60, 30 - hz - t, 0, hz + t + (30 - hz - t) / 2], [60, 30 - hz - t, 0, -(hz + t + (30 - hz - t) / 2)], [30 - hx - t, hz * 2 + 2 * t, hx + t + (30 - hx - t) / 2, 0], [30 - hx - t, hz * 2 + 2 * t, -(hx + t + (30 - hx - t) / 2), 0]].map(([w, d, x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), gm); m.rotation.x = -Math.PI / 2; m.position.set(x, top - 0.002, z); return m; }));
+  // peana: se desliza con el vaso pero no se inclina
+  const ph = bot - ground, peana = new THREE.Mesh(new THREE.BoxGeometry(2 * ow - 0.6, ph, 2 * oz - 0.6), stoneMat(1));
+  peana.position.y = ground + ph / 2; standGroup.add(peana);
+  // terraza fija
+  const terr = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), stoneMat(0));
+  terr.rotation.x = -Math.PI / 2; terr.position.y = ground; poolScene.add(terr);
+  tankU.uTankY.value.set(bot, top + ch);
 }
 
 // ======================= Escena y cámara =======================
@@ -594,16 +662,18 @@ function setScene(name) {
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == name));
   $('shake').disabled = name != 'piscina'; document.querySelector('[data-m="move"]').disabled = name != 'piscina';
   if (name == 'mar') {
-    poolGroup.visible = false; if (!sea) buildSea(); sea.visible = true;
+    poolScene.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
+    simU.walls.value = 0; // mar abierto: los bordes absorben las ondas, no rebotan
     waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
     cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
     if (S.mode == 'move') setMode('cam');
   } else {
-    if (sea) sea.visible = false; buildPool(); poolGroup.visible = true;
+    if (sea) sea.visible = false; buildPool(); poolScene.visible = true;
     SIM.N = [160, 256, 320][S.quality]; SIM.sub = [3, 4, 5][S.quality];
+    simU.walls.value = 1;
     waterU.uPool.value = 1; waterU.uSimL.value.set(SIM.Lx, SIM.Lz);
-    cam.th = 0.7; cam.ph = 0.55; cam.d = MOB ? 15 : 11.5; cam.look.set(0, -0.3, 0);
+    cam.th = 0.7; cam.ph = 0.5; cam.d = MOB ? 17 : 13; cam.look.set(0, -0.6, 0);
   }
   waterU.uSimTexel.value = 1 / SIM.N;
   T.p.set(0, 0, 0); T.v.set(0, 0, 0); T.tgt.set(0, 0, 0); T.ang.set(0, 0, 0); T.angV.set(0, 0, 0); T.angT.set(0, 0, 0);
@@ -633,10 +703,13 @@ function tankStep(dt) {
   const aa = new V3().copy(T.angT).sub(T.ang).multiplyScalar(kr).addScaledVector(T.angV, -cr);
   T.angV.addScaledVector(aa, dt); T.ang.addScaledVector(T.angV, dt);
   e.set(T.ang.x, 0, T.ang.z); q.setFromEuler(e); qInv.copy(q).invert();
-  poolGroup.position.copy(T.p); poolGroup.quaternion.copy(q);
+  poolGroup.position.copy(T.p); poolGroup.quaternion.copy(q); standGroup.position.copy(T.p);
+  tankU.uTank.value.set(T.p.x, T.p.z, POOL.hx + POOL.wall, POOL.hz + POOL.wall);
   // aceleración efectiva en el plano de la piscina: componente de la gravedad por la inclinación menos la aceleración del vaso
   const gL = new V3(0, -9.81, 0).applyQuaternion(qInv), aL = T.acc.clone().applyQuaternion(qInv);
-  return new THREE.Vector2(gL.x - aL.x, -(gL.z - aL.z)); // el eje v de la textura apunta hacia -z
+  // límite de aceleración: un tirón brusco (flechas, arrastre rápido) hacía explotar la simulación
+  const a2 = new THREE.Vector2(gL.x - aL.x, -(gL.z - aL.z)); // el eje v de la textura apunta hacia -z
+  return a2.length() > 6 ? a2.setLength(6) : a2;
 }
 
 // ----------------------- olas del mar (Gerstner) -----------------------
@@ -657,10 +730,31 @@ let drag = null, pinch0 = 0, pinchD = 0;
 function hitWater(ev) {
   const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (S.scene == 'mar') { const p = new V3(); if (!ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null; const u = p.x / SIM.Lx + 0.5, v = p.z / SIM.Lz + 0.5; return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.98 ? [u, v, p] : null; }
+  if (S.scene == 'mar') {
+    // el rayo corta la ola, no el plano y=0: con mar de fondo la diferencia es de varios metros
+    const p = new V3(), g = new THREE.Vector2(); let h = 0;
+    for (let it = 0; it < 4; it++) {
+      if (!ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), -h), p)) return null;
+      // punto de la malla sin desplazar (g) cuyo desplazamiento de Gerstner cae en p
+      g.set(p.x, p.z);
+      for (let j = 0; j < 3; j++) { const d = gerstnerCPU(g.x, g.y); g.set(p.x - d.x, p.z - d.z); }
+      h = gerstnerCPU(g.x, g.y).y;
+    }
+    const u = g.x / SIM.Lx + 0.5, v = g.y / SIM.Lz + 0.5; return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.98 ? [u, v, p] : null;
+  }
   const inv = poolGroup.matrixWorld.clone().invert(), lr = ray.ray.clone().applyMatrix4(inv), p = new V3();
   if (!lr.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null;
   const u = p.x / SIM.Lx + 0.5, v = 0.5 - p.z / SIM.Lz; return u > 0 && u < 1 && v > 0 && v < 1 ? [u, v, p] : null;
+}
+// copia en CPU del desplazamiento de Gerstner del sombreador de vértices
+function gerstnerCPU(x, z) {
+  const o = new V3(), t = U.uTime.value;
+  waterU.uW.value.forEach((w, i) => {
+    const k = 2 * Math.PI / w.w, om = Math.sqrt(9.81 * k), A = w.z;
+    const ph = k * (w.x * x + w.y * z) - om * t + i * 1.7, Q = Math.min(0.55 / (k * A * 6 + 1e-4), 1);
+    o.x += Q * A * w.x * Math.cos(ph); o.z += Q * A * w.y * Math.cos(ph); o.y += A * Math.sin(ph);
+  });
+  return o;
 }
 function floorHit(ev) { const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const p = new V3(); return ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p) ? p : null; }
 el.addEventListener('contextmenu', ev => ev.preventDefault());
@@ -718,7 +812,13 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea = null; } setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { waterU, U, S, cam, setWaves, waterMat, get sea() { return sea; } };
+window.__oleaje = { waterU, U, S, T, cam, camera, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
+  // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
+  simMin() { const N = SIM.N, b = new Uint16Array(N * N * 4); renderer.readRenderTargetPixels(rtA, 0, 0, N, N, b);
+    const hf = x => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return s * (e ? Math.pow(2, e - 15) * (1 + f / 1024) : Math.pow(2, -14) * f / 1024); };
+    let m = 1e9, mi = 0;
+    for (let i = 0; i < N * N; i++) { const h = hf(b[i * 4]); if (h < m) { m = h; mi = i; } }
+    return [(mi % N + 0.5) / N, (Math.floor(mi / N) + 0.5) / N, m]; } };
 // ----------------------- medidor de GPU -----------------------
 const GT = { ext: renderer.capabilities.isWebGL2 ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null, q: [], ms: 0, sum: 0, n: 0 };
 function gpuBegin() { if (!GT.ext || GT.q.length > 6) return false; const q = gl.createQuery(); gl.beginQuery(GT.ext.TIME_ELAPSED_EXT, q); GT.q.push(q); return true; }
@@ -753,7 +853,7 @@ function frame(now) {
   simStep(Math.min(dt, 1 / 50), accel);
   if (canSim) waterU.tSim.value = rtA.texture;
   // cámara
-  const lk = S.scene == 'piscina' ? new V3(T.p.x * 0.6, -0.3, T.p.z * 0.6) : cam.look;
+  const lk = cam.look; // la cámara no sigue al vaso: así se ve que se mueve
   camera.position.set(lk.x + cam.d * Math.sin(cam.th) * Math.cos(cam.ph), lk.y + cam.d * Math.sin(cam.ph), lk.z + cam.d * Math.cos(cam.th) * Math.cos(cam.ph));
   if (S.scene == 'mar') camera.position.y = Math.max(camera.position.y, 1.4);
   camera.lookAt(lk);
