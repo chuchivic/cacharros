@@ -100,9 +100,12 @@ h1{font-family:'Barlow Condensed',Barlow,sans-serif;letter-spacing:.01em}
     <label class="rng">Gravedad <output id="gravO"></output><input id="grav" type="range" min="0.2" max="2" step="0.05" value="1"></label>
     <label class="rng">Masa de la bola <output id="massO"></output><input id="mass" type="range" min="0.3" max="4" step="0.1" value="1"></label>
     <label class="rng">Potencia del explosivo <output id="powO"></output><input id="pow" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+    <label class="rng">Polvo <output id="dustAmtO"></output><input id="dustAmt" type="range" min="0" max="2.5" step="0.1" value="1"></label>
+    <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="-1.5" max="1.5" step="0.05" value="0.25"></label>
   </section>
   <section style="display:grid;gap:2px">
     <label class="tg"><input type="checkbox" id="dust" checked> Polvo y esquirlas</label>
+    <label class="tg"><input type="checkbox" id="realDust" checked> Polvo realista (nubes que ruedan por el suelo)</label>
     <label class="tg"><input type="checkbox" id="shake" checked> Temblor de cámara</label>
   </section>
   <p class="note">Física de sólidos rígidos con matter.js: cada pieza tiene masa, rozamiento e inercia, y las uniones del puente se rompen si se estiran demasiado.</p>
@@ -162,6 +165,173 @@ const Shell = {
   dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
 };
 </script>
+<script>// ---- Polvo de derrumbe: fluido 2D de baja resolución (fluidos estables de Stam) ----
+// La rejilla cubre el mundo desde (x0, y0) con celdas de lado cw; la fila de abajo apoya en el suelo.
+// Campos: velocidad (u, v; v positivo hacia abajo), densidad de polvo d, calor q (explosiones) y textura n.
+class DustField {
+  constructor(nx, ny, x0, y0, cw) {
+    this.nx = nx; this.ny = ny; this.x0 = x0; this.y0 = y0; this.cw = cw;
+    const N = nx * ny, F = () => new Float32Array(N);
+    this.u = F(); this.v = F(); this.u0 = F(); this.v0 = F();
+    this.d = F(); this.d0 = F(); this.q = F(); this.q0 = F(); this.n = F(); this.n0 = F();
+    this.p = F(); this.div = F(); this.cu = F(); this.sh = F(); this.sm = F();
+    this.n.fill(0.5);
+    this.wind = 0.15; this.heavy = 1; this.iters = 14; this.kH = 0.045; this.keep = 0.9992;
+  }
+  clear() { for (const k of ['u', 'v', 'd', 'q']) this[k].fill(0); this.n.fill(0.5); }
+  // coordenadas del mundo → celda (fraccionaria)
+  gx(x) { return (x - this.x0) / this.cw; }
+  gy(y) { return (y - this.y0) / this.cw; }
+  // nube: densidad con textura turbulenta y velocidad inicial (en unidades del mundo por paso)
+  puff(x, y, amount, vx, vy, r, heat = 0) {
+    const { nx, ny, d, u, v, q, n, cw } = this;
+    const cx = this.gx(x), cy = this.gy(y), R = Math.max(1.2, r / cw), R2 = R * R;
+    const i0 = Math.max(0, (cx - R * 2) | 0), i1 = Math.min(nx - 1, Math.ceil(cx + R * 2));
+    const j0 = Math.max(0, (cy - R * 2) | 0), j1 = Math.min(ny - 1, Math.ceil(cy + R * 2));
+    const ux = vx / cw, vy2 = vy / cw;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = i + 0.5 - cx, dy = j + 0.5 - cy, r2 = (dx * dx + dy * dy) / R2;
+      if (r2 > 4) continue;
+      const k = Math.exp(-r2 * 1.6), c = i + j * nx, rnd = Math.random();
+      d[c] += amount * k * (0.55 + 0.9 * rnd);
+      n[c] = n[c] * (1 - k) + rnd * k;
+      u[c] += ux * k; v[c] += vy2 * k;
+      if (heat) q[c] += heat * k;
+    }
+  }
+  // onda expansiva: empuja el aire hacia fuera y levanta un anillo de polvo caliente
+  blast(x, y, R, amount) {
+    const { nx, ny, u, v, d, q, n, cw } = this;
+    const cx = this.gx(x), cy = this.gy(y), Rc = R / cw;
+    const i0 = Math.max(0, (cx - Rc) | 0), i1 = Math.min(nx - 1, Math.ceil(cx + Rc)), j0 = Math.max(0, (cy - Rc) | 0), j1 = Math.min(ny - 1, Math.ceil(cy + Rc));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = i + 0.5 - cx, dy = j + 0.5 - cy, dd = Math.hypot(dx, dy) + 0.3;
+      if (dd > Rc) continue;
+      const f = 1 - dd / Rc, c = i + j * nx;
+      u[c] += dx / dd * f * 3.2; v[c] += dy / dd * f * 3.2 - f * 0.6;
+      const core = Math.exp(-(dd * dd) / (Rc * Rc * 0.08));
+      d[c] += amount * (0.6 * core + 0.5 * f * f) * (0.6 + 0.8 * Math.random());
+      q[c] += 1.6 * core;
+      n[c] = Math.random();
+    }
+  }
+  // un cuerpo en movimiento arrastra el aire que tiene debajo
+  drag(x, y, r, vx, vy) {
+    const { nx, ny, u, v, cw } = this;
+    const cx = this.gx(x), cy = this.gy(y), R = Math.max(1, r / cw);
+    const i0 = Math.max(0, (cx - R) | 0), i1 = Math.min(nx - 1, Math.ceil(cx + R)), j0 = Math.max(0, (cy - R) | 0), j1 = Math.min(ny - 1, Math.ceil(cy + R));
+    const ux = vx / cw, vy2 = vy / cw;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = i + 0.5 - cx, dy = j + 0.5 - cy; if (dx * dx + dy * dy > R * R) continue;
+      const c = i + j * nx; u[c] += (ux - u[c]) * 0.35; v[c] += (vy2 - v[c]) * 0.35;
+    }
+  }
+  bnd(f, kind) { // 1: u, 2: v, 0: escalar. Suelo abajo; lados y cielo abiertos
+    const { nx, ny } = this;
+    for (let i = 0; i < nx; i++) {
+      f[i] = f[i + nx]; // cielo
+      const b = i + (ny - 1) * nx, a = b - nx;
+      f[b] = kind == 2 ? 0 : kind == 1 ? f[a] * 0.6 : f[a];
+    }
+    for (let j = 0; j < ny; j++) { f[j * nx] = f[j * nx + 1]; f[j * nx + nx - 1] = f[j * nx + nx - 2]; }
+  }
+  advect(dst, src, u, v, kind) {
+    const { nx, ny } = this;
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const c = i + j * nx;
+      let x = i - u[c], y = j - v[c];
+      if (x < 0.5) x = 0.5; else if (x > nx - 1.5) x = nx - 1.5;
+      if (y < 0.5) y = 0.5; else if (y > ny - 1.5) y = ny - 1.5;
+      const i0 = x | 0, j0 = y | 0, s1 = x - i0, t1 = y - j0, s0 = 1 - s1, t0 = 1 - t1, b = i0 + j0 * nx;
+      dst[c] = s0 * (t0 * src[b] + t1 * src[b + nx]) + s1 * (t0 * src[b + 1] + t1 * src[b + nx + 1]);
+    }
+    this.bnd(dst, kind);
+  }
+  project() {
+    const { nx, ny, u, v, p, div } = this;
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const c = i + j * nx; div[c] = -0.5 * (u[c + 1] - u[c - 1] + v[c + nx] - v[c - nx]); p[c] = 0; }
+    this.bnd(div, 0); this.bnd(p, 0);
+    for (let k = 0; k < this.iters; k++) {
+      for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const c = i + j * nx; p[c] = (div[c] + p[c - 1] + p[c + 1] + p[c - nx] + p[c + nx]) * 0.25; }
+      this.bnd(p, 0);
+    }
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const c = i + j * nx; u[c] -= 0.5 * (p[c + 1] - p[c - 1]); v[c] -= 0.5 * (p[c + nx] - p[c - nx]); }
+    this.bnd(u, 1); this.bnd(v, 2);
+  }
+  step() {
+    const { nx, ny, u, v, d, q, cu } = this;
+    const N = nx * ny, wind = this.wind / this.cw * 4, hv = this.heavy;
+    // fuerzas: polvo denso que pesa (se arrastra por el suelo), polvo diluido que sube un poco, calor que sube, viento
+    for (let j = 1; j < ny - 1; j++) {
+      const alt = 1 - j / ny, wf = 0.25 + 0.75 * alt; // el viento sopla más fuerte en altura
+      for (let i = 1; i < nx - 1; i++) {
+        const c = i + j * nx, dd = d[c];
+        v[c] += this.kH * hv * dd * (dd - 0.1) / (1 + 0.5 * dd) - 0.035 * q[c] - 0.0015 * Math.min(dd, 0.1);
+        u[c] += (wind * wf - u[c]) * 0.0035 * (0.3 + Math.min(1, dd * 2));
+        u[c] *= 0.997; v[c] *= 0.995;
+      }
+    }
+    // confinamiento de vorticidad: mantiene los remolinos que dan textura a la nube
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const c = i + j * nx; cu[c] = 0.5 * (v[c + 1] - v[c - 1] - u[c + nx] + u[c - nx]); }
+    const eps = 0.11;
+    for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) {
+      const c = i + j * nx;
+      if (d[c] < 0.01 && q[c] < 0.01) continue;
+      const gxv = 0.5 * (Math.abs(cu[c + 1]) - Math.abs(cu[c - 1])), gyv = 0.5 * (Math.abs(cu[c + nx]) - Math.abs(cu[c - nx]));
+      const L = Math.hypot(gxv, gyv) + 1e-5, w = cu[c];
+      u[c] += eps * (gyv / L) * w; v[c] -= eps * (gxv / L) * w;
+    }
+    this.bnd(u, 1); this.bnd(v, 2);
+    this.project();
+    this.u0.set(u); this.v0.set(v);
+    this.advect(u, this.u0, this.u0, this.v0, 1); this.advect(v, this.v0, this.u0, this.v0, 2);
+    this.project();
+    // transporta polvo, calor y textura
+    this.d0.set(d); this.q0.set(q); this.n0.set(this.n);
+    this.advect(d, this.d0, u, v, 0); this.advect(q, this.q0, u, v, 0); this.advect(this.n, this.n0, u, v, 0);
+    // se diluye y se posa: lento cuando es denso, el calor se enfría deprisa
+    let total = 0;
+    for (let c = 0; c < N; c++) {
+      const x = d[c] * this.keep - 0.00002; d[c] = x > 0 ? (x < 6 ? x : 6) : 0; q[c] *= 0.95; total += d[c];
+      if (!(u[c] === u[c])) { u[c] = 0; v[c] = 0; d[c] = 0; } // NaN de seguridad
+    }
+    // difusión ligera: bordes suaves
+    const sm = this.sm;
+    sm.set(d);
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const c = i + j * nx; d[c] = sm[c] + 0.02 * (sm[c - 1] + sm[c + 1] + sm[c - nx] + sm[c + nx] - 4 * sm[c]); }
+    this.total = total;
+  }
+  // pinta en un ImageData: iluminación de atardecer con sol desde la izquierda y autosombra
+  render(img) {
+    const { nx, ny, d, q, n, sh } = this, px = img.data;
+    // sombra acumulada hacia el sol (arriba a la izquierda): barrido en diagonal
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const c = i + j * nx;
+      sh[c] = (i > 0 && j > 0) ? sh[c - nx - 1] * 0.9 + d[c - nx - 1] * 0.45 + (i > 1 ? d[c - 2] * 0.15 : 0) : d[c] * 0.3;
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const c = i + j * nx, o = c * 4;
+      // densidad suavizada 3×3 con la textura turbulenta
+      let dd = d[c];
+      if (i > 0 && j > 0 && i < nx - 1 && j < ny - 1) dd = (4 * d[c] + d[c - 1] + d[c + 1] + d[c - nx] + d[c + nx]) * 0.125;
+      const tex = 0.62 + 0.76 * n[c];
+      const dens = dd * tex;
+      if (dens < 0.004 && q[c] < 0.02) { px[o + 3] = 0; continue; }
+      const light = Math.exp(-sh[c] * 0.9);
+      const alt = j / ny, thin = Math.exp(-dens * 1.3);
+      // tono: zona iluminada cálida, sombra azulada; el polvo fino deja pasar más luz del cielo
+      let r = 102 + 140 * light + 20 * thin, g = 98 + 114 * light + 18 * thin, b = 104 + 72 * light + 26 * thin;
+      // luz rasante del sol bajo cerca del suelo
+      r += 22 * alt * light; g += 6 * alt * light;
+      const h = q[c];
+      if (h > 0.02) { const k = Math.min(1, h); r += 255 * k; g += 140 * k * k; b += 40 * k * k * k; }
+      px[o] = r > 255 ? 255 : r; px[o + 1] = g > 255 ? 255 : g; px[o + 2] = b > 255 ? 255 : b;
+      const a = 1 - Math.exp(-dens * 2.2) + Math.min(0.6, h * 0.5);
+      px[o + 3] = (a > 0.96 ? 0.96 : a) * 255;
+    }
+  }
+}
+</script>
 <script>
 {
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query, Vector, Sleeping } = Matter;
@@ -173,7 +343,7 @@ const MAT = {
   piedra: { density: 0.0028, friction: 0.85, base: '#958c78', edge: '#5d5646' },
   acero: { density: 0.012, friction: 0.3, base: '#3a3f44', edge: '#1b1e21' }
 };
-const S = { scene: 'torre', tool: 'bola', grav: 1, mass: 1, pow: 1, slow: false, paused: false, dust: true, shake: true };
+const S = { scene: 'torre', tool: 'bola', grav: 1, mass: 1, pow: 1, slow: false, paused: false, dust: true, shake: true, real: true, dustAmt: 1, wind: 0.25 };
 const INFO = {
   torre: 'Edificio de siete plantas: pilares y forjados de hormigón apoyados unos sobre otros.',
   muro: 'Muro de ladrillo con aparejo a soga: las hiladas se traban y caen en bloques.',
@@ -315,6 +485,7 @@ function rebuild() {
   Composite.clear(world, false, true);
   engine.gravity.y = S.grav;
   breakables = []; bullets = []; parts.length = 0; grab = null;
+  field.clear(); field.total = 0;
   const ground = Bodies.rectangle(800, GROUND + 100, 6000, 200, { isStatic: true, friction: 1, plugin: { ground: true } });
   Composite.add(world, ground);
   const r = SCENES[S.scene](1080);
@@ -329,10 +500,21 @@ function rebuild() {
 }
 function setBallMass(v) { if (ball) Body.setDensity(ball, 0.02 * v); }
 
+// ---------- polvo: campo de fluido ----------
+const DNX = Math.min(innerWidth, innerHeight) < 600 ? 110 : 160, DCW = (VIEW.x1 - VIEW.x0 + 80) / DNX;
+const DNY = Math.ceil((GROUND - VIEW.y0 + 60) / DCW) + 1;
+const field = new DustField(DNX, DNY, VIEW.x0 - 40, GROUND - (DNY - 1) * DCW, DCW);
+const dcv = document.createElement('canvas'); dcv.width = DNX; dcv.height = DNY;
+const dctx = dcv.getContext('2d'), dimg = dctx.createImageData(DNX, DNY);
+let fno = 0;
+const realOn = () => S.dust && S.real;
+function dustPuff(x, y, amt, vx, vy, r, heat) { if (realOn()) field.puff(x, y, amt * S.dustAmt, vx, vy, r, heat); }
+
 // ---------- partículas: polvo y esquirlas ----------
 const parts = [];
 function spawn(x, y, n, col, speed, kind) {
   if (!S.dust) return;
+  if (!kind && S.real) return; // el polvo lo hace el campo de fluido
   for (let i = 0; i < n && parts.length < 1800; i++) {
     const a = Math.random() * 6.283, v = speed * (0.3 + Math.random());
     parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.4, life: 1, decay: kind ? 0.012 + Math.random() * 0.015 : 0.006 + Math.random() * 0.01, r: kind ? 2 + Math.random() * 3 : 8 + Math.random() * 16, col, kind });
@@ -346,6 +528,11 @@ Events.on(engine, 'collisionStart', e => {
     const sp = p.collision.supports && p.collision.supports[0]; if (!sp) continue;
     const m = (A.plugin && MAT[A.plugin.mat]) || (B.plugin && MAT[B.plugin.mat]) || MAT.hormigon;
     spawn(sp.x, sp.y, Math.min(14, rv * 0.9) | 0, m.base, Math.min(4, rv * 0.25), 0);
+    const onGround = (A.plugin && A.plugin.ground) || (B.plugin && B.plugin.ground);
+    const mvx = (A.velocity.x + B.velocity.x) * 0.5, mvy = (A.velocity.y + B.velocity.y) * 0.5;
+    const soft = (A.plugin && A.plugin.mat == 'madera') || (B.plugin && B.plugin.mat == 'madera') ? 0.45 : 1;
+    dustPuff(sp.x, sp.y, Math.min(0.9, rv * 0.045) * soft * (onGround ? 1.5 : 1), mvx * 0.5 + (Math.random() - 0.5) * rv * 0.6, onGround ? -rv * 0.08 : mvy * 0.3 - rv * 0.15, 16 + rv * 2.2);
+    for (const b of [A, B]) if (!b.isStatic) { b.plugin = b.plugin || {}; b.plugin.hit = fno; }
     if (rv > 10) spawn(sp.x, sp.y, Math.min(10, rv * 0.5) | 0, m.edge, Math.min(9, rv * 0.5), 1);
     if (rv > 14) shakeIt(Math.min(10, rv * 0.35));
   }
@@ -365,6 +552,8 @@ function explode(p) {
   }
   for (const c of breakables) { const a = c.bodyB ? c.bodyB.position : c.pointA; if (Math.hypot(a.x - p.x, a.y - p.y) < R * 0.6) c.plugin.broken = true; }
   spawn(p.x, p.y, 70, '#d8cdb6', 7, 0); spawn(p.x, p.y, 40, '#2a2420', 14, 1); spawn(p.x, p.y, 30, '#ffb347', 10, 1);
+  if (realOn()) { field.blast(p.x, p.y, R * 0.85, 0.9 * S.dustAmt * Math.sqrt(S.pow)); if (GROUND - p.y < 160) field.puff(p.x, GROUND - 10, 1.2 * S.dustAmt, 0, -2, R * 0.5); }
+  for (const b of Composite.allBodies(world)) if (!b.isStatic && Math.hypot(b.position.x - p.x, b.position.y - p.y) < R) { b.plugin = b.plugin || {}; b.plugin.hit = fno; }
   flash = 1; rings.push({ x: p.x, y: p.y, r: 10, a: 1, R }); shakeIt(18 * Math.min(2, S.pow));
 }
 
@@ -509,6 +698,33 @@ function stepParts() {
   }
 }
 
+function stepDust(n) {
+  fno++;
+  field.wind = S.wind; field.heavy = 1;
+  // las piezas que se mueven arrastran el aire; las recién golpeadas sueltan polvo al caer y rozar
+  if (n == 0) for (const b of Composite.allBodies(world)) {
+    if (b.isStatic || b.isSleeping) continue;
+    const sp = Math.hypot(b.velocity.x, b.velocity.y); if (sp < 1.2) continue;
+    const r = Math.min(70, Math.sqrt(b.area) * 0.6);
+    field.drag(b.position.x, b.position.y, r, b.velocity.x, b.velocity.y);
+    const hit = b.plugin && b.plugin.hit != null ? fno - b.plugin.hit : 1e9;
+    if (b !== ball && hit < 90 && sp > 2.5 && Math.random() < 0.5) {
+      const soft = b.plugin && b.plugin.mat == 'madera' ? 0.35 : 1;
+      field.puff(b.position.x - b.velocity.x * 2, b.position.y - b.velocity.y * 2, 0.035 * Math.min(sp, 12) * soft * S.dustAmt * (1 - hit / 90), -b.velocity.x * 0.2, -b.velocity.y * 0.2, r * 0.8);
+    }
+  }
+  field.step();
+}
+function drawDust() {
+  if (!realOn() || !(field.total > 0.02)) return;
+  field.render(dimg); dctx.putImageData(dimg, 0, 0);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-50, -50, W + 100, wy(GROUND) + 50); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(dcv, wx(field.x0), wy(field.y0), DNX * DCW * scale, DNY * DCW * scale);
+  ctx.restore();
+}
+
 // ---------- bucle ----------
 let last = performance.now(), acc = 0;
 const STEP = 1000 / 60;
@@ -527,8 +743,9 @@ function frame(now) {
         const b = Vector.add(c.bodyB.position, Vector.rotate(c.pointB, c.bodyB.angle));
         if (Vector.magnitude(Vector.sub(a, b)) > c.plugin.brk) c.plugin.broken = true;
       }
-      for (const c of breakables) if (c.plugin.broken && !c.plugin.gone) { Composite.remove(world, c); c.plugin.gone = true; const p = c.bodyB.position; spawn(p.x, p.y, 10, '#c9a272', 4, 1); }
+      for (const c of breakables) if (c.plugin.broken && !c.plugin.gone) { Composite.remove(world, c); c.plugin.gone = true; const p = c.bodyB.position; spawn(p.x, p.y, 10, '#c9a272', 4, 1); dustPuff(p.x, p.y, 0.25, 0, -1, 24); }
       stepParts();
+      if (realOn()) stepDust(n);
       acc -= STEP; n++;
     }
     if (n == 3) acc = 0;
@@ -560,6 +777,7 @@ function frame(now) {
     ctx.strokeStyle = 'rgba(245,197,24,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(p.x), wy(p.y)); ctx.lineTo(wx(grab.pointA.x), wy(grab.pointA.y)); ctx.stroke();
   }
   drawParts();
+  drawDust();
   for (let i = rings.length - 1; i >= 0; i--) {
     const r = rings[i]; r.r += (r.R - r.r) * 0.18; r.a *= 0.9;
     ctx.strokeStyle = `rgba(255,220,160,${r.a})`; ctx.lineWidth = 4 * r.a + 1;
@@ -582,7 +800,10 @@ $('slowBtn').addEventListener('click', toggleSlow);
 const setGrav = Shell.range('grav', v => '×' + v.toFixed(2), v => { S.grav = v; engine.gravity.y = v; snapS(); });
 const setMass = Shell.range('mass', v => '×' + v.toFixed(1), v => { S.mass = v; setBallMass(v); snapS(); });
 const setPow = Shell.range('pow', v => '×' + v.toFixed(1), v => { S.pow = v; snapS(); });
-Shell.check('dust', v => { S.dust = v; if (!v) parts.length = 0; snapS(); });
+Shell.check('dust', v => { S.dust = v; if (!v) { parts.length = 0; field.clear(); field.total = 0; } snapS(); });
+Shell.check('realDust', v => { S.real = v; if (!v) { field.clear(); field.total = 0; } snapS(); });
+const setDustAmt = Shell.range('dustAmt', v => v == 0 ? 'nada' : '×' + v.toFixed(1), v => { S.dustAmt = v; snapS(); });
+const setWind = Shell.range('wind', v => Math.abs(v) < 0.05 ? 'calma' : (v > 0 ? '→ ' : '← ') + Math.abs(v).toFixed(2), v => { S.wind = v; snapS(); });
 Shell.check('shake', v => { S.shake = v; snapS(); });
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('select,input')) return;
@@ -592,13 +813,16 @@ addEventListener('keydown', ev => {
   else return;
   ev.preventDefault();
 });
-function snapS() { const { scene, tool, grav, mass, pow, slow, dust, shake } = S; Shell.snap(() => ({ scene, tool, grav, mass, pow, slow, dust, shake })); }
+function snapS() { const { scene, tool, grav, mass, pow, slow, dust, shake, real, dustAmt, wind } = S; Shell.snap(() => ({ scene, tool, grav, mass, pow, slow, dust, shake, real, dustAmt, wind })); }
 
 Shell.start(d => {
   if (d.scene && SCENES[d.scene]) S.scene = d.scene;
   if (d.tool && HINT[d.tool]) S.tool = d.tool;
   if (typeof d.grav == 'number') setGrav(d.grav);
   if (typeof d.pow == 'number') setPow(d.pow);
+  if (typeof d.dustAmt == 'number') setDustAmt(d.dustAmt);
+  if (typeof d.wind == 'number') setWind(d.wind);
+  if (typeof d.real == 'boolean') { $('realDust').checked = d.real; S.real = d.real; }
   if (d.slow) toggleSlow();
   Shell.layout(onResize);
   rebuild();
