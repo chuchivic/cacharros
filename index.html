@@ -502,11 +502,14 @@ void main(){
   float glint = step(0.9985, hash2(floor(vGrid*34.0 + floor(uTime*10.0)*vec2(0.37,0.71)))) * pow(sd, 90.0) * fade;
   col += sunC * glint * 3.0 * (1.0 - uCloudy*0.8);
   // espuma: crestas que se pliegan + espuma de la simulación, con textura de encaje
-  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.86, 0.5, J) * clamp((uWind - 0.35)*1.4 + (uSwell - 0.6)*0.6, 0.0, 1.0);
+  // borreguillos: crestas altas y empinadas rompen cuando hay viento suficiente
+  float hN2 = clamp(vH / (0.35 + 1.4*uSwell) * 0.5 + 0.5, 0.0, 1.0);
+  float steep = length(vec2(n.x, n.z));
+  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.58, 0.82, hN2) * smoothstep(0.08, 0.3, steep) * smoothstep(0.86, 0.6, J + 0.25) * clamp((uWind - 0.3)*1.6 + (uSwell - 0.6)*0.5, 0.0, 1.0) * 1.6;
   float f0 = clamp(wc + sf*1.2, 0.0, 1.5) * uFoam;
   vec2 fq = vGrid*0.9 + uWindDir*uTime*0.15;
   float lace = fbm(fq*2.2) * 0.6 + fbm(fq*7.0 + 3.0) * 0.4;
-  float foam = smoothstep(0.38, 0.62, lace * f0 + f0*0.35) * clamp(f0*1.5, 0.0, 1.0);
+  float foam = smoothstep(0.3, 0.6, lace * f0 * 1.2 + f0*0.4) * clamp(f0*1.8, 0.0, 1.0);
   foam += smoothstep(0.7, 1.0, f0) * 0.4;
   foam = clamp(foam, 0.0, 1.0) * mix(1.0, 0.4, 1.0-fade);
   vec3 foamCol = (vec3(0.9, 0.95, 0.97) * (0.55 + 0.45*max(dot(N, normalize(uSun)), 0.0)) * (0.35 + 0.65*length(sunC)/3.0)) + refl*0.25;
@@ -705,7 +708,7 @@ Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea = null; } setScene(S.scene); });
 function snap() { const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality })); }
 
-window.__oleaje = { waterU, U, S, cam, setWaves, get sea() { return sea; } };
+window.__oleaje = { waterU, U, S, cam, setWaves, waterMat, get sea() { return sea; } };
 // ======================= Bucle =======================
 let last = performance.now(), time = 0;
 function frame(now) {
