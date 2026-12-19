@@ -502,7 +502,7 @@ void main(){
   float glint = step(0.9985, hash2(floor(vGrid*34.0 + floor(uTime*10.0)*vec2(0.37,0.71)))) * pow(sd, 90.0) * fade;
   col += sunC * glint * 3.0 * (1.0 - uCloudy*0.8);
   // espuma: crestas que se pliegan + espuma de la simulación, con textura de encaje
-  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.78, 0.2, J) * smoothstep(0.15, 0.9, uSwell + uWind*0.6);
+  float wc = uPool > 0.5 ? 0.0 : smoothstep(0.86, 0.5, J) * clamp((uWind - 0.35)*1.4 + (uSwell - 0.6)*0.6, 0.0, 1.0);
   float f0 = clamp(wc + sf*1.2, 0.0, 1.5) * uFoam;
   vec2 fq = vGrid*0.9 + uWindDir*uTime*0.15;
   float lace = fbm(fq*2.2) * 0.6 + fbm(fq*7.0 + 3.0) * 0.4;
