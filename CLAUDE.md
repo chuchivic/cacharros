@@ -11,7 +11,9 @@ Simulador de agua en WebGL (three.js r128 desde cdnjs). Todo está en `index.htm
 
 ## Probar
 - Servidor en WSL: `python3 -m http.server 8000` en la carpeta del repo; se abre desde Windows en `http://localhost:8000/`.
-- En el equipo hay Edge (no Chrome) y una RTX 2060, unas 3-4 veces más rápida que una gráfica integrada: presupuesto de GPU de unos 4 ms por fotograma en Normal y 2 ms en Ligera.
+- En el equipo hay Edge (no Chrome) y una RTX 2060, unas 4-6 veces más rápida que una gráfica integrada: presupuesto de GPU de 1 ms por fotograma en Normal y 0,5 ms en Ligera, medidos en la RTX.
+- Medir el tiempo de GPU siempre sin sincronía vertical (`--disable-gpu-vsync --disable-frame-rate-limit`) y a 1600×1000. A 60 fps la GPU baja el reloj y todos los ms salen inflados unas cinco veces y casi iguales entre calidades.
+- `waterMat.defines.DBG_FLAT = 1` (y `needsUpdate`) deja el agua con un color plano: sirve para separar el coste de la geometría del de los píxeles.
 - Parámetros de URL para pruebas reproducibles: ver la cabecera del bloque principal de `index.html` (`?scene=`, `?light=`, `?t=`…). `?nosim` desactiva la simulación.
 - Depuración en vivo: `window.__oleaje`.
 
