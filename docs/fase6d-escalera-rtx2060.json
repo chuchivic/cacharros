@@ -1,0 +1,13 @@
+{
+  "nota": "Escalera de tamaños de la costa (Fase 6d), RTX 2060, 1600x1000, ?bench=none + benchCase (3 rondas de 30 fotogramas, calentamiento 60 pasos), mediana de la media por fotograma en ms. Es una sola pasada y sin repeticiones alternadas: orientativo. Los casos marcados invalido superan 128 MiB por buffer de almacenamiento (1,68 M particulas x 80 B) y dieron errores de WebGPU (BindGroup invalido): sus ms no valen. Se arreglo pidiendo requiredLimits en requestDevice.",
+  "casos": [
+    { "caso": "alta base", "rejilla": [128, 52, 64], "particulas": 385160, "frame_ms": 3.170, "sim_ms": 2.012, "ssf_ms": 1.145 },
+    { "caso": "alta z128", "rejilla": [128, 52, 128], "particulas": 848880, "frame_ms": 5.742, "sim_ms": 4.177, "ssf_ms": 1.538 },
+    { "caso": "alta z192", "rejilla": [128, 52, 192], "particulas": 1307192, "frame_ms": 8.234, "sim_ms": 6.350, "ssf_ms": 1.863 },
+    { "caso": "alta z256", "rejilla": [128, 52, 256], "particulas": 1769624, "invalido": "supera 128 MiB por buffer (141,6 MB)" },
+    { "caso": "ultra base", "rejilla": [176, 60, 88], "particulas": 823904, "frame_ms": 7.420, "sim_ms": 4.375, "ssf_ms": 3.025 },
+    { "caso": "ultra z176", "rejilla": [176, 60, 176], "particulas": 1753456, "invalido": "supera 128 MiB por buffer (140,3 MB)" }
+  ],
+  "limites_adaptador": { "maxStorageBufferBindingSize": 2147483644, "maxBufferSize": 2147483648 },
+  "enorme_lectura_HUD": { "rejilla": [128, 52, 320], "particulas": 2173272, "sim_ms": 7.71, "dibujado_ms": 2.28, "total_ms": 10.00, "errores_webgpu": 0, "nota": "una lectura del HUD tras ~12 s con el bucle de la vista, no un banco alternado" }
+}

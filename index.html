@@ -55,7 +55,7 @@
   <h2>Luz</h2>
   <div class="seg" id="lights"><button data-l="dia">Mediodía</button><button data-l="tarde">Tarde</button><button data-l="ocaso">Atardecer</button><button data-l="tormenta">Tormenta</button></div>
   <h2>Calidad</h2>
-  <select id="qual"><option value="ligera">Ligera</option><option value="normal">Normal</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select>
+  <select id="qual"><option value="ligera">Ligera</option><option value="normal">Normal</option><option value="alta">Alta</option><option value="ultra">Ultra</option><option value="enorme">Enorme</option></select>
   <p id="help"></p>
 </div>
 <div id="hud">cargando…</div>
@@ -91,6 +91,7 @@ const PRESETS = {
   normal: { gx: 48, gy: 40, gz: 48, n: 120000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
   alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
   ultra:  { gx: 128, gy: 80, gz: 128, n: 1000000, iters: 56, scale: 1.0, blur: 12, td: 10, tk: 4, sortN: 32 },   // Fase 5: sin tope de ms (más partículas, rejilla más fina, resolución completa)
+  enorme: { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },      // Fase 6d: costa enorme (solo la escena costa lo usa; solver y dibujado como Alta, ventana mucho más ancha)
 };
 // Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
 const FINAL = { surf: true, flat: true, tsc: 0.25, tsub: 4, pm: 'tile', mouse: true, kd: 3, bil: true, rad: 0.75, jit: 0, sr: 2.5 };
@@ -101,7 +102,7 @@ const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0, ultra: 1.0 };   // escala 
 const PIS = { ligera: { gx: 36, gy: 26, gz: 23, depth: 10, free: 6 }, normal: { gx: 48, gy: 32, gz: 29, depth: 14, free: 8 }, alta: { gx: 76, gy: 38, gz: 41, depth: 18, free: 10 }, ultra: { gx: 100, gy: 46, gz: 53, depth: 19, free: 12 } };
 const PED = 5;   // alto de la peana (celdas) bajo la piscina
 // Fase 4: costa. Rejilla por calidad (x = hacia la orilla; la profundidad del agua = wl − 2 ≤ ~17 celdas, límite del solver); hw = altura de la ola generada por el pistón
-const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 }, ultra: { gx: 176, gy: 60, gz: 88, wl: 21, hw: 6 } };   // Fase 5: Ultra (agua de 19 celdas, en el límite del solver: comprobar el reposo antes de dar cifras)   // Fase 4b: cala (más ancha en z)
+const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 }, ultra: { gx: 176, gy: 60, gz: 88, wl: 21, hw: 6 }, enorme: { gx: 128, gy: 52, gz: 320, wl: 19, hw: 5 } };   // Fase 5: Ultra (agua de 19 celdas, en el límite del solver: comprobar el reposo antes de dar cifras)   // Fase 4b: cala (más ancha en z)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
 const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'env', 'shade'];
 const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'env', 'shade'];
@@ -132,8 +133,8 @@ function mkCfg(ov = {}) {
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    rain: num('rain', { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000 }[q] ?? 5000),      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia)
-    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 13 : 22), light: str('light', 'dia'), dz: num('dz', cos ? 1.5 : 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0 }[q] ?? 0.5),
+    rain: num('rain', { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000, enorme: 12000 }[q] ?? 5000),      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia)
+    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 13 : 22), light: str('light', 'dia'), dz: num('dz', cos ? 1.5 : 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0, enorme: 0.5 }[q] ?? 0.5),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
@@ -1493,7 +1494,10 @@ async function init() {
   adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('No hay adaptador WebGPU.');
   const feats = ['timestamp-query'].filter(f => adapter.features.has(f));
-  dev = await adapter.requestDevice({ requiredFeatures: feats });
+  // Costa enorme: más de 1,6 M partículas (80 B cada una) no caben en el máximo por defecto de un buffer de almacenamiento (128 MiB); se pide a la GPU lo que ofrezca, hasta 1 GiB
+  const LIM = 1 << 30, lim = {};
+  for (const k of ['maxStorageBufferBindingSize', 'maxBufferSize']) lim[k] = Math.min(adapter.limits[k], LIM);
+  dev = await adapter.requestDevice({ requiredFeatures: feats, requiredLimits: lim });
   dev.addEventListener('uncapturederror', e => logErr('WebGPU: ' + e.error.message));
   dev.lost.then(i => logErr('Dispositivo perdido: ' + i.message));
   prof = new Prof(dev);
@@ -1611,6 +1615,14 @@ function coastGeom(gx, gy, gz, wl, ppc, o) {
   for (let i = 0; i < nb; i++) bumps.push({ x: xs0 + rng() * (xc1 - xs0), z: 3 + rng() * (gz - 6), r: (2.2 + rng() * 2.4) * Math.max(sc, 0.75), a: (1.5 + rng() * 3.5) * dep / 13 });   // callaos
   // farallones: pilares de flancos casi verticales que asoman del agua (fx, fz en fracciones de la rejilla; r en celdas; up = altura sobre el nivel del agua)
   const stacks = [[0.52, 0.30, 3.2, 8, 1], [0.60, 0.70, 2.6, 5, 2], [0.42, 0.56, 2.2, 3.5, 3], [0.67, 0.46, 2.8, 6.5, 4]].map(([fx, fz, r, up, sd]) => ({ x: fx * W, z: fz * gz, r: r * Math.max(sc, 0.8), top: wl + up * dep / 13, sd }));
+  // Fase 6d: rocas escarpadas. Agujas cónicas de flancos casi verticales (su número crece con el área de la ventana) y crestas de ruido en la roca que asoma del agua.
+  // Con la ventana de Normal salen 4 agujas; con la enorme (128×320), ~59. El fondo bajo el agua no se toca (el reposo medido sigue valiendo).
+  const hsh = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vnz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (hsh(i, j) * (1 - u) + hsh(i + 1, j) * u) * (1 - v) + (hsh(i, j + 1) * (1 - u) + hsh(i + 1, j + 1) * u) * v; };
+  const rdg = (x, y) => { let s = 0, a = 1, t = 0; for (let o = 0; o < 3; o++) { s += a * (1 - Math.abs(2 * vnz(x * (1 << o), y * (1 << o)) - 1)); t += a; a *= 0.5; } return s / t; };   // crestas 0..1
+  const rs = mulberry32(4242), spires = [], nsp = Math.max(4, Math.round(gx * gz / 700));
+  for (let i = 0; i < nsp; i++) { const r = (1.4 + rs() * 2.2) * Math.max(sc, 0.8); spires.push({ x: (0.40 + 0.38 * rs()) * W, z: 6 + rs() * (gz - 12), r, top: wl + (2 + rs() * 9) * dep / 13, sd: 20 + i }); }
   const nx = gx + 1, nz = gz + 1, H = new Float32Array(4 + nx * nz);
   H[0] = nx; H[1] = nz;
   let hmax = 0;
@@ -1620,9 +1632,15 @@ function coastGeom(gx, gy, gz, wl, ppc, o) {
     for (const b of bumps) { const d = Math.hypot(x - b.x, z - b.z) / b.r; if (d < 1) h += b.a * (1 - d * d) ** 2; }
     h += 0.3 * Math.sin(1.7 * x + 0.6 * z) * Math.sin(1.1 * z - 0.9 * x) * sm(yf + 0.5, yf + 2, h);       // rugosidad
     h += 1.3 * Math.sin(0.31 * x + 1) * Math.sin(0.23 * z) * sm(plat - 2, plat - 0.5, h);                     // meseta ondulada
+    h += (1.2 + 2.4 * dep / 13) * (rdg(x * 0.33, z * 0.33) - 0.5) * sm(wl - 1, wl + 2.5, h);       // Fase 6d: roca sobre el agua con crestas
     for (const s of stacks) {
       const dx = x - s.x, dz = z - s.z, a = Math.atan2(dz, dx), rr = s.r * (1 + 0.18 * Math.sin(a * 3 + s.sd * 7) + 0.1 * Math.sin(a * 5 + s.sd * 3)), d = Math.hypot(dx, dz) / rr;
       if (d < 1.45) h = Math.max(h, yf + (s.top - yf) * (1 - sm(0.55, 1.45, d)) * (0.92 + 0.16 * Math.sin(x * 0.9 + s.sd) * Math.sin(z * 0.8)));
+    }
+    for (const s of spires) {       // agujas: cono con flancos casi verticales y punta irregular
+      const dx = x - s.x, dz = z - s.z; if (Math.abs(dx) > s.r * 2 || Math.abs(dz) > s.r * 2) continue;
+      const a = Math.atan2(dz, dx), rr = s.r * (1 + 0.25 * Math.sin(a * 3 + s.sd) + 0.15 * Math.sin(a * 5 + s.sd * 2)), d = Math.hypot(dx, dz) / rr;
+      if (d < 1.3) h = Math.max(h, yf + (s.top - yf) * Math.pow(1 - d / 1.3, 0.75) * (0.8 + 0.4 * rdg(x * 0.9 + s.sd, z * 0.9)));
     }
     // acantilados laterales (z = 0 y z = gz): sobresalen del agua en la boca de la cala y suben hacia el fondo; el derecho es más bajo
     const hf = 0.5 + 0.5 * sm(0.08 * W, 0.55 * W, x), zl = 4 + 2.5 * Math.sin(x * 0.21 + 1.2) + 1.5 * Math.sin(x * 0.47), zr = gz - (4 + 2.5 * Math.sin(x * 0.17 + 2.4) + 1.5 * Math.sin(x * 0.53 + 1));
@@ -1664,6 +1682,7 @@ function terrTexData(C) {
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
     return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v; };
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const rdg2 = (x, y) => { let s = 0, a = 1, t = 0; for (let o = 0; o < 3; o++) { s += a * (1 - Math.abs(2 * vn(x * (1 << o), y * (1 << o)) - 1)); t += a; a *= 0.5; } return s / t; };   // crestas 0..1
   const h0 = new Float32Array(W * Ht), yf = C.yf, wl = C.wl, Wg = C.nx - 1, zc = C.zc, nzg = C.nz - 1;
   // Fase 6b: fuera de la rejilla, la costa se prolonga como un lugar: la tierra queda a x > xcoast(z) (acantilado casi vertical hacia el mar, meseta que sube tierra adentro) y el resto es mar.
   // Cabos (parábolas que salen hacia el mar, los dos primeros prolongan los brazos de la cala) y farallones sueltos; bahías entre ellos. Terreno solo analítico: no entra en la simulación.
@@ -1679,7 +1698,7 @@ function terrTexData(C) {
   const ext = (x, z) => {
     const d = x - coastX(x, z) + 3 * (vn(x * 0.12 + 1, z * 0.12) - 0.5);
     const top = wl + 4 + (C.plat - wl - 4) * 0.8 * sm(0.08 * Wg, 0.55 * Wg, x) + 7 * sm(0, 70, d) + 3.5 * (vn(x * 0.07, z * 0.07 + 9) - 0.5) + 2 * (vn(x * 0.3, z * 0.3) - 0.5) * sm(2, 8, d);
-    let h = bed + (top - bed) * sm(0, 4, d);
+    let h = bed + (top - bed) * sm(0, 4, d) + 4 * (rdg2(x * 0.17, z * 0.17) - 0.5) * sm(2, 12, d) * sm(0, 4, d);      // Fase 6d: crestas en el terreno de fuera
     for (const s of outerStacks) {
       const dx = x - s.x, dz = z - s.z, a = Math.atan2(dz, dx), rr = s.r * (1 + 0.2 * Math.sin(a * 3 + s.sd * 7) + 0.1 * Math.sin(a * 5 + s.sd * 3)), q = Math.hypot(dx, dz) / rr;
       if (q < 1.5) h = Math.max(h, bed + (s.top - bed) * (1 - sm(0.5, 1.5, q)) * (0.92 + 0.16 * Math.sin(x * 0.7 + s.sd) * Math.sin(z * 0.6)));
@@ -2638,7 +2657,7 @@ async function view() {
         if (dyn.trying) { dyn.trying = false; dyn.hold = Math.min(dyn.hold * 2, 60); }     // la subida de resolución no cabe: espera el doble antes de reintentar
         dyn.slow = 0;
         if (dyn.lvl < RS.length - 1) { setLvl(dyn.lvl + 1); dyn.skip = 1; }
-        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'ultra' ? 'alta' : cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
+        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'enorme' ? 'alta' : cfg.q === 'ultra' ? 'alta' : cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
       }
     } else if (fast) {
       dyn.slow = 0; dyn.atMin = 0; dyn.fast++;
