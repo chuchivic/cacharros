@@ -4,7 +4,7 @@ Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** 
 
 **Ver:** https://chuchivic.github.io/oleaje-realista/ (necesita un navegador con WebGPU: Edge o Chrome recientes)
 
-Sucesor de [oleaje](https://github.com/chuchivic/oleaje), la versión 2.5D (aguas someras, three.js), que seguirá siendo el *fallback* para navegadores sin WebGPU.
+Sucesor de [oleaje](https://github.com/chuchivic/oleaje), la versión 2.5D (aguas someras, three.js). No hay *fallback*: sin WebGPU este simulador no funciona.
 
 ## Estado: Fases 0, 1, 2, 3, 4, 4b y 5 (mar abierto) hechas; siguiente: Fase 6 (aspecto). **Cierre de la Fase 5:** el reposo con el borde de relajación fallaba (velocidad rms 1,8 → 3,2 celdas/s en 8 s, nivel +0,9 celdas) por un fallo propio: la relajación se hacía sobre `v` con la gravedad ya sumada y la anulaba dentro de la zona. Corregido (el objetivo lleva `g·dt`): reposo con pendiente 1,00·g y v rms 0,42, y la reflexión baja a Kr 0,29-0,32 en Normal y 0,13 en Ligera (el pistón: 0,12-0,16). Datos: `docs/fase5-cierre-rtx2060.json`.
 
@@ -54,7 +54,7 @@ Límites conocidos:
    4. **HECHO (ver la fila de la Fase 5; falta el reposo y Ultra). Medir la absorción de verdad** (dos sondas para separar ola incidente y reflejada; pistón actual, esponja y zona de relajación), coste en Normal/Ligera/Alta, prueba de 40 s, y actualizar este README.
 6. Aspecto (espuma persistente, rocío, translucidez, reflejo del cielo, roca mojada; cáusticas y desenfoque de movimiento recortables).
 6b. **Costa de `oleaje` como escena** (idea del usuario, después de la Fase 5 y mejor tras la Fase 6, porque comparte la entrada de olas y el aspecto): importar el terreno del escenario «rocas» de https://github.com/chuchivic/oleaje (`/home/jesus/oleaje/index.html`: campo de alturas de 512² sobre 40 m, `terMat`, `ROCK.cpu`, `rockH`; pilares, terrazas y cantos rodados también son alturas) como `terr` del motor (`coastGeom`), con la roca por encima de `ROCK.solid` como celdas sólidas. **Por resolver (no probado):** escala (1 unidad = 1 m allí, 1 celda ≈ 6 cm aquí: 40 m ≈ 660 celdas, así que solo se simula una ventana de una cala y el resto es terreno y mar analíticos); portar el sombreado de la roca de `oleaje`; medir el coste del entorno con el terreno nuevo; sin voladizos ni cuevas (igual que allí). Cada escena tiene su propia rejilla: no hay acoplamiento entre escenas.
-7. Fallback WebGL2 con el 2.5D, prueba en móvil y documentación.
+7. Prueba en móvil y documentación. (Sin fallback WebGL2: descartado por el usuario; sin WebGPU no hay simulación.)
 
 ## Continuar en un chat nuevo
 

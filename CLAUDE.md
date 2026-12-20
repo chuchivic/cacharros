@@ -8,8 +8,8 @@ Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** 
 - **No hacer push a `main` sin el visto bueno del usuario**: cada push despliega (`.github/workflows/pages.yml`). Excepción ya concedida: el usuario autorizó subir y desplegar al terminar la Fase 0.
 - No decir que algo funciona sin haberlo medido. Si una técnica no cabe en el presupuesto, decirlo con datos.
 - Todo en WSL (`/home/jesus/oleaje-realista`); Edge corre en Windows (PowerShell solo para lanzarlo).
-- Tecnología: **WebGPU** (compute + render). Fallback WebGL2: la versión 2.5D de `oleaje` (decisión del plan; no se mantiene un segundo motor de fluido).
-- WGSL: los literales enteros están permitidos, pero en cualquier GLSL del fallback: solo literales float en constructores (`vec3(0.0, 1.0, 0.0)`) y hashes sin `sin()`. En WGSL usar hashes enteros (PCG), sin senos.
+- Tecnología: **WebGPU** (compute + render). **Sin fallback WebGL2** (decisión del usuario): no se mantiene un segundo motor ni se portan efectos a GLSL.
+- WGSL: usar hashes enteros (PCG), sin senos.
 - `timestampWrites` se escribe `beginningOfPassWriteIndex` / `endOfPassWriteIndex` (no `…PassIndex`: da command buffers inválidos y timestamps a 0 sin avisar). Escuchar siempre `uncapturederror`.
 - **Nunca leer la GPU de forma síncrona.** Lecturas solo con `mapAsync` sobre un anillo de buffers de staging (los timestamps y las estadísticas ya lo hacen).
 - **FLIP: `gridOld` = velocidad tras el P2G, ANTES de gravedad y fuerzas (ratón…).** Si se guarda después, el Δ del FLIP solo lleva la presión y la gravedad entra solo por la parte PIC (5 %): g efectiva ≈ 5 % (bug de las Fases 0-1, detectado en la Fase 2 porque la pendiente de presión salía 0,05·g). Toda fuerza nueva (viento, oleaje, obstáculos móviles) va en `grid_update` sumada a `v`, no a `v0`.
@@ -31,7 +31,7 @@ Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** 
 - Capturas y números de GPU/CPU solo cuando sean estrictamente necesarios para decidir algo; el informe completo con capturas y cifras se deja para el final de cada bloque o del proyecto, no fase a fase. No ser exhaustivo de más: no pulir ni verificar más allá de lo que pide la fase.
 - No decir que algo funciona sin haberlo comprobado; si una técnica no cabe en el presupuesto, decirlo con datos en vez de maquillarlo.
 - Medir siempre con `--disable-gpu-vsync --disable-frame-rate-limit --enable-webgpu-developer-features`, a 1600×1000, con medianas/medias de varias rondas alternando con y sin el efecto (el banco `?bench=...` y `abTest` ya lo hacen).
-- Nunca leer la GPU de forma síncrona (solo `mapAsync`). En GLSL del fallback: solo literales float en constructores y hashes sin `sin()`.
+- Nunca leer la GPU de forma síncrona (solo `mapAsync`).
 - Preguntar al usuario antes de hacer push a `main` (cada push despliega), salvo que lo pida explícitamente (lo pidió al cerrar las Fases 0, 3 y 4b).
 
 ## Presupuesto y medición
