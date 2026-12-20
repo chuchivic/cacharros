@@ -137,6 +137,7 @@ function mkCfg(ov = {}) {
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
+    foam: num('foam', 1), foamT: num('foamT', 4), fk: num('fk', 0.5), fth: num('fth', 4),   // Fase 6: espuma por partícula (0 = apagada), vida de la espuma en la superficie (s), opacidad por unidad de grosor de espuma y aceleración (en g) donde empieza a nacer
     scene, v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
@@ -149,7 +150,7 @@ function mkCfg(ov = {}) {
 /* ---------------- WGSL: simulación ---------------- */
 const WGSL_SIM = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
-struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,nodos) s=(dt,-gravedad,mezcla FLIP,0) e=(k de corrección de densidad (1/s), partículas por celda en reposo,0,0)
+struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f };   // g=(gx,gy,gz,n) d=(dx,dy,dz,nodos) s=(dt,-gravedad,mezcla FLIP, Fase 6: aceleración en g donde nace la espuma) e=(k de corrección de densidad (1/s), partículas por celda en reposo, Fase 6: ganancia de la espuma (0 = apagada), vida de la espuma (s))
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> parts: array<Part>;
 @group(0) @binding(2) var<storage, read_write> acc: array<atomic<i32>>;      // 6 por nodo: (momento, peso) × (u,v,w)
@@ -562,6 +563,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     var vNew = vec3f(0.0);
     var vOld = vec3f(0.0);
     var rows = array<vec3f, 3>(vec3f(0.0), vec3f(0.0), vec3f(0.0));
+    var dn = 0.0;     // densidad (partículas por celda) interpolada en la partícula, ×3 (una vez por componente)
     for (var c = 0u; c < 3u; c++) {
       let off = compOff(c);
       let q = xp - off;
@@ -582,7 +584,9 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
             let n = nid(b.x + dx, b.y + dy, b.z + dz);
             let a = grid[n][c];
             vn += wx * wy * wz * a;
-            vo += wx * wy * wz * gridOld[n][c];
+            let go = gridOld[n];
+            vo += wx * wy * wz * go[c];
+            dn += wx * wy * wz * go.w;
             gr += vec3f(dwx * wy * wz, wx * dwy * wz, wx * wy * dwz) * a;
           }
         }
@@ -592,6 +596,17 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
       rows[c] = gr;
     }
     var v = mix(vNew, pa.vel.xyz + (vNew - vOld), P.s.z);
+    // Fase 6, espuma persistente en cx.w (0..1): nace donde la aceleración de la partícula pasa de ~1,6 g (rompiente, impacto, chapoteo; el oleaje normal va a ~0,2 g y la caída libre es 1 g),
+    // más en el borde del agua (rho bajo) que dentro; las gotas sueltas (rho < 0,3) son siempre «rocío». Decae con una vida de foamT s en superficie y 4 veces más corta dentro.
+    var foam = pa.cx.w;
+    if (P.e.z > 0.0) {
+      let rho = dn / (3.0 * max(P.e.y, 0.001));
+      let aer = 1.0 - smoothstep(0.55, 0.95, rho);
+      let ag = length(v - pa.vel.xyz) / (P.s.x * abs(P.s.y));
+      let src = smoothstep(P.s.w, P.s.w * 2.5, ag) * (0.3 + 0.7 * aer) * P.e.z;
+      let spray = 1.0 - smoothstep(0.12, 0.3, rho);
+      foam = max(max(foam * exp(-P.s.x / mix(P.e.w * 0.25, P.e.w, aer)), src), spray);
+    }
     var x = xp + v * P.s.x;
     if (WL.c.z > 0.5) {
       // costa: en modo pistón el pistón empuja; en modo relajación no hay muro móvil y se amortigua exceso sobre la cresta objetivo
@@ -657,7 +672,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     if (dead) {
       parts[i] = Part(vec4f(1.5, 1.5, 1.5, -1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
     } else {
-      parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], 0.0), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
+      parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], foam), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
       // superficie: alguna de las 6 celdas vecinas no es fluido (aire o pared; las paredes se ven como cristal)
       let cc = vec3u(floor(x));
       isSurf = ctype[nid(cc.x - 1u, cc.y, cc.z)] != 1u || ctype[nid(cc.x + 1u, cc.y, cc.z)] != 1u
@@ -688,7 +703,7 @@ struct Cam { view: mat4x4f, proj: mat4x4f, prm: vec4f, sun: vec4f, prm2: vec4f, 
 @group(0) @binding(1) var<storage, read> parts: array<Part>;
 @group(0) @binding(2) var<storage, read> surf: array<u32>;
 
-struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32 };
+struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32, @location(2) foam: f32 };
 fn mkv(pi: u32, vi: u32) -> VOut {
   let corner = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u));
   let vc = cam.view * vec4f(parts[pi].pos.xyz, 1.0);
@@ -696,13 +711,14 @@ fn mkv(pi: u32, vi: u32) -> VOut {
   o.pos = cam.proj * (vc + vec4f(corner * cam.prm.x, 0.0, 0.0));
   o.uv = corner;
   o.cz = vc.z;
+  o.foam = parts[pi].cx.w;      // Fase 6: espuma de la partícula (0..1)
   return o;
 }
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut { return mkv(ii, vi); }
 @vertex fn vs_surf(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut { return mkv(surf[ii], vi); }
 @vertex fn vs_thick(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
   let k = ii * u32(cam.prm2.x);
-  if (k >= arrayLength(&parts) || parts[k].pos.w < 0.0) { var o: VOut; o.pos = vec4f(2.0, 2.0, 2.0, 1.0); o.uv = vec2f(0.0); o.cz = 0.0; return o; }
+  if (k >= arrayLength(&parts) || parts[k].pos.w < 0.0) { var o: VOut; o.pos = vec4f(2.0, 2.0, 2.0, 1.0); o.uv = vec2f(0.0); o.cz = 0.0; o.foam = 0.0; return o; }
   return mkv(k, vi);
 }
 struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
@@ -726,7 +742,8 @@ struct FD { @location(0) d: f32, @builtin(frag_depth) fd: f32 };
 @fragment fn fs_thick(in: VOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  return vec4f(2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)) * cam.prm2.x, 0.0, 0.0, 0.0);
+  let ch = 2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)) * cam.prm2.x;
+  return vec4f(ch, ch * smoothstep(0.2, 0.75, in.foam), 0.0, 0.0);      // r = grosor de agua, g = grosor de espuma (Fase 6; la espuma débil no cuenta, para que no salgan manchas)
 }
 
 @group(0) @binding(0) var src: texture_2d<f32>;
@@ -908,14 +925,27 @@ fn fluidCol(fp: vec4f, dc: f32, dimsI: vec2i, dims: vec2f, bil: bool, s: vec2i, 
   let v2w = mat3x3f(cam2.view[0].xyz, cam2.view[1].xyz, cam2.view[2].xyz);   // columnas de R; mundo = transpuesta · vista
   let Rw = vec3f(dot(v2w[0], Rv), dot(v2w[1], Rv), dot(v2w[2], Rv));
   let Nw = vec3f(dot(v2w[0], n), dot(v2w[1], n), dot(v2w[2], n));
-  let th = textureSampleLevel(tT, smp, fp.xy / cam2.prm.zw, 0.0).r * cam2.sun.w;
+  let thv = textureSampleLevel(tT, smp, fp.xy / cam2.prm.zw, 0.0).rg * cam2.sun.w;
+  let th = thv.x;
   let T = exp(-th * cam2.prm2.w * vec3f(0.12, 0.04, 0.025));
   let lit = (0.40 + 0.60 * max(dot(Nw, sun), 0.0)) * (1.0 - 0.35 * cam2.sk0.w);
   let scat = mix(cam2.wt1.xyz, cam2.wt0.xyz, T) * lit;     // turquesa donde el agua es fina, azul profundo donde es gruesa
   // fondo visto a través del agua (roca o azulejos): solo donde el agua es fina
-  let body = mix(scat, bed.xyz, clamp(pow(T.g, 3.0) * bed.w, 0.0, 1.0));
-  let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0 * (1.0 - cam2.sk0.w * 0.8);
-  return mix(body, skyc(Rw), F) + cam2.sk2.xyz * spec;
+  var body = mix(scat, bed.xyz, clamp(pow(T.g, 3.0) * bed.w, 0.0, 1.0));
+  // Fase 6, translucidez: a contraluz el sol atraviesa el agua fina (crestas, láminas y salpicaduras) y la tiñe del color del agua somera
+  let Dw = vec3f(dot(v2w[0], -V), dot(v2w[1], -V), dot(v2w[2], -V));
+  body += cam2.wt0.xyz * pow(clamp(dot(Dw, sun), 0.0, 1.0), 3.0) * pow(T.g, 4.0) * 0.2 * (1.0 - cam2.sk0.w);
+  // Fase 6, espuma: opacidad por el grosor de espuma de la columna (blanca, mate: tapa el reflejo y el brillo del agua)
+  // los bordes se rompen con ruido anclado al mundo (si no, la espuma sale como las bolas redondas de las partículas del pase de grosor, que va a 1/4 de resolución)
+  var fa = 0.0;
+  if (thv.y > 0.0005) {
+    let pw = vec3f(dot(v2w[0], pc - cam2.view[3].xyz), dot(v2w[1], pc - cam2.view[3].xyz), dot(v2w[2], pc - cam2.view[3].xyz));
+    let nzf = 0.65 * vnoise(pw * 1.7) + 0.35 * vnoise(pw * 4.9 + vec3f(7.0, 3.0, 1.0));
+    fa = smoothstep(0.18, 0.6, (1.0 - exp(-thv.y * cam2.prm2.y)) + (nzf - 0.5) * 0.7);
+  }
+  let spec = pow(max(dot(Rw, sun), 0.0), 300.0) * 3.0 * (1.0 - cam2.sk0.w * 0.8) * (1.0 - fa);
+  let base = mix(body, skyc(Rw), F * (1.0 - 0.7 * fa)) + cam2.sk2.xyz * spec;
+  return mix(base, foamTone(max(dot(Nw, sun), 0.0), skyc(Rw)), fa * 0.92);
 }
 
 // ---- mundo de la piscina (Fase 4b): terraza de baldosas con sombra, peana blanca, piscina rectangular de azulejos con borde blanco; el interior (paredes y fondo con cáusticas) se ve a través del agua ----
@@ -1478,7 +1508,7 @@ async function init() {
   const depthP = (vs, fs) => dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: vs }, fragment: { module: mr, entryPoint: fs, targets: [{ format: 'r32float' }] }, primitive: quad, depthStencil: dz });
   PL.depth = depthP('vs', 'fs_depth'); PL.depthS = depthP('vs_surf', 'fs_depth'); PL.depthSF = depthP('vs_surf', 'fs_depth_flat');
   const add = { color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' } };
-  PL.thick = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs_thick' }, fragment: { module: mr, entryPoint: 'fs_thick', targets: [{ format: 'r16float', blend: add }] }, primitive: quad });
+  PL.thick = dev.createRenderPipeline({ layout: 'auto', vertex: { module: mr, entryPoint: 'vs_thick' }, fragment: { module: mr, entryPoint: 'fs_thick', targets: [{ format: 'rg16float', blend: add }] }, primitive: quad });
   const ufl = 'unfilterable-float';
   PL.blurBGL = dev.createBindGroupLayout({ entries: [
     { binding: 0, visibility: CS, texture: { sampleType: ufl } },
@@ -1732,9 +1762,9 @@ function build(c) {
   dev.queue.writeBuffer(B.ind, 0, new Uint32Array([4, 0, 0, 0]));
   const params = mkb(64, U.UNIFORM | U.COPY_DST);
   const pd = new ArrayBuffer(64), dv = new DataView(pd);
-  [c.kd, gp.ppc, 0, 0].forEach((v, i) => dv.setFloat32(48 + i * 4, v, true));
+  [c.kd, gp.ppc, c.foam, c.foamT].forEach((v, i) => dv.setFloat32(48 + i * 4, v, true));
   [gx, gy, gz, n, D[0], D[1], D[2], N3].forEach((v, i) => dv.setUint32(i * 4, v, true));
-  [SIM.dt, -SIM.grav, SIM.flip, 0].forEach((v, i) => dv.setFloat32(32 + i * 4, v, true));
+  [SIM.dt, -SIM.grav, SIM.flip, c.fth].forEach((v, i) => dv.setFloat32(32 + i * 4, v, true));
   dev.queue.writeBuffer(params, 0, pd);
   const colB = [0, 1].map(k => { const b = mkb(16, U.UNIFORM | U.COPY_DST); dev.queue.writeBuffer(b, 0, new Uint32Array([k, 0, 0, 0])); return b; });
   const bg = (pl, m) => dev.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
@@ -1811,7 +1841,7 @@ function getRS(scale) {
 }
 function getTH(ts) {
   let r = S.thMap.get(ts); if (r) return r;
-  const t = dev.createTexture({ size: [Math.max(1, Math.round(cfg.W * ts)), Math.max(1, Math.round(cfg.H * ts))], format: 'r16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  const t = dev.createTexture({ size: [Math.max(1, Math.round(cfg.W * ts)), Math.max(1, Math.round(cfg.H * ts))], format: 'rg16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
   S.rt.push(t); r = { v: t.createView() }; S.thMap.set(ts, r); return r;
 }
 function shadeBG(rs, th, ts) {
@@ -1859,7 +1889,7 @@ function syncUniforms() {
   const cd = S.cdata, V = cfg.vaso, K = cfg.coast;
   const L = lightNow(), saz =(K ? -50 : 50) * Math.PI / 180, sel = L.el * Math.PI / 180, tS = S.steps * SIM.dt;
   cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32);
-  cd.set([Math.cos(sel) * Math.sin(saz), Math.sin(sel), Math.cos(sel) * Math.cos(saz), 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, K || V ? 3.0 : 1], 40);
+  cd.set([Math.cos(sel) * Math.sin(saz), Math.sin(sel), Math.cos(sel) * Math.cos(saz), 0.06], 36); cd.set([cfg.tsub, cfg.fk, cfg.bil ? 1 : 0, K || V ? 3.0 : 1], 40);
   if (K) S.wld = [K.useRel ? K.x0 : (S.coast ? S.coast.xp : K.x0), 0, envDims()[0] / cfg.W, cfg.world ? 2 : 0];
   cd.set(S.wld, 44); cd.set(V ? [V.cx, V.cz, V.yf, V.yr, V.hx, V.hz, V.tw, PED] : K ? [K.nx, K.nz, K.hmax, K.wl, cfg.gx, cfg.gy, cfg.gz, K.yf] : [0, 0, 0, 0, 0, 0, 0, 0], 48);
   cd.set([...L.zen, L.cl], 56); cd.set([...L.hor, tS], 60); cd.set([...L.sun, V ? V.level : 0], 64); cd.set([...L.w0, L.fog], 68); cd.set([...L.w1, 0], 72);
@@ -2413,6 +2443,18 @@ function sepRefl(ts, e1, e2, dx, w, k, t0, t1) {
   const Ai = Math.hypot(aiR, aiI) / Math.abs(den), Ar = Math.hypot(arR, arI) / Math.abs(den);
   return { Hi: +(2 * Ai).toFixed(3), Hr: +(2 * Ar).toFixed(3), Kr: +(Ar / Math.max(Ai, 1e-6)).toFixed(3), sinKdx: +s.toFixed(3) };
 }
+// Fase 6: espuma por partícula (cx.w, float 11 de 20): fracción de partículas vivas con espuma > 0,1 / 0,5 y media; y la parte que está en gotas sueltas (rho < 0,3 no se mide aquí: se ve como espuma ≥ 0,7 casi sin vecinos)
+function foamMetrics(sn) {
+  const { f } = sn, n = cfg.n; let m = 0, a = 0, b = 0, s = 0;
+  for (let i = 0; i < n; i++) { if (f[i * 20 + 3] < 0) continue; const w = f[i * 20 + 11]; if (!Number.isFinite(w)) continue; m++; s += w; if (w > 0.1) a++; if (w > 0.5) b++; }
+  return { vivas: m, espuma01: +(a / m).toFixed(4), espuma05: +(b / m).toFixed(4), media: +(s / m).toFixed(4) };
+}
+async function costaEspuma(name, ov, marks) {
+  build(mkCfg({ ...ov, scene: 'costa', mouse: false })); cfg.render = false; cfg.mouse = false;
+  const rows = [];
+  for (const t of marks) { await run(t - S.steps); rows.push({ t: +(S.steps * SIM.dt).toFixed(2), ...foamMetrics(await snap()) }); }
+  return { name, n: cfg.n, foam: cfg.foam, foamT: cfg.foamT, rows };
+}
 async function costaOla(name, ov, T) {
   build(mkCfg({ ...ov, scene: 'costa', mouse: false })); cfg.render = false; cfg.mouse = false;
   const C = cfg.coast, probes = [C.relX1 + 1, Math.floor(C.xs0)], ts = [], eta = probes.map(() => []), ymaxS = [], vmaxS = [], sobre = [], minxS = [];
@@ -2618,7 +2660,7 @@ async function view() {
   try {
     await init();
     build(mkCfg());
-    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics, pisSuite, pisRun, pisMetrics, vasoD, costaSuite, costaRest, costaOla, costaMetrics, terrD, sepRefl, waveEvalJS });
+    Object.assign(O, { run, stats, suite, build, mkCfg, prof, benchCase, abTest, ladder, study, finals, PRESS_CASES, SORT_CASES, getRS, readBuf, snap, fisRest, fisDam, fisuite, restMetrics, damMetrics, pisSuite, pisRun, pisMetrics, vasoD, costaSuite, costaRest, costaOla, costaEspuma, foamMetrics, costaMetrics, terrD, sepRefl, waveEvalJS });
     const mode = Q.get('bench');
     if (mode === 'cos') {
       $('hud').textContent = 'Validación de la costa…';
