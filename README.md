@@ -12,6 +12,7 @@ Agua hiperrealista en el navegador con WebGL: mar abierto y una piscina que se p
   - Un detector de choques (`impactScan`) lee cada 0,1 s una copia en CPU de la simulación y trabaja en las tres escenas: contactos con una pared (la roca o el anillo interior del vaso) y picos libres donde chocan frentes de olas (subida de nivel y convergencia del flujo a la vez). Los umbrales son propios de cada escena (tabla `CFG`). Cada choque suelta un chorro estrecho, gotas grandes balísticas y niebla blanca.
   - Máximo de partículas: Ligera 0, Normal 2500, Alta 4000.
   - Depuración (consola): `__oleaje.RS.dbg` guarda los máximos medidos (subida, convergencia, velocidad hacia la pared, choques emitidos) para calibrar umbrales, y `__oleaje.SC` es la copia en CPU de la simulación.
+- **Sonido de tormenta**: sintetizado con Web Audio, sin archivos. La lluvia suena con cuerpo grave-medio, siseo agudo y gotas sueltas, y crece con la tormenta; el viento sube y baja; y cada rayo trae su trueno: chasquido seco y retumbo grave con varios golpes, que llega más tarde y más sordo cuanto más lejos cae. El navegador no deja sonar hasta el primer clic o tecla. Botón **Sonido** o tecla `M` para silenciar; `?sound=0` arranca en silencio.
 - La calidad (Ligera, Normal, Alta) cambia de verdad el coste, y la resolución baja sola si no se llega a 60 fps.
 
 Todo está en un único `index.html` (three.js desde CDN), sin compilación; cada push a `main` se despliega solo en GitHub Pages.
