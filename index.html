@@ -406,8 +406,10 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
     for (var c = 0u; c < 3u; c++) {
       if (hasW[c] == 0u) { continue; }
       let fy = f32(ic.y) + compOff(c).y;
-      if (fy <= surf) { v[c] = mix(v[c], wv[c], k); }
-      else { v[c] *= (1.0 - 0.5 * k); }
+      // la gravedad ya está sumada en v: el objetivo debe llevarla también (si no, la relajación la anula en la zona, la presión queda por debajo de la hidrostática y entra agua: reposo inestable)
+      let gdt = geff[c] * P.s.x;
+      if (fy <= surf) { v[c] = mix(v[c], wv[c] + gdt, k); }
+      else { v[c] = mix(v[c], gdt, 0.5 * k); }
     }
   }
   var t = 2u;
