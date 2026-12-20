@@ -1165,7 +1165,7 @@ struct RV { @builtin(position) pos: vec4f, @location(0) col: vec4f };
   w -= normalize(fall) * (1.2 + 1.6 * hr) * f32(vi & 1u);
   let d = length(rel);
   let st = cam.se0.y;
-  let a = (1.0 - smoothstep(20.0, 31.0, d)) * smoothstep(1.0, 4.0, d) * step(cam.se0.x, w.y) * (0.45 + 0.55 * hr) * st * select(1.0, 0.25, (vi & 1u) == 1u);
+  let a = (1.0 - smoothstep(20.0, 31.0, d)) * smoothstep(1.0, 4.0, d) * step(cam.se0.x, w.y) * (0.45 + 0.55 * hr) * smoothstep(0.3, 0.8, st) * select(1.0, 0.25, (vi & 1u) == 1u);
   var c = mix(cam.sk1.xyz, cam.sk0.xyz, 0.3) * 1.25 + cam.sk2.xyz * 0.04;
   c = mix(c, vec3f(0.5, 0.56, 0.64), st * 0.8) + vec3f(0.5, 0.6, 0.8) * cam.fl0.x;
   var o2: RV;
@@ -1696,10 +1696,22 @@ const LIGHTS = {
 // Relámpagos (Fase 5, portado de oleaje): con tormenta, cada 3 a 9 s cae uno hacia donde mira la cámara: destello doble (sube de golpe, se apaga y vuelve a los 0,17 s)
 // y, casi siempre, un rayo ramificado. Va por reloj de pared (no por pasos de simulación) y con semilla fija, así que es reproducible en las capturas.
 // `?flash=0` lo apaga (el banco lo apaga por defecto, para no mezclar su coste), `?flash=hold` lo deja encendido (para capturas).
+// Transición de luz (como en oleaje: ~1,7 s con curva suave): al cambiar `cfg.light` se interpolan todos los valores numéricos de LIGHTS por reloj de pared.
+// Primera llamada y banco (?bench): instantáneo. Lo que depende de la tormenta (lluvia, relámpagos, niebla en cortinas) entra y sale con el valor interpolado.
+const LS = { name: null, from: null, to: null, t: 1, last: 0, cur: null };
+const lnum = L => [L.el, ...L.zen, ...L.hor, ...L.sun, L.cl, ...L.w0, ...L.w1, L.fog, L.storm || 0];
+function lightNow() {
+  const now = performance.now(), dt = LS.last ? Math.min(0.1, (now - LS.last) / 1000) : 0; LS.last = now;
+  const tgt = LIGHTS[cfg.light] || LIGHTS.dia;
+  if (LS.name !== cfg.light) { const inst = !LS.cur || Q.has('bench'); LS.name = cfg.light; LS.to = lnum(tgt); LS.from = inst ? LS.to : LS.cur; LS.t = inst ? 1 : 0; }
+  if (LS.t < 1) LS.t = Math.min(1, LS.t + dt * 0.6);
+  const k = LS.t * LS.t * (3 - 2 * LS.t), v = LS.from.map((x, i) => x + (LS.to[i] - x) * k); LS.cur = v;
+  return { el: v[0], zen: v.slice(1, 4), hor: v.slice(4, 7), sun: v.slice(7, 10), cl: v[10], w0: v.slice(11, 14), w1: v.slice(14, 17), fog: v[17], storm: v[18] };
+}
 const FL = { t: -1, next: 2, last: 0, rng: mulberry32(77), az: 0, seed: 0, bolt: 0, v: 0 };
 function flashStep() {
   const now = performance.now(), dt = FL.last ? Math.min(0.1, (now - FL.last) / 1000) : 0; FL.last = now;
-  const L = LIGHTS[cfg.light] || LIGHTS.dia, mode = Q.get('flash') ?? (Q.has('bench') ? '0' : 'auto');
+  const L = lightNow(), mode = Q.get('flash') ?? (Q.has('bench') ? '0' : 'auto');
   if (!(L.storm >= 0.5) || mode === '0') { FL.v = 0; FL.t = -1; return; }
   if (mode === 'hold') { FL.v = 1; if (!FL.bolt) { FL.az = Math.atan2(-S.view[2], -S.view[10]); FL.bolt = 1; } return; }
   if (FL.t < 0) { FL.next -= dt; if (FL.next <= 0) { FL.az = Math.atan2(-S.view[2], -S.view[10]) + (FL.rng() - 0.5) * 0.9; FL.seed = FL.rng() * 50; FL.bolt = FL.rng() < 0.8 ? 1 : 0; FL.t = 0; } }
@@ -1710,7 +1722,7 @@ function flashStep() {
 function boostEnv(u, dur) { return u < 0 || u > dur ? 0 : Math.sin(Math.PI * u / dur) ** 2; }      // «ola gigante» de la costa: serie de olas más grandes durante dur segundos
 function syncUniforms() {
   const cd = S.cdata, V = cfg.vaso, K = cfg.coast;
-  const L = LIGHTS[cfg.light] || LIGHTS.dia, saz = (K ? -50 : 50) * Math.PI / 180, sel = L.el * Math.PI / 180, tS = S.steps * SIM.dt;
+  const L = lightNow(), saz =(K ? -50 : 50) * Math.PI / 180, sel = L.el * Math.PI / 180, tS = S.steps * SIM.dt;
   cd.set(S.view, 0); cd.set(S.proj, 16); cd.set([cfg.rad, cfg.scale, cfg.W, cfg.H], 32);
   cd.set([Math.cos(sel) * Math.sin(saz), Math.sin(sel), Math.cos(sel) * Math.cos(saz), 0.06], 36); cd.set([cfg.tsub, cfg.tsc, cfg.bil ? 1 : 0, K || V ? 3.0 : 1], 40);
   if (K) S.wld = [S.coast ? S.coast.xp : K.x0, 0, envDims()[0] / cfg.W, cfg.world ? 2 : 0];
@@ -1795,7 +1807,7 @@ function renderFrame(enc, targetView, shadeFmt) {
   }
   p = enc.beginRenderPass({ colorAttachments: [{ view: targetView, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: prof.tw('shade', 0, 1) });
   p.setPipeline(shadePipe(shadeFmt)); p.setBindGroup(0, shadeBG(rs, th, cfg.tsc)); p.draw(3);
-  if (cfg.coast && cfg.world && cfg.rain > 0 && (LIGHTS[cfg.light] || LIGHTS.dia).storm >= 0.5) {      // lluvia: estrías en GPU encima del fotograma ya compuesto
+  if (cfg.coast && cfg.world && cfg.rain > 0 && LS.cur && LS.cur[18] > 0.3) {      // lluvia: estrías en GPU encima del fotograma ya compuesto
     const rp = rainPipe(shadeFmt); S.rainBG = S.rainBG || dev.createBindGroup({ layout: rp.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: S.camB } }] });
     p.setPipeline(rp); p.setBindGroup(0, S.rainBG); p.draw(2, cfg.rain);
   }
