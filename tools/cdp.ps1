@@ -9,14 +9,16 @@ param(
   [int]$W = 1600, [int]$H = 1000,
   [switch]$NoVsync,   # medir GPU: sin sincronía vertical
   [switch]$Keep,      # dejar Edge abierto al terminar
-  [string[]]$Flags = @()  # flags extra de Edge (p. ej. --enable-webgpu-developer-features)
+  [string[]]$Flags = @(),  # flags extra de Edge (p. ej. --enable-webgpu-developer-features)
+  [int]$Port = 9222,       # puerto de depuración: usar otro si hay otra sesión usando el 9222 (dos scripts con el mismo puerto/perfil se pisan y se matan el Edge)
+  [string]$ProfileName = 'oleaje-cdp-profile'   # perfil temporal de Edge (distinto por proyecto/sesión)
 )
 $ErrorActionPreference = 'Stop'
 # con -File, powershell no separa las comas: los pasos se pueden pasar como una sola cadena separada por " ;; "
 $Steps = @(($Steps -join ' ;; ') -split ' ;; ' | Where-Object { $_ })
-$port = 9222
+$port = $Port
 $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-$prof = Join-Path $env:TEMP 'oleaje-cdp-profile'
+$prof = Join-Path $env:TEMP $ProfileName
 function Test-Port { try { (Invoke-WebRequest "http://127.0.0.1:$port/json/version" -UseBasicParsing -TimeoutSec 1) | Out-Null; $true } catch { $false } }
 $started = $null
 if (-not (Test-Port)) {
@@ -86,4 +88,4 @@ foreach ($s in $Steps) {
 }
 if ($script:log.Count) { Write-Output '--- consola ---'; $script:log | ForEach-Object { Write-Output $_ } }
 $ws.Dispose()
-if ($started -and -not $Keep) { Stop-Process -Id $started.Id -Force -ErrorAction SilentlyContinue; Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*oleaje-cdp-profile*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
+if ($started -and -not $Keep) { Stop-Process -Id $started.Id -Force -ErrorAction SilentlyContinue; Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*$ProfileName*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
