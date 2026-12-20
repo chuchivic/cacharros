@@ -45,13 +45,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .note{margin:0;color:var(--mute);font-size:13px}
 kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 #toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
+.tgrow{display:flex;gap:6px}
+.sliders{display:grid;gap:8px}
+#hide,#show{display:none;border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+#show{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-height:44px}
 @media (max-width:760px){
   aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
   aside h2,.info{display:none}
   aside.closed>:not(.keep){display:none}
   .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .chips.keepline button{flex:none}
-  #toggle{display:block}
+  #toggle{display:block;flex:1}
+  #hide{display:block}
+  body.nopanel aside{display:none}
+  body.nopanel #show{display:block}
   #hint{display:none}
   header{left:14px;top:10px;max-width:none;right:14px}
   h1{font-size:23px}
@@ -71,6 +78,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
   <div id="stats">&nbsp;</div>
 </header>
 <p id="hint"></p>
+<button id="show" aria-controls="panel" aria-expanded="false">☰ Menú</button>
 
 <aside id="panel">
   <section class="keep">
@@ -94,7 +102,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
     <button id="shake">Agitar</button>
     <button id="rain">Lluvia: no</button>
   </div>
-  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, oleaje y luz</button></div>
+  <div class="keep tgrow"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, oleaje y luz</button><button id="hide" aria-controls="panel" title="Ocultar el menú">Ocultar</button></div>
   <section>
     <h2>Luz</h2>
     <div class="chips" id="lights">
@@ -104,7 +112,7 @@ header h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
       <button data-l="tormenta">Tormenta</button>
     </div>
   </section>
-  <section style="display:grid;gap:8px">
+  <section class="sliders">
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="1.6" step="0.02" value="0.7"></label>
     <label class="rng">Mar de fondo (oleaje) <output id="swellO"></output><input id="swell" type="range" min="0" max="2" step="0.02" value="1"></label>
     <label class="rng">Espuma <output id="foamO"></output><input id="foam" type="range" min="0" max="2" step="0.05" value="1"></label>
@@ -134,7 +142,7 @@ const Shell = {
       const top = mob ? (opts.mobTop ?? 58) : 0;
       stage.style.top = top + 'px';
       stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      stage.style.bottom = mob && r.height ? Math.max(0, H - r.top) + 'px' : '0px';
       onResize(stage.clientWidth, stage.clientHeight);
     };
     addEventListener('resize', fit);
@@ -142,6 +150,17 @@ const Shell = {
     const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
     tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
     panel.classList.add('closed');
+    // en móvil el menú se puede ocultar del todo para ver el agua a pantalla completa
+    const setHidden = h => {
+      document.body.classList.toggle('nopanel', h);
+      $('show').setAttribute('aria-expanded', !h);
+      try { localStorage.setItem('oleaje-nopanel', h ? '1' : '0'); } catch (e) {}
+      requestAnimationFrame(fit);
+    };
+    $('hide').addEventListener('click', () => { setHidden(true); $('show').focus(); });
+    $('show').addEventListener('click', () => setHidden(false));
+    let saved = null; try { saved = localStorage.getItem('oleaje-nopanel'); } catch (e) {}
+    if (saved == '1') document.body.classList.add('nopanel');
     fit();
     return fit;
   },
@@ -2097,7 +2116,7 @@ Shell.start(d => {
   for (const [k, p] of [['wind', 'wind'], ['swell', 'swell'], ['foam', 'foam'], ['dir', 'dir'], ['quality', 'q']]) {
     const v = qNum(p); if (v == null) continue; S[k] = v; if ($(k)) { $(k).value = v; $(k).dispatchEvent(new Event('input')); }
   }
-  if (QS.get('ui') == '0') { $('panel').style.display = 'none'; $('hint').style.display = 'none'; }
+  if (QS.get('ui') == '0') { $('panel').style.display = 'none'; $('hint').style.display = 'none'; $('show').remove(); }
   $('quality').value = S.quality;
   Shell.layout(() => fit());
   setLight(S.light, true); setLightBtn(S.light); applyLight(0);
