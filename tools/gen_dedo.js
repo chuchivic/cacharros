@@ -37,6 +37,7 @@ const FING = {
   anular: { B: [375, 1176], a: 35 * D2R, hw: 16 },
   menique: { B: [339, 1193], a: 33 * D2R, hw: 15 },
 };
+const TIP = { c0: 2, r: 15, d0: 134, d1: 137, L: 25, W: 0.68 };     // yema del corazon (coords del dedo): eje desplazado, radio, tramo recto y centro del casquete
 const CURL = ['pulgar', 'indice', 'anular', 'menique'], KC = 0.36;
 const WX = 40, WY = 430, WW = 600, WH = 870;        // ventana de trabajo
 const EYE = { xl: 350, xr: 422, yk: 316, yt: 324, yL: 336, yb: 342, yend: 358 };
@@ -310,11 +311,33 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
           }
         }
         const Fm = FING.corazon, [dm, mm] = memb(Fm, q0x, q0y, 26);   // el corazon se alarga un poco al sacarlo
+        if (P.ext > 0.001) {                           // la pintura afila el dedo hacia la punta: se ensancha el ultimo tramo para que no sea un cono
+          const dq = (qx - Fm.B[0]) * Math.cos(Fm.a) + (qy - Fm.B[1]) * Math.sin(Fm.a);
+          const cq = (qx - Fm.B[0]) * -Math.sin(Fm.a) + (qy - Fm.B[1]) * Math.cos(Fm.a) - TIP.c0;
+          const wide = sstep(85, 140, dq) * P.ext * (1 - sstep(TIP.r + 2, TIP.r + 9, Math.abs(cq)));
+          const dc = cq * (TIP.W - 1) * wide;          // sample mas cerca del eje = dedo mas ancho
+          qx += -Math.sin(Fm.a) * dc; qy += Math.cos(Fm.a) * dc;
+        }
         if (mm > 0.001 && km !== 1) { const sh3 = (26 + (dm - 26) / km - dm) * mm; qx += Math.cos(Fm.a) * sh3; qy += Math.sin(Fm.a) * sh3; }
       }
-      const ah = sampM(mHand, qx, qy);
+      let ah = sampM(mHand, qx, qy);
+      if (P.ext > 0.001) {                            // la yema del corazon es roma: se redondea la punta que en la pintura se afila
+        const Fc = FING.corazon, cax = Math.cos(Fc.a), cay = Math.sin(Fc.a);
+        const ddx = qx - Fc.B[0], ddy = qy - Fc.B[1];
+        const dd = ddx * cax + ddy * cay, cc = ddx * -cay + ddy * cax - TIP.c0;
+        if (dd > TIP.d0 - 14 && dd < TIP.d1 + TIP.L + 3 && Math.abs(cc) < TIP.r + 3) {
+          const dist = dd <= TIP.d1 ? Math.abs(cc) : Math.hypot((dd - TIP.d1) * TIP.r / TIP.L, cc);     // distancia al eje de la capsula
+          const cap = sstep(TIP.r + 1.5, TIP.r - 1.5, dist) * sstep(TIP.d0 - 14, TIP.d0, dd) * P.ext;
+          if (dd > TIP.d1 - 2) ah = ah * (1 - P.ext);   // pasado el arranque del casquete manda solo la yema redondeada, no el pico original
+          if (cap > ah) {
+            const dc = Math.min(dd, TIP.d0 + 2), cl = Math.max(-TIP.r + 3, Math.min(TIP.r - 3, cc)) + TIP.c0;   // color de la propia yema, sin pico
+            samp(Fc.B[0] + cax * dc - cay * cl, Fc.B[1] + cay * dc + cax * cl, tmp2);
+            ah = cap; qx = NaN;                        // qx = NaN: el color ya esta en tmp2
+          }
+        }
+      }
       if (ah > 0.003) {
-        samp(qx, qy, tmp2);
+        if (qx === qx) samp(qx, qy, tmp2);
         // al salir de debajo de la otra mano y de la manga recibe mas luz: se levantan las sombras (gamma) y un poco los altos
         const lift = 1 / (1 + 0.28 * eu), hg = 1 + 0.04 * eu;
         for (let c = 0; c < 3; c++) tmp2[c] = Math.min(255, 255 * Math.pow(tmp2[c] / 255, lift) * hg);
