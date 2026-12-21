@@ -24,11 +24,12 @@ const SLEEVE = [[100,1030],[130,995],[180,990],[235,1005],[262,1040],[250,1085],
 const E = [90, 1080];                               // codo (pivote del antebrazo)
 const WR0 = [256, 1100];                            // muneca en reposo (pivote de la mano)
 const A0 = Math.atan2(1215 - 1100, 545 - 256);      // eje de la mano en reposo
-const E_SHIFT = [45, -40];                         // el codo sube un poco al levantar el brazo
-const WR_T = [365, 985];                            // muneca con el brazo levantado
-const A_T = -106 * Math.PI / 180, SC_T = 1.22;      // el corazon queda vertical; la mano se acerca al espectador
-// dedos (px de mona.jpg, medidos sobre el contorno dibujado): base, angulo del eje, semiancho
+const E_SHIFT = [35, -45];                         // el codo sube un poco al levantar el brazo
 const D2R = Math.PI / 180;
+const ANG_T = -62 * D2R;                            // el antebrazo gira ~70 grados alrededor del codo (casi vertical)
+const REL_T = -35 * D2R;                            // la mano respecto al antebrazo: de +14 a -35 (extension de muneca ~50 grados, dentro de los ~70 posibles)
+const LEN_T = 0.95, SC_T = 1.22;                    // el antebrazo se acorta un poco (escorzo hacia el espectador) y la mano se acerca
+// dedos (px de mona.jpg, medidos sobre el contorno dibujado): base, angulo del eje, semiancho
 const FING = {
   pulgar: { B: [436, 1102], a: 25 * D2R, hw: 8 },
   indice: { B: [430, 1111], a: 38 * D2R, hw: 24 },
@@ -37,7 +38,7 @@ const FING = {
   menique: { B: [339, 1193], a: 33 * D2R, hw: 15 },
 };
 const CURL = ['pulgar', 'indice', 'anular', 'menique'], KC = 0.36;
-const WX = 40, WY = 480, WW = 600, WH = 820;        // ventana de trabajo
+const WX = 40, WY = 430, WW = 600, WH = 870;        // ventana de trabajo
 const EYE = { xl: 350, xr: 422, yk: 316, yt: 324, yL: 336, yb: 342, yend: 358 };
 const MOUTH = { xl: 398, xr: 472, y: 443 };
 
@@ -48,14 +49,16 @@ const norm = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a
 // ---------- tiempo ----------
 function pose(t) {
   const bell = (c, w) => Math.exp(-Math.pow((t - c) / w, 2));
-  const up = sstep(0.8, 3.4, t) * (1 - sstep(8.0, 10.4, t));      // el brazo sube y baja
+  const up = sstep(0.8, 3.3, t) * (1 - sstep(8.0, 10.4, t));      // el antebrazo sube y baja (el codo manda)
+  const sw = Math.min(1, Math.max(0, (t - 1.3) / 2.2)), c1 = 1.1, c3 = c1 + 1;   // la muneca llega despues y sobrepasa un poco (easeOutBack)
+  const wr = (1 + c3 * Math.pow(sw - 1, 3) + c1 * Math.pow(sw - 1, 2)) * (1 - sstep(7.7, 9.9, t));
   const fist = sstep(1.7, 3.1, t) * (1 - sstep(7.0, 8.2, t));     // los cuatro dedos se pliegan
   const ext = sstep(2.9, 3.5, t) * (1 - sstep(6.9, 7.6, t));      // el corazon se estira
   const pop = ext * (1 + 0.10 * bell(3.55, 0.22));                // pequeno "latigazo" al sacarlo
   const env = sstep(3.7, 4.1, t) * (1 - sstep(6.8, 7.2, t));
   const jig = env * Math.sin(2 * Math.PI * (t - 3.7) * 1.7);      // el gesto se remarca con vaivenes
   const smile = sstep(2.6, 3.8, t) * (1 - sstep(7.4, 9.0, t));
-  return { up, fist, ext, pop, env, jig, ph: 0, wink: 0, smile };
+  return { up, wr, fist, ext, pop, env, jig, ph: 0, wink: 0, smile };
 }
 
 // ---------- utilidades de imagen ----------
@@ -205,7 +208,6 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   // ---------- composicion de un fotograma ----------
   const L0 = Math.hypot(WR0[0] - E[0], WR0[1] - E[1]), ang0 = Math.atan2(WR0[1] - E[1], WR0[0] - E[0]);
   const dir0 = [(WR0[0] - E[0]) / L0, (WR0[1] - E[1]) / L0];
-  const LT = Math.hypot(WR_T[0] - E[0], WR_T[1] - E[1]), angT = Math.atan2(WR_T[1] - E[1], WR_T[0] - E[0]);
   const a0x = Math.cos(A0), a0y = Math.sin(A0);
   const tmp = [0, 0, 0], tmp2 = [0, 0, 0];
 
@@ -217,13 +219,13 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
     const eu = P.up;
     const Et = [E[0] + E_SHIFT[0] * eu, E[1] + E_SHIFT[1] * eu];
     const EF = [E[0] + E_SHIFT[0], E[1] + E_SHIFT[1]];
-    const LTf = Math.hypot(WR_T[0] - EF[0], WR_T[1] - EF[1]), angTf = Math.atan2(WR_T[1] - EF[1], WR_T[0] - EF[0]);
-    const ang = lerp(ang0, angTf, eu), len = lerp(L0, LTf, eu);
+    const ang = lerp(ang0, ANG_T, eu), len = lerp(L0, L0 * LEN_T, eu);
     const wx = Et[0] + len * Math.cos(ang) + 3 * P.env * Math.sin(2 * Math.PI * (t - 3.7) * 0.85);
     const wy = Et[1] + len * Math.sin(ang) - 7 * P.jig * P.env - 4 * P.jig;
     const fs_ = Math.hypot(wx - Et[0], wy - Et[1]) / L0, fth = Math.atan2(wy - Et[1], wx - Et[0]) - ang0;
     const cf = Math.cos(-fth), sf = Math.sin(-fth);
-    const dA = lerp(0, A_T - A0, eu) + 0.05 * P.jig;
+    const rel0 = A0 - ang0, rel = lerp(rel0, REL_T, P.wr);          // giro de la muneca respecto al antebrazo
+    const dA = (ang + rel) - A0 + 0.05 * P.jig;
     const hs = lerp(1, SC_T, eu);
     const ch_ = Math.cos(-dA), sh_ = Math.sin(-dA);
     const shadowK = 0.5 * sstep(0.35, 1, eu);
@@ -241,7 +243,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
       const ma0 = mSleeve[i];
       if (eu > 0.0005 && (ma0 > 0.003 || true)) {
         const proj = (X - E[0]) * dir0[0] + (Y - E[1]) * dir0[1];
-        const w = sstep(10, 125, proj);
+        const w = sstep(5, 100, proj);
         const dx = X - Et[0], dy = Y - Et[1];
         const qx = E[0] + (cf * dx - sf * dy) / fs_, qy = E[1] + (sf * dx + cf * dy) / fs_;
         const sx = lerp(X, qx, w), sy = lerp(Y, qy, w);
