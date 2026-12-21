@@ -159,8 +159,8 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
       mHand[i] = a;
     }
   }
-  const mHandS = boxBlur(mHand, WW, WH, 1, 1);
-  for (let i = 0; i < mHand.length; i++) mHand[i] = mHandS[i];
+  const mHandS = boxBlur(mHand, WW, WH, 1, 2);
+  for (let i = 0; i < mHand.length; i++) mHand[i] = sstep(0.18, 0.82, mHandS[i]);
   if (arg('dump-mask', '')) {                        // depuracion: mascara de la mano sobre el original
     const dm = Buffer.from(org.subarray(0)), out = Buffer.alloc(WW * WH * 3);
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
@@ -202,6 +202,21 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   }
   // el fondo relleno debe ser suave pero con algo de la textura oscura de alrededor
   const bgSm = boxBlur(bg, WW, WH, 3, 2);
+  {
+    const MY = 1046;                                   // la tela oscura sobre la mano se refleja hacia abajo para dar grano y pliegues al hueco
+    const refl = new Float32Array(WW * WH * 3);
+    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
+      const Y = y + WY, Yr = Math.min(H - 1, Math.max(0, 2 * MY - Y)) | 0, o = (Yr * W + x + WX) * 3;
+      for (let c = 0; c < 3; c++) refl[(y * WW + x) * 3 + c] = org[o + c];
+    }
+    const reflLo = boxBlur(refl, WW, WH, 3, 7);
+    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
+      const i = y * WW + x, Y = y + WY;
+      if (holeD[i] <= 0.02 || Y <= MY + 4) continue;
+      const k = sstep(MY + 4, MY + 40, Y) * Math.min(1, holeD[i] * 1.5);
+      for (let c = 0; c < 3; c++) bgSm[i * 3 + c] += (refl[i * 3 + c] - reflLo[i * 3 + c]) * 0.9 * k;
+    }
+  }
   let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let i = 0; i < WW * WH; i++) if (holeD[i] > 0.02) { const n = (rnd() - 0.5) * 10; for (let c = 0; c < 3; c++) bg[i * 3 + c] = Math.max(0, bgSm[i * 3 + c] + n); }
 
@@ -239,6 +254,19 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
       const X = x + WX, Y = y + WY, i = y * WW + x;
       let r = bg[i * 3], g = bg[i * 3 + 1], b = bg[i * 3 + 2];
+      if (eu > 0.0005) {
+        const wUp = sstep(780, 880, Y) * (1 - sstep(1090, 1180, Y)) * (1 - sstep(250, 370, X)) * sstep(40, 140, X);
+        const wSh = Math.exp(-(Math.pow((X - 215) / 70, 2) + Math.pow((Y - 775) / 55, 2)));
+        const bx = X - eu * E_SHIFT[0] * wUp, by = Y - eu * (E_SHIFT[1] * wUp - 7 * wSh);
+        if (wUp > 0.002 || wSh > 0.002) {
+          const fx = Math.min(WW - 1.001, Math.max(0, bx - WX)), fy = Math.min(WH - 1.001, Math.max(0, by - WY));
+          const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, j = y0 * WW + x0;
+          for (let c = 0; c < 3; c++) {
+            const v = (bg[j * 3 + c] * (1 - ax) + bg[(j + 1) * 3 + c] * ax) * (1 - ay) + (bg[(j + WW) * 3 + c] * (1 - ax) + bg[(j + WW + 1) * 3 + c] * ax) * ay;
+            if (c === 0) r = v; else if (c === 1) g = v; else b = v;
+          }
+        }
+      }
       // ----- antebrazo y manga
       const ma0 = mSleeve[i];
       if (eu > 0.0005 && (ma0 > 0.003 || true)) {
