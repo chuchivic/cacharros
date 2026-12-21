@@ -53,7 +53,8 @@ function pose(t) {
   const smileL = sstep(3.7, 4.8, t) * (1 - sstep(6.6, 7.9, t));   // comisura del guino lidera
   const smileR = sstep(4.0, 5.1, t) * (1 - sstep(6.6, 7.9, t));
   const smile = Math.max(smileL, smileR);
-  return { up, env, ph, wink, smile, tilt, browLift, smileL, smileR };
+  const gaze = sstep(4.6, 5.0, t) * (1 - sstep(5.95, 6.5, t));     // las pupilas miran al espectador antes del guino
+  return { up, env, ph, wink, smile, tilt, browLift, smileL, smileR, gaze };
 }
 
 // ---------- utilidades de imagen ----------
@@ -209,7 +210,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
 
   function render(t) {
     const P = pose(t);
-    const moving = P.up > 0.0005 || P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001;
+    const moving = P.up > 0.0005 || P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001 || P.gaze > 0.001;
     const img = Buffer.from(org);
     if (!moving) return { data: img, width: W, height: H, rest: true };
     const eu = P.up;
@@ -280,7 +281,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
     }
 
     // ----- guino, sonrisa, inclinacion de cabeza y ceja
-    if (P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001) {
+    if (P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001 || P.gaze > 0.001) {
       const c = P.wink;
       const ex0 = 310, ex1 = 520, ey0 = 280, ey1 = 470;
       const snap = Buffer.from(img);
@@ -306,6 +307,13 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
         if (P.browLift > 0.001) {
           const browG = Math.exp(-(Math.pow((x - xc) / 22, 2) + Math.pow((y - 308) / 10, 2)));
           qy += P.browLift * 2.5 * browG;
+        }
+        // punto 1: las pupilas miran al espectador antes del guino
+        if (P.gaze > 0.001) {
+          const pupL = Math.exp(-(Math.pow((x - 386) / 10, 2) + Math.pow((y - 332) / 7, 2)));
+          qx -= P.gaze * 2.0 * pupL;                    // pupila izq se centra (hacia la derecha)
+          const pupR = Math.exp(-(Math.pow((x - 472) / 10, 2) + Math.pow((y - 328) / 7, 2)));
+          qx += P.gaze * 1.5 * pupR;                    // pupila der se centra (hacia la izquierda)
         }
         // guino
         const wx_ = c > 0.0005 ? sstep(0, 1, 1 - Math.abs(x - xc) / (hw + 6)) : 0;
@@ -514,6 +522,20 @@ addEventListener('keydown', function(e){
   else if (k === 'b'){ bgI = (bgI + 1) % bgLevels.length; setBg(); }
   hint.style.opacity = 0;
 });
+// controles tactiles (movil): tap = pausa, swipe = fotograma, doble tap = pantalla completa
+var txS = 0, tyS = 0, ttS = 0, lastTap = 0;
+addEventListener('touchstart', function(e){ txS = e.touches[0].clientX; tyS = e.touches[0].clientY; ttS = Date.now(); e.preventDefault(); }, {passive:false});
+addEventListener('touchend', function(e){
+  var dx = e.changedTouches[0].clientX - txS, dy = e.changedTouches[0].clientY - tyS, dt = Date.now() - ttS;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ playing = false; step(dx > 0 ? 1 : -1); }
+  else if (dt < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20){
+    var now = Date.now();
+    if (now - lastTap < 350){ if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+    else { playing = !playing; }
+    lastTap = now;
+  }
+  hint.style.opacity = 0; e.preventDefault();
+}, {passive:false});
 function b64bytes(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 new Response(new Blob([b64bytes(BLOB)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function(ab){
   DATA = new Uint8Array(ab);

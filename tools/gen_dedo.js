@@ -58,8 +58,18 @@ function pose(t) {
   const pop = ext * (1 + 0.10 * bell(3.55, 0.22));                // pequeno "latigazo" al sacarlo
   const env = sstep(3.7, 4.1, t) * (1 - sstep(6.8, 7.2, t));
   const jig = env * Math.sin(2 * Math.PI * (t - 3.7) * 1.7);      // el gesto se remarca con vaivenes
-  const smile = sstep(2.6, 3.8, t) * (1 - sstep(7.4, 9.0, t));
-  return { up, wr, fist, ext, pop, env, jig, ph: 0, wink: 0, smile };
+  // cara: sonrisa torcida, ceja, guino complice y mirada al espectador
+  const smileL = sstep(2.6, 3.5, t) * (1 - sstep(7.0, 8.5, t));     // comisura del guino lidera
+  const smileR = sstep(3.0, 4.0, t) * (1 - sstep(7.0, 8.5, t));
+  const smile = Math.max(smileL, smileR);
+  const antic = sstep(3.3, 4.0, t) * (1 - sstep(5.8, 6.8, t));
+  const tilt = antic * 1.5;
+  const browLift = sstep(3.0, 3.6, t) * (1 - sstep(6.0, 7.0, t));
+  const winkBase = sstep(4.0, 4.3, t) * (1 - sstep(5.2, 5.6, t));
+  const winkBounce = 0.15 * Math.exp(-Math.pow((t - 5.7) / 0.12, 2));
+  const wink = Math.min(1, winkBase + winkBounce);
+  const gaze = sstep(3.5, 4.0, t) * (1 - sstep(5.5, 6.5, t));
+  return { up, wr, fist, ext, pop, env, jig, ph: 0, wink, smile, tilt, browLift, smileL, smileR, gaze };
 }
 
 // ---------- utilidades de imagen ----------
@@ -229,7 +239,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
 
   function render(t) {
     const P = pose(t);
-    const moving = P.up > 0.0005 || P.fist > 0.0005 || P.smile > 0.0005;
+    const moving = P.up > 0.0005 || P.fist > 0.0005 || P.smile > 0.0005 || P.wink > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001 || P.gaze > 0.001;
     const img = Buffer.from(org);
     if (!moving) return { data: img, width: W, height: H, rest: true };
     const eu = P.up;
@@ -348,10 +358,10 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
       img[o] = r < 0 ? 0 : r > 255 ? 255 : r; img[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; img[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
     }
 
-    // ----- guino (ojo izquierdo del cuadro) y sonrisa
-    if (P.wink > 0.0005 || P.smile > 0.0005) {
-      const c = P.wink, sm = P.smile;
-      const ex0 = 330, ex1 = 440, ey0 = 295, ey1 = 380;
+    // ----- guino complice, sonrisa torcida, inclinacion, ceja y mirada
+    if (P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001 || P.gaze > 0.001) {
+      const c = P.wink;
+      const ex0 = 310, ex1 = 520, ey0 = 280, ey1 = 470;
       const snap = Buffer.from(img);
       const sp = (x, y, out) => {
         if (x < 0) x = 0; else if (x > W - 1.001) x = W - 1.001;
@@ -363,10 +373,24 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
         }
       };
       const xc = (EYE.xl + EYE.xr) / 2, hw = (EYE.xr - EYE.xl) / 2;
+      const faceXc = 435, faceHw = 80;
       for (let y = ey0; y < ey1; y++) for (let x = ex0; x < ex1; x++) {
-        const wx_ = c > 0.0005 ? sstep(0, 1, 1 - Math.abs(x - xc) / (hw + 6)) : 0;
-        let qy = y;
+        let qx = x, qy = y;
         let lash = 0;
+        if (P.tilt > 0.001) {
+          qy += P.tilt * (x - faceXc) / faceHw;
+        }
+        if (P.browLift > 0.001) {
+          const browG = Math.exp(-(Math.pow((x - xc) / 22, 2) + Math.pow((y - 308) / 10, 2)));
+          qy += P.browLift * 2.5 * browG;
+        }
+        if (P.gaze > 0.001) {
+          const pupL = Math.exp(-(Math.pow((x - 386) / 10, 2) + Math.pow((y - 332) / 7, 2)));
+          qx -= P.gaze * 2.0 * pupL;
+          const pupR = Math.exp(-(Math.pow((x - 472) / 10, 2) + Math.pow((y - 328) / 7, 2)));
+          qx += P.gaze * 1.5 * pupR;
+        }
+        const wx_ = c > 0.0005 ? sstep(0, 1, 1 - Math.abs(x - xc) / (hw + 6)) : 0;
         if (wx_ > 0) {
           const ylash = lerp(EYE.yt, EYE.yL + 2.5 * (1 - Math.pow((x - xc) / hw, 2)), c);
           const s = lerp(EYE.yt, EYE.yb, c);
@@ -375,17 +399,15 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
           else if (y < ylash) yp = EYE.yk + (y - EYE.yk) * (EYE.yt - EYE.yk) / (ylash - EYE.yk);
           else if (y < EYE.yend) yp = s + (y - ylash) * (EYE.yend - s) / (EYE.yend - ylash);
           else yp = y;
-          qy = lerp(y, yp, wx_);
+          qy += (yp - y) * wx_;
           const dl = (y - ylash) / 1.8;
           lash = c * wx_ * Math.exp(-dl * dl);
         }
-        // sonrisa: las comisuras suben
-        let qx = x;
-        if (sm > 0) {
-          for (const cx of [MOUTH.xl, MOUTH.xr]) {
-            const g = Math.exp(-Math.pow((x - cx) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
-            qy += sm * 4.2 * g;
-          }
+        if (P.smileL > 0 || P.smileR > 0) {
+          const gL = Math.exp(-Math.pow((x - MOUTH.xl) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
+          qy += P.smileL * 4.2 * gL;
+          const gR = Math.exp(-Math.pow((x - MOUTH.xr) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
+          qy += P.smileR * 4.2 * gR;
         }
         if (qy === y && qx === x && lash === 0) continue;
         sp(qx, qy, tmp);
@@ -573,6 +595,20 @@ addEventListener('keydown', function(e){
   else if (k === 'b'){ bgI = (bgI + 1) % bgLevels.length; setBg(); }
   hint.style.opacity = 0;
 });
+// controles tactiles (movil): tap = pausa, swipe = fotograma, doble tap = pantalla completa
+var txS = 0, tyS = 0, ttS = 0, lastTap = 0;
+addEventListener('touchstart', function(e){ txS = e.touches[0].clientX; tyS = e.touches[0].clientY; ttS = Date.now(); e.preventDefault(); }, {passive:false});
+addEventListener('touchend', function(e){
+  var dx = e.changedTouches[0].clientX - txS, dy = e.changedTouches[0].clientY - tyS, dt = Date.now() - ttS;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ playing = false; step(dx > 0 ? 1 : -1); }
+  else if (dt < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20){
+    var now = Date.now();
+    if (now - lastTap < 350){ if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+    else { playing = !playing; }
+    lastTap = now;
+  }
+  hint.style.opacity = 0; e.preventDefault();
+}, {passive:false});
 function b64bytes(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 new Response(new Blob([b64bytes(BLOB)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function(ab){
   DATA = new Uint8Array(ab);
