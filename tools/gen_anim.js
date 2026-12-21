@@ -19,7 +19,7 @@ const NF = Math.round(DUR * FPS);
 const BGOP = 0.45, GK = 1.3;
 
 // ---------- geometria (px de mona.jpg, 960x1431) ----------
-const HAND = [[248,1085],[258,1058],[290,1050],[340,1060],[390,1083],[430,1097],[465,1112],[497,1121],[513,1125],[516,1137],[506,1150],[530,1180],[552,1208],[556,1222],[540,1228],[545,1240],[538,1256],[520,1262],[480,1245],[440,1232],[390,1205],[340,1172],[300,1155],[262,1150],[250,1120]];
+const HAND = JSON.parse(fs.readFileSync(__dirname + '/mano_contorno.json', 'utf8')).mano;   // contorno dibujado a mano
 const SLEEVE = [[100,1030],[130,995],[180,990],[235,1005],[262,1040],[250,1085],[250,1125],[225,1150],[165,1135],[115,1095],[98,1060]];
 const E = [90, 1080];                               // codo (pivote del antebrazo)
 const WR0 = [256, 1100];                            // muneca en reposo (pivote de la mano)
@@ -105,14 +105,45 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   }
 
   // ---------- mascaras y relleno del hueco ----------
-  const mHand0 = await polyMask([HAND], 1.3);
   const mSleeve = await polyMask([SLEEVE], 1.3);
   const mHand = new Float32Array(WW * WH);
-  for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {   // recorta el fondo oscuro por luminancia
-    const i = y * WW + x, o = ((y + WY) * W + x + WX) * 3;
-    const l = 0.299 * org[o] + 0.587 * org[o + 1] + 0.114 * org[o + 2];
-    mHand[i] = mHand0[i] * sstep(14, 40, l);
+  {
+    // el contorno dibujado es aproximado: en una banda de +-6 px cada pixel se asigna a la mano o al fondo
+    // segun el color medio cercano de dentro y de fuera; si ambos se parecen (piel sobre piel) manda el dibujo
+    const crisp = await polyMask([HAND], 0), soft = await polyMask([HAND], 1.3);
+    const near = boxBlur(crisp, WW, WH, 1, 4);
+    const col = new Float32Array(WW * WH * 3);
+    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) for (let c = 0; c < 3; c++) col[(y * WW + x) * 3 + c] = org[((y + WY) * W + x + WX) * 3 + c];
+    const colS = boxBlur(col, WW, WH, 3, 1);
+    const sIn = new Float32Array(WW * WH), sOut = new Float32Array(WW * WH);
+    const cIn = new Float32Array(WW * WH * 3), cOut = new Float32Array(WW * WH * 3);
+    for (let i = 0; i < WW * WH; i++) {
+      sIn[i] = near[i] > 0.995 ? 1 : 0; sOut[i] = near[i] < 0.005 ? 1 : 0;
+      for (let c = 0; c < 3; c++) { cIn[i * 3 + c] = colS[i * 3 + c] * sIn[i]; cOut[i * 3 + c] = colS[i * 3 + c] * sOut[i]; }
+    }
+    const R = 9;
+    const bIn = boxBlur(cIn, WW, WH, 3, R), bInW = boxBlur(sIn, WW, WH, 1, R);
+    const bOut = boxBlur(cOut, WW, WH, 3, R), bOutW = boxBlur(sOut, WW, WH, 1, R);
+    for (let i = 0; i < WW * WH; i++) {
+      if (sIn[i]) { mHand[i] = 1; continue; }
+      if (sOut[i]) { mHand[i] = 0; continue; }
+      let a = soft[i];
+      if (bInW[i] > 0.01 && bOutW[i] > 0.01) {
+        let dIn = 0, dOut = 0;
+        for (let c = 0; c < 3; c++) {
+          const v = colS[i * 3 + c];
+          dIn += Math.pow(v - bIn[i * 3 + c] / bInW[i], 2); dOut += Math.pow(v - bOut[i * 3 + c] / bOutW[i], 2);
+        }
+        dIn = Math.sqrt(dIn); dOut = Math.sqrt(dOut);
+        const conf = Math.min(1, Math.abs(dOut - dIn) / 30);
+        const cls = sstep(-10, 10, dOut - dIn);
+        a = a + (cls - a) * conf;
+      }
+      mHand[i] = a;
+    }
   }
+  const mHandS = boxBlur(mHand, WW, WH, 1, 1);
+  for (let i = 0; i < mHand.length; i++) mHand[i] = mHandS[i];
   if (arg('dump-mask', '')) {                        // depuracion: mascara de la mano sobre el original
     const dm = Buffer.from(org.subarray(0)), out = Buffer.alloc(WW * WH * 3);
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
