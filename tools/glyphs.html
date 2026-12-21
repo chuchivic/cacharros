@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out"></pre><script>
+// Mide, para cada caracter ASCII imprimible, la cobertura de tinta en una rejilla GX x GY
+// dentro de una celda con la misma relacion w:h que usara el visor.
+const GX = 4, GY = 6, CELLH_OVER_W = 1.667;
+const FONT = '"Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace';
+(async () => {
+  await document.fonts.load('600 100px "Cascadia Mono"');
+  const S = 100;
+  const c0 = document.createElement('canvas').getContext('2d');
+  c0.font = '600 ' + S + 'px ' + FONT;
+  const adv = c0.measureText('M').width;
+  const m = c0.measureText('M');
+  const W = Math.round(adv), H = Math.round(adv * CELLH_OVER_W);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d', {willReadFrequently: true});
+  g.font = '600 ' + S + 'px ' + FONT; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  const asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+  const y = (H + (asc - desc)) / 2;
+  const res = {};
+  for (let code = 32; code < 127; code++) {
+    const ch = String.fromCharCode(code);
+    g.clearRect(0, 0, W, H); g.fillText(ch, 0, y);
+    const d = g.getImageData(0, 0, W, H).data;
+    const v = new Array(GX * GY).fill(0), n = new Array(GX * GY).fill(0);
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const gx = Math.min(GX - 1, Math.floor(px * GX / W)), gy = Math.min(GY - 1, Math.floor(py * GY / H));
+      v[gy * GX + gx] += d[(py * W + px) * 4 + 3] / 255; n[gy * GX + gx]++;
+    }
+    res[ch] = v.map((a, i) => +(a / n[i]).toFixed(4));
+  }
+  document.getElementById('out').textContent = JSON.stringify({adv, W, H, asc, desc, GX, GY, res});
+  document.title = 'done';
+})();
+</script>
