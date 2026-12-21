@@ -19,7 +19,7 @@ const NF = Math.round(DUR * FPS);
 const BGOP = 0.45, GK = 1.3;
 
 // ---------- geometria (px de mona.jpg, 960x1431) ----------
-const HAND = [[248,1085],[258,1058],[290,1050],[340,1060],[390,1085],[430,1108],[470,1122],[500,1128],[515,1138],[505,1150],[530,1180],[552,1208],[556,1222],[540,1228],[545,1240],[538,1256],[520,1262],[480,1245],[440,1232],[390,1205],[340,1172],[300,1155],[262,1150],[250,1120]];
+const HAND = [[248,1085],[258,1058],[290,1050],[340,1060],[390,1083],[430,1097],[465,1112],[497,1121],[513,1125],[516,1137],[506,1150],[530,1180],[552,1208],[556,1222],[540,1228],[545,1240],[538,1256],[520,1262],[480,1245],[440,1232],[390,1205],[340,1172],[300,1155],[262,1150],[250,1120]];
 const SLEEVE = [[100,1030],[130,995],[180,990],[235,1005],[262,1040],[250,1085],[250,1125],[225,1150],[165,1135],[115,1095],[98,1060]];
 const E = [90, 1080];                               // codo (pivote del antebrazo)
 const WR0 = [256, 1100];                            // muneca en reposo (pivote de la mano)
@@ -111,15 +111,16 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {   // recorta el fondo oscuro por luminancia
     const i = y * WW + x, o = ((y + WY) * W + x + WX) * 3;
     const l = 0.299 * org[o] + 0.587 * org[o + 1] + 0.114 * org[o + 2];
-    mHand[i] = mHand0[i] * sstep(48, 86, l);
+    mHand[i] = mHand0[i] * sstep(24, 56, l);
   }
   const mHandBlur = boxBlur(mHand, WW, WH, 1, 5);
   const holeSrc = await polyMask([HAND, SLEEVE], 0);
   const holeD = boxBlur(holeSrc, WW, WH, 1, 3);               // dilatada ~ 3 px
   const valid = new Float32Array(WW * WH), vdata = new Float32Array(WW * WH * 3);
   for (let i = 0; i < valid.length; i++) {
-    valid[i] = holeD[i] > 0.02 ? 0 : 1;
     const o = ((Math.floor(i / WW) + WY) * W + (i % WW) + WX) * 3;
+    // el relleno solo se alimenta de la tela oscura de alrededor (no de la piel ni de la manga dorada)
+    valid[i] = (holeD[i] > 0.02 || 0.299 * org[o] + 0.587 * org[o + 1] + 0.114 * org[o + 2] > 70) ? 0 : 1;
     for (let c = 0; c < 3; c++) vdata[i * 3 + c] = org[o + c] * valid[i];
   }
   const radii = [3, 6, 12, 24, 48, 96];
@@ -131,9 +132,20 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
     let k = 0; while (k < radii.length - 1 && BV[k][i] < 0.2) k++;
     for (let c = 0; c < 3; c++) bg[i * 3 + c] = BD[k][i * 3 + c] / Math.max(1e-3, BV[k][i]);
   }
+  // detras de la mano estaba el antebrazo (manga dorada) que llega hasta la otra mano: se prolonga hacia la izquierda
+  const SHIFT = 215, ftmp = [0, 0, 0];
+  for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
+    const i = y * WW + x, X = x + WX, Y = y + WY;
+    if (holeD[i] <= 0.02) continue;
+    const a = sstep(335, 400, X) * (1 - sstep(515, 560, X)) * sstep(1118, 1138, Y) * (1 - sstep(1262, 1280, Y)) * Math.min(1, holeD[i] * 1.5);
+    if (a <= 0.003) continue;
+    samp(X + SHIFT, Y, ftmp);
+    for (let c = 0; c < 3; c++) bg[i * 3 + c] += (ftmp[c] - bg[i * 3 + c]) * a;
+  }
   // el fondo relleno debe ser suave pero con algo de la textura oscura de alrededor
   const bgSm = boxBlur(bg, WW, WH, 3, 2);
-  for (let i = 0; i < WW * WH; i++) if (holeD[i] > 0.02) for (let c = 0; c < 3; c++) bg[i * 3 + c] = bgSm[i * 3 + c];
+  let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < WW * WH; i++) if (holeD[i] > 0.02) { const n = (rnd() - 0.5) * 10; for (let c = 0; c < 3; c++) bg[i * 3 + c] = Math.max(0, bgSm[i * 3 + c] + n); }
 
   // ---------- composicion de un fotograma ----------
   const L0 = Math.hypot(WR0[0] - E[0], WR0[1] - E[1]), ang0 = Math.atan2(WR0[1] - E[1], WR0[0] - E[0]);
