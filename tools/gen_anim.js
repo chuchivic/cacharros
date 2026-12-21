@@ -111,7 +111,17 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {   // recorta el fondo oscuro por luminancia
     const i = y * WW + x, o = ((y + WY) * W + x + WX) * 3;
     const l = 0.299 * org[o] + 0.587 * org[o + 1] + 0.114 * org[o + 2];
-    mHand[i] = mHand0[i] * sstep(24, 56, l);
+    mHand[i] = mHand0[i] * sstep(14, 40, l);
+  }
+  if (arg('dump-mask', '')) {                        // depuracion: mascara de la mano sobre el original
+    const dm = Buffer.from(org.subarray(0)), out = Buffer.alloc(WW * WH * 3);
+    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
+      const o = ((y + WY) * W + x + WX) * 3, a = mHand[y * WW + x];
+      out[(y * WW + x) * 3] = org[o] * (1 - a) + 255 * a * 0.0 + 255 * (1 - a) * 0; out[(y * WW + x) * 3 + 1] = org[o + 1] * (0.35 + 0.65 * a);
+      out[(y * WW + x) * 3 + 2] = org[o + 2] * (0.35 + 0.65 * (1 - a)) + 80 * a;
+      out[(y * WW + x) * 3] = org[o] * (0.35 + 0.65 * (1 - a)) + 120 * a;
+    }
+    await sharp(out, { raw: { width: WW, height: WH, channels: 3 } }).resize(WW * 2).png().toFile(arg('dump-mask', ''));
   }
   const mHandBlur = boxBlur(mHand, WW, WH, 1, 5);
   const holeSrc = await polyMask([HAND, SLEEVE], 0);
@@ -217,6 +227,9 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
       const ah = sampM(mHand, qx, qy);
       if (ah > 0.003) {
         samp(qx, qy, tmp2);
+        // al salir de debajo de la otra mano y de la manga recibe mas luz: se levantan las sombras (gamma) y un poco los altos
+        const lift = 1 / (1 + 0.28 * eu), hg = 1 + 0.04 * eu;
+        for (let c = 0; c < 3; c++) tmp2[c] = Math.min(255, 255 * Math.pow(tmp2[c] / 255, lift) * hg);
         r = r + (tmp2[0] - r) * ah; g = g + (tmp2[1] - g) * ah; b = b + (tmp2[2] - b) * ah;
       }
       const o = (Y * W + X) * 3;
@@ -285,7 +298,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
     const im = render(times[f]);
     if (PNGDIR) {
       fs.mkdirSync(PNGDIR, { recursive: true });
-      await sharp(im.data, { raw: { width: W, height: H, channels: 3 } }).extract({ left: 40, top: 280, width: 560, height: 1030 }).resize(280).png().toFile(PNGDIR + '/f' + String(f).padStart(3, '0') + '.png');
+      await sharp(im.data, { raw: { width: W, height: H, channels: 3 } }).extract({ left: 40, top: 280, width: 560, height: 1030 }).resize(+arg('png-width', 280)).png().toFile(PNGDIR + '/f' + String(f).padStart(3, '0') + '.png');
     }
     frames.push(im.rest ? baseCV : await conv.convert(im));
     if (f % 10 === 0) console.log('fotograma', f, '/', NF);
