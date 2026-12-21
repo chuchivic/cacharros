@@ -9,6 +9,7 @@ Visores HTML de la Gioconda de Leonardo da Vinci hecha con caracteres. Se abren 
 | `gioconda_110.html` | Visor mono de 110 columnas |
 | `gioconda_mano.html` | La mano pintada que respira (deforma las celdas del cuadro) |
 | `gioconda_anim.html` | Animación a color (bucle de 11 s): la mano sube al pecho y se acaricia en círculos mientras guiña un ojo y sonríe. Espacio = pausa, ← → = fotograma, `F`, `C`, `B` |
+| `gioconda_dedo.html` | Animación a color (bucle de 12 s): levanta el brazo hacia el espectador, cierra el puño y saca el dedo corazón; luego lo recoge y baja el brazo. Mismas teclas que `gioconda_anim.html` |
 | `mona.jpg` | La obra original (Wikimedia Commons) |
 
 Teclas de `gioconda_color.html`: `F` pantalla completa, `C` cubrir todo / ver entero, `B` fondo (tenue / fuerte / solo texto).
@@ -50,3 +51,11 @@ node tools/gen_anim.js --only 60,100 --frames-png /tmp/png   # solo PNG de prueb
 ```
 
 Se deforma la propia pintura fotograma a fotograma (mano y manga como capas con máscara, codo como pivote, hueco rellenado por difusión, sombra sobre el vestido, ondulación de los dedos, párpado y comisuras) y cada fotograma se convierte a ASCII. En el HTML solo van las celdas que cambian entre fotogramas (deflate + base64). `#f=N` en la URL abre pausado en el fotograma N.
+
+## Regenerar `gioconda_dedo.html`
+
+```bash
+node tools/gen_dedo.js        # ~1,5 min; misma técnica que gen_anim.js
+```
+
+Usa el contorno de la mano dibujado a mano (`tools/mano_contorno.json`, ajustado a los colores). Para el puño, cada dedo tiene un eje (base, ángulo, semiancho en `FING`) y los cuatro que se pliegan se acortan hacia su nudillo; el corazón se mantiene y da un pequeño latigazo al salir. El codo sube y la mano crece un 22 % para que parezca que viene hacia el espectador.
