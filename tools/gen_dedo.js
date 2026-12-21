@@ -28,7 +28,7 @@ const E_SHIFT = [35, -45];                         // el codo sube un poco al le
 const D2R = Math.PI / 180;
 const ANG_T = -62 * D2R;                            // el antebrazo gira ~70 grados alrededor del codo (casi vertical)
 const REL_T = -35 * D2R;                            // la mano respecto al antebrazo: de +14 a -35 (extension de muneca ~50 grados, dentro de los ~70 posibles)
-const LEN_T = 0.95, SC_T = 1.22;                    // el antebrazo se acorta un poco (escorzo hacia el espectador) y la mano se acerca
+const LEN_T = 0.95, SC_T = 1.10;                    // el antebrazo se acorta un poco (escorzo hacia el espectador) y la mano se acerca
 // dedos (px de mona.jpg, medidos sobre el contorno dibujado): base, angulo del eje, semiancho
 const FING = {
   pulgar: { B: [436, 1102], a: 25 * D2R, hw: 8 },
@@ -37,8 +37,8 @@ const FING = {
   anular: { B: [375, 1176], a: 35 * D2R, hw: 16 },
   menique: { B: [339, 1193], a: 33 * D2R, hw: 15 },
 };
-const TIP = { c0: 2, r: 15, d0: 134, d1: 137, L: 25, W: 0.68 };     // yema del corazon (coords del dedo): eje desplazado, radio, tramo recto y centro del casquete
-const CURL = ['pulgar', 'indice', 'anular', 'menique'], KC = 0.36;
+const TIP = { c0: 2, r: 16, d0: 134, d1: 137, L: 25, W: 0.50 };     // yema del corazon (coords del dedo): eje desplazado, radio, tramo recto y centro del casquete
+const CURL = ['pulgar', 'indice', 'anular', 'menique'], KC = 0.46;
 const WX = 40, WY = 430, WW = 600, WH = 870;        // ventana de trabajo
 const EYE = { xl: 350, xr: 422, yk: 316, yt: 324, yL: 336, yb: 342, yend: 358 };
 const MOUTH = { xl: 398, xr: 472, y: 443 };
@@ -324,7 +324,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
         if (P.ext > 0.001) {                           // la pintura afila el dedo hacia la punta: se ensancha el ultimo tramo para que no sea un cono
           const dq = (qx - Fm.B[0]) * Math.cos(Fm.a) + (qy - Fm.B[1]) * Math.sin(Fm.a);
           const cq = (qx - Fm.B[0]) * -Math.sin(Fm.a) + (qy - Fm.B[1]) * Math.cos(Fm.a) - TIP.c0;
-          const wide = sstep(85, 140, dq) * P.ext * (1 - sstep(TIP.r + 2, TIP.r + 9, Math.abs(cq)));
+          const wide = sstep(40, 110, dq) * P.ext * (1 - sstep(TIP.r + 2, TIP.r + 9, Math.abs(cq)));
           const dc = cq * (TIP.W - 1) * wide;          // sample mas cerca del eje = dedo mas ancho
           qx += -Math.sin(Fm.a) * dc; qy += Math.cos(Fm.a) * dc;
         }
