@@ -37,11 +37,23 @@ const norm = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a
 // ---------- tiempo ----------
 function pose(t) {
   const up = sstep(0.8, 3.0, t) * (1 - sstep(8.0, 10.0, t));
-  const env = sstep(3.0, 3.9, t) * (1 - sstep(7.1, 8.0, t));
+  const envBase = sstep(3.0, 3.9, t) * (1 - sstep(7.1, 8.0, t));
   const ph = 2 * Math.PI * (t - 3.0) / 2.8;
-  const wink = sstep(5.1, 5.3, t) * (1 - sstep(5.75, 6.15, t));
-  const smile = sstep(4.0, 5.1, t) * (1 - sstep(6.6, 7.9, t));
-  return { up, env, ph, wink, smile };
+  // punto 2: la mano se calma antes y durante el guino
+  const calm = sstep(4.5, 5.0, t) * (1 - sstep(6.2, 6.8, t));
+  const env = envBase * (1 - 0.85 * calm);
+  // punto 4: guino mas lento, se mantiene mas y rebota al abrir
+  const winkBase = sstep(5.0, 5.35, t) * (1 - sstep(5.95, 6.45, t));
+  const winkBounce = 0.18 * Math.exp(-Math.pow((t - 6.55) / 0.12, 2));
+  const wink = Math.min(1, winkBase + winkBounce);
+  // punto 3: anticipacion — inclinacion de cabeza, ceja y sonrisa asimetrica
+  const antic = sstep(4.3, 4.9, t) * (1 - sstep(6.5, 7.5, t));
+  const tilt = antic * 1.8;                            // px de inclinacion de cabeza hacia el ojo que guina
+  const browLift = sstep(4.5, 5.0, t) * (1 - sstep(6.0, 6.8, t));
+  const smileL = sstep(3.7, 4.8, t) * (1 - sstep(6.6, 7.9, t));   // comisura del guino lidera
+  const smileR = sstep(4.0, 5.1, t) * (1 - sstep(6.6, 7.9, t));
+  const smile = Math.max(smileL, smileR);
+  return { up, env, ph, wink, smile, tilt, browLift, smileL, smileR };
 }
 
 // ---------- utilidades de imagen ----------
@@ -197,7 +209,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
 
   function render(t) {
     const P = pose(t);
-    const moving = P.up > 0.0005 || P.wink > 0.0005 || P.smile > 0.0005;
+    const moving = P.up > 0.0005 || P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001;
     const img = Buffer.from(org);
     if (!moving) return { data: img, width: W, height: H, rest: true };
     const eu = P.up;
@@ -267,10 +279,10 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
       img[o] = r < 0 ? 0 : r > 255 ? 255 : r; img[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; img[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
     }
 
-    // ----- guino (ojo izquierdo del cuadro) y sonrisa
-    if (P.wink > 0.0005 || P.smile > 0.0005) {
-      const c = P.wink, sm = P.smile;
-      const ex0 = 330, ex1 = 440, ey0 = 295, ey1 = 380;
+    // ----- guino, sonrisa, inclinacion de cabeza y ceja
+    if (P.wink > 0.0005 || P.smile > 0.0005 || P.tilt > 0.001 || P.browLift > 0.001) {
+      const c = P.wink;
+      const ex0 = 310, ex1 = 520, ey0 = 280, ey1 = 470;
       const snap = Buffer.from(img);
       const sp = (x, y, out) => {
         if (x < 0) x = 0; else if (x > W - 1.001) x = W - 1.001;
@@ -282,10 +294,21 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
         }
       };
       const xc = (EYE.xl + EYE.xr) / 2, hw = (EYE.xr - EYE.xl) / 2;
+      const faceXc = 435, faceHw = 80;                  // centro y semiancho de la cara para la inclinacion
       for (let y = ey0; y < ey1; y++) for (let x = ex0; x < ex1; x++) {
-        const wx_ = c > 0.0005 ? sstep(0, 1, 1 - Math.abs(x - xc) / (hw + 6)) : 0;
-        let qy = y;
+        let qx = x, qy = y;
         let lash = 0;
+        // punto 3: inclinacion de cabeza hacia el ojo que guina (lado izq del cuadro baja)
+        if (P.tilt > 0.001) {
+          qy += P.tilt * (x - faceXc) / faceHw;
+        }
+        // punto 3: la ceja del ojo que guina sube un poco antes del guino
+        if (P.browLift > 0.001) {
+          const browG = Math.exp(-(Math.pow((x - xc) / 22, 2) + Math.pow((y - 308) / 10, 2)));
+          qy += P.browLift * 2.5 * browG;
+        }
+        // guino
+        const wx_ = c > 0.0005 ? sstep(0, 1, 1 - Math.abs(x - xc) / (hw + 6)) : 0;
         if (wx_ > 0) {
           const ylash = lerp(EYE.yt, EYE.yL + 2.5 * (1 - Math.pow((x - xc) / hw, 2)), c);
           const s = lerp(EYE.yt, EYE.yb, c);
@@ -294,17 +317,16 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
           else if (y < ylash) yp = EYE.yk + (y - EYE.yk) * (EYE.yt - EYE.yk) / (ylash - EYE.yk);
           else if (y < EYE.yend) yp = s + (y - ylash) * (EYE.yend - s) / (EYE.yend - ylash);
           else yp = y;
-          qy = lerp(y, yp, wx_);
+          qy += (yp - y) * wx_;
           const dl = (y - ylash) / 1.8;
           lash = c * wx_ * Math.exp(-dl * dl);
         }
-        // sonrisa: las comisuras suben
-        let qx = x;
-        if (sm > 0) {
-          for (const cx of [MOUTH.xl, MOUTH.xr]) {
-            const g = Math.exp(-Math.pow((x - cx) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
-            qy += sm * 4.2 * g;
-          }
+        // punto 3: sonrisa asimetrica — la comisura del lado del guino sube antes
+        if (P.smileL > 0 || P.smileR > 0) {
+          const gL = Math.exp(-Math.pow((x - MOUTH.xl) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
+          qy += P.smileL * 4.2 * gL;
+          const gR = Math.exp(-Math.pow((x - MOUTH.xr) / 13, 2) - Math.pow((y - MOUTH.y) / 11, 2));
+          qy += P.smileR * 4.2 * gR;
         }
         if (qy === y && qx === x && lash === 0) continue;
         sp(qx, qy, tmp);
