@@ -10,6 +10,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
+| [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
 | [Barrio](https://chuchivic.github.io/cacharros/barrio/) ([código](barrio/)) | San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera. |
