@@ -14,7 +14,7 @@
 @property --c1{syntax:'<color>';inherits:true;initial-value:#cfc9c4}
 @property --c2{syntax:'<color>';inherits:true;initial-value:#9b938d}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}body{height:100dvh}
 html{transition:--c0 .9s,--c1 .9s,--c2 .9s}
 body{margin:0;overflow:hidden;color:var(--txt);font:400 15px/1.45 Saira,"Bahnschrift","DIN Alternate",system-ui,sans-serif;background:radial-gradient(ellipse 75% 70% at 42% 52%,var(--c0),var(--c1) 58%,var(--c2) 130%)}
 #stage,#lines{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -25,7 +25,7 @@ body{margin:0;overflow:hidden;color:var(--txt);font:400 15px/1.45 Saira,"Bahnsch
 header{position:absolute;left:clamp(16px,3vw,44px);top:clamp(14px,3vw,36px);color:var(--ink);pointer-events:none;transition:color .9s,opacity .4s;max-width:340px}
 h1{margin:0;font-size:clamp(28px,3.6vw,46px);font-weight:500;line-height:1.05;letter-spacing:-.01em;text-wrap:balance}
 header p{margin:8px 0 0;max-width:26ch;transition:opacity .4s}.near header{opacity:0}.ex header p{opacity:0}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .glass{background:rgba(22,21,22,.74);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.16),0 24px 60px -18px rgba(0,0,0,.5)}
 #hud{position:absolute;right:clamp(16px,2.6vw,36px);top:50%;transform:translateY(-50%);width:304px;max-height:calc(100% - 24px);overflow:auto;border-radius:22px;padding:20px;display:grid;gap:18px}
@@ -67,18 +67,26 @@ body:not(.ready) .hot,body:not(.ex) .hot[data-only=ex]{display:none}
 #tip.on{opacity:1}#tip b{display:block;font-weight:600;font-size:15px;margin-bottom:2px}#tip span{color:#d5d0cb}
 #load{position:absolute;left:0;right:0;top:48%;text-align:center;color:var(--ink);pointer-events:none;transition:opacity .5s;padding:0 24px}
 .ready #load{opacity:0}
-@media(max-width:899px){
+@media(max-width:899px),(max-height:520px){
  header{max-width:none}header p{display:none}
- #hud{left:12px;right:12px;bottom:12px;top:auto;transform:none;width:auto;padding:14px;gap:12px;border-radius:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-height:62%}
- #state{grid-column:1/-1}#hint{min-height:0;margin-top:2px}
- #acts{grid-row:2;grid-column:2;align-content:space-between}
- #dials{grid-row:2;grid-column:1}
- #go{height:46px}#acts .row{grid-auto-flow:row}#acts .chip{min-height:46px}
- #look{grid-column:1/-1;gap:6px}.dial{grid-template-columns:36px 1fr 36px}
- .hot span{font-size:13px}.hot i{width:6px;height:6px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+ #hud{left:max(10px,calc(50% - 260px));right:max(10px,calc(50% - 260px));bottom:10px;top:auto;transform:none;width:auto;padding:11px 12px 12px;gap:9px;border-radius:20px;max-height:none;overflow:visible}
+ #state{grid-template-columns:auto auto 1fr;column-gap:8px;min-height:34px}
+ #word{font-size:16px}#hint{grid-column:3;margin:0;min-height:0;font-size:13px;line-height:1.25;text-align:right}
+ #dials{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .dial{grid-template-columns:minmax(28px,1fr) 40px minmax(28px,1fr);height:48px}
+ .reel b{line-height:48px;font-size:27px}
+ #acts{grid-template-columns:minmax(0,1fr) auto}#acts .row{grid-template-columns:auto auto}#acts .chip{padding:4px clamp(9px,3.4vw,18px)}
+ #go{height:46px}#acts .chip{min-height:46px;font-size:13px}.long{display:none}
+ #look{grid-template-columns:minmax(0,1fr) auto;gap:6px}#look .row{gap:5px}#look .chip{font-size:13px;padding:3px 1px}
+ #fname{display:none}.sw div{gap:0}.sw button{width:38px}.sw i{width:25px;height:25px}
+ .hot{width:36px;height:36px;margin:-18px 0 0 -18px}
+ .hot span{font-size:13px}.hot i{width:7px;height:7px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 }
-@media(min-width:600px) and (max-width:899px){#look{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:center}}
-@media(min-width:900px) and (max-height:640px){#hud{gap:11px;padding:14px}.dial{height:40px}.reel b{line-height:40px}#look{gap:6px}}
+@media(orientation:landscape) and (max-height:520px){
+ #hud{left:auto;right:10px;bottom:auto;top:50%;transform:translateY(-50%);width:312px}
+ header{top:12px}h1{font-size:22px}
+}
+@media(min-width:900px) and (min-height:521px) and (max-height:640px){#hud{gap:11px;padding:14px}.dial{height:40px}.reel b{line-height:40px}#look{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
@@ -97,7 +105,7 @@ body:not(.ready) .hot,body:not(.ex) .hot[data-only=ex]{display:none}
   <div id="dials"></div>
   <div id="acts">
     <button id="go">ABRIR</button>
-    <div class="row"><button class="chip" id="bEx" aria-pressed="false">VISTA EXPLOTADA</button><button class="chip" id="b360" aria-pressed="false">VISTA 360°</button></div>
+    <div class="row"><button class="chip" id="bEx" aria-pressed="false"><span class="long">VISTA </span>EXPLOTADA</button><button class="chip" id="b360" aria-pressed="false"><span class="long">VISTA </span>360°</button></div>
   </div>
   <div id="look">
     <div class="row" id="cams" role="group" aria-label="Cámara"><button class="chip" data-c="close">Primer plano</button><button class="chip" data-c="three">Ángulo 3/4</button><button class="chip" data-c="tsa">Detalle TSA</button></div>
@@ -569,7 +577,7 @@ function close() {
 function press() {
   if (st.busy) return; if (st.open) return close(); if (match()) return open();
   wake(2); gsap.timeline().add(T({ press: .3 }, .07, 'power2.out')).add(T({ press: 0 }, .4, 'elastic.out(1,.3)'));
-  gsap.fromTo('#hud', { x: 0 }, { keyframes: { x: [-6, 5, -3, 2, 0] }, duration: .35 });
+  gsap.fromTo('#hud', { x: 0 }, { keyframes: { x: [-6, 5, -3, 2, 0] }, duration: .35, clearProps: 'transform' });
   status('Combinación incorrecta: el botón no cede.');
 }
 function physics(dt) { // muelle amortiguado con rebote en el tope
@@ -602,9 +610,10 @@ const CAMS = {
   tsa: { t: [-.06, 3.5, .5], az: 20, po: 34, hh: 2.35, hw: 2.4, up: 'tsa' },
   ex: { t: [1.2, 0, 3.6], az: 36, po: 68, hh: 11.6, hw: 10.4 }
 };
-let vw = 1, vh = 1, pad = { x: 0, y: 0 }, cur = 'three', moved = false, flying = null;
+const TALL = { three: { t: [.9, -.2, 0], az: 24, po: 40, hw: 6.3, hh: 8.6 }, close: { t: [1, -.2, 0], hw: 3.7, hh: 6.1 }, ex: { t: [.6, 0, 3.4], hw: 7.6, hh: 11.4 } };
+let vw = 1, vh = 1, side = true, small = false, pad = { x: 0, y: 0 }, cur = 'three', moved = false, flying = null;
 function place(name) {
-  const c = CAMS[name], f = Math.tan(camera.fov * RAD / 2), hh = c.hh / (f * (vh - pad.y) / vh), hw = c.hw / (f * (vw - pad.x) / vh), t = W(...c.t); if (st.ex && c.up) t.y += P[c.up].ex;
+  const tall = vh - pad.y > (vw - pad.x) * .95, c = { ...CAMS[name], ...(tall && TALL[name]) }, f = Math.tan(camera.fov * RAD / 2), hh = c.hh / (f * (vh - pad.y) / vh), hw = c.hw / (f * (vw - pad.x) / vh), t = W(...c.t); if (st.ex && c.up) t.y += P[c.up].ex;
   return { t, d: min(controls.maxDistance, max(controls.minDistance, hh, hw)), az: c.az * RAD, po: c.po * RAD };
 }
 const sph = new THREE.Spherical(), off = new THREE.Vector3();
@@ -616,9 +625,9 @@ function view(name, dur = 1.5) {
   flying = gsap.to(o, { k: 1, duration: dur, ease: 'power3.inOut', onUpdate: () => { const k = o.k; setCam({ d: a.d + (b.d - a.d) * k, po: a.po + (b.po - a.po) * k, az: a.az + da * k, t: a.t.clone().lerp(b.t, k) }); }, onComplete: () => { flying = null; controls.enabled = true; } });
 }
 let dpr = min(devicePixelRatio || 1, 2);
-const shift = { v: 0 }, frameView = () => { const side = vw >= 900; camera.setViewOffset(vw, vh, pad.x / 2 - shift.v * (vw < 600 ? 70 : 40), side ? 0 : pad.y / 2 - 16, vw, vh); camera.updateProjectionMatrix(); };
+const shift = { v: 0 }, frameView = () => { camera.setViewOffset(vw, vh, pad.x / 2 - shift.v * (small ? min(62, vw * .2) : 40), side ? 0 : pad.y / 2 - 20, vw, vh); camera.updateProjectionMatrix(); };
 function resize() {
-  vw = innerWidth; vh = innerHeight; const r = $('#hud').getBoundingClientRect(), side = vw >= 900;
+  vw = innerWidth; vh = innerHeight; const r = $('#hud').getBoundingClientRect(); side = r.top + r.height / 2 < vh * .56 && r.left > vw * .3; small = vw < 900 || vh <= 520;
   pad = side ? { x: vw - r.left, y: 0 } : { x: 0, y: vh - r.top };
   renderer.setPixelRatio(dpr); renderer.setSize(vw, vh, false); camera.aspect = vw / vh;
   frameView();
@@ -667,7 +676,8 @@ const tip = $('#tip'), hots = Object.entries(INFO).map(([k, [name]]) => {
 let tipK = null;
 function showTip(k, x, y) {
   if (tipK !== k) { tipK = k; tip.children[0].textContent = INFO[k][0]; tip.children[1].textContent = INFO[k][1]; hots.forEach(h => h.el.classList.toggle('on', h.k === k)); }
-  const w = tip.offsetWidth, h = tip.offsetHeight; let px = x + 18, py = y + 18; if (px + w > vw - pad.x - 8 && x - w - 18 > 8) px = x - w - 18; px = max(16, min(px, vw - w - 16)); if (py + h > vh - pad.y - 8) py = y - h - 18;
+  const w = tip.offsetWidth, h = tip.offsetHeight; if (small) { tip.style.transform = `translate(${side ? 12 : (vw - w) / 2}px,${vh - pad.y - h - 10}px)`; tip.classList.add('on'); return; } // lejos del dedo
+  let px = x + 18, py = y + 18; if (px + w > vw - pad.x - 8 && x - w - 18 > 8) px = x - w - 18; px = max(16, min(px, vw - w - 16)); if (py + h > vh - pad.y - 8) py = y - h - 18;
   tip.style.transform = `translate(${px}px,${max(12, py)}px)`; tip.classList.add('on');
 }
 function hideTip() { tipK = null; tip.classList.remove('on'); hots.forEach(h => h.el.classList.remove('on')); }
@@ -675,7 +685,7 @@ const tv = new THREE.Vector3();
 function annotate() {
   for (const h of hots) { P[h.k].a.getWorldPosition(tv).project(camera); h.x = (tv.x * .5 + .5) * vw; h.y = (-tv.y * .5 + .5) * vh; }
   if (!body.classList.contains('ex')) { for (const h of hots) h.el.style.transform = `translate(${h.x}px,${h.y}px)`; return; }
-  const l = hots.slice().sort((a, b) => a.y - b.y), gap = vw < 900 ? 22 : 30, top = vw < 900 ? 72 : 120, bot = vh - pad.y - 20, wd = l.map(h => h.w ||= h.el.offsetWidth), col = max(16, min(...l.map(h => h.x)) - max(...wd) - (vw < 900 ? 8 : 60));
+  const l = hots.slice().sort((a, b) => a.y - b.y), gap = small ? max(17, min(22, (vh - pad.y - 70) / 14)) : 30, top = side && small ? 50 : small ? 72 : 120, bot = vh - pad.y - 20, wd = l.map(h => h.w ||= h.el.offsetWidth), col = max(16, min(...l.map(h => h.x)) - max(...wd) - (small ? 8 : 60));
   let y = top - gap; const ys = l.map(h => y = max(h.y, y + gap)); let lim = bot; for (let i = l.length - 1; i >= 0; i--) { ys[i] = min(ys[i], lim); lim = ys[i] - gap; }
   l.forEach((h, i) => { h.el.style.transform = `translate(${col}px,${ys[i]}px)`; const x0 = col + wd[i] + 6, x1 = max(x0 + 8, min(h.x - 14, col + max(...wd) + 24)); h.ln.setAttribute('d', `M${x0} ${ys[i]}H${x1}L${h.x} ${h.y}m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0`); });
 }
@@ -688,7 +698,7 @@ function pick(e) {
 }
 canvas.addEventListener('pointermove', e => { if (!downAt && e.pointerType !== 'touch') ptr = e; });
 canvas.addEventListener('pointerleave', () => { ptr = null; hideTip(); canvas.classList.remove('hit'); });
-canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; ptr = null; hideTip(); canvas.classList.add('drag'); });
+canvas.addEventListener('pointerdown', e => { if (!e.isPrimary) { downAt = null; return; } /* pellizco */ downAt = [e.clientX, e.clientY]; ptr = null; hideTip(); canvas.classList.add('drag'); });
 addEventListener('pointerup', e => {
   canvas.classList.remove('drag'); const d = downAt; downAt = null; if (!d || e.target !== canvas || hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
   const h = pick(e); if (!h) return;
