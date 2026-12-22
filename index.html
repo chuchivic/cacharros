@@ -1253,32 +1253,64 @@ fn vnoise(p: vec3f) -> f32 {
   let u = f * f * (3.0 - 2.0 * f);
   return textureSampleLevel(nzT, rsmp, (i + vec3f(0.5) + u) / 128.0, 0.0).r;
 }
-// roca: estratos de roca sedimentaria (negros, pardos, rojizos y ocres) con puntos claros (percebes), cima gris con líquenes y base mojada (más oscura y brillante)
+// Voronoi: distancia al borde de la celda más cercana (F2−F1)
+fn cellEdge(p: vec2f) -> f32 {
+  let ip = floor(p); let fp = fract(p); var d1 = 8.0; var d2 = 8.0;
+  for (var yy = -1; yy <= 1; yy++) { for (var xx = -1; xx <= 1; xx++) {
+    let c = vec2f(f32(xx), f32(yy));
+    let hv = ip + c;
+    let o = c + vec2f(h3(vec3i(vec3f(hv, 17.0))), h3(vec3i(vec3f(hv, 31.0)))) * 0.8 + 0.1 - fp;
+    let dd = dot(o, o);
+    if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+  } }
+  return sqrt(d2) - sqrt(d1);
+}
+// terrazas sedimentarias: la roca sube a escalones
+fn terrace(h: f32, st: f32) -> f32 { let t = h / st; return (floor(t) + smoothstep(0.55, 0.9, fract(t))) * st; }
+// roca: estratos sedimentarios con Voronoi cracks, terrazas, percebes, líquenes, roca mojada con bounce turquesa y reflejo Fresnel
 fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
   let sun = normalize(cam2.sun.xyz);
   let wl = cam2.gl0.w;
   let vert = 1.0 - smoothstep(0.35, 0.8, n0.y);
-  let q = p * 4.5;
-  let nz0 = vnoise(q);
-  let bump = vec3f(vnoise(q + vec3f(0.3, 0.0, 0.0)) - nz0, vnoise(q + vec3f(0.0, 0.3, 0.0)) - nz0, vnoise(q + vec3f(0.0, 0.0, 0.3)) - nz0);
-  let n = normalize(n0 + bump * 1.1);
-  let s = p.y * 0.42 + 1.1 * vnoise(vec3f(p.x * 0.05, 0.0, p.z * 0.05)) + 0.3 * vnoise(p * 0.45);
+  // coordenadas de textura: en planta para superficies horizontales, a lo largo de la pared para verticales
+  let tg = normalize(vec2f(-n0.z, n0.x) + vec2f(1e-4));
+  let along = dot(p.xz, vec2f(abs(n0.z), abs(n0.x))) / (abs(n0.x) + abs(n0.z) + 1e-3);
+  let tc = mix(p.xz, vec2f(along, p.y), vert);
+  // bump fino con dos octavas
+  let bg0 = vec2f(vnoise(vec3f(tc * 2.3, 1.0)) - 0.5, vnoise(vec3f(tc * 2.3 + vec2f(7.0, 3.0), 1.0)) - 0.5) * 0.16;
+  let bg1 = vec2f(vnoise(vec3f(tc * 7.1, 5.0)) - 0.5, vnoise(vec3f(tc * 7.1 + vec2f(11.0, 2.0), 5.0)) - 0.5) * 0.07;
+  let bg = bg0 + bg1;
+  let n = normalize(n0 + (vec3f(bg.x, 0.0, bg.y) * (1.0 - vert) + vec3f(tg.x * bg.x, bg.y, tg.y * bg.x) * vert));
+  // estratos horizontales ondulados con variación a lo largo de la pared
+  let s = p.y * 1.9 + 1.2 * vnoise(vec3f(p.x * 0.05, 0.0, p.z * 0.05)) + 0.4 * vnoise(vec3f(along * 0.32, p.y * 0.67, 3.0));
   let bi = i32(floor(s));
   let bf = fract(s);
   let band = h3(vec3i(bi, 3, 7));
   let band2 = h3(vec3i(bi, 11, 5));
   var alb = mix(vec3f(0.055, 0.047, 0.043), vec3f(0.16, 0.135, 0.108), smoothstep(0.0, 0.6, band));
-  alb = mix(alb, vec3f(0.30, 0.125, 0.07), smoothstep(0.55, 0.8, band) * 0.8);
-  alb = mix(alb, vec3f(0.42, 0.29, 0.15), smoothstep(0.6, 0.85, band2) * smoothstep(0.25, 0.6, band) * 0.75);
+  alb = mix(alb, vec3f(0.20, 0.095, 0.062), smoothstep(0.72, 0.95, band) * 0.65);
+  alb = mix(alb, vec3f(0.29, 0.21, 0.12), smoothstep(0.85, 1.0, band2) * smoothstep(0.4, 0.8, band) * 0.6);
   alb *= mix(0.5, 1.0, smoothstep(0.0, 0.09, bf));
-  let n2 = vnoise(p * 4.1 + vec3f(5.0, 1.0, 9.0));
-  alb *= (0.55 + 0.7 * nz0 + 0.25 * n2) * 1.45;
-  let top = (1.0 - vert) * smoothstep(wl + 1.0, wl + 4.0, p.y);     // cima plana: basalto oscuro con manchas de líquen
-  alb = mix(alb, vec3f(0.075, 0.07, 0.065) * (0.6 + 0.9 * n2), top * 0.85);
-  alb = mix(alb, vec3f(0.11, 0.115, 0.06) * (0.6 + 0.8 * n2), top * smoothstep(0.58, 0.78, vnoise(p * 0.17)) * 0.8);
+  // Voronoi cracks: grietas oscuras entre las celdas de roca
+  let crack = 1.0 - smoothstep(0.02, 0.08, cellEdge(tc * vec2f(0.8, 0.9) + vec2f(3.0)));
+  let nz0 = vnoise(vec3f(tc * 5.0, 2.0));
+  let n2 = vnoise(vec3f(tc * 17.0, 9.0));
+  alb *= (1.0 - 0.55 * crack * (0.25 + 0.75 * vert)) * (0.7 + 0.5 * nz0 + 0.3 * n2) * 0.9;
+  // terrazas: la roca vertical forma escalones sedimentarios
+  let rock0 = p.y * 1.9 + 0.8 * vnoise(vec3f(p.x * 0.12, 0.0, p.z * 0.12));
+  if (rock0 > 0.25) { alb *= mix(1.0, 0.75, vert * smoothstep(0.55, 0.9, fract(terrace(rock0, 0.5 + 0.35 * n2) / (0.5 + 0.35 * n2)))); }
+  // cima: basalto oscuro con manchas de líquen
+  let top = (1.0 - vert) * smoothstep(wl + 1.0, wl + 4.0, p.y);
+  let ntop = vnoise(p * 0.17);
+  alb = mix(alb, vec3f(0.12, 0.115, 0.1) * (0.6 + 0.8 * nz0), top * 0.45);
+  alb = mix(alb, vec3f(0.11, 0.115, 0.06) * (0.6 + 0.8 * n2), top * smoothstep(0.58, 0.78, ntop) * 0.8);
+  // percebes: puntos claros dispersos en la roca cercana al agua
+  let barnN = vnoise(p * 4.1 + vec3f(5.0, 1.0, 9.0));
+  alb = mix(alb, vec3f(0.42, 0.40, 0.35), smoothstep(0.80, 0.92, barnN) * 0.6 * (1.0 - smoothstep(wl + 2.0, wl + 6.0, p.y)));
+  // roca mojada: más oscura y brillante cerca del agua
   let wet = 1.0 - smoothstep(wl + 0.3, wl + 3.5, p.y);
-  alb = mix(alb, vec3f(0.42, 0.40, 0.35), smoothstep(0.80, 0.92, n2) * 0.6 * (1.0 - smoothstep(wl + 2.0, wl + 6.0, p.y)) * (1.0 - 0.5 * wet));
-  alb *= mix(1.0, 0.45, wet);
+  alb *= mix(1.0, 0.42, wet);
+  // iluminación
   let ndl = max(dot(n, sun), 0.0);
   var sh = 1.0;
   if (full) {
@@ -1288,10 +1320,20 @@ fn rockShade(p: vec3f, n0: vec3f, rd: vec3f, dist: f32, full: bool) -> vec3f {
       sh = min(sh, clamp((qq.y - tHx(qq.x, qq.z)) * 0.9 + 0.35, 0.0, 1.0));
     }
   }
-  let amb = mix(cam2.sk1.xyz, cam2.sk0.xyz, n.y * 0.5 + 0.5) * 0.42 + cam2.wt0.xyz * 0.16 * (1.0 - smoothstep(0.0, 5.0, p.y - wl)) * (1.0 - n.y * 0.5);
+  // ambiente con bounce light turquesa del agua en la base de la roca
+  let sk = mix(cam2.sk1.xyz, cam2.sk0.xyz, n.y * 0.5 + 0.5);
+  var amb = mix(vec3f(dot(sk, vec3f(0.2126, 0.7152, 0.0722))), sk, 0.45) * 0.48;
+  amb += cam2.wt0.xyz * 0.22 * (1.0 - smoothstep(0.0, 1.6, p.y - wl)) * (1.0 - n.y * 0.5);
   var c = alb * (cam2.sk2.xyz * ndl * sh * (1.0 - 0.5 * cam2.sk0.w) * 1.15 + amb);
-  if (full) { c += cam2.sk2.xyz * pow(max(dot(reflect(rd, n), sun), 0.0), 40.0) * 0.5 * wet * sh; }
-  c += alb * vec3f(0.12, 0.15, 0.22) * cam2.fl0.x;      // relámpago
+  // reflejo Fresnel en roca mojada (reflejo del cielo + especular del sol)
+  if (full) {
+    let V = -rd;
+    let R = reflect(-V, n);
+    let fr = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    c += wet * skyc(vec3f(R.x, abs(R.y), R.z)) * (0.04 + 0.5 * fr);
+    c += wet * cam2.sk2.xyz * sh * pow(max(dot(R, sun), 0.0), 40.0) * 0.5 * (1.0 - cam2.sk0.w * 0.7);
+  }
+  c += alb * vec3f(0.12, 0.15, 0.22) * cam2.fl0.x;
   return mix(c, skyc(normalize(vec3f(rd.x, 0.0, rd.z))), 1.0 - exp(-dist * fogK(rd)));
 }
 // entorno de la costa a media resolución: lo más cercano de terreno, mar de fuera y cielo (no depende del fluido)
@@ -1646,6 +1688,8 @@ function coastGeom(gx, gy, gz, wl, ppc, o) {
     const hf = 0.5 + 0.5 * sm(0.08 * W, 0.55 * W, x), zl = 4 + 2.5 * Math.sin(x * 0.21 + 1.2) + 1.5 * Math.sin(x * 0.47), zr = gz - (4 + 2.5 * Math.sin(x * 0.17 + 2.4) + 1.5 * Math.sin(x * 0.53 + 1));
     const topL = wl + 4 + (plat - wl - 4) * hf + 1.2 * Math.sin(0.23 * x) * Math.sin(0.4 * z + 1), topR = wl + 3 + (0.75 * (plat - wl) - 3) * hf + 1.0 * Math.sin(0.29 * x + 2) * Math.sin(0.35 * z);
     h = Math.max(h, yf + (topL - yf) * (1 - sm(zl - 1.5, zl + 1.5, z)), yf + (topR - yf) * sm(zr - 1.5, zr + 1.5, z));
+    // terrazas sedimentarias: escalones en la roca que asoma del agua (como capas geologicas erosionadas)
+    if (h > wl + 0.5) { const tr = 1.8 + 0.7 * vnz(x * 0.12, z * 0.12); const ht = (h - wl) / tr; h = wl + (Math.floor(ht) + sm(0.55, 0.9, ht - Math.floor(ht))) * tr; }
     h = Math.max(yf, h); hmax = Math.max(hmax, h); H[4 + i + nx * k] = h;
   }
   H[2] = hmax + 0.5;
