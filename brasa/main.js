@@ -53,7 +53,7 @@ function onTrack(res){
   if(!pending||res.id!==pending.id) return; const p=pending, now=performance.now(); pending=null; S.lat+=((now-p.ts)-S.lat)*.12; const dtT=now-(S.lastT||now); S.lastT=now; if(dtT>0&&dtT<500) S.trk+=((1000/dtT)-S.trk)*.08;
   // Si el análisis va rápido, enseña justo el fotograma analizado: criatura y mano nunca se separan
   if(S.force!==undefined) S.sync=S.force; else if(S.sync&&S.lat>85) S.sync=false; else if(!S.sync&&S.lat<62) S.sync=true; if(S.sync){ stage.show(p.slot); S.showT=now; } S.e2e=mix(S.e2e||now-p.cap,now-p.cap,.1); S.poseT=p.ts;
-  if(world.pointer) return; tracker.apply(res,p.ts,{aspect:stage.vw/stage.vh,f:stage.focal,mirror:stage.mirror}); measure(res);
+  if(world.pointer) return; tracker.apply(res,p.ts,{aspect:stage.vw/stage.vh,f:stage.focal,mirror:stage.mirror,up:world.up}); measure(res);
 }
 // Temblor (lo que vibra respecto a sus vecinos) y retraso del filtro
 const hist=[]; function measure(){ const H=hands[0].on?hands[0]:hands[1], F=tracker.f[hands.indexOf(H)]; if(!H.on||!F.raw){ hist.length=0; return; } const f=stage.focal*stage.vh, pt=i=>[H.J[i].x/-H.J[i].z*f,H.J[i].y/-H.J[i].z*f], ids=[0,5,9,13,17]; let a=[0,0],b=[0,0]; for(const i of ids){ const q=pt(i); a[0]+=q[0]/5; a[1]+=q[1]/5; b[0]+=F.raw[i*2]/1000*f/5; b[1]+=F.raw[i*2+1]/1000*f/5; } hist.push({a,b,t:performance.now()}); if(hist.length>45) hist.shift(); if(hist.length<12) return;

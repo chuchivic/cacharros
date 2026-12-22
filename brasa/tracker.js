@@ -37,7 +37,7 @@ export class Tracker {
     const pairs=[]; this.hands.forEach((H,i)=>{ if(!H.on) return; list.forEach((d,j)=>pairs.push([Math.hypot(d.u-this.f[i].u,d.v-this.f[i].v),i,j])); }); pairs.sort((a,b)=>a[0]-b[0]);
     const take=new Map(); for(const [q,i,j] of pairs){ if(take.has(i)||used.has(j)||q>.55) continue; take.set(i,j); used.add(j); }
     list.forEach((d,j)=>{ if(used.has(j)) return; const i=this.hands.findIndex((H,i)=>!H.on&&!take.has(i)); if(i>=0){ take.set(i,j); used.add(j); } });
-    this.hands.forEach((H,i)=>{ if(take.has(i)) this.feed(H,this.f[i],list[take.get(i)],ts); });
+    this.hands.forEach((H,i)=>{ if(take.has(i)) this.feed(H,this.f[i],list[take.get(i)],ts,cam.up); });
   }
   solve(h,cam){
     const A=[],B=[],X=[],Y=[],Z=[], s=cam.mirror?-1:1;
@@ -50,8 +50,17 @@ export class Tracker {
     let u=0,v=0; for(const i of [0,5,9,13,17]){ u+=A[i]/5; v+=B[i]/5; }
     return {A,B,Z,D:D2,g,u,v,left:h.left!==cam.mirror};
   }
-  feed(H,F,d,ts){
-    const isNew=!H.on; let dt=(ts-F.t)/1000; if(!(dt>.001)) dt=.033; if(isNew||dt>.6){ F.p.reset(); F.z.reset(); F.d.reset(); F.vote=0; H.start(); dt=.033; } F.t=ts;
+  // Con la mano plana, la misma imagen vale para dos inclinaciones opuestas y el modelo a veces elige la que mira
+  // al suelo. Si la contraria deja la palma hacia arriba, es la buena: ahí se puede posar alguien.
+  untwist(H,F,d,up){
+    const zc=(d.Z[0]+d.Z[5]+d.Z[9]+d.Z[17])/4, dot=f=>{ const p=[0,5,9,17].map(i=>{ const q=d.D-(f?2*zc-d.Z[i]:d.Z[i])*d.g; return [d.A[i]*q,d.B[i]*q,-q]; }), s=(a,b)=>a.map((v,k)=>v-b[k]), a=s(p[2],p[0]), b=s(p[3],p[1]), n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], l=Math.hypot(...n)||1; return (n[0]*up.x+n[1]*up.y+n[2]*up.z)/l*(n[0]*p[2][0]+n[1]*p[2][1]+n[2]*p[2][2]<0?1:-1); };
+    const im=(i,j)=>Math.hypot(d.A[i]-d.A[j],d.B[i]-d.B[j]); let flat=0; for(const m of [5,9,13]) flat+=im(m,m+3)/(im(0,m)+1e-6)/3;   // dedos estirados: tan largos como la palma
+    const now=dot(false), alt=dot(true); if(F.flip){ if(now>.12||alt<.35||flat<.6) F.flip=false; } else if(now<-.05&&alt>.5&&flat>.72) F.flip=true;
+    if(!F.flip) return; for(let i=0;i<21;i++) d.Z[i]=2*zc-d.Z[i];
+    for(const m of [5,9,13,17]){ const s=(d.Z[m]-d.Z[0])/(im(0,m)+1e-6); for(let j=m+1;j<m+4;j++) d.Z[j]=.2*d.Z[j]+.8*(d.Z[m]+s*im(m,j)); }   // y siguen el plano de la palma
+  }
+  feed(H,F,d,ts,up){
+    const isNew=!H.on; let dt=(ts-F.t)/1000; if(!(dt>.001)) dt=.033; if(isNew||dt>.6){ F.p.reset(); F.z.reset(); F.d.reset(); F.vote=0; H.start(); dt=.033; F.flip=false; } F.t=ts; if(up) this.untwist(H,F,d,up);
     const v=new Float64Array(42); for(let i=0;i<21;i++){ v[i*2]=d.A[i]*1000; v[i*2+1]=d.B[i]*1000; } const p=F.p.run(v,dt,2), z=F.z.run(d.Z,dt), D=F.d.run([Math.log(d.D)*40,d.g*8],dt), dist=Math.exp(D[0]/40), gz=D[1]/8;
     F.raw=v; F.dist=dist; F.g=gz; F.u=d.u; F.v=d.v; F.vote=clamp(F.vote+(d.left?1:-1),-12,12); H.chir=F.vote>0?1:-1;
     for(let i=0;i<21;i++){ const q=dist-z[i]*gz; H.J[i].set(p[i*2]*q/1000,p[i*2+1]*q/1000,-q); }
