@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Bola Negra Night: trivia, cronología, reparto y la carta de pintxos de Sagasti (Heron City) para una noche de cine y cena en torno a «La bola negra» de Lorca.">
+<meta name="color-scheme" content="dark">
+<title>Bola Negra Night</title>
+
+<!-- PWA / pantalla de inicio -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bola Negra">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23000000' stroke='%23c9a227' stroke-width='2'/%3E%3Ccircle cx='25' cy='24' r='3' fill='%23f5f0e6' opacity='.5'/%3E%3C/svg%3E">
+<!-- El manifest se construye en JS (objeto MANIFIESTO) y se inyecta como data URI -->
+<link rel="manifest" id="enlace-manifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   BOLA NEGRA NIGHT · estilos
+   Estética: cine negro + Lorca. Mobile first (320px → 480px).
+   ========================================================= */
+:root{
+  --negro:#0a0a0a;
+  --negro-tinta:#121011;
+  --rojo:#8b1a1a;
+  --dorado:#c9a227;
+  --dorado-tenue:rgba(201,162,39,.18);
+  --hueso:#f5f0e6;
+  --hueso-tenue:#bdb6a8;
+  --verde:#1e5b39;
+  --verde-borde:#4caf7d;
+  --rojo-error:#7a1a1a;
+  --rojo-borde:#d96a6a;
+  --linea:rgba(201,162,39,.16);
+  --radio:16px;
+  --alto-barra:74px;
+  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--negro);
+  color:var(--hueso);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  font-weight:400;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* Halos sutiles de luz sobre el negro */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(60% 38% at 50% -6%,rgba(139,26,26,.30),transparent 70%),
+    radial-gradient(46% 30% at 88% 104%,rgba(201,162,39,.10),transparent 72%),
+    radial-gradient(46% 30% at 6% 96%,rgba(139,26,26,.14),transparent 72%);
+}
+button,input{font-family:inherit}
+button{cursor:pointer}
+a{color:var(--dorado)}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--dorado);outline-offset:3px;border-radius:6px}
+
+/* ---------- Estructura ---------- */
+.app{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:480px;
+  margin:0 auto;
+  min-height:100dvh;
+  padding-bottom:calc(var(--alto-barra) + env(safe-area-inset-bottom));
+}
+
+/* ---------- Cabecera ---------- */
+.cabecera{
+  padding:calc(20px + env(safe-area-inset-top)) 18px 6px;
+  text-align:center;
+}
+.cabecera__orla{
+  font-size:10.5px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--hueso-tenue);
+}
+.cabecera__titulo{
+  font-family:var(--serif);
+  font-weight:700;
+  font-size:clamp(25px,8vw,31px);
+  line-height:1.12;
+  letter-spacing:.01em;
+  margin-top:6px;
+}
+.cabecera__titulo em{
+  display:block;
+  font-style:italic;
+  font-weight:500;
+  color:var(--dorado);
+  font-size:.86em;
+}
+.cabecera__sub{
+  margin-top:8px;
+  font-size:13px;
+  font-weight:300;
+  color:var(--hueso-tenue);
+}
+.cabecera__filete{
+  width:58px;
+  height:1px;
+  margin:14px auto 0;
+  background:linear-gradient(90deg,transparent,var(--dorado),transparent);
+}
+
+/* ---------- Paneles / pestañas ---------- */
+.panel{
+  display:none;
+  padding:6px 18px 26px;
+}
+.panel.activo{
+  display:block;
+  animation:entrarPanel .2s ease both;
+}
+@keyframes entrarPanel{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:none}
+}
+.vista[hidden]{display:none}
+
+/* ---------- Tipografía de contenido ---------- */
+.eyebrow{
+  font-size:10.5px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--dorado);
+  font-weight:500;
+}
+.titulo-panel{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:clamp(21px,6.2vw,25px);
+  line-height:1.22;
+  margin:8px 0 10px;
+  letter-spacing:.005em;
+}
+.texto{
+  font-size:15px;
+  font-weight:300;
+  color:var(--hueso-tenue);
+  line-height:1.62;
+}
+.texto + .texto{margin-top:10px}
+.cita{
+  margin-top:16px;
+  padding-left:14px;
+  border-left:2px solid var(--rojo);
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:16px;
+  line-height:1.5;
+  color:var(--hueso);
+}
+
+/* ---------- Botones ---------- */
+.boton{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:48px;
+  padding:12px 22px;
+  border-radius:999px;
+  border:1px solid transparent;
+  font-size:15px;
+  font-weight:500;
+  letter-spacing:.02em;
+  color:var(--hueso);
+  background:transparent;
+  transition:background .18s ease,color .18s ease,transform .12s ease,border-color .18s ease,box-shadow .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.boton:active{transform:scale(.975)}
+.boton--principal{
+  width:100%;
+  margin-top:18px;
+  background:linear-gradient(180deg,#a02020,#8b1a1a);
+  border-color:rgba(201,162,39,.45);
+  box-shadow:0 10px 26px rgba(139,26,26,.32);
+  font-size:16px;
+}
+.boton--principal:hover{background:linear-gradient(180deg,#b32424,#961d1d)}
+.boton--fantasma{
+  border-color:var(--linea);
+  min-height:48px;
+  padding:10px 18px;
+  font-size:13.5px;
+  color:var(--hueso-tenue);
+  background:rgba(255,255,255,.02);
+}
+.boton--fantasma:hover{color:var(--dorado);border-color:var(--dorado-tenue)}
+
+/* ---------- Trivia ---------- */
+.marca-mejor{
+  margin-top:14px;
+  font-size:13px;
+  color:var(--hueso-tenue);
+}
+.marca-mejor strong{color:var(--dorado);font-weight:600}
+.progreso{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:2px 0 16px;
+}
+.progreso__texto{
+  font-family:var(--serif);
+  font-size:14px;
+  color:var(--dorado);
+  min-width:34px;
+}
+.barra{
+  flex:1;
+  height:4px;
+  border-radius:999px;
+  background:rgba(245,240,230,.12);
+  overflow:hidden;
+}
+.barra__relleno{
+  height:100%;
+  width:0;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--dorado),#e2c25a);
+  transition:width .3s ease;
+}
+.opciones{display:grid;gap:10px}
+.opcion{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:54px;
+  padding:12px 14px;
+  text-align:left;
+  font-size:15px;
+  font-weight:400;
+  line-height:1.35;
+  color:var(--hueso);
+  background:linear-gradient(160deg,#151314,#101010);
+  border:1px solid var(--linea);
+  border-radius:14px;
+  transition:border-color .18s ease,background .18s ease,transform .12s ease,opacity .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.opcion:hover{border-color:rgba(201,162,39,.4)}
+.opcion:active{transform:scale(.99)}
+.opcion__letra{
+  flex:0 0 26px;
+  height:26px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  border:1px solid var(--linea);
+  font-family:var(--serif);
+  font-size:13px;
+  color:var(--dorado);
+}
+.opcion.correcta{
+  background:linear-gradient(160deg,rgba(30,91,57,.55),rgba(30,91,57,.25));
+  border-color:var(--verde-borde);
+}
+.opcion.correcta .opcion__letra{border-color:var(--verde-borde);color:var(--hueso)}
+.opcion.incorrecta{
+  background:linear-gradient(160deg,rgba(122,26,26,.55),rgba(122,26,26,.22));
+  border-color:var(--rojo-borde);
+}
+.opcion.incorrecta .opcion__letra{border-color:var(--rojo-borde);color:var(--hueso)}
+.opciones.bloqueadas .opcion{cursor:default}
+.opciones.bloqueadas .opcion:not(.correcta):not(.incorrecta){opacity:.45}
+.dato{
+  min-height:22px;
+  margin-top:14px;
+  font-size:13px;
+  font-weight:300;
+  color:var(--hueso-tenue);
+  line-height:1.5;
+}
+.perfil__icono{
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  margin-bottom:14px;
+  border:1px solid var(--dorado-tenue);
+  background:radial-gradient(circle at 35% 30%,rgba(201,162,39,.35),rgba(10,10,10,.9));
+  font-family:var(--serif);
+  font-size:20px;
+  color:var(--dorado);
+}
+
+/* ---------- Timeline ---------- */
+.contador-conexiones{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+  padding:11px 14px;
+  border:1px solid var(--linea);
+  border-radius:12px;
+  background:rgba(201,162,39,.05);
+}
+.contador-conexiones__texto{
+  font-size:12.5px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--hueso-tenue);
+}
+.contador-conexiones__valor{
+  font-family:var(--serif);
+  font-size:15px;
+  color:var(--dorado);
+  white-space:nowrap;
+}
+.timeline{display:grid;gap:14px}
+.hito{
+  position:relative;
+  border:1px solid var(--linea);
+  border-radius:var(--radio);
+  background:linear-gradient(165deg,#151213,#0e0e0f 62%);
+  box-shadow:0 14px 34px rgba(0,0,0,.42);
+  overflow:hidden;
+  transition:border-color .22s ease,box-shadow .22s ease,transform .18s ease;
+}
+.hito::before{
+  content:"";
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:2px;
+  background:linear-gradient(180deg,transparent,var(--rojo),transparent);
+  opacity:.8;
+}
+.hito:hover{border-color:rgba(201,162,39,.32)}
+.hito.abierta{border-color:rgba(201,162,39,.45);box-shadow:0 18px 42px rgba(0,0,0,.55)}
+.hito.vista{border-color:rgba(201,162,39,.6)}
+.hito__cabecera{
+  display:block;
+  width:100%;
+  padding:16px 16px 12px;
+  text-align:left;
+  background:none;
+  border:0;
+  color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.hito__año{
+  font-family:var(--serif);
+  font-size:clamp(34px,11vw,44px);
+  font-weight:700;
+  line-height:1;
+  letter-spacing:.01em;
+  color:var(--hueso);
+}
+.hito.abierta .hito__año,
+.hito.vista .hito__año{color:var(--dorado)}
+.hito__titulo{
+  margin-top:8px;
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:16px;
+  color:var(--dorado);
+}
+.hito__resumen{
+  margin-top:8px;
+  font-size:14px;
+  font-weight:300;
+  line-height:1.58;
+  color:var(--hueso-tenue);
+}
+.hito__flecha{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:10px;
+  font-size:11.5px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:rgba(245,240,230,.45);
+}
+.hito__flecha svg{
+  width:13px;height:13px;
+  transition:transform .25s ease;
+  stroke:currentColor;fill:none;stroke-width:2;
+}
+.hito.abierta .hito__flecha svg{transform:rotate(180deg)}
+.hito__detalle{
+  max-height:0;
+  overflow:hidden;
+  transition:max-height .3s ease;
+}
+.hito__detalle-interior{
+  padding:2px 16px 4px;
+  border-top:1px solid rgba(201,162,39,.1);
+  margin:0 16px;
+  padding-left:0;
+  padding-right:0;
+}
+.hito__detalle-interior p{
+  font-size:14px;
+  font-weight:300;
+  line-height:1.62;
+  color:var(--hueso-tenue);
+  margin-top:10px;
+}
+.hito__pie{
+  padding:12px 16px 16px;
+}
+.marcador{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  min-height:48px;
+  padding:10px 14px;
+  border-radius:12px;
+  border:1px solid var(--linea);
+  background:rgba(255,255,255,.02);
+  color:var(--hueso-tenue);
+  font-size:13.5px;
+  font-weight:500;
+  transition:color .18s ease,border-color .18s ease,background .18s ease,transform .12s ease;
+}
+.marcador:hover{color:var(--dorado);border-color:rgba(201,162,39,.4)}
+.marcador:active{transform:scale(.99)}
+.marcador__check{
+  width:18px;height:18px;
+  border-radius:50%;
+  border:1px solid currentColor;
+  display:grid;
+  place-items:center;
+  font-size:11px;
+  line-height:1;
+}
+.marcador[aria-pressed="true"]{
+  color:var(--dorado);
+  border-color:rgba(201,162,39,.65);
+  background:rgba(201,162,39,.1);
+}
+/* ---------- Reparto ---------- */
+.filtros{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:12px;
+}
+.pildora{
+  min-height:44px;
+  padding:9px 14px;
+  border-radius:999px;
+  border:1px solid var(--linea);
+  background:rgba(255,255,255,.02);
+  color:var(--hueso-tenue);
+  font-size:13px;
+  font-weight:500;
+  letter-spacing:.03em;
+  transition:color .18s ease,border-color .18s ease,background .18s ease,transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.pildora:hover{color:var(--dorado)}
+.pildora:active{transform:scale(.97)}
+.pildora[aria-pressed="true"]{
+  color:#0a0a0a;
+  background:linear-gradient(180deg,#dcb43c,var(--dorado));
+  border-color:var(--dorado);
+  font-weight:600;
+}
+.buscador{
+  display:block;
+  width:100%;
+  min-height:48px;
+  margin-bottom:16px;
+  padding:12px 15px;
+  border-radius:12px;
+  border:1px solid var(--linea);
+  background:#121011;
+  color:var(--hueso);
+  font-size:16px;
+  font-weight:300;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.buscador::placeholder{color:rgba(245,240,230,.4)}
+.buscador:focus{border-color:rgba(201,162,39,.55);outline:none;box-shadow:0 0 0 3px rgba(201,162,39,.14)}
+.reparto{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.ficha{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0;
+  padding:14px 12px 12px;
+  text-align:left;
+  border:1px solid var(--linea);
+  border-radius:14px;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(139,26,26,.24),transparent 68%),
+             linear-gradient(160deg,#151213,#0d0d0e);
+  color:var(--hueso);
+  transition:border-color .2s ease,transform .14s ease,box-shadow .2s ease,opacity .2s ease;
+  animation:aparecerFicha .24s ease both;
+  -webkit-tap-highlight-color:transparent;
+}
+@keyframes aparecerFicha{
+  from{opacity:0;transform:translateY(6px) scale(.98)}
+  to{opacity:1;transform:none}
+}
+.ficha:hover{border-color:rgba(201,162,39,.4)}
+.ficha:active{transform:scale(.985)}
+.ficha__inicial{
+  width:46px;height:46px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-family:var(--serif);
+  font-size:20px;
+  color:var(--dorado);
+  border:1px solid rgba(201,162,39,.35);
+  background:radial-gradient(circle at 34% 26%,rgba(201,162,39,.28),rgba(10,10,10,.95));
+  box-shadow:inset 0 0 18px rgba(0,0,0,.6);
+}
+.ficha__nombre{
+  font-family:var(--serif);
+  font-size:17px;
+  line-height:1.2;
+  font-weight:500;
+}
+.ficha__actor{
+  font-size:12px;
+  letter-spacing:.02em;
+  color:var(--dorado);
+  line-height:1.35;
+}
+.ficha__rol{
+  font-size:12.5px;
+  font-weight:300;
+  line-height:1.45;
+  color:var(--hueso-tenue);
+}
+.etiqueta{
+  align-self:flex-start;
+  margin-top:auto;
+  padding:3px 8px;
+  border-radius:999px;
+  border:1px solid rgba(245,240,230,.18);
+  font-size:10.5px;
+  letter-spacing:.12em;
+  color:var(--hueso-tenue);
+}
+.etiqueta--1932{border-color:rgba(201,162,39,.4);color:#d9bd63}
+.etiqueta--1937{border-color:rgba(217,106,106,.45);color:#e39595}
+.etiqueta--2017{border-color:rgba(120,170,220,.4);color:#9dc3e6}
+.vacio{
+  padding:22px 8px;
+  text-align:center;
+  font-size:14px;
+  font-weight:300;
+  color:var(--hueso-tenue);
+}
+/* ---------- Hoja inferior (detalle de personaje) ---------- */
+.hoja-fondo{
+  position:fixed;
+  inset:0;
+  z-index:60;
+  background:rgba(0,0,0,.72);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .24s ease,visibility .24s ease;
+}
+.hoja-fondo.abierto{opacity:1;visibility:visible}
+.hoja{
+  position:fixed;
+  left:50%;
+  bottom:0;
+  z-index:61;
+  width:100%;
+  max-width:480px;
+  max-height:82dvh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:10px 20px calc(22px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(201,162,39,.35);
+  border-radius:22px 22px 0 0;
+  background:linear-gradient(180deg,#191415,#0d0c0d 65%);
+  box-shadow:0 -20px 50px rgba(0,0,0,.65);
+  transform:translate(-50%,102%);
+  visibility:hidden;
+  transition:transform .3s cubic-bezier(.22,.85,.25,1),visibility .3s ease;
+}
+.hoja.abierta{transform:translate(-50%,0);visibility:visible}
+.hoja__asa{
+  width:42px;height:4px;
+  border-radius:999px;
+  margin:0 auto 16px;
+  background:rgba(245,240,230,.25);
+}
+.hoja__cabecera{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.hoja__inicial{
+  flex:0 0 52px;
+  height:52px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-family:var(--serif);
+  font-size:22px;
+  color:var(--dorado);
+  border:1px solid rgba(201,162,39,.4);
+  background:radial-gradient(circle at 34% 26%,rgba(201,162,39,.32),rgba(10,10,10,.95));
+}
+.hoja__nombre{
+  font-family:var(--serif);
+  font-size:22px;
+  line-height:1.15;
+  font-weight:500;
+}
+.hoja__actor{
+  margin-top:3px;
+  font-size:12.5px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--dorado);
+}
+.hoja__rol{
+  margin-top:14px;
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:17px;
+  color:var(--hueso);
+}
+.hoja__desc{
+  margin-top:10px;
+  font-size:14.5px;
+  font-weight:300;
+  line-height:1.66;
+  color:var(--hueso-tenue);
+}
+.hoja__pie{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:18px;
+}
+
+/* ---------- Asador (cuarta pestaña) ---------- */
+.sitio{
+  margin-top:16px;
+  padding:12px 15px;
+  border:1px solid var(--linea);
+  border-radius:14px;
+  background:radial-gradient(120% 90% at 10% 0%,rgba(139,26,26,.22),transparent 66%),
+             linear-gradient(160deg,#151213,#0d0d0e);
+}
+.sitio__linea{
+  display:flex;
+  gap:10px;
+  align-items:baseline;
+  padding:8px 0;
+  border-bottom:1px solid rgba(201,162,39,.1);
+  font-size:13px;
+}
+.sitio__linea:last-child{border-bottom:0;padding-bottom:0}
+.sitio__clave{
+  flex:0 0 auto;
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--dorado);
+}
+.sitio__valor{
+  flex:1 1 auto;
+  text-align:right;
+  font-weight:300;
+  line-height:1.4;
+  color:var(--hueso);
+}
+.sitio__valor a{
+  color:var(--hueso);
+  text-decoration:none;
+  border-bottom:1px solid rgba(201,162,39,.35);
+}
+.sitio__valor a:hover{color:var(--dorado)}
+
+.destacado{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:14px;
+  padding:13px 15px;
+  border-radius:14px;
+  border:1px dashed rgba(201,162,39,.42);
+  background:linear-gradient(160deg,rgba(201,162,39,.11),rgba(10,10,10,.35));
+}
+.destacado__texto{
+  font-family:var(--serif);
+  font-size:14.5px;
+  line-height:1.4;
+  color:var(--hueso);
+}
+.destacado__texto em{
+  display:block;
+  font-family:var(--sans);
+  font-style:normal;
+  margin-top:3px;
+  font-size:11.5px;
+  letter-spacing:.04em;
+  color:var(--hueso-tenue);
+}
+.destacado__precio{
+  flex:0 0 auto;
+  font-size:16px;
+  color:var(--dorado);
+  white-space:nowrap;
+}
+
+.subtitulo{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:26px;
+  font-size:10.5px;
+  font-weight:500;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--hueso-tenue);
+}
+.subtitulo::after{
+  content:"";
+  flex:1 1 auto;
+  height:1px;
+  background:linear-gradient(90deg,rgba(201,162,39,.4),transparent);
+}
+
+.pinchos{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  margin-top:14px;
+}
+.pincho{
+  display:flex;
+  gap:10px;
+  align-items:stretch;
+  padding:11px;
+  border:1px solid var(--linea);
+  border-radius:14px;
+  background:linear-gradient(160deg,#151213,#0d0d0e);
+  transition:border-color .2s ease,box-shadow .2s ease;
+  animation:aparecerFicha .24s ease both;
+}
+.pincho[data-elegido="si"]{
+  border-color:rgba(201,162,39,.55);
+  box-shadow:0 0 0 1px rgba(201,162,39,.22),0 10px 24px rgba(0,0,0,.45);
+}
+.pincho__abrir{
+  flex:1 1 auto;
+  display:flex;
+  gap:11px;
+  align-items:flex-start;
+  min-width:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  -webkit-tap-highlight-color:transparent;
+}
+.pincho__arte{
+  flex:0 0 auto;
+  width:72px;height:72px;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:12px;
+  border:1px solid rgba(201,162,39,.18);
+  background:radial-gradient(circle at 50% 34%,rgba(201,162,39,.15),rgba(0,0,0,.72));
+}
+.pincho__arte svg{width:100%;height:100%;display:block}
+.pincho__cuerpo{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+.pincho__nombre{
+  font-family:var(--serif);
+  font-size:15.5px;
+  line-height:1.24;
+  font-weight:500;
+}
+.pincho__desc{
+  display:-webkit-box;
+  font-size:12.5px;
+  font-weight:300;
+  line-height:1.5;
+  color:var(--hueso-tenue);
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.pincho__precio{
+  font-size:11.5px;
+  letter-spacing:.06em;
+  color:var(--dorado);
+  white-space:nowrap;
+}
+.pincho__add{
+  flex:0 0 auto;
+  align-self:center;
+  display:grid;
+  place-items:center;
+  width:42px;height:42px;
+  border-radius:50%;
+  border:1px solid rgba(201,162,39,.35);
+  background:rgba(201,162,39,.08);
+  color:var(--dorado);
+  font-size:19px;
+  line-height:1;
+  transition:background .18s ease,color .18s ease,transform .12s ease,border-color .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.pincho__add:hover{border-color:var(--dorado)}
+.pincho__add:active{transform:scale(.94)}
+.pincho__add[aria-pressed="true"]{
+  background:linear-gradient(180deg,#dcb43c,var(--dorado));
+  border-color:var(--dorado);
+  color:#0a0a0a;
+  font-weight:600;
+}
+
+.precios{
+  margin-top:12px;
+  border:1px solid var(--linea);
+  border-radius:14px;
+  overflow:hidden;
+  background:rgba(255,255,255,.015);
+}
+.precio-fila{
+  display:flex;
+  gap:12px;
+  align-items:baseline;
+  justify-content:space-between;
+  padding:10px 14px;
+  border-bottom:1px solid rgba(201,162,39,.08);
+  font-size:13.5px;
+}
+.precio-fila:last-child{border-bottom:0}
+.precio-fila__nombre{
+  min-width:0;
+  font-weight:300;
+  color:var(--hueso);
+}
+.precio-fila__nombre span{
+  display:block;
+  margin-top:2px;
+  font-size:11.5px;
+  line-height:1.4;
+  color:var(--hueso-tenue);
+}
+.precio-fila__valor{
+  flex:0 0 auto;
+  color:var(--dorado);
+  font-variant-numeric:tabular-nums;
+}
+
+.ronda{
+  margin-top:22px;
+  padding:14px 16px 16px;
+  border:1px solid rgba(201,162,39,.32);
+  border-radius:14px;
+  background:radial-gradient(120% 100% at 100% 0%,rgba(139,26,26,.3),transparent 70%),
+             linear-gradient(160deg,#161213,#0c0c0d);
+}
+.ronda__cabecera{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.ronda__titulo{
+  font-family:var(--serif);
+  font-size:16px;
+  font-weight:500;
+}
+.ronda__total{
+  font-size:16px;
+  color:var(--dorado);
+  font-variant-numeric:tabular-nums;
+}
+.ronda__vacia{
+  margin-top:8px;
+  font-size:12.5px;
+  font-weight:300;
+  line-height:1.5;
+  color:var(--hueso-tenue);
+}
+.ronda__lista{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin:10px 0 0;
+  padding:0;
+  list-style:none;
+}
+.ronda__item{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12.5px;
+  font-weight:300;
+  color:var(--hueso-tenue);
+}
+.ronda__item strong{
+  font-weight:400;
+  color:var(--hueso);
+}
+.ronda__acciones{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+}
+.ronda__acciones .boton{
+  flex:1 1 0;
+  min-height:44px;
+  font-size:13px;
+}
+
+/* Etiquetas por tipo de pincho */
+.etiqueta--brasa{border-color:rgba(217,106,106,.45);color:#e39595}
+.etiqueta--mar{border-color:rgba(120,170,220,.4);color:#9dc3e6}
+.etiqueta--clasico{border-color:rgba(201,162,39,.4);color:#d9bd63}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(var(--alto-barra) + 18px + env(safe-area-inset-bottom));
+  z-index:80;
+  max-width:calc(100% - 36px);
+  padding:11px 18px;
+  border-radius:999px;
+  border:1px solid rgba(201,162,39,.45);
+  background:rgba(20,16,16,.96);
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+  color:var(--hueso);
+  font-size:13px;
+  font-weight:400;
+  text-align:center;
+  opacity:0;
+  transform:translate(-50%,14px);
+  pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease;
+}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Barra inferior de pestañas ---------- */
+.tabbar{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  z-index:50;
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(8,8,9,.94);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  border-top:1px solid rgba(201,162,39,.2);
+}
+.tabbar__interior{
+  width:100%;
+  max-width:480px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:2px;
+}
+.tab{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-height:58px;
+  padding:8px 1px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--hueso-tenue);
+  font-size:10.5px;
+  font-weight:500;
+  letter-spacing:.02em;
+  transition:color .2s ease,background .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:50%;
+  width:26px;
+  height:2px;
+  border-radius:999px;
+  background:var(--dorado);
+  transform:translateX(-50%) scaleX(0);
+  transform-origin:center;
+  transition:transform .24s ease;
+}
+.tab svg{
+  width:21px;height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform .2s ease;
+}
+.tab:hover{color:var(--hueso)}
+.tab[aria-selected="true"]{color:var(--dorado)}
+.tab[aria-selected="true"]::before{transform:translateX(-50%) scaleX(1)}
+.tab[aria-selected="true"] svg{transform:translateY(-1px)}
+.tab:active svg{transform:scale(.94)}
+
+/* ---------- Utilidades ---------- */
+.sr-solo{
+  position:absolute;
+  width:1px;height:1px;
+  padding:0;margin:-1px;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  white-space:nowrap;
+  border:0;
+}
+.firma{
+  margin-top:22px;
+  padding-top:14px;
+  border-top:1px solid rgba(201,162,39,.12);
+  text-align:center;
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:rgba(245,240,230,.35);
+}
+
+/* ---------- Escritorio: centrado tipo "teléfono" ---------- */
+@media (min-width:560px){
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    border-left:1px solid rgba(201,162,39,.08);
+    border-right:1px solid rgba(201,162,39,.08);
+    max-width:480px;
+    margin:0 auto;
+  }
+  .app{padding-top:0}
+  .hoja{border-radius:22px 22px 0 0}
+}
+
+/* ---------- Accesibilidad: movimiento reducido ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="cabecera">
+    <p class="cabecera__orla">Cena &amp; cine · 155 min</p>
+    <h1 class="cabecera__titulo">Bola Negra<em>night</em></h1>
+    <p class="cabecera__sub">Lorca, el amor oscuro y tres tiempos</p>
+    <div class="cabecera__filete"></div>
+  </header>
+
+  <main id="contenido">
+    <!-- ============ PESTAÑA 1 · TRIVIA ============ -->
+    <section class="panel activo" id="panel-trivia" role="tabpanel" aria-labelledby="tab-trivia" tabindex="0">
+      <!-- Vista: inicio -->
+      <div class="vista" id="trivia-inicio">
+        <p class="eyebrow">LorcaCheck · 6 preguntas</p>
+        <h2 class="titulo-panel">¿Cuánto de Lorca llevas dentro?</h2>
+        <p class="texto">Seis preguntas sobre el poeta, el amor oscuro y la memoria. Sin prisa: al responder, la opción correcta se ilumina en verde.</p>
+        <p class="marca-mejor" id="trivia-mejor" hidden></p>
+        <button class="boton boton--principal" id="trivia-empezar" type="button">Empezar</button>
+        <p class="firma">Federico García Lorca · 1898 – 1936</p>
+      </div>
+
+      <!-- Vista: juego -->
+      <div class="vista" id="trivia-juego" hidden>
+        <div class="progreso">
+          <span class="progreso__texto" id="trivia-contador">1/6</span>
+          <div class="barra" role="progressbar" id="trivia-barra" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-label="Progreso de la trivia">
+            <div class="barra__relleno" id="trivia-relleno"></div>
+          </div>
+        </div>
+        <h2 class="titulo-panel" id="trivia-pregunta">&nbsp;</h2>
+        <div class="opciones" id="trivia-opciones"></div>
+        <p class="dato" id="trivia-dato" aria-live="polite"></p>
+      </div>
+
+      <!-- Vista: resultado -->
+      <div class="vista" id="trivia-final" hidden>
+        <p class="eyebrow" id="final-puntos">&nbsp;</p>
+        <div class="perfil__icono" id="final-icono" aria-hidden="true">✶</div>
+        <h2 class="titulo-panel" id="final-perfil">&nbsp;</h2>
+        <p class="texto" id="final-texto"></p>
+        <p class="cita" id="final-cita"></p>
+        <p class="marca-mejor" id="final-mejor"></p>
+        <button class="boton boton--principal" id="trivia-reiniciar" type="button">Volver a jugar</button>
+        <p class="firma">Guarda el móvil y mirad la pantalla grande</p>
+      </div>
+    </section>
+
+    <!-- ============ PESTAÑA 2 · TIMELINE ============ -->
+    <section class="panel" id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0" hidden>
+      <p class="eyebrow">Tres tiempos</p>
+      <h2 class="titulo-panel">Un deseo que atraviesa el siglo</h2>
+      <p class="texto">La película entreteje tres historias: 1932, 1937 y 2017. Toca cada año para leerlo con calma y marca las conexiones que vayas descubriendo.</p>
+      <div class="contador-conexiones" style="margin-top:16px">
+        <span class="contador-conexiones__texto">Conexiones descubiertas</span>
+        <span class="contador-conexiones__valor" id="conexiones-valor">0/3</span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <p class="firma">Los textos son atmosféricos: sin spoilers</p>
+    </section>
+
+    <!-- ============ PESTAÑA 3 · REPARTO ============ -->
+    <section class="panel" id="panel-reparto" role="tabpanel" aria-labelledby="tab-reparto" tabindex="0" hidden>
+      <p class="eyebrow">Quién es quién</p>
+      <h2 class="titulo-panel">Seis rostros, tres épocas</h2>
+      <p class="texto">Los nombres de los personajes son invenciones de esta guía para orientarte durante la película. Toca una ficha para leer su retrato completo.</p>
+
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por época" style="margin-top:16px">
+        <button class="pildora" type="button" data-epoca="todos" aria-pressed="true">Todos</button>
+        <button class="pildora" type="button" data-epoca="1932" aria-pressed="false">1932</button>
+        <button class="pildora" type="button" data-epoca="1937" aria-pressed="false">1937</button>
+        <button class="pildora" type="button" data-epoca="2017" aria-pressed="false">2017</button>
+      </div>
+
+      <label class="sr-solo" for="buscador">Buscar por personaje o intérprete</label>
+      <input class="buscador" id="buscador" type="search" inputmode="search" autocomplete="off" placeholder="Buscar personaje o intérprete…">
+
+      <div class="reparto" id="reparto"></div>
+      <p class="vacio" id="reparto-vacio" hidden>No hay nadie con ese nombre en esta noche.</p>
+      <p class="firma">Retratos escritos para esta guía</p>
+    </section>
+
+    <!-- ============ PESTAÑA 4 · ASADOR ============ -->
+    <section class="panel" id="panel-asador" role="tabpanel" aria-labelledby="tab-asador" tabindex="0" hidden>
+      <p class="eyebrow">Después del cine · 22:00</p>
+      <h2 class="titulo-panel">Ocho pintxos en Heron City</h2>
+      <p class="texto">Asador Sidrería Sagasti, cocina cien por cien donostiarra a un paseo de la sala. Cada pintxo caliente cuesta 3,80&nbsp;€, se come de pie en la barra y no admite reserva: se llega, se elige con el dedo y se pide.</p>
+
+      <div class="sitio">
+        <div class="sitio__linea">
+          <span class="sitio__clave">Dónde</span>
+          <span class="sitio__valor">C.&nbsp;C. Heron City · Juan Ramón Jiménez s/n, 28230 Las Rozas</span>
+        </div>
+        <div class="sitio__linea">
+          <span class="sitio__clave">Horario</span>
+          <span class="sitio__valor">Todos los días, 12:30 – 23:00</span>
+        </div>
+        <div class="sitio__linea">
+          <span class="sitio__clave">Teléfono</span>
+          <span class="sitio__valor"><a href="tel:+34916403166">916 403 166</a></span>
+        </div>
+        <div class="sitio__linea">
+          <span class="sitio__clave">Reservas</span>
+          <span class="sitio__valor">Solo para carta; los pintxos son de barra</span>
+        </div>
+      </div>
+
+      <div class="destacado">
+        <span class="destacado__texto">Degustación de pintxos<em>Seis pintxos fríos a elección de la casa</em></span>
+        <span class="destacado__precio">19,50&nbsp;€</span>
+      </div>
+
+      <h3 class="subtitulo">Pintxos calientes · 3,80&nbsp;€</h3>
+      <p class="texto" style="margin-top:8px">Los ocho de la carta, con su retrato. Toca uno para leerlo entero o el&nbsp;+ para apuntarlo en tu ronda.</p>
+      <div class="pinchos" id="pinchos"></div>
+
+      <div class="ronda" id="ronda">
+        <div class="ronda__cabecera">
+          <h3 class="ronda__titulo">Tu ronda</h3>
+          <span class="ronda__total" id="ronda-total">0,00&nbsp;€</span>
+        </div>
+        <p class="ronda__vacia" id="ronda-vacia">Todavía no has apuntado ningún pintxo.</p>
+        <ul class="ronda__lista" id="ronda-lista"></ul>
+        <div class="ronda__acciones">
+          <button class="boton boton--fantasma" id="ronda-vaciar" type="button">Vaciar la ronda</button>
+        </div>
+      </div>
+
+      <h3 class="subtitulo">Tapas de barra</h3>
+      <div class="precios" id="lista-tapas"></div>
+
+      <h3 class="subtitulo">Raciones para compartir</h3>
+      <div class="precios" id="lista-raciones"></div>
+
+      <h3 class="subtitulo">Dulce final</h3>
+      <div class="precios" id="lista-postres"></div>
+
+      <p class="firma">Carta de Asador Sidrería Sagasti · precios con IVA incluido · ilustraciones propias</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============ Barra inferior de pestañas ============ -->
+<nav class="tabbar" role="tablist" aria-label="Secciones de la app">
+  <div class="tabbar__interior">
+    <button class="tab" id="tab-trivia" role="tab" type="button" aria-selected="true"
+            aria-controls="panel-trivia" aria-label="Trivia LorcaCheck" tabindex="0">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M9.3 9.1a2.8 2.8 0 1 1 4 2.5c-.9.5-1.3 1.1-1.3 2"></path>
+        <path d="M12 17.2h.01"></path>
+      </svg>
+      <span>Trivia</span>
+    </button>
+    <button class="tab" id="tab-timeline" role="tab" type="button" aria-selected="false"
+            aria-controls="panel-timeline" aria-label="Línea temporal 1932, 1937 y 2017" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 7.3V12l3.2 1.9"></path>
+      </svg>
+      <span>Timeline</span>
+    </button>
+    <button class="tab" id="tab-reparto" role="tab" type="button" aria-selected="false"
+            aria-controls="panel-reparto" aria-label="Quién es quién en el reparto" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9.2" cy="8.6" r="3.1"></circle>
+        <path d="M3.4 19c.5-2.9 2.8-4.7 5.8-4.7s5.3 1.8 5.8 4.7"></path>
+        <path d="M15.7 6.2a3.1 3.1 0 0 1 0 6"></path>
+        <path d="M16.9 14.7c2.1.5 3.4 2.1 3.8 4.3"></path>
+      </svg>
+      <span>Reparto</span>
+    </button>
+    <button class="tab" id="tab-asador" role="tab" type="button" aria-selected="false"
+            aria-controls="panel-asador" aria-label="Asador Sagasti: pintxos y carta" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21.2V10.6"></path>
+        <circle cx="12" cy="6.9" r="2.9"></circle>
+        <path d="M8 12.4h8"></path>
+      </svg>
+      <span>Asador</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ============ Hoja inferior de detalle ============ -->
+<div class="hoja-fondo" id="hoja-fondo"></div>
+<aside class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-nombre" aria-describedby="hoja-desc" aria-hidden="true">
+  <div class="hoja__asa" aria-hidden="true"></div>
+  <div class="hoja__cabecera">
+    <div class="hoja__inicial" id="hoja-inicial" aria-hidden="true">A</div>
+    <div>
+      <h2 class="hoja__nombre" id="hoja-nombre">&nbsp;</h2>
+      <p class="hoja__actor" id="hoja-actor"></p>
+    </div>
+  </div>
+  <p class="hoja__rol" id="hoja-rol"></p>
+  <p class="hoja__desc" id="hoja-desc"></p>
+  <div class="hoja__pie">
+    <span class="etiqueta" id="hoja-epoca"></span>
+    <button class="boton boton--fantasma" id="hoja-ronda" type="button" style="flex:1" hidden>Apuntar en la ronda</button>
+    <button class="boton boton--fantasma" id="hoja-cerrar" type="button" style="flex:1">Cerrar</button>
+  </div>
+</aside>
+
+<!-- ============ Avisos suaves ============ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   BOLA NEGRA NIGHT · aplicación
+   HTML + CSS + JS vanilla, sin dependencias ni backend.
+   Estado persistente en localStorage (prefijo "bnn_").
+   ========================================================= */
+'use strict';
+
+/* ---------------------------------------------------------
+   0. Manifest inline (objeto JS → data URI en base64)
+   --------------------------------------------------------- */
+(function inyectarManifiesto(){
+  var icono = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230a0a0a'/%3E%3Ccircle cx='256' cy='256' r='150' fill='%23000000' stroke='%23c9a227' stroke-width='14'/%3E%3Ccircle cx='200' cy='192' r='26' fill='%23f5f0e6' opacity='.45'/%3E%3C/svg%3E";
+  var manifiesto = {
+    name: 'Bola Negra Night',
+    short_name: 'Bola Negra',
+    description: 'Cena y cine en torno a «La bola negra» y el amor oscuro de Federico García Lorca.',
+    lang: 'es',
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0a0a0a',
+    theme_color: '#0a0a0a',
+    icons: [
+      { src: icono, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: icono, sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
+    ]
+  };
+  try {
+    var json = JSON.stringify(manifiesto);
+    var base64 = btoa(unescape(encodeURIComponent(json)));
+    var enlace = document.getElementById('enlace-manifest');
+    if (enlace) enlace.href = 'data:application/manifest+json;base64,' + base64;
+  } catch (e) {
+    /* Si el navegador no soporta data URIs, la app funciona igual */
+  }
+})();
+
+/* Icono para iOS ("Añadir a pantalla de inicio"): se dibuja con canvas */
+(function crearIconoTactil(){
+  try {
+    var lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = 180;
+    var ctx = lienzo.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, 180, 180);
+    ctx.beginPath();
+    ctx.arc(90, 90, 54, 0, Math.PI * 2);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#c9a227';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(72, 72, 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(245,240,230,.4)';
+    ctx.fill();
+    var enlace = document.createElement('link');
+    enlace.rel = 'apple-touch-icon';
+    enlace.href = lienzo.toDataURL('image/png');
+    document.head.appendChild(enlace);
+  } catch (e) {
+    /* silencio: no es crítico */
+  }
+})();
+
+/* ---------------------------------------------------------
+   1. Utilidades (almacenamiento, texto y avisos)
+   --------------------------------------------------------- */
+var CLAVES = {
+  mejorMarca: 'bnn_trivia_best',
+  conexiones: 'bnn_conexiones',
+  ronda: 'bnn_ronda'
+};
+
+function leerNumero(clave, porDefecto) {
+  try {
+    var crudo = localStorage.getItem(clave);
+    var numero = parseInt(crudo, 10);
+    return isNaN(numero) ? porDefecto : numero;
+  } catch (e) {
+    return porDefecto;
+  }
+}
+
+function guardarNumero(clave, valor) {
+  try { localStorage.setItem(clave, String(valor)); } catch (e) { /* modo privado */ }
+}
+
+function leerLista(clave, porDefecto) {
+  try {
+    var crudo = localStorage.getItem(clave);
+    if (!crudo) return porDefecto;
+    var datos = JSON.parse(crudo);
+    return Array.isArray(datos) ? datos : porDefecto;
+  } catch (e) {
+    return porDefecto;
+  }
+}
+
+function guardarLista(clave, lista) {
+  try { localStorage.setItem(clave, JSON.stringify(lista)); } catch (e) { /* modo privado */ }
+}
+
+/* Escapa texto antes de usarlo con innerHTML */
+function escapar(texto) {
+  return String(texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* Baraja una copia de la lista (Fisher-Yates) */
+function barajar(lista) {
+  var copia = lista.slice();
+  for (var i = copia.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var temporal = copia[i];
+    copia[i] = copia[j];
+    copia[j] = temporal;
+  }
+  return copia;
+}
+
+/* Toast propio: nunca alert() ni confirm() */
+var temporizadorToast = null;
+function mostrarToast(mensaje) {
+  var toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = mensaje;
+  toast.classList.add('visible');
+  if (temporizadorToast) clearTimeout(temporizadorToast);
+  temporizadorToast = setTimeout(function(){
+    toast.classList.remove('visible');
+  }, 2200);
+}
+
+/* ---------------------------------------------------------
+   2. Pestañas
+   --------------------------------------------------------- */
+function iniciarPestanas() {
+  var botones = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+
+  botones.forEach(function(boton){
+    boton.addEventListener('click', function(){
+      activarPestana(boton.id);
+    });
+    boton.addEventListener('keydown', function(evento){
+      var posicion = botones.indexOf(boton);
+      var destino = null;
+      if (evento.key === 'ArrowRight') destino = botones[(posicion + 1) % botones.length];
+      if (evento.key === 'ArrowLeft') destino = botones[(posicion - 1 + botones.length) % botones.length];
+      if (evento.key === 'Home') destino = botones[0];
+      if (evento.key === 'End') destino = botones[botones.length - 1];
+      if (destino) {
+        evento.preventDefault();
+        activarPestana(destino.id);
+        destino.focus();
+      }
+    });
+  });
+}
+
+function activarPestana(idBoton) {
+  var botones = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  botones.forEach(function(boton){
+    var activo = boton.id === idBoton;
+    var panel = document.getElementById(boton.getAttribute('aria-controls'));
+    boton.setAttribute('aria-selected', activo ? 'true' : 'false');
+    boton.setAttribute('tabindex', activo ? '0' : '-1');
+    if (!panel) return;
+    if (activo) {
+      panel.hidden = false;
+      panel.classList.remove('activo');
+      /* reinicia la animación de entrada del panel */
+      void panel.offsetWidth;
+      panel.classList.add('activo');
+    } else {
+      panel.classList.remove('activo');
+      panel.hidden = true;
+    }
+  });
+  /* Al cambiar de pestaña, volvemos arriba de la página */
+  if (typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
+/* ---------------------------------------------------------
+   3. Datos de la trivia
+   Contenido temático y verificable (nada de datos de trama).
+   --------------------------------------------------------- */
+var PREGUNTAS = [
+  {
+    pregunta: '¿Quién escribió los Sonetos del amor oscuro?',
+    opciones: ['Federico García Lorca', 'Antonio Machado', 'Luis Cernuda', 'Rafael Alberti'],
+    correcta: 'Federico García Lorca',
+    dato: 'Lorca los escribió entre 1935 y 1936. Se publicaron completos muchos años después, en 1984.'
+  },
+  {
+    pregunta: '¿En qué pueblo de Granada nació Federico García Lorca?',
+    opciones: ['Fuente Vaqueros', 'Víznar', 'Alfacar', 'Íllora'],
+    correcta: 'Fuente Vaqueros',
+    dato: 'Nació en 1898 en Fuente Vaqueros, en una casa de campo entre chopos y agua.'
+  },
+  {
+    pregunta: '¿A qué generación poética pertenece Lorca?',
+    opciones: ['Generación del 27', 'Generación del 98', 'Generación del 14', 'Modernismo'],
+    correcta: 'Generación del 27',
+    dato: 'La del 27 mezcló la tradición popular con las vanguardias: una constelación de poetas irrepetible.'
+  },
+  {
+    pregunta: '¿Qué guerra marca el contexto de 1937 en España?',
+    opciones: ['La Guerra Civil', 'La Primera Guerra Mundial', 'La Guerra de Cuba', 'La Guerra de Marruecos'],
+    correcta: 'La Guerra Civil',
+    dato: 'La Guerra Civil (1936-1939) parte el país en dos. Lorca fue asesinado en agosto de 1936.'
+  },
+  {
+    pregunta: '¿Qué tema une deseo y muerte en la obra lorquiana?',
+    opciones: [
+      'El amor oscuro: deseo, prohibición y sombra',
+      'La nostalgia del mar',
+      'La vida tranquila del campo',
+      'El progreso de las máquinas'
+    ],
+    correcta: 'El amor oscuro: deseo, prohibición y sombra',
+    dato: 'El amor oscuro es el deseo que no puede decirse: hermoso y condenado a la vez.'
+  },
+  {
+    pregunta: '¿Qué es el duende en la teoría de Lorca?',
+    opciones: [
+      'Una fuerza oscura que hace temblar el arte',
+      'Un personaje de La casa de Bernarda Alba',
+      'Un verso de ocho sílabas',
+      'Un baile tradicional granadino'
+    ],
+    correcta: 'Una fuerza oscura que hace temblar el arte',
+    dato: 'Lorca lo describió en 1933: el duende no se aprende, aparece cuando alguien se atreve.'
+  }
+];
+
+var PERFILES = [
+  {
+    minimo: 5,
+    nombre: 'Alma lorquiana',
+    icono: '✶',
+    texto: 'Llevas el duende dentro. Te emociona lo que tiembla, lo que no se explica del todo, lo que se dice a media voz. Sabes que el deseo y la muerte caminan juntos y que la belleza, a veces, también duele. Esta noche vas a reconocer cada sombra en la pantalla.',
+    cita: '«Lo oscuro no es lo que no se ve: es lo que no se puede decir.»'
+  },
+  {
+    minimo: 3,
+    nombre: 'Lector cómplice',
+    icono: '❧',
+    texto: 'Tienes intuición y curiosidad, que son las dos mejores herramientas para entrar en Lorca. No necesitas sabértelo todo: te basta con escuchar cómo suena una frase y dejarte llevar por ella. En la sala, fíjate en las cartas y en las manos de los personajes.',
+    cita: '«Quien escucha a media voz entiende más de lo que se le cuenta.»'
+  },
+  {
+    minimo: 0,
+    nombre: 'Espíritu inquieto',
+    icono: '◑',
+    texto: 'Vienes a dejarte sorprender, y eso ya es una forma de sensibilidad. Lorca escribió para lectores así: los que llegan sin manual y salen con una herida luminosa. Guarda una pregunta para el final de la película; seguro que la película te la devuelve.',
+    cita: '«No hace falta entender el poema: basta con que el poema te entienda a ti.»'
+  }
+];
+
+/* ---------------------------------------------------------
+   4. Trivia (LorcaCheck)
+   --------------------------------------------------------- */
+var estadoTrivia = { indice: 0, aciertos: 0, bloqueado: false, preguntas: [], opciones: [] };
+
+function iniciarTrivia() {
+  estadoTrivia = {
+    indice: 0,
+    aciertos: 0,
+    bloqueado: false,
+    preguntas: barajar(PREGUNTAS),
+    opciones: []
+  };
+  mostrarVistaTrivia('juego');
+  pintarPregunta();
+}
+
+function mostrarVistaTrivia(cual) {
+  document.getElementById('trivia-inicio').hidden = (cual !== 'inicio');
+  document.getElementById('trivia-juego').hidden = (cual !== 'juego');
+  document.getElementById('trivia-final').hidden = (cual !== 'final');
+}
+
+/* Muestra "Tu mejor marca" en la portada de la trivia */
+function actualizarMejorMarca(contenedorId) {
+  var mejor = leerNumero(CLAVES.mejorMarca, 0);
+  var contenedor = document.getElementById(contenedorId);
+  if (!contenedor) return mejor;
+  if (mejor > 0) {
+    contenedor.hidden = false;
+    contenedor.innerHTML = 'Tu mejor marca: <strong>' + mejor + '/6</strong>';
+  } else {
+    contenedor.hidden = true;
+    contenedor.innerHTML = '';
+  }
+  return mejor;
+}
+
+function pintarPregunta() {
+  var total = estadoTrivia.preguntas.length;
+  var actual = estadoTrivia.preguntas[estadoTrivia.indice];
+  var numero = estadoTrivia.indice + 1;
+
+  document.getElementById('trivia-contador').textContent = numero + '/' + total;
+  document.getElementById('trivia-barra').setAttribute('aria-valuenow', String(numero));
+  document.getElementById('trivia-barra').setAttribute('aria-valuemax', String(total));
+  document.getElementById('trivia-relleno').style.width = ((numero - 1) / total * 100) + '%';
+  document.getElementById('trivia-pregunta').textContent = actual.pregunta;
+  document.getElementById('trivia-dato').textContent = '';
+
+  estadoTrivia.opciones = barajar(actual.opciones);
+  var contenedor = document.getElementById('trivia-opciones');
+  contenedor.innerHTML = '';
+  contenedor.classList.remove('bloqueadas');
+
+  estadoTrivia.opciones.forEach(function(opcion, posicion){
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'opcion';
+    boton.innerHTML = '<span class="opcion__letra">' +
+      String.fromCharCode(65 + posicion) + '</span><span>' + escapar(opcion) + '</span>';
+    boton.dataset.opcion = opcion;
+    boton.addEventListener('click', function(){
+      responderTrivia(boton, opcion);
+    });
+    contenedor.appendChild(boton);
+  });
+}
+
+function responderTrivia(boton, opcionElegida) {
+  if (estadoTrivia.bloqueado) return;
+  estadoTrivia.bloqueado = true;
+
+  var actual = estadoTrivia.preguntas[estadoTrivia.indice];
+  var acierto = (opcionElegida === actual.correcta);
+  var contenedor = document.getElementById('trivia-opciones');
+  contenedor.classList.add('bloqueadas');
+
+  var botones = Array.prototype.slice.call(contenedor.querySelectorAll('.opcion'));
+  botones.forEach(function(candidato){
+    if (candidato.dataset.opcion === actual.correcta) candidato.classList.add('correcta');
+  });
+  if (!acierto) boton.classList.add('incorrecta');
+
+  if (acierto) {
+    estadoTrivia.aciertos += 1;
+    document.getElementById('trivia-dato').textContent = 'Correcto. ' + actual.dato;
+  } else {
+    document.getElementById('trivia-dato').textContent = 'La respuesta era: ' + actual.correcta + '. ' + actual.dato;
+  }
+
+  /* A los 800 ms pasamos de pregunta */
+  setTimeout(function(){
+    estadoTrivia.bloqueado = false;
+    estadoTrivia.indice += 1;
+    if (estadoTrivia.indice >= estadoTrivia.preguntas.length) {
+      finalizarTrivia();
+    } else {
+      pintarPregunta();
+    }
+  }, 800);
+}
+
+function finalizarTrivia() {
+  var aciertos = estadoTrivia.aciertos;
+  var total = estadoTrivia.preguntas.length;
+  var perfil = PERFILES[PERFILES.length - 1];
+
+  for (var i = 0; i < PERFILES.length; i++) {
+    if (aciertos >= PERFILES[i].minimo) { perfil = PERFILES[i]; break; }
+  }
+
+  var mejorAnterior = leerNumero(CLAVES.mejorMarca, 0);
+  var record = aciertos > mejorAnterior;
+  if (record) guardarNumero(CLAVES.mejorMarca, aciertos);
+
+  document.getElementById('final-puntos').textContent = aciertos + ' de ' + total + ' aciertos';
+  document.getElementById('final-icono').textContent = perfil.icono;
+  document.getElementById('final-perfil').textContent = perfil.nombre;
+  document.getElementById('final-texto').textContent = perfil.texto;
+  document.getElementById('final-cita').textContent = perfil.cita + ' — Guía Bola Negra Night';
+
+  var marca = document.getElementById('final-mejor');
+  marca.hidden = false;
+  marca.innerHTML = record
+    ? '¡Nuevo récord! Tu mejor marca: <strong>' + aciertos + '/6</strong>'
+    : 'Tu mejor marca: <strong>' + Math.max(mejorAnterior, aciertos) + '/6</strong>';
+
+  mostrarVistaTrivia('final');
+  if (record) mostrarToast('Nuevo récord guardado');
+}
+
+function iniciarLogicaTrivia() {
+  actualizarMejorMarca('trivia-mejor');
+  document.getElementById('trivia-empezar').addEventListener('click', iniciarTrivia);
+  document.getElementById('trivia-reiniciar').addEventListener('click', function(){
+    mostrarVistaTrivia('inicio');
+    actualizarMejorMarca('trivia-mejor');
+  });
+}
+
+/* ---------------------------------------------------------
+   5. Timeline · datos de los tres hilos
+   Textos atmosféricos, sin spoilers ni afirmaciones de trama.
+   --------------------------------------------------------- */
+var HITOS = [
+  {
+    año: '1932',
+    titulo: '1932 · El origen',
+    resumen: 'Una ciudad de provincias, un poeta joven y un deseo que todavía no sabe decir su nombre. El amor se cuenta en voz baja y la noche guarda el secreto.',
+    detalle: [
+      'El país acaba de estrenar la Segunda República: hay periódicos en las esquinas, discusiones en los cafés y una alegría nerviosa en el aire. En las casas, en cambio, todavía se baja la voz para ciertas cosas.',
+      'Este es el hilo del deseo: alguien escribe versos que no puede firmar, alguien espera una carta que quizá no llegue. Lo que no se dice en voz alta se refugia en un soneto, y en un soneto cabe toda una vida.'
+    ]
+  },
+  {
+    año: '1937',
+    titulo: '1937 · La herida',
+    resumen: 'La Guerra Civil ha partido el país en dos, y también las historias de quienes se quisieron. Lo que no pudo decirse en vida queda pendiente en la memoria.',
+    detalle: [
+      'Las cartas viajan con miedo y a veces no llegan. Los nombres desaparecen de las paredes y de los papeles, y el amor tiene que aprender a esconderse dos veces: una por lo que siente y otra por lo que el mundo ha decidido castigar.',
+      'Este es el hilo de la herida: el deseo cuando ya no puede protegerse, la memoria como único refugio y la sospecha de que algo quedará para siempre sin contar. Es el tiempo más oscuro y el más luminoso de la película.'
+    ]
+  },
+  {
+    año: '2017',
+    titulo: '2017 · La búsqueda',
+    resumen: 'Ochenta años después, alguien encuentra una huella del pasado y decide seguirla: un papel, una canción a medio terminar, un nombre repetido en una dedicatoria.',
+    detalle: [
+      'Nada obliga a buscar lo que se perdió, salvo ese cosquilleo extraño de saber que algo te pertenece aunque no sepas cómo. Aquí el pasado no llega como lección: llega como pregunta.',
+      'Este es el hilo de la herencia. Porque lo que no se contó no desaparece del todo: se queda quieto, esperando a que alguien de otra época haga la pregunta correcta.'
+    ]
+  }
+];
+
+var hitosAbiertos = null;
+
+function leerConexiones() {
+  var lista = leerLista(CLAVES.conexiones, []);
+  /* Sólo nos interesan los años que existen */
+  return HITOS.map(function(hito){ return hito.año; }).filter(function(año){
+    return lista.indexOf(año) !== -1;
+  });
+}
+
+function actualizarContadorConexiones() {
+  var marcadas = leerConexiones();
+  var valor = document.getElementById('conexiones-valor');
+  if (valor) valor.textContent = marcadas.length + '/' + HITOS.length;
+  return marcadas;
+}
+
+/* Abre o cierra un hito (sólo uno abierto a la vez) */
+function alternarHito(año) {
+  var tarjeta = document.querySelector('.hito[data-anio="' + año + '"]');
+  if (!tarjeta) return;
+  var detalle = tarjeta.querySelector('.hito__detalle');
+  var boton = tarjeta.querySelector('.hito__cabecera');
+  var abrir = (hitosAbiertos !== año);
+
+  /* Cerramos todos */
+  Array.prototype.slice.call(document.querySelectorAll('.hito')).forEach(function(otra){
+    otra.classList.remove('abierta');
+    var otroBoton = otra.querySelector('.hito__cabecera');
+    var otroDetalle = otra.querySelector('.hito__detalle');
+    if (otroBoton) otroBoton.setAttribute('aria-expanded', 'false');
+    if (otroDetalle) otroDetalle.style.maxHeight = '0px';
+  });
+
+  if (abrir) {
+    tarjeta.classList.add('abierta');
+    boton.setAttribute('aria-expanded', 'true');
+    detalle.style.maxHeight = detalle.scrollHeight + 'px';
+    hitosAbiertos = año;
+  } else {
+    hitosAbiertos = null;
+  }
+}
+
+/* Pinta las tres tarjetas de la línea temporal */
+function pintarTimeline() {
+  var contenedor = document.getElementById('timeline');
+  if (!contenedor) return;
+  var marcadas = leerConexiones();
+  contenedor.innerHTML = '';
+
+  var flecha = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
+
+  HITOS.forEach(function(hito){
+    var vista = marcadas.indexOf(hito.año) !== -1;
+    var tarjeta = document.createElement('article');
+    tarjeta.className = 'hito' + (vista ? ' vista' : '');
+    tarjeta.setAttribute('data-anio', hito.año);
+
+    var parrafos = hito.detalle.map(function(parrafo){
+      return '<p>' + escapar(parrafo) + '</p>';
+    }).join('');
+
+    tarjeta.innerHTML =
+      '<button class="hito__cabecera" type="button" aria-expanded="false" aria-controls="detalle-' + hito.año + '">' +
+        '<span class="hito__año">' + escapar(hito.año) + '</span>' +
+        '<span class="hito__titulo">' + escapar(hito.titulo) + '</span>' +
+        '<span class="hito__resumen">' + escapar(hito.resumen) + '</span>' +
+        '<span class="hito__flecha">Leer más ' + flecha + '</span>' +
+      '</button>' +
+      '<div class="hito__detalle" id="detalle-' + hito.año + '">' +
+        '<div class="hito__detalle-interior">' + parrafos + '</div>' +
+      '</div>' +
+      '<div class="hito__pie">' +
+        '<button class="marcador" type="button" data-marcar="' + hito.año + '" aria-pressed="' +
+          (vista ? 'true' : 'false') + '" aria-label="Marcar el hilo de ' + hito.año + ' como vista">' +
+          '<span class="marcador__check" aria-hidden="true">' + (vista ? '✓' : '') + '</span>' +
+          '<span class="marcador__texto">' + (vista ? 'Marcada como vista' : 'Marcar como vista') + '</span>' +
+        '</button>' +
+      '</div>';
+
+    contenedor.appendChild(tarjeta);
+
+    tarjeta.querySelector('.hito__cabecera').addEventListener('click', function(){
+      alternarHito(hito.año);
+    });
+    tarjeta.querySelector('.marcador').addEventListener('click', function(){
+      alternarConexion(hito.año);
+    });
+  });
+
+  actualizarContadorConexiones();
+}
+
+/* Marca / desmarca una conexión y la guarda en localStorage */
+function alternarConexion(año) {
+  var marcadas = leerConexiones();
+  var posicion = marcadas.indexOf(año);
+  var ahoraVista = (posicion === -1);
+
+  if (ahoraVista) marcadas.push(año);
+  else marcadas.splice(posicion, 1);
+  guardarLista(CLAVES.conexiones, marcadas);
+
+  var tarjeta = document.querySelector('.hito[data-anio="' + año + '"]');
+  if (tarjeta) {
+    tarjeta.classList.toggle('vista', ahoraVista);
+    var boton = tarjeta.querySelector('.marcador');
+    var check = boton.querySelector('.marcador__check');
+    var texto = boton.querySelector('.marcador__texto');
+    boton.setAttribute('aria-pressed', ahoraVista ? 'true' : 'false');
+    check.textContent = ahoraVista ? '✓' : '';
+    texto.textContent = ahoraVista ? 'Marcada como vista' : 'Marcar como vista';
+  }
+
+  actualizarContadorConexiones();
+  mostrarToast(ahoraVista ? año + ' marcada como vista' : año + ' desmarcada');
+}
+
+function iniciarTimeline() {
+  pintarTimeline();
+  /* Si cambia el tamaño de la pantalla, recalculamos la altura abierta */
+  window.addEventListener('resize', function(){
+    if (!hitosAbiertos) return;
+    var abierto = document.querySelector('.hito[data-anio="' + hitosAbiertos + '"] .hito__detalle');
+    if (abierto) abierto.style.maxHeight = abierto.scrollHeight + 'px';
+  });
+}
+
+/* ---------------------------------------------------------
+   6. Reparto · personajes (nombres inventados para esta guía)
+   Se reparten los intérpretes reales de forma plausible.
+   --------------------------------------------------------- */
+var PERSONAJES = [
+  {
+    nombre: 'Aurelio',
+    actor: 'Antonio de la Torre',
+    epoca: '1932',
+    inicial: 'A',
+    rol: 'El poeta que ama en secreto',
+    corto: 'Escribe de noche lo que no puede vivir de día.',
+    largo: 'Aurelio lleva la libreta siempre a mano y la voz siempre a punto de quebrarse. En 1932 compone sonetos que nadie leerá, dedicados a alguien cuyo nombre no se atreve a escribir entero. Es el retrato del amor oscuro: el deseo que la época obliga a esconder y la belleza que nace justo de esa prohibición.'
+  },
+  {
+    nombre: 'Soledad',
+    actor: 'Lola Dueñas',
+    epoca: '1932',
+    inicial: 'S',
+    rol: 'La mujer que sostiene la casa y el silencio',
+    corto: 'Escucha más de lo que dice y sospecha lo que no le cuentan.',
+    largo: 'Soledad ordena la casa, administra los silencios de la familia y espera. Lo ve todo y calla casi todo: en las miradas que sostiene está la primera grieta del relato. Su papel es el de la memoria doméstica, la que guarda lo que los demás prefieren olvidar.'
+  },
+  {
+    nombre: 'Marcos',
+    actor: 'Miguel Bernardeau',
+    epoca: '1937',
+    inicial: 'M',
+    rol: 'El joven que marcha al frente',
+    corto: 'Tiene la edad perfecta para perderlo todo.',
+    largo: 'Marcos ya no es un chico cuando estalla la guerra, pero tampoco es del todo un hombre. Lleva un retrato en el bolsillo y una canción en la cabeza. Su hilo es el de la juventud arrancada: el amor interrumpido por la Historia y la promesa de volver, que nunca es un contrato.'
+  },
+  {
+    nombre: 'Clara',
+    actor: 'Penélope Cruz',
+    epoca: '1937',
+    inicial: 'C',
+    rol: 'La voz del pasado',
+    corto: 'Escribe cartas que quizá lleguen demasiado tarde.',
+    largo: 'Clara escribe a oscuras, con prisa, sabiendo que el correo puede no llegar nunca. Su voz atraviesa el siglo: es la que recuerda cómo era todo antes de que el país se rompiera. En ella el amor se vuelve testimonio, y el testimonio una forma extraña de resistencia.'
+  },
+  {
+    nombre: 'Mateo',
+    actor: 'Guitarricadelafuente',
+    epoca: '2017',
+    inicial: 'M',
+    rol: 'El músico que busca su origen',
+    corto: 'Le falta una canción para saber quién es.',
+    largo: 'Mateo canta lo que todavía no entiende. Encuentra un fragmento de melodía y un apellido repetido en un papel viejo, y empieza a tirar del hilo. Su hilo es el de la búsqueda: el pasado convertido en herencia y la pregunta de si se puede amar a quien no llegaste a conocer.'
+  },
+  {
+    nombre: 'Amalia',
+    actor: 'Glenn Close',
+    epoca: '2017',
+    inicial: 'A',
+    rol: 'La guardiana de la memoria',
+    corto: 'Recuerda una versión de la historia; no siempre la cuenta.',
+    largo: 'Amalia conserva papeles, retratos y una versión de los hechos que ha cuidado durante décadas. Su memoria es un archivo con puertas cerradas y una llave en el bolsillo. Es el enlace con el presente: quien puede devolverle a Mateo un pasado con nombre y a la historia, su último gesto de ternura.'
+  }
+];
+
+var filtroEpoca = 'todos';
+var filtroTexto = '';
+var disparadorHoja = null;
+
+/* Normaliza texto para búsquedas: minúsculas y sin acentos */
+function normalizar(texto) {
+  var limpio = String(texto).toLowerCase();
+  if (typeof limpio.normalize === 'function') {
+    limpio = limpio.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  return limpio.trim();
+}
+
+/* Pinta el grid de fichas aplicando filtros de época y texto */
+function pintarReparto() {
+  var contenedor = document.getElementById('reparto');
+  var avisoVacio = document.getElementById('reparto-vacio');
+  if (!contenedor) return;
+
+  var termino = normalizar(filtroTexto);
+  var visibles = PERSONAJES.filter(function(personaje){
+    var coincideEpoca = (filtroEpoca === 'todos' || personaje.epoca === filtroEpoca);
+    var coincideTexto = !termino ||
+      normalizar(personaje.nombre).indexOf(termino) !== -1 ||
+      normalizar(personaje.actor).indexOf(termino) !== -1;
+    return coincideEpoca && coincideTexto;
+  });
+
+  contenedor.innerHTML = '';
+
+  visibles.forEach(function(personaje, posicion){
+    var ficha = document.createElement('button');
+    ficha.type = 'button';
+    ficha.className = 'ficha';
+    ficha.style.animationDelay = (posicion * 35) + 'ms';
+    ficha.setAttribute('aria-label', personaje.nombre + ', interpretado por ' + personaje.actor + '. Abrir retrato completo');
+    ficha.innerHTML =
+      '<span class="ficha__inicial" aria-hidden="true">' + escapar(personaje.inicial) + '</span>' +
+      '<span class="ficha__nombre">' + escapar(personaje.nombre) + '</span>' +
+      '<span class="ficha__actor">' + escapar(personaje.actor) + '</span>' +
+      '<span class="ficha__rol">' + escapar(personaje.corto) + '</span>' +
+      '<span class="etiqueta etiqueta--' + escapar(personaje.epoca) + '">' + escapar(personaje.epoca) + '</span>';
+    ficha.addEventListener('click', function(){
+      abrirHoja(personaje, ficha);
+    });
+    contenedor.appendChild(ficha);
+  });
+
+  if (avisoVacio) avisoVacio.hidden = (visibles.length > 0);
+}
+
+/* Abre la hoja inferior con el retrato ampliado */
+function abrirHoja(personaje, disparador) {
+  document.getElementById('hoja-inicial').textContent = personaje.inicial;
+  document.getElementById('hoja-nombre').textContent = personaje.nombre;
+  document.getElementById('hoja-actor').textContent = personaje.actor;
+  document.getElementById('hoja-rol').textContent = personaje.rol;
+  document.getElementById('hoja-desc').textContent = personaje.largo;
+  var etiqueta = document.getElementById('hoja-epoca');
+  etiqueta.textContent = personaje.epoca;
+  etiqueta.className = personaje.claseEtiqueta
+    ? 'etiqueta ' + personaje.claseEtiqueta
+    : 'etiqueta etiqueta--' + personaje.epoca;
+
+  /* Solo los pinchos ofrecen apuntarse a la ronda desde la hoja */
+  pinchoEnHoja = personaje.tipo === 'pincho' ? personaje.id : null;
+  actualizarBotonHoja();
+
+  var hoja = document.getElementById('hoja');
+  hoja.classList.add('abierta');
+  hoja.setAttribute('aria-hidden', 'false');
+  document.getElementById('hoja-fondo').classList.add('abierto');
+  document.body.style.overflow = 'hidden';
+  disparadorHoja = disparador || null;
+
+  window.setTimeout(function(){
+    document.getElementById('hoja-cerrar').focus();
+  }, 80);
+}
+
+/* Cierra la hoja y devuelve el foco a la ficha de origen */
+function cerrarHoja() {
+  var hoja = document.getElementById('hoja');
+  if (!hoja.classList.contains('abierta')) return;
+  hoja.classList.remove('abierta');
+  hoja.setAttribute('aria-hidden', 'true');
+  document.getElementById('hoja-fondo').classList.remove('abierto');
+  document.body.style.overflow = '';
+  if (disparadorHoja && typeof disparadorHoja.focus === 'function') {
+    disparadorHoja.focus();
+  }
+  disparadorHoja = null;
+}
+
+/* Mantiene el foco dentro de la hoja mientras está abierta */
+function atraparFoco(evento) {
+  var hoja = document.getElementById('hoja');
+  if (!hoja.classList.contains('abierta')) return;
+  if (evento.key === 'Escape') {
+    evento.preventDefault();
+    cerrarHoja();
+    return;
+  }
+  if (evento.key !== 'Tab') return;
+  var enfocables = hoja.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])');
+  if (!enfocables.length) return;
+  var primero = enfocables[0];
+  var ultimo = enfocables[enfocables.length - 1];
+  if (evento.shiftKey && document.activeElement === primero) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && document.activeElement === ultimo) {
+    evento.preventDefault();
+    primero.focus();
+  }
+}
+
+function iniciarReparto() {
+  document.getElementById('filtros').addEventListener('click', function(evento){
+    var destino = evento.target.closest ? evento.target.closest('.pildora') : null;
+    if (!destino) return;
+    filtroEpoca = destino.getAttribute('data-epoca') || 'todos';
+    Array.prototype.slice.call(document.querySelectorAll('.pildora')).forEach(function(pildora){
+      pildora.setAttribute('aria-pressed', pildora === destino ? 'true' : 'false');
+    });
+    pintarReparto();
+  });
+
+  document.getElementById('buscador').addEventListener('input', function(evento){
+    filtroTexto = evento.target.value || '';
+    pintarReparto();
+  });
+
+  document.getElementById('hoja-cerrar').addEventListener('click', cerrarHoja);
+  document.getElementById('hoja-fondo').addEventListener('click', cerrarHoja);
+  document.addEventListener('keydown', atraparFoco);
+
+  pintarReparto();
+}
+
+/* ---------------------------------------------------------
+   7. Asador Sagasti · carta de pintxos y tapas
+   Datos tomados de la carta publicada por el restaurante
+   (asadorsagasti.es, Heron City Las Rozas, diciembre 2026).
+   Las ilustraciones son dibujos SVG propios: la carta no
+   incluye fotografía de los pintxos.
+   --------------------------------------------------------- */
+var PRECIO_PINTXO = 3.8;
+
+var PINTXOS = [
+  {
+    id: 'gratinado',
+    nombre: 'Gratinado de rape y gambas',
+    tipo: 'mar',
+    tipoTexto: 'Del mar',
+    corto: 'Rape desmigado y gambas bajo una costra dorada que aún humea.',
+    largo: 'Rape y gambas peladas bajo una bechamel espesa que se dora en el horno hasta formar costra. Llega temblando en su cazuelita: debajo, el pescado se abre en hebras dulces; encima, el borde tostado cruje al primer toque. Es el bocado que huele a marea y sabe a domingo.'
+  },
+  {
+    id: 'cachopo',
+    nombre: 'Cachopo de buey con queso brie',
+    tipo: 'clasico',
+    tipoTexto: 'De cuchara y tenedor',
+    corto: 'Dos láminas de buey que abrazan brie fundido y se estira al cortarlo.',
+    largo: 'Dos filetes finísimos de buey con una lámina generosa de brie en medio, empanados y fritos al momento. Al partirlo, el queso se estira como una promesa larga: fuera crujiente de pan rallado, dentro carne jugosa y un corazón cremoso que pide pan para no perder ni una gota.'
+  },
+  {
+    id: 'papada',
+    nombre: 'Papada ibérica con pimientos de piquillo',
+    tipo: 'brasa',
+    tipoTexto: 'De brasa',
+    corto: 'Papada cocinada lenta hasta volverse mantequilla sobre piquillo asado.',
+    largo: 'Papada de cerdo ibérico guisada sin prisa hasta que se corta con el tenedor, servida sobre una tira de piquillo asado. La grasa se ha vuelto untuosa y dulce, y el pimiento —también dulce, un poco ahumado— le pone el contrapunto justo para que el bocado no pese.'
+  },
+  {
+    id: 'foie',
+    nombre: 'Foie fresco de las Landas',
+    tipo: 'clasico',
+    tipoTexto: 'De fiesta',
+    corto: 'Dorado por fuera, tembloroso por dentro, con sal en escamas.',
+    largo: 'Un lóbulo de foie pasado apenas por la plancha: la superficie queda dorada y el interior sigue temblando. Se termina con unas escamas de sal que estallan y un pan de miga firme para empujar. Es el bocado más silencioso de la barra: al primer mordisco, la conversación se detiene sola.'
+  },
+  {
+    id: 'solomillo',
+    nombre: 'Solomillo de vaca vieja con queso brie',
+    tipo: 'brasa',
+    tipoTexto: 'De brasa',
+    corto: 'Carne de sabor profundo con una lámina de brie derritiéndose encima.',
+    largo: 'Solomillo de vaca vieja marcado en la brasa, rojo en el centro, con una lámina de brie que se derrite sobre el calor residual. La carne tiene ese sabor largo y mineral de los animales que han vivido, y el queso le añade una nota láctea que lo redondea sin taparlo.'
+  },
+  {
+    id: 'tortilla',
+    nombre: 'Tortilla de bacalao o patata',
+    tipo: 'clasico',
+    tipoTexto: 'De barra',
+    corto: 'Jugosa, apenas cuajada: el pincho más honesto de la casa.',
+    largo: 'La tortilla vasca en su punto exacto: apenas cuajada por dentro, con la patata confitada o el bacalao desmigado repartido sin aspavientos. Se corta en un taco grueso y se come tibia, con los dedos, mientras se decide el siguiente pincho. Aquí se mide una barra.'
+  },
+  {
+    id: 'secreto',
+    nombre: 'Secreto ibérico asado y manzana',
+    tipo: 'brasa',
+    tipoTexto: 'De brasa',
+    corto: 'Humo de cerdo ibérico con una compota tibia de manzana.',
+    largo: 'Secreto ibérico asado hasta que la grasa se dora y cruje, acompañado de una manzana cocida apenas, ácida y tibia. El humo y la fruta se dan la mano en un bocado corto y brillante, de esos que se piden dos veces porque el primero se acaba demasiado rápido.'
+  },
+  {
+    id: 'txistorra',
+    nombre: 'Txistorra de Orio a la brasa',
+    tipo: 'brasa',
+    tipoTexto: 'De brasa',
+    corto: 'Piel chisporroteante, pimentón y ajo: pide sidra a gritos.',
+    largo: 'Txistorra de Orio hecha a la brasa hasta que la piel chisporrotea y suelta su grasa roja sobre el pan. Pimentón, ajo y un punto de sal: un bocado cálido y directo que sabe a sidrería, a mesa larga y a las tres de la tarde. Con una sidra natural fría, es difícil parar.'
+  }
+];
+
+
+/* La carta marca un precio único para los ocho pintxos calientes */
+PINTXOS.forEach(function(pincho){
+  if (typeof pincho.precio !== 'number') pincho.precio = PRECIO_PINTXO;
+});
+
+/* Ilustraciones (SVG propio, sin peticiones ni fotos externas) */
+var ARTE = {
+  gratinado:
+    '<ellipse cx="48" cy="82" rx="30" ry="5" fill="#1b1718"/>' +
+    '<path d="M20 54c0-9 12.5-15 28-15s28 6 28 15v6c0 6-12.5 10-28 10s-28-4-28-10z" fill="#b3792f"/>' +
+    '<path d="M20 54c0-9 12.5-15 28-15s28 6 28 15c0 4.4-12.5 8-28 8s-28-3.6-28-8z" fill="#e2b45c"/>' +
+    '<circle cx="37" cy="50" r="4.4" fill="#f0cf8a"/>' +
+    '<circle cx="57" cy="53" r="3.6" fill="#f0cf8a"/>' +
+    '<circle cx="47" cy="47" r="3" fill="#c9705a"/>' +
+    '<path d="M31 62c5-3 10-3 14-1M51 64c4-2 9-3 13-1" stroke="#f7ecd2" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85"/>' +
+    '<path d="M14 44c3-5 8-3 8 2M74 40c3-4 7-2 7 2" stroke="#bdb6a8" stroke-width="2" stroke-linecap="round" fill="none" opacity=".45"/>',
+  cachopo:
+    '<ellipse cx="48" cy="82" rx="28" ry="4.6" fill="#1b1718"/>' +
+    '<path d="M20 62c0-7 12.5-12 28-12s28 5 28 12-12.5 12-28 12-28-5-28-12z" fill="#a76a27"/>' +
+    '<path d="M24 55c0-6 10.7-10 24-10s24 4 24 10-10.7 10-24 10-24-4-24-10z" fill="#d9a94b"/>' +
+    '<path d="M30 55c5 6 31 6 36 0" stroke="#f6e8bb" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="40" cy="49" r="1.7" fill="#8a5a24"/>' +
+    '<circle cx="52" cy="47" r="1.5" fill="#8a5a24"/>' +
+    '<circle cx="61" cy="51" r="1.6" fill="#8a5a24"/>' +
+    '<path d="M27 65c6 5 36 5 42 0" stroke="#8a5a24" stroke-width="1.8" fill="none" opacity=".5"/>',
+  papada:
+    '<ellipse cx="48" cy="82" rx="27" ry="4.6" fill="#1b1718"/>' +
+    '<rect x="23" y="48" width="50" height="21" rx="7" fill="#3a2a27"/>' +
+    '<rect x="23" y="48" width="50" height="8" rx="4" fill="#57423c" opacity=".85"/>' +
+    '<path d="M16 64c10-11 27-13 40-5 6 4 12 3 18-2-2 10-13 16-24 13-13-4-26 1-34-6z" fill="#a5372b"/>' +
+    '<path d="M21 60c9-7 23-8 32-2" stroke="#cf6a5a" stroke-width="2.2" fill="none" opacity=".7" stroke-linecap="round"/>' +
+    '<circle cx="35" cy="53" r="1.5" fill="#f5f0e6" opacity=".3"/>',
+  foie:
+    '<ellipse cx="48" cy="82" rx="26" ry="4.4" fill="#1b1718"/>' +
+    '<path d="M29 68c-5-11 1-24 16-26 15-2 24 9 22 20-2 10-13 15-24 13-6-1-12-3-14-7z" fill="#b0713c"/>' +
+    '<path d="M29 62c7-5 24-7 37-3" stroke="#6b3c1c" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".8"/>' +
+    '<path d="M36 41c4-4 10-6 16-5" stroke="#d99a63" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>' +
+    '<rect x="52" y="48" width="2.4" height="2.4" fill="#f5f0e6" opacity=".9" transform="rotate(20 53 49)"/>' +
+    '<rect x="42" y="56" width="2.2" height="2.2" fill="#f5f0e6" opacity=".9" transform="rotate(-14 43 57)"/>' +
+    '<rect x="60" y="58" width="2" height="2" fill="#f5f0e6" opacity=".75"/>',
+  solomillo:
+    '<ellipse cx="48" cy="82" rx="27" ry="4.6" fill="#1b1718"/>' +
+    '<path d="M25 58h46v9c0 6-10.3 10-23 10s-23-4-23-10z" fill="#6d2e2a"/>' +
+    '<ellipse cx="48" cy="58" rx="23" ry="8" fill="#8b3f3a"/>' +
+    '<path d="M32 54l21-14 17 10-24 13z" fill="#f0e3bd"/>' +
+    '<path d="M32 54l21-14 17 10" stroke="#d8c79b" stroke-width="1.6" fill="none" stroke-linejoin="round"/>' +
+    '<path d="M45 66c4 3 11 2 13-2" stroke="#f9f2da" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+    '<path d="M36 61c4 2 9 2 13 1" stroke="#c76a5a" stroke-width="1.8" fill="none" opacity=".7"/>',
+  tortilla:
+    '<ellipse cx="48" cy="82" rx="28" ry="4.8" fill="#1b1718"/>' +
+    '<path d="M19 63c0-12 13-22 29-22s29 8 29 18-13 17-29 17-29-5-29-13z" fill="#e0bb55"/>' +
+    '<path d="M19 63c0 8 13 13 29 13s29-6 29-14" fill="none" stroke="#b8912f" stroke-width="2.6" opacity=".65"/>' +
+    '<circle cx="37" cy="57" r="3.8" fill="#f4e2a4"/>' +
+    '<circle cx="56" cy="61" r="3.2" fill="#f4e2a4"/>' +
+    '<circle cx="49" cy="50" r="3.4" fill="#fbf4dd"/>' +
+    '<circle cx="63" cy="51" r="2.2" fill="#fbf4dd"/>' +
+    '<path d="M27 68c3 2 7 3 11 2" stroke="#c9a63c" stroke-width="1.8" fill="none" opacity=".7"/>',
+  secreto:
+    '<ellipse cx="48" cy="82" rx="27" ry="4.6" fill="#1b1718"/>' +
+    '<rect x="18" y="49" width="45" height="18" rx="6" fill="#7d3b34"/>' +
+    '<path d="M24 54h33M24 60h33M24 66h30" stroke="#4b211d" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>' +
+    '<path d="M55 68c11-2 19-9 21-18-10 0-17 5-21 11z" fill="#d0563f"/>' +
+    '<path d="M57 66c8-4 15-10 17-15" stroke="#f2dcae" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="33" cy="57" r="1.6" fill="#e7b6a8" opacity=".5"/>',
+  txistorra:
+    '<ellipse cx="48" cy="82" rx="26" ry="4.4" fill="#1b1718"/>' +
+    '<path d="M20 62c0-12 9-21 19-17 11 4 21 0 27 6 6 6 3 15-4 18-10 4-17-4-25-1s-17 2-17-6z" fill="#a5372b"/>' +
+    '<path d="M27 57c6-6 17-6 23 0" stroke="#d4705c" stroke-width="2.4" fill="none" opacity=".8" stroke-linecap="round"/>' +
+    '<path d="M29 66h11M48 64h10M62 60h8" stroke="#4b211d" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>' +
+    '<circle cx="41" cy="51" r="1.4" fill="#e9503b"/>' +
+    '<circle cx="57" cy="53" r="1.3" fill="#e9503b"/>' +
+    '<circle cx="52" cy="68" r="1.3" fill="#e9503b"/>'
+};
+
+function artePincho(id) {
+  var dibujo = ARTE[id] || '';
+  return '<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">' + dibujo + '</svg>';
+}
+
+
+/* Resto de la carta (precios tal cual, IVA incluido) */
+var TAPAS = [
+  { nombre: 'Alcachofa frita de temporada', precio: 7.5, nota: 'Crujiente por fuera, cremosa por dentro, con su pena de aceite al salir.' },
+  { nombre: 'Croissant con foie, jamón ibérico y huevo poché', precio: 8.0, nota: 'Mantequilla, grasa de pato y yema: el desayuno de los valientes.' },
+  { nombre: 'Ravioli de rabo de toro con hongos y foie', precio: 7.5, nota: 'Guiso de rabo metido en pasta fina y bañado en su propia salsa.' },
+  { nombre: 'Brioche tostado relleno de pollo a la brasa', precio: 8.0, nota: 'Pan dulce, pollo jugoso y un toque de mayonesa ahumada.' },
+  { nombre: 'Txipirón de potera', precio: 8.0, nota: 'Plancha rápida, sal gruesa y un hilo de aceite: nada más hace falta.' },
+  { nombre: 'Torreznos ibéricos', precio: 8.0, nota: 'Costra que estalla y grasa que se deshace; pedir servilletas de más.' },
+  { nombre: 'Hamburguesita de txuleta', precio: 7.5, nota: 'Carne de txuleta picada gruesa, pan pequeño, bocado de dos mordiscos.' },
+  { nombre: 'Carrillera de ternera al vino tinto', precio: 8.5, nota: 'Se corta con la cuchara y sabe a domingo de invierno.' },
+  { nombre: 'Bocatín de calamares', precio: 7.0, nota: 'Rebozado fino, limón y pan de barra: la versión donostiarra del clásico.' },
+  { nombre: 'Mini de cachopo', precio: 9.5, nota: 'Todo el cachopo en formato de pincho, con su queso estirándose.' },
+  { nombre: 'Callos al estilo Sagasti', precio: 7.5, nota: 'Picante justo, espeso de pimentón, con garbanzo que se deshace.' },
+  { nombre: 'Risotto de puntalete con queso Idiazábal', precio: 7.0, nota: 'Arroz meloso y queso de pastor: cremoso y con carácter.' }
+];
+
+var RACIONES = [
+  { nombre: 'Morcilla de Beasain a la brasa', precio: 17.5 },
+  { nombre: 'Raviolis de rabo de toro con hongos y foie', precio: 24.0, nota: 'El plato que más se repite en las mesas.' },
+  { nombre: 'Pulpo a la brasa', precio: 26.5 },
+  { nombre: 'Tortilla de bacalao', precio: 16.5 },
+  { nombre: 'Croquetas de jamón', precio: 15.5 },
+  { nombre: 'Txipirones al estilo Pelayo', precio: 22.5 },
+  { nombre: 'Tartar de atún rojo con ajoblanco', precio: 26.0 },
+  { nombre: 'Torreznos ibéricos', precio: 18.0 },
+  { nombre: 'Alcachofa frita de temporada', precio: 22.0 },
+  { nombre: 'Huevos rotos a baja temperatura con jamón ibérico', precio: 17.5, nota: 'Patatas chips caseras hechas al momento.' },
+  { nombre: 'Cachopo de ternera de Ávila (para 2)', precio: 34.0 },
+  { nombre: 'Txipirón Begiahundi', precio: 25.0 },
+  { nombre: 'Hamburguesa de txuleta a la parrilla', precio: 24.0 },
+  { nombre: 'Carrillera de ternera guisada al vino tinto', precio: 25.0 },
+  { nombre: 'Callos al estilo Sagasti', precio: 22.0 },
+  { nombre: 'Ensaladilla rusa estilo Sagasti', precio: 14.5 }
+];
+
+var POSTRES = [
+  { nombre: 'Tarta de queso casera con helado de mascarpone y frutos rojos', precio: 8.5, nota: 'La más repetida en las reseñas: cremosa, con contrapunto ácido.' },
+  { nombre: 'Torrija caramelizada con helado de leche fresca', precio: 8.5 },
+  { nombre: 'Soufflé de chocolate con helado de dulce de leche', precio: 8.5 },
+  { nombre: 'Tarta fina de manzana con helado de vainilla', precio: 8.5 },
+  { nombre: 'Hojaldre crujiente con helado y crema de vainilla', precio: 8.5 },
+  { nombre: 'Mousse templada de queso con migas crujientes', precio: 8.5 },
+  { nombre: 'Queso de Idiazábal con membrillo y nueces', precio: 8.5 },
+  { nombre: 'Helados caseros', precio: 7.0 },
+  { nombre: 'Sorbete de limón al cava', precio: 7.0 }
+];
+
+var pinchoEnHoja = null;
+
+function formatearPrecio(valor) {
+  return valor.toFixed(2).replace('.', ',') + ' €';
+}
+
+/* Ids de pinchos apuntados en la ronda (se ignoran los que ya no existen) */
+function leerRonda() {
+  return leerLista(CLAVES.ronda, []).filter(function(id){
+    return PINTXOS.some(function(pincho){ return pincho.id === id; });
+  });
+}
+
+function estaEnRonda(id) {
+  return leerRonda().indexOf(id) !== -1;
+}
+
+function alternarRonda(id) {
+  var ids = leerRonda();
+  var posicion = ids.indexOf(id);
+  var anadido = posicion === -1;
+  if (anadido) {
+    ids.push(id);
+  } else {
+    ids.splice(posicion, 1);
+  }
+  guardarLista(CLAVES.ronda, ids);
+  pintarRonda();
+  var pincho = PINTXOS.filter(function(p){ return p.id === id; })[0];
+  mostrarToast(anadido ? 'Apuntado: ' + pincho.nombre : 'Fuera de la ronda: ' + pincho.nombre);
+}
+
+/* Tarjetas de los ocho pintxos calientes */
+function pintarPintxos() {
+  var contenedor = document.getElementById('pinchos');
+  if (!contenedor) return;
+  contenedor.innerHTML = '';
+
+  PINTXOS.forEach(function(pincho, posicion){
+    var tarjeta = document.createElement('article');
+    tarjeta.className = 'pincho';
+    tarjeta.setAttribute('data-id', pincho.id);
+    tarjeta.setAttribute('data-elegido', 'no');
+    tarjeta.style.animationDelay = (posicion * 30) + 'ms';
+
+    var abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'pincho__abrir';
+    abrir.setAttribute('aria-label', pincho.nombre + ', ' + formatearPrecio(pincho.precio) + '. Leer la descripción completa');
+    abrir.innerHTML =
+      '<span class="pincho__arte">' + artePincho(pincho.id) + '</span>' +
+      '<span class="pincho__cuerpo">' +
+        '<span class="pincho__nombre">' + escapar(pincho.nombre) + '</span>' +
+        '<span class="pincho__desc">' + escapar(pincho.corto) + '</span>' +
+        '<span class="pincho__precio">' + formatearPrecio(pincho.precio) + '</span>' +
+      '</span>';
+    abrir.addEventListener('click', function(){
+      abrirHoja({
+        tipo: 'pincho',
+        id: pincho.id,
+        inicial: pincho.nombre.charAt(0),
+        nombre: pincho.nombre,
+        actor: 'Pintxo caliente · ' + formatearPrecio(pincho.precio),
+        rol: pincho.corto,
+        largo: pincho.largo,
+        epoca: pincho.tipoTexto,
+        claseEtiqueta: 'etiqueta--' + pincho.tipo
+      }, abrir);
+    });
+
+    var sumar = document.createElement('button');
+    sumar.type = 'button';
+    sumar.className = 'pincho__add';
+    sumar.textContent = '+';
+    sumar.setAttribute('aria-pressed', 'false');
+    sumar.setAttribute('aria-label', 'Apuntar ' + pincho.nombre + ' en mi ronda');
+    sumar.addEventListener('click', function(){
+      alternarRonda(pincho.id);
+    });
+
+    tarjeta.appendChild(abrir);
+    tarjeta.appendChild(sumar);
+    contenedor.appendChild(tarjeta);
+  });
+}
+
+/* Ronda: lista de apuntados y suma de precios */
+function pintarRonda() {
+  var lista = document.getElementById('ronda-lista');
+  var total = document.getElementById('ronda-total');
+  var vacia = document.getElementById('ronda-vacia');
+  if (!lista || !total) return;
+
+  var ids = leerRonda();
+  var suma = 0;
+  lista.innerHTML = '';
+
+  ids.forEach(function(id){
+    var pincho = PINTXOS.filter(function(p){ return p.id === id; })[0];
+    if (!pincho) return;
+    suma += pincho.precio;
+    var fila = document.createElement('li');
+    fila.className = 'ronda__item';
+    fila.innerHTML = '<strong>' + escapar(pincho.nombre) + '</strong>' +
+      '<span>' + formatearPrecio(pincho.precio) + '</span>';
+    lista.appendChild(fila);
+  });
+
+  total.textContent = formatearPrecio(suma);
+  if (vacia) vacia.hidden = ids.length > 0;
+
+  Array.prototype.slice.call(document.querySelectorAll('.pincho')).forEach(function(tarjeta){
+    var id = tarjeta.getAttribute('data-id');
+    var dentro = ids.indexOf(id) !== -1;
+    tarjeta.setAttribute('data-elegido', dentro ? 'si' : 'no');
+    var boton = tarjeta.querySelector('.pincho__add');
+    if (boton) {
+      boton.setAttribute('aria-pressed', dentro ? 'true' : 'false');
+      boton.textContent = dentro ? '✓' : '+';
+    }
+  });
+
+  actualizarBotonHoja();
+}
+
+/* Botón de la hoja inferior: apuntar o quitar el pincho abierto */
+function actualizarBotonHoja() {
+  var boton = document.getElementById('hoja-ronda');
+  if (!boton) return;
+  if (!pinchoEnHoja) {
+    boton.hidden = true;
+    return;
+  }
+  var dentro = estaEnRonda(pinchoEnHoja);
+  boton.hidden = false;
+  boton.setAttribute('aria-pressed', dentro ? 'true' : 'false');
+  boton.textContent = dentro ? 'Quitar de la ronda' : 'Apuntar en la ronda';
+}
+
+/* Filas de precio para tapas, raciones y postres */
+function pintarPrecios(idContenedor, lista) {
+  var contenedor = document.getElementById(idContenedor);
+  if (!contenedor) return;
+  contenedor.innerHTML = lista.map(function(item){
+    return '<div class="precio-fila">' +
+      '<span class="precio-fila__nombre">' + escapar(item.nombre) +
+        (item.nota ? '<span>' + escapar(item.nota) + '</span>' : '') +
+      '</span>' +
+      '<span class="precio-fila__valor">' + formatearPrecio(item.precio) + '</span>' +
+      '</div>';
+  }).join('');
+}
+
+function iniciarAsador() {
+  pintarPintxos();
+  pintarPrecios('lista-tapas', TAPAS);
+  pintarPrecios('lista-raciones', RACIONES);
+  pintarPrecios('lista-postres', POSTRES);
+  pintarRonda();
+
+  var vaciar = document.getElementById('ronda-vaciar');
+  if (vaciar) {
+    vaciar.addEventListener('click', function(){
+      guardarLista(CLAVES.ronda, []);
+      pintarRonda();
+      mostrarToast('Ronda vacía: se vuelve a empezar');
+    });
+  }
+
+  var botonHoja = document.getElementById('hoja-ronda');
+  if (botonHoja) {
+    botonHoja.addEventListener('click', function(){
+      if (!pinchoEnHoja) return;
+      alternarRonda(pinchoEnHoja);
+    });
+  }
+}
+
+/* ---------------------------------------------------------
+   8. Arranque
+   --------------------------------------------------------- */
+function iniciarApp() {
+  iniciarPestanas();
+  iniciarLogicaTrivia();
+  iniciarTimeline();
+  iniciarReparto();
+  iniciarAsador();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', iniciarApp);
+} else {
+  iniciarApp();
+}
+</script>
+</body>
+</html>
