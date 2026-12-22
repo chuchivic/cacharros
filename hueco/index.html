@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hueco</title>
+<meta name="description" content="Tu pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b3796">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hueco">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Hueco">
+<meta property="og:description" content="Tu pantalla es un agujero en la pared. Asómate.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/hueco.jpg">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icono.png">
+<link rel="icon" href="./icono.png">
+<link rel="preload" href="./vendor/fuente/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="./vendor/three/three.min.js">
+<script type="module" src="./js/main.js"></script>
+</head>
+<body data-fase="portada">
+<canvas id="lienzo" aria-label="Un hueco en la pared con un mundo dentro"></canvas>
+
+<main id="portada">
+  <h1 class="oculto">Hueco</h1>
+  <p id="lema">Tu pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.</p>
+  <div id="entrar">
+    <button id="abrir" class="fuerte">Abrir el hueco</button>
+    <button id="sincamara" class="liso">Sin cámara, con el dedo</button>
+  </div>
+  <p id="porque">La cámara frontal solo sirve para saber dónde están tus ojos. Todo se procesa en tu aparato: ninguna imagen sale de él.</p>
+</main>
+
+<p id="carga" class="aviso" role="status">Preparando el seguimiento…</p>
+<p id="pista" class="aviso" role="status"></p>
+<p id="rotulo" aria-live="polite"></p>
+<p id="cuenta" hidden></p>
+
+<nav id="menu" aria-label="Mundos y opciones">
+  <div id="mundos"></div>
+  <div id="opciones"><button id="bsonido">Silenciar</button><button id="bajustes">Ajustes</button><button id="bgrabar">Grabarlo</button><button id="bcamara">Apagar cámara</button></div>
+  <p id="privado"></p>
+</nav>
+
+<section id="ptarjeta" class="panel" hidden aria-label="Ajustar el tamaño">
+  <div id="dibujo"><i></i><b></b></div>
+  <div class="texto">
+    <h2>¿Cuánto mide tu pantalla?</h2>
+    <p>Apoya una tarjeta de banco sobre el dibujo y arrastra la esquina hasta que midan lo mismo.</p>
+    <div class="fila"><button id="tmenos" class="liso" aria-label="Más pequeño">−</button><button id="tmas" class="liso" aria-label="Más grande">+</button><button id="tlisto" class="fuerte">Ya coincide</button><button id="tsaltar" class="liso">Saltar</button></div>
+  </div>
+</section>
+
+<section id="pajustes" class="panel hoja" hidden aria-label="Ajustes">
+  <h2>Ajustes</h2>
+  <h3>Tamaño de la pantalla</h3>
+  <p>Si el mundo se mueve demasiado o demasiado poco, empieza por aquí.</p>
+  <button id="atarjeta" class="liso">Medir con una tarjeta</button>
+  <h3>Dónde está la cámara</h3>
+  <p>Con el aparato en vertical. En muchos iPad recientes está en el lado largo.</p>
+  <div id="lados" class="fila"><button class="liso" data-lado="arriba">Arriba</button><button class="liso" data-lado="derecha">Derecha</button><button class="liso" data-lado="izquierda">Izquierda</button><button class="liso" data-lado="abajo">Abajo</button></div>
+  <h3>Distancia a tus ojos</h3>
+  <p><span id="adist"></span> Para afinarla, pon un folio a lo largo entre la pantalla y tus ojos (29,7 cm) y pulsa.</p>
+  <button id="afolio" class="liso">Estoy a un folio</button>
+  <div class="fila fin"><button id="acerrar" class="fuerte">Volver al hueco</button></div>
+</section>
+
+<section id="pgrabar" class="panel hoja" hidden aria-label="Grabar con otro móvil">
+  <h2>Grabarlo con otro móvil</h2>
+  <svg viewBox="0 0 320 132" role="img" aria-label="De perfil: el móvil que graba va pegado bajo la barbilla, a unos 45 centímetros de la pantalla, con la cara destapada">
+    <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 20v88" stroke-width="7"/><path d="M34 108h24"/>
+      <path d="M262 14c-22 0-34 14-34 32l-8 14 8 4v10c0 7 5 9 14 8l2 14M262 14c24 0 36 18 34 40-1 14-8 20-8 32v24M244 96c-14 4-20 12-22 24"/>
+      <circle cx="239" cy="47" r="2.5" fill="currentColor"/>
+      <path d="M205 92l34 6" stroke-width="7"/>
+    </g>
+    <g stroke="#ffc23d" stroke-width="2" fill="none"><path d="M202 88L52 22M202 94L52 106" stroke-dasharray="5 6"/></g>
+    <text x="126" y="126" text-anchor="middle" fill="currentColor" font-size="13">unos 45 cm</text>
+  </svg>
+  <ol>
+    <li><b>Colócate.</b> Sujeta el otro móvil en horizontal, pegado bajo la barbilla, con su cámara trasera hacia esta pantalla. Tu cara tiene que quedar destapada y ser la única a la vista.</li>
+    <li><b>Prepara el móvil que graba.</b> Cámara a 1×, sin zoom, y enfoque y exposición bloqueados. Sube el brillo de esta pantalla y evita reflejos.</li>
+    <li><b>Alinea.</b> Mira la imagen del otro móvil y arrastra aquí hasta que el aro amarillo quede centrado dentro del blanco. Desde ese momento, la perspectiva es la suya.</li>
+    <li><b>Graba.</b> Muévete despacio, cuerpo y móvil a la vez. Desliza para cambiar de mundo y mantén el dedo pulsado para terminar.</li>
+  </ol>
+  <div class="fila fin"><button id="galinear" class="fuerte">Alinear los aros</button><button id="gcerrar" class="liso">Volver</button></div>
+</section>
+<div id="barraalinear"><p>Mirando por el otro móvil, arrastra hasta centrar el aro amarillo en el blanco.</p><div class="fila"><button id="gempezar" class="fuerte">Centrado, a grabar</button><button id="gsalir" class="liso">Cancelar</button></div></div>
+
+<p id="casa" hidden>En iPhone queda mejor sin las barras de Safari: Compartir y «Añadir a pantalla de inicio».</p>
+<div id="fallo3d"><p>Este navegador no puede dibujar en 3D (WebGL 2). Prueba con una versión reciente de Safari o Chrome.</p></div>
+<noscript><p style="position:fixed;inset:auto 0 0;padding:1em;background:#fff;color:#000">Hueco necesita JavaScript.</p></noscript>
+</body>
+</html>
