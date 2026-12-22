@@ -1,0 +1,14 @@
+# Vercel CLI (carpeta local .vercel con el id del proyecto)
+.vercel/
+
+# Dependencias (el proyecto no tiene build, pero por si se añaden)
+node_modules/
+
+# Logs y temporales
+*.log
+_tools.txt
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+desktop.ini
