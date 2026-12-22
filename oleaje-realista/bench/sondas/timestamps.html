@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Sonda de timestamps</title></head>
+<body style="background:#111;color:#ddd;font:13px monospace"><pre id="o">…</pre>
+<script>
+// ¿Por qué salen 0 los timestamps? Valores crudos, tiempo de pared y variantes (compute / render, querySet de 2 y de 4).
+window.__oleaje = { done: false, result: null };
+(async () => {
+  const R = { runs: [] };
+  try {
+    const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    const dev = await ad.requestDevice({ requiredFeatures: ['timestamp-query'] });
+    dev.lost.then(i => R.lost = i.message);
+    dev.addEventListener('uncapturederror', e => (R.errs = R.errs || []).push(e.error.message));
+    const big = dev.createBuffer({ size: 64 * 1024 * 1024, usage: GPUBufferUsage.STORAGE });
+    const mod = dev.createShaderModule({ code: `
+      @group(0) @binding(0) var<storage, read_write> a: array<f32>;
+      @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
+        let i = id.x % 16000000u; var s = a[i];
+        for (var k = 0u; k < 16u; k = k + 1u) { s = s * 1.0001 + 0.5; }
+        a[i] = s; }` });
+    const pipe = dev.createComputePipeline({ layout: 'auto', compute: { module: mod, entryPoint: 'main' } });
+    const bg = dev.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: big } }] });
+    async function run(label, count, build) {
+      const qs = dev.createQuerySet({ type: 'timestamp', count });
+      const rb = dev.createBuffer({ size: count * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+      const st = dev.createBuffer({ size: count * 8, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const enc = dev.createCommandEncoder();
+      build(enc, qs);
+      enc.resolveQuerySet(qs, 0, count, rb, 0); enc.copyBufferToBuffer(rb, 0, st, 0, count * 8);
+      const t0 = performance.now();
+      dev.queue.submit([enc.finish()]);
+      await st.mapAsync(GPUMapMode.READ);
+      const wall = performance.now() - t0;
+      const v = [...new BigUint64Array(st.getMappedRange().slice(0))].map(String); st.unmap();
+      R.runs.push({ label, wallMs: +wall.toFixed(2), raw: v });
+    }
+    const reps = 1024;
+    await run('compute begin/end', 2, (enc, qs) => {
+      const p = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } });
+      p.setPipeline(pipe); p.setBindGroup(0, bg); for (let r = 0; r < reps; r++) p.dispatchWorkgroups(60000); p.end(); });
+    await run('compute begin/end, 2a vez', 2, (enc, qs) => {
+      const p = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } });
+      p.setPipeline(pipe); p.setBindGroup(0, bg); for (let r = 0; r < reps; r++) p.dispatchWorkgroups(60000); p.end(); });
+    await run('dos pasadas, indices 0/1 y 2/3', 4, (enc, qs) => {
+      for (let q = 0; q < 2; q++) {
+        const p = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: q * 2, endOfPassWriteIndex: q * 2 + 1 } });
+        p.setPipeline(pipe); p.setBindGroup(0, bg); for (let r = 0; r < reps; r++) p.dispatchWorkgroups(60000); p.end(); } });
+    await run('solo inicio en pasada A, solo fin en pasada B', 2, (enc, qs) => {
+      let p = enc.beginComputePass({ timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0 } });
+      p.setPipeline(pipe); p.setBindGroup(0, bg); p.dispatchWorkgroups(10); p.end();
+      p = enc.beginComputePass({ timestampWrites: { querySet: qs, endOfPassWriteIndex: 1 } });
+      p.setPipeline(pipe); p.setBindGroup(0, bg); for (let r = 0; r < reps; r++) p.dispatchWorkgroups(60000); p.end(); });
+    const tex = dev.createTexture({ size: [1600, 1000], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    await run('render begin/end (clear)', 2, (enc, qs) => {
+      const p = enc.beginRenderPass({ colorAttachments: [{ view: tex.createView(), clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }], timestampWrites: { querySet: qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } });
+      p.end(); });
+  } catch (e) { R.error = String(e); }
+  window.__oleaje.result = R; window.__oleaje.done = true;
+  document.getElementById('o').textContent = JSON.stringify(R, null, 1);
+})();
+</script></body></html>

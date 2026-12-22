@@ -1,0 +1,133 @@
+﻿{
+    "meta":  "Fase 5 (paso 1: ambiente de tormenta), RTX 2060, 1600x1000, Edge con --disable-gpu-vsync --disable-frame-rate-limit --enable-webgpu-developer-features; benchCase 5 rondas de 60 fotogramas, medias por fotograma en ms; flash=0 en el banco; fluido = sim + ssf - env",
+    "coste":  {
+                  "value":  [
+                                {
+                                    "n":  "normal dia",
+                                    "frame":  1.4021338666666665,
+                                    "sim":  0.5923413333333333,
+                                    "ssf":  0.7990266666666668,
+                                    "env":  0.4024645333333332
+                                },
+                                {
+                                    "n":  "normal tormenta sin lluvia",
+                                    "frame":  1.4649557333333334,
+                                    "sim":  0.6163162666666665,
+                                    "ssf":  0.8259663999999999,
+                                    "env":  0.4096885333333334
+                                },
+                                {
+                                    "n":  "normal tormenta",
+                                    "frame":  1.3993573333333336,
+                                    "sim":  0.5855674666666667,
+                                    "ssf":  0.8047904000000001,
+                                    "env":  0.40907040000000006
+                                },
+                                {
+                                    "n":  "ligera dia",
+                                    "frame":  0.7982922666666667,
+                                    "sim":  0.25484266666666666,
+                                    "ssf":  0.5352032,
+                                    "env":  0.2972671999999999
+                                },
+                                {
+                                    "n":  "ligera tormenta",
+                                    "frame":  0.7991605333333336,
+                                    "sim":  0.2564789333333333,
+                                    "ssf":  0.5352506666666667,
+                                    "env":  0.2999184000000001
+                                }
+                            ],
+                  "Count":  5
+              },
+    "ultra":  {
+                  "rest":  {
+                               "name":  "ultra reposo",
+                               "grid":  [
+                                            176,
+                                            60,
+                                            88
+                                        ],
+                               "n":  823904,
+                               "wl":  21,
+                               "solver":  {
+                                              "iters":  56,
+                                              "td":  10,
+                                              "tk":  4
+                                          },
+                               "rows":  [
+                                            {
+                                                "t":  0.02,
+                                                "vivas":  823904,
+                                                "muertas":  0,
+                                                "nan":  0,
+                                                "vrms":  2.031,
+                                                "vmax":  2.97,
+                                                "yMax":  21,
+                                                "nivel":  21,
+                                                "enTerreno":  0,
+                                                "pendiente":  null,
+                                                "cotaP0":  null,
+                                                "capas":  0
+                                            },
+                                            {
+                                                "t":  1,
+                                                "vivas":  823904,
+                                                "muertas":  0,
+                                                "nan":  0,
+                                                "vrms":  1.104,
+                                                "vmax":  15.65,
+                                                "yMax":  23.7,
+                                                "nivel":  21,
+                                                "enTerreno":  0,
+                                                "pendiente":  null,
+                                                "cotaP0":  null,
+                                                "capas":  0
+                                            },
+                                            {
+                                                "t":  4,
+                                                "vivas":  823904,
+                                                "muertas":  0,
+                                                "nan":  0,
+                                                "vrms":  0.493,
+                                                "vmax":  19.07,
+                                                "yMax":  21.42,
+                                                "nivel":  21,
+                                                "enTerreno":  0,
+                                                "pendiente":  null,
+                                                "cotaP0":  null,
+                                                "capas":  0
+                                            },
+                                            {
+                                                "t":  8,
+                                                "vivas":  823904,
+                                                "muertas":  0,
+                                                "nan":  0,
+                                                "vrms":  0.49,
+                                                "vmax":  26.17,
+                                                "yMax":  21.45,
+                                                "nivel":  21,
+                                                "enTerreno":  0,
+                                                "pendiente":  null,
+                                                "cotaP0":  null,
+                                                "capas":  0
+                                            }
+                                        ]
+                           },
+                  "cost":  {
+                               "n":  823904,
+                               "grid":  [
+                                            176,
+                                            60,
+                                            88
+                                        ],
+                               "frame":  8.259493333333333,
+                               "sim":  4.433335999999999,
+                               "ssf":  3.6771893333333323,
+                               "env":  2.203683199999999
+                           },
+                  "errors":  [
+
+                             ]
+              }
+}
