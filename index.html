@@ -87,10 +87,10 @@ window.addEventListener('unhandledrejection', e => logErr('Promesa: ' + (e.reaso
 /* ---------------- configuración ---------------- */
 const PRESETS = {
   // Fase 2: nº de partículas y rejilla elegidos con el banco (?bench=cnt) para caber en 0,5 / 1,0 ms: Normal 120k en 48×40×48 = 0,93 ms; Ligera 40k en 32×24×32 = 0,43 ms (sin el reescalado bilateral; con él 0,98 y 0,48 ms)
-  ligera: { gx: 32, gy: 24, gz: 32, n: 40000, iters: 15, scale: 0.5,  blur: 5,  td: 4, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
-  normal: { gx: 48, gy: 40, gz: 48, n: 120000, iters: 30, scale: 0.5,  blur: 8,  td: 6, tk: 4, sortN: 32 },
-  alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },
-  ultra:  { gx: 128, gy: 80, gz: 128, n: 1000000, iters: 56, scale: 1.0, blur: 12, td: 10, tk: 4, sortN: 32 },   // Fase 5: sin tope de ms (más partículas, rejilla más fina, resolución completa)
+  ligera: { gx: 32, gy: 24, gz: 32, n: 40000, iters: 15, scale: 0.5,  blur: 5,  td: 5, tk: 4, sortN: 0 },    // sin orden por celda: en Ligera no compensa (medido)
+  normal: { gx: 48, gy: 40, gz: 48, n: 120000, iters: 30, scale: 0.5,  blur: 8,  td: 8, tk: 4, sortN: 24 },
+  alta:   { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 10, tk: 4, sortN: 16 },
+  ultra:  { gx: 128, gy: 80, gz: 128, n: 1000000, iters: 56, scale: 1.0, blur: 12, td: 12, tk: 4, sortN: 16 },   // Fase 5: sin tope de ms (más partículas, rejilla más fina, resolución completa)
   enorme: { gx: 96, gy: 64, gz: 96, n: 500000, iters: 40, scale: 0.75, blur: 10, td: 8, tk: 4, sortN: 32 },      // Fase 6d: costa enorme (solo la escena costa lo usa; solver y dibujado como Alta, ventana mucho más ancha)
 };
 // Opciones de la Fase 1 por defecto (se ajustan con los datos del banco); BASE0 = la Fase 0, para comparar
@@ -99,8 +99,8 @@ const BASE0 = { surf: false, flat: false, tsc: 1, tsub: 1, pm: 'glob', sortN: 0,
 const SCALE0 = { ligera: 0.5, normal: 1.0, alta: 1.0, ultra: 1.0 };   // escala de profundidad de la Fase 0 (punto de partida de la escalera)
 // Fase 3: rejilla y profundidad del agua del vaso por calidad (profundidad ≤ ~14-20 celdas: límite del solver de presión, ver CLAUDE.md)
 // Fase 4b: la piscina es rectangular (caja de hx × hz = (gx − 6)/2 × (gz − 6)/2 con paredes de 3 celdas); free = altura del borde sobre el agua
-const PIS = { ligera: { gx: 36, gy: 26, gz: 23, depth: 10, free: 6 }, normal: { gx: 48, gy: 32, gz: 29, depth: 14, free: 8 }, alta: { gx: 76, gy: 38, gz: 41, depth: 18, free: 10 }, ultra: { gx: 100, gy: 46, gz: 53, depth: 19, free: 12 } };
-const PED = 5;   // alto de la peana (celdas) bajo la piscina
+const PIS = { ligera: { gx: 56, gy: 30, gz: 36, depth: 10, free: 8 }, normal: { gx: 76, gy: 38, gz: 48, depth: 14, free: 10 }, alta: { gx: 112, gy: 44, gz: 64, depth: 18, free: 12 }, ultra: { gx: 148, gy: 52, gz: 80, depth: 19, free: 14 } };
+const PED = 7;   // alto de la peana (celdas) bajo la piscina
 // Fase 4: costa. Rejilla por calidad (x = hacia la orilla; la profundidad del agua = wl − 2 ≤ ~17 celdas, límite del solver); hw = altura de la ola generada por el pistón
 const COS = { ligera: { gx: 56, gy: 28, gz: 28, wl: 12, hw: 3 }, normal: { gx: 80, gy: 36, gz: 40, wl: 15, hw: 4 }, alta: { gx: 128, gy: 52, gz: 64, wl: 19, hw: 5 }, ultra: { gx: 176, gy: 60, gz: 88, wl: 21, hw: 6 }, enorme: { gx: 128, gy: 52, gz: 320, wl: 19, hw: 5 } };   // Fase 5: Ultra (agua de 19 celdas, en el límite del solver: comprobar el reposo antes de dar cifras)   // Fase 4b: cala (más ancha en z)
 const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segundos (1 celda ≈ 6 cm → g ≈ 160 celdas/s²)
@@ -134,16 +134,16 @@ function mkCfg(ov = {}) {
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
     rain: num('rain', { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000, enorme: 12000 }[q] ?? 5000),      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia)
-    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 30 : cos ? 13 : 22), light: str('light', 'dia'), dz: num('dz', cos ? 1.5 : 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0, enorme: 0.5 }[q] ?? 0.5),
+    az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 26 : cos ? 13 : 22), light: str('light', 'dia'), dz: num('dz', pis ? 1.15 : cos ? 1.5 : 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0, enorme: 0.5 }[q] ?? 0.5),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
     refl: num('refl', 1),   // Fase 6 (paso 2): reflejo de las nubes en el agua (0 = cielo liso)
-    foam: num('foam', cos ? 1.2 : 1), foamT: num('foamT', cos ? 5 : 4), fk: num('fk', 0.5), fth: num('fth', cos ? 3 : 4),   // Fase 6: espuma por partícula (0 = apagada), vida de la espuma en la superficie (s), opacidad por unidad de grosor de espuma y aceleración (en g) donde empieza a nacer; costa: algo más de espuma y vida, umbral algo más bajo
-    scene, v0: num('v0', 20),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
+    foam: num('foam', cos ? 1.2 : pis ? 1.3 : 1), foamT: num('foamT', cos ? 5 : pis ? 5 : 4), fk: num('fk', cos ? 0.5 : pis ? 0.6 : 0.5), fth: num('fth', cos ? 3 : pis ? 3.5 : 4),   // Fase 6: espuma por partícula (0 = apagada), vida de la espuma en la superficie (s), opacidad por unidad de grosor de espuma y aceleración (en g) donde empieza a nacer; costa y piscina: más espuma
+    scene, v0: num('v0', 28),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
-    surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', pis ? false : FINAL.mouse),
+    surf: flag('surf', FINAL.surf), flat: flag('flat', FINAL.flat), tsc: num('tsc', FINAL.tsc), tsub: num('tsub', FINAL.tsub), pm: str('pm', FINAL.pm), sortN: num('sortN', base.sortN), mouse: flag('mouse', FINAL.mouse),
     synth: ov.synth !== undefined ? ov.synth : bench,     // ratón sintético (trayectoria fija) en el banco
     sim: true, render: true,
   };
@@ -694,6 +694,9 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     } else if (dead) {
       parts[i] = Part(vec4f(1.5, 1.5, 1.5, -1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
     } else {
+      let vmax = 3.0 / P.s.x;
+      let vmag = length(v);
+      if (vmag > vmax) { v *= vmax / vmag; }
       parts[i] = Part(vec4f(x, 0.0), vec4f(v, 0.0), vec4f(rows[0], foam), vec4f(rows[1], 0.0), vec4f(rows[2], 0.0));
       // superficie: alguna de las 6 celdas vecinas no es fluido (aire o pared; las paredes se ven como cristal)
       let cc = vec3u(floor(x));
@@ -2700,7 +2703,7 @@ async function view() {
     $('bwave').onclick = () => O.ola(); $('breset').onclick = () => location.reload();
     $('qual').value = cfg.q; $('qual').onchange = e => go({ q: e.target.value });
     if (K) { const hw = $('hw'), lab = () => { $('hwv').textContent = K.hw.toFixed(1).replace('.', ',') + ' celdas'; }; hw.value = K.hw; lab(); hw.oninput = () => { K.hw = +hw.value; K.S = K.hw / K.tr; lab(); }; }
-    $('help').innerHTML = { presa: 'Arrastra para empujar el agua y pulsa para golpearla. Clic derecho o «Cámara»: girar; rueda: zoom.', piscina: '«Mover piscina»: arrástrala para agitarla y suéltala en movimiento para lanzarla. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.',
+    $('help').innerHTML = { presa: 'Arrastra para empujar el agua y pulsa para golpearla. Clic derecho o «Cámara»: girar; rueda: zoom.', piscina: 'Arrastra para empujar el agua; «Mover piscina»: arrástrala para agitarla y suéltala en movimiento para lanzarla. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.',
       costa: 'Una zona de relajación con oleaje direccional (fondo + viento) genera olas que remontan el talud y rompen contra los farallones y el acantilado. Arrastra para mirar alrededor; rueda: zoom. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.' }[cfg.scene] || '';
   }
   if (cfg.t !== null) {       // reproducible: avanza la simulación hasta t segundos y la congela
