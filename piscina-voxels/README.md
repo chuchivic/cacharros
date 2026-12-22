@@ -2,7 +2,7 @@
 
 Simulador de fluidos 3D en el navegador: una piscina llena de miles de voxels diminutos que se comportan como agua (método FLIP/PIC), renderizados con three.js.
 
-**Pruébalo:** https://chuchivic.github.io/piscina-voxels/
+**Pruébalo:** https://chuchivic.github.io/cacharros/piscina-voxels/
 
 - Arrastra para mover o inclinar la piscina, o mete la mano en el agua.
 - Acciones: agitar, terremoto, salto, remolino, géiser y ola.

@@ -1,6 +1,6 @@
 # Oleaje
 
-Simulador de agua en WebGL (three.js r128 desde cdnjs). Todo está en `index.html`, sin compilación. Cada push a `main` se despliega solo en GitHub Pages (https://chuchivic.github.io/oleaje/) con `.github/workflows/pages.yml`, que solo publica `index.html`.
+Simulador de agua en WebGL (three.js r128 desde cdnjs). Todo está en `index.html`, sin compilación. Cada push a `main` se despliega solo en GitHub Pages (https://chuchivic.github.io/cacharros/oleaje/) junto con el resto del repo cacharros.
 
 ## Reglas
 - Interfaz, textos y mensajes de commit en español.

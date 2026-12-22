@@ -1,11 +1,11 @@
 # Oleaje realista
 
-Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** (no un campo de alturas): las olas rompen, vuelcan y salpican, y las gotas, el rocío y la espuma salen del mismo fluido. Todo en un `index.html` sin compilación, desplegable en GitHub Pages (https://chuchivic.github.io/oleaje-realista/). Sucesor de https://github.com/chuchivic/oleaje (versión 2.5D con three.js r128, aguas someras).
+Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** (no un campo de alturas): las olas rompen, vuelcan y salpican, y las gotas, el rocío y la espuma salen del mismo fluido. Todo en un `index.html` sin compilación, desplegable en GitHub Pages (https://chuchivic.github.io/cacharros/oleaje-realista/). Sucesor de https://github.com/chuchivic/cacharros/tree/main/oleaje (versión 2.5D con three.js r128, aguas someras).
 
 ## Reglas
 - Interfaz, textos y mensajes de commit en español. Commits pequeños por fase.
 - **Al terminar cada fase, actualizar el README** (sección «Estado»: qué se hizo, cifras medidas, límites conocidos y fases que faltan) y commitearlo con la fase.
-- **No hacer push a `main` sin el visto bueno del usuario**: cada push despliega (`.github/workflows/pages.yml`). Excepción ya concedida: el usuario autorizó subir y desplegar al terminar la Fase 0.
+- **No hacer push a `main` sin el visto bueno del usuario**: cada push despliega. Excepción ya concedida: el usuario autorizó subir y desplegar al terminar la Fase 0.
 - No decir que algo funciona sin haberlo medido. Si una técnica no cabe en el presupuesto, decirlo con datos.
 - Todo en WSL (`/home/jesus/oleaje-realista`); Edge corre en Windows (PowerShell solo para lanzarlo).
 - Tecnología: **WebGPU** (compute + render). **Sin fallback WebGL2** (decisión del usuario): no se mantiene un segundo motor ni se portan efectos a GLSL.

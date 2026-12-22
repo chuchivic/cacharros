@@ -67,7 +67,5 @@ línea temporal usan datos verificables y atmosféricos, no sinopsis.
 
 ## Publicación
 
-El repositorio incluye `.github/workflows/deploy.yml`, que publica la raíz del
-proyecto en GitHub Pages cada vez que se hace `push` a `main`. También se puede
-arrastrar la carpeta a [Netlify Drop](https://app.netlify.com/drop) como
-alternativa inmediata.
+Se publica con el resto del repo cacharros cada vez que se hace `push` a `main`:
+https://chuchivic.github.io/cacharros/bola-negra-night/

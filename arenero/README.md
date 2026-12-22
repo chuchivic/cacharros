@@ -2,7 +2,7 @@
 
 Arenero de física de partículas en el navegador, con materiales que se comportan según sus propiedades reales.
 
-**Pruébalo:** https://chuchivic.github.io/arenero/
+**Pruébalo:** https://chuchivic.github.io/cacharros/arenero/
 
 - **Arena**: cae con aceleración y forma laderas de unos 34° (el ángulo de reposo de la arena seca). El agua la empapa; húmeda a medias se vuelve cohesiva y aguanta paredes verticales. El agua rápida la erosiona.
 - **Sal**: se disuelve en el agua y la convierte en salmuera, más densa.
@@ -12,4 +12,4 @@ Arenero de física de partículas en el navegador, con materiales que se comport
 
 Experimentos: Reloj de arena, Columna de densidad, Corriente de densidad, Sal en agua, Castillo de arena y Presa. Vistas: natural, densidad, y sal y humedad.
 
-Todo está en un único `index.html`, sin compilación; cada push a `main` se despliega solo en GitHub Pages.
+Todo está en un único `index.html`, sin compilación; cada push a `main` del repo cacharros se despliega solo en GitHub Pages.

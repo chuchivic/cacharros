@@ -1,5 +1,34 @@
-# Awesome Opus
+# Cacharros
 
-- [Caída](caida/): viaje interactivo en primera persona al interior de un agujero negro.
+Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
-En GitHub Pages: https://chuchivic.github.io/Awesome-opus/
+**Ver todas:** https://chuchivic.github.io/cacharros/
+
+| Demo | Qué es |
+|---|---|
+| [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
+| [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |
+| [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | El candado de una maleta por dentro. La clave es 7-0-7. |
+| [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
+| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. |
+| [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
+| [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
+| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
+| [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
+| [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
+| [Piscina de voxels](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)) | Agua hecha de cubitos: agítala, inclínala o mete la mano. |
+| [Oleaje realista](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)) | Agua que rompe, vuelca y salpica. Necesita Chrome o Edge recientes. |
+| [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Agárrala, córtala o tira hasta que se rasgue. |
+| [Chapas 3D](https://chuchivic.github.io/cacharros/juego-chapas-3d/) ([código](juego-chapas-3d/)) | Apunta, suelta y cuela la chapa en el agujero. |
+| [NOVA](https://chuchivic.github.io/cacharros/nova-particles/) ([código](nova-particles/)) | Hasta 150.000 partículas que siguen al cursor. |
+| [Bola Negra Night](https://chuchivic.github.io/cacharros/bola-negra-night/) ([código](bola-negra-night/)) | Trivia de Lorca y pintxos para una noche de cine. |
+
+## Añadir otra demo
+
+1. Crea una carpeta con su `index.html`. Usa rutas relativas (`./main.js`, no `/main.js`).
+2. Guarda una captura en `portada/nombre.jpg`.
+3. Añade su enlace en `index.html` y su fila en esta tabla.
+
+Cada `push` a `main` se despliega solo en GitHub Pages.
+
+En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
