@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 |---|---|
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
+| [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
 | [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |
 | [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |

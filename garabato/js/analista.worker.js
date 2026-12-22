@@ -1,0 +1,2 @@
+import { lee, miraHoja, rehaz } from './analisis.js';
+onmessage = ({ data: { id, que, a } }) => { try { const r = que === 'mira' ? miraHoja(a.img, a.previa) : que === 'lee' ? lee(a.img, a.op) : rehaz(a.i, a.puntos, a.modo), t = []; if (que === 'lee') for (const d of r.dib) t.push(d.tex.buffer, d.hueco.buffer); postMessage({ id, r }, t); } catch (e) { postMessage({ id, e: String(e?.stack || e) }); } };

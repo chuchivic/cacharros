@@ -1,0 +1,5 @@
+// Todo se guarda en este aparato, en IndexedDB. Si no hay (navegación privada), se juega igual, sin guardar.
+let db = null; const pr = r => new Promise((s, n) => { r.onsuccess = () => s(r.result); r.onerror = () => n(r.error); });
+export async function abre() { try { const r = indexedDB.open('garabato', 1); r.onupgradeneeded = () => { r.result.createObjectStore('bichos', { keyPath: 'id' }); r.result.createObjectStore('pelis', { keyPath: 'id' }); r.result.createObjectStore('varios', { keyPath: 'id' }); }; db = await pr(r); navigator.storage?.persist?.().catch(() => {}); return true; } catch { return false; } }
+const op = async (s, m, f) => { if (!db) return null; try { return await pr(f(db.transaction(s, m).objectStore(s))); } catch (e) { console.warn('memoria', e); return null; } };
+export const guarda = (s, o) => op(s, 'readwrite', t => t.put(o)), borra = (s, id) => op(s, 'readwrite', t => t.delete(id)), trae = (s, id) => op(s, 'readonly', t => t.get(id)), todos = s => op(s, 'readonly', t => t.getAll()).then(x => x || []);

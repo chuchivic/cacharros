@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Garabato</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Dibuja un bicho en un papel, hazle una foto y el dibujo se despega de la hoja y echa a andar. Todo ocurre en tu aparato.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d3fae">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Garabato">
+<meta property="og:description" content="Dibuja un bicho, hazle una foto y mira cómo se levanta de la hoja.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/garabato.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h24v24H4z' fill='%23fff'/%3E%3Cpath d='M9 20c-3-9 4-12 8-11 6 1 7 8 5 12-2 3-10 4-13-1zM12 25v3M20 25v3' fill='none' stroke='%23d92f3a' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='15' r='1.7' fill='%2314245f'/%3E%3Ccircle cx='19' cy='15' r='1.7' fill='%2314245f'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/fuente/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-e="carga">
+<canvas id="lienzo" aria-label="Un cuaderno de papel donde viven los dibujos"></canvas>
+<video id="video" playsinline muted aria-hidden="true"></video>
+<canvas id="marco" aria-hidden="true"></canvas>
+<canvas id="hoja" aria-label="Hoja en blanco para dibujar con el dedo"></canvas>
+<div id="flash"></div>
+
+<section id="inicio">
+  <h1 aria-label="Garabato"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></h1>
+  <div class="carta">
+    <p class="grande">Dibuja un bicho en un papel, hazle una foto y mira cómo se levanta de la hoja.</p>
+    <button class="rojo" id="iFoto">Hacer la foto</button>
+    <div class="fila"><button id="iDedo">Dibujar aquí</button><button id="iEj">Ver un ejemplo</button></div>
+    <p class="fina">Las fotos no salen de este aparato.</p>
+  </div>
+</section>
+
+<section id="permiso" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="pT">
+  <div class="carta">
+    <h2 id="pT">Necesito la cámara para fotografiar tu dibujo</h2>
+    <p>La imagen se queda en este aparato: no se envía a ningún sitio.</p>
+    <button class="rojo" id="pSi">Abrir la cámara</button>
+    <div class="fila"><button id="pGal">Elegir foto</button><button id="pNo">Ahora no</button></div>
+  </div>
+</section>
+
+<section id="camara" hidden>
+  <p class="aviso" id="cAviso" role="status">Encuadra la hoja entera</p>
+  <div class="mandos"><button class="ic" id="cNo" aria-label="Cerrar la cámara"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="cFoto" aria-label="Hacer la foto"></button><button class="ic" id="cGal" aria-label="Elegir una foto guardada"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg></button></div>
+</section>
+
+<section id="papel" hidden>
+  <div class="arriba"><button class="ic" id="dNo" aria-label="Cerrar la hoja"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="ic" id="dAtras" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button class="rojo" id="dYa" disabled>¡Despierta!</button></div>
+  <p class="aviso" id="dAviso">Dibuja un bicho aquí</p>
+  <div class="utiles"><div id="dUtil" role="radiogroup" aria-label="Con qué dibujas"></div><div id="dColor" role="radiogroup" aria-label="Color"></div></div>
+</section>
+
+<section id="ejemplos" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="eT">
+  <div class="carta ancha"><h2 id="eT">Elige una foto</h2><div class="fotos" id="eL"></div><button id="eNo">Cerrar</button></div>
+</section>
+
+<section id="puntos" hidden>
+  <canvas id="pl" aria-hidden="true"></canvas><div id="pd"></div><div id="pm" class="menu" hidden></div>
+  <div class="carta baja"><h2 id="qT">¿Lo he entendido bien?</h2><p id="qP">Arrastra los puntos que no estén en su sitio. Toca uno para cambiarlo, o un hueco del dibujo para añadir otro.</p>
+    <div class="chips" id="qTipo" role="radiogroup" aria-label="Qué es"></div><div class="chips" id="qModo" role="radiogroup" aria-label="Cómo se mueve"></div>
+    <div class="fila"><button id="qNo">Repetir</button><button class="rojo" id="qSi">¡Despierta!</button></div></div>
+</section>
+
+<nav id="barra" aria-label="Añadir dibujos"><button id="bDedo"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg>Dibujar</button><button id="bFoto" aria-label="Fotografiar un dibujo"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="bEj"><svg viewBox="0 0 24 24"><path d="M4 7h12v13H4zM8 7V4h12v13h-4"/></svg>Ejemplos</button></nav>
+<button class="ic" id="mudo" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="si" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<p class="aviso" id="aviso" role="status"></p>
+
+<section id="ficha" hidden><div class="carta baja"><button class="ic" id="fNo" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="fNom" maxlength="22" aria-label="Nombre" autocomplete="off" spellcheck="false"><p id="fTxt"></p><div class="chips" id="fTipo" role="radiogroup" aria-label="Qué es"></div><div class="chips" id="fModo" role="radiogroup" aria-label="Cómo se mueve"></div><div class="fila"><button id="fPeli">Guardar vídeo</button><button id="fArregla">Corregir</button><button id="fFuera">Borrar</button></div></div></section>
+<div id="peli" hidden><button class="rojo" id="pelSi">Guardar vídeo</button><button class="ic" id="pelNo" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<section id="roto" hidden><div class="carta"><h2>Este navegador no puede abrir el cuaderno</h2><p>Hace falta WebGL 2: Safari 15 o posterior, o un Chrome actualizado.</p></div></section>
+<input type="file" id="archivo" accept="image/*" hidden>
+<canvas id="dcap" hidden></canvas><pre id="debug" hidden></pre>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
