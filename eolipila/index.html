@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Eolípila</title>
+<meta name="description" content="Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz que se mueve.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f0ede4;--ink:#2b2b2d;--soft:#5c5b5a;--fire:#c9500c;--steam:#1f669f;--rough:255px 18px 225px 15px/15px 225px 18px 255px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background-color:var(--paper);color:var(--ink);font:400 19px/1.35 "Patrick Hand","Comic Sans MS","Chalkboard SE",cursive;
+  display:grid;grid-template:"head" auto "stage" minmax(300px,1fr) "panel" auto/minmax(0,1fr);min-height:100dvh}
+header{grid-area:head;padding:12px 18px 0}
+h1{margin:0;font-size:34px;line-height:1;font-weight:400}
+header p{margin:3px 0 0;color:var(--soft);font-size:16px;line-height:1.25}
+#stage{grid-area:stage;position:relative;overflow:hidden}
+#dibujo{position:absolute;inset:0;width:100%;height:100%;display:block}
+#panel{grid-area:panel;padding:4px 18px max(14px,env(safe-area-inset-bottom));display:grid;gap:10px;width:100%;max-width:560px;margin:auto}
+#pasos{display:flex;justify-content:space-between;gap:2px;margin:0;padding:0;list-style:none}
+#pasos button{border:0;background:none;padding:0 5px;min-height:44px;color:var(--soft)}
+#pasos button[aria-current]{color:var(--ink);background:linear-gradient(var(--ink),var(--ink)) 50% 34px/calc(100% - 8px) 2.5px no-repeat}
+#hojas{display:grid}
+#hojas>*{grid-area:1/1;visibility:hidden}
+#hojas>.on{visibility:visible}
+.frase{margin:0;font-size:22px;line-height:1.25;text-wrap:pretty}
+#girar{display:grid;gap:8px;align-content:start}
+#nota{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;color:var(--soft);font-size:17px;line-height:1.25}
+#nota p{margin:0}
+#globo{width:132px;height:72px;display:block}
+#libre{display:grid;gap:8px;align-content:start}
+#estado{margin:0;min-height:3.9em;font-size:19px;line-height:1.3;text-wrap:pretty}
+.fila{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;border:0;margin:0;padding:0}
+button,.op span{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.b,.op span{min-height:44px;padding:4px 16px;background:transparent;border:2px solid var(--ink);border-radius:var(--rough);display:grid;place-items:center;text-align:center}
+.b:hover,.op span:hover{background:rgba(43,43,45,.08)}
+.b:disabled{opacity:.35;cursor:default;background:none}
+.fuerte,.fuerte:hover,.b[aria-pressed=true],.op input:checked+span{background:var(--ink);color:var(--paper)}
+.fuerte:hover{background:#000}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.op{position:relative}.op input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+:focus-visible,.op input:focus-visible+span{outline:3px solid var(--steam);outline-offset:2px}
+.rango{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;color:var(--soft);font-size:16px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) 50%/100% 2.5px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:52% 48% 55% 45%;background:var(--fire);border:2.5px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:52% 48% 55% 45%;background:var(--fire);border:2.5px solid var(--ink)}
+#nav{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+@media(min-width:860px) and (min-aspect-ratio:1/1){
+  body{grid-template:"stage head" auto "stage panel" minmax(0,1fr)/minmax(0,1fr) clamp(350px,33vw,460px)}
+  header{padding:clamp(20px,calc((100dvh - 580px)/2),190px) clamp(24px,3vw,48px) 0 8px}
+  h1{font-size:clamp(46px,5vw,68px)}
+  header p{font-size:19px;margin-top:8px}
+  #panel{padding:clamp(10px,4vh,40px) clamp(24px,3vw,48px) 24px 8px;margin:0;align-content:start;gap:18px;max-width:none}
+  .frase{font-size:27px}
+  #girar{gap:18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Eolípila</h1>
+  <p>O eolípida: la esfera de vapor de Herón de Alejandría.</p>
+</header>
+<div id="stage"><canvas id="dibujo" role="img" aria-label="Boceto a lápiz de una eolípila: un fuego calienta un caldero, el vapor sube por un tubo hasta una esfera y sale por dos boquillas dobladas que la hacen girar."></canvas></div>
+<section id="panel" aria-label="Explicación y controles">
+  <ol id="pasos">
+    <li><button>Calentar</button></li><li><button>Subir</button></li><li><button>Salir</button></li><li><button>Girar</button></li><li><button>Probar</button></li>
+  </ol>
+  <div id="hojas" aria-live="polite">
+    <p class="frase">El fuego calienta el agua hasta que hierve y se convierte en vapor.</p>
+    <p class="frase">El vapor ocupa mucho más que el agua: sube por el tubo y llena la esfera.</p>
+    <p class="frase">Solo puede escapar por las dos boquillas, así que sale a chorro.</p>
+    <div id="girar">
+      <p class="frase">Cada chorro empuja su boquilla hacia el lado contrario, y entre las dos hacen girar la esfera.</p>
+      <div id="nota"><canvas id="globo" aria-hidden="true"></canvas><p>Como un globo que sueltas sin atar: el aire sale hacia un lado y el globo se va hacia el otro.</p></div>
+    </div>
+    <div id="libre">
+      <p id="estado"></p>
+      <div class="fila"><label for="fuego">Fuego</label><div class="rango"><span>apagado</span><input id="fuego" type="range" min="0" max="100" value="70"><span>fuerte</span></div></div>
+      <div class="fila" role="radiogroup" aria-labelledby="tb"><span id="tb">Boquillas</span><div class="ops">
+        <label class="op"><input type="radio" name="boq" id="dobladas" checked><span>Dobladas</span></label>
+        <label class="op"><input type="radio" name="boq" id="rectas"><span>Rectas</span></label></div></div>
+      <button class="b" id="lenta" aria-pressed="false">Cámara lenta</button>
+    </div>
+  </div>
+  <div id="nav"><button class="b" id="ant">Anterior</button><button class="b fuerte" id="sig">Siguiente</button></div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('dibujo'), gl = $('globo'), TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+const PAPER = '#f0ede4', INK = [43, 43, 45], FIRE = [214, 88, 14], STEAM = [31, 102, 159];
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ---------- Modelo: temperatura, presión, empuje y rozamiento ---------- */
+const REPOSO = -.7;   // postura inicial: las boquillas quedan separadas del tubo
+const S = { paso: 0, fuego: .7, llama: 0, T: 20, m: 0, P: 0, fill: 0, Ps: 0, w: 0, dw: 0, th: REPOSO, doblez: 1, recta: false, lenta: false, ritmo: 1, flujo: 0 };
+// Qué se permite en cada paso de la explicación: así se ve una cosa cada vez.
+const LIM = [{ fill: 0, Ps: 0, fija: true }, { fill: 1, Ps: .1, fija: true }, { fill: 1, Ps: 1, fija: true }, { fill: 1, Ps: 1 }, { fill: 1, Ps: 1 }];
+const CALOR = 26, PERDIDA = .08, HERVIR = PERDIDA * 80;
+
+function fisica(dt) {
+  const L = LIM[S.paso];
+  S.llama += (S.fuego - S.llama) * Math.min(1, dt * 4);
+  S.T += (CALOR * S.fuego - PERDIDA * (S.T - 20)) * dt;
+  S.m = 0;
+  if (S.T >= 100) { S.T = 100; S.m = clamp((CALOR * S.fuego - HERVIR) / (CALOR - HERVIR), 0, 1); }  // el calor sobrante evapora
+  S.P += (S.m - S.P) * dt / 1.2;
+  S.fill = clamp(S.fill + (S.P > .03 ? .25 + S.P * .5 : -.25) * dt, 0, L.fill);
+  S.Ps += ((S.fill >= 1 ? Math.min(S.P, L.Ps) : 0) - S.Ps) * dt / .7;
+  S.flujo += Math.sqrt(S.P) * dt;
+  S.doblez += ((S.recta ? 0 : 1) - S.doblez) * Math.min(1, dt * 5);
+  // En cámara lenta solo se ralentizan el giro y los chorros.
+  const r = S.paso === 3 ? clamp(1 / Math.max(S.w, .01), .15, .45) : S.lenta ? .15 : 1;
+  S.ritmo += (r - S.ritmo) * Math.min(1, dt * 4);
+  const d = dt * S.ritmo;
+  if (L.fija) { S.w = 0; S.dw = 0; S.th += Math.atan2(Math.sin(REPOSO - S.th), Math.cos(REPOSO - S.th)) * Math.min(1, dt * 5); }
+  else {
+    const par = 2.7 * S.Ps * Math.sin(S.doblez * Math.PI / 2);   // solo empuja la parte del chorro que sale de lado
+    S.dw = par - .3 * S.w - (S.w > 0 ? .2 : Math.min(.2, par));
+    S.w = Math.max(0, S.w + S.dw * d);
+    S.th = (S.th + S.w * d) % TAU;                               // positivo = sentido horario en pantalla
+  }
+  particulas(dt, d);
+}
+
+/* ---------- Geometría ---------- */
+const R = 95, CUELLO = 38, PICO = 44, H = 800, CY = 268, POT = { w: 140, top: 524, agua: 588, bot: 682 };
+// Codo, punta y dirección de salida de la boquilla k (0 o 1), relativos al eje.
+function boquilla(k, th = S.th) {
+  const a = th + k * Math.PI, f = S.doblez * Math.PI / 2, rot = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const l = [-Math.sin(f), -Math.cos(f)], e = [0, -R - CUELLO];
+  return { a, codo: rot(...e), punta: rot(e[0] + l[0] * PICO, e[1] + l[1] * PICO), dir: rot(...l) };
+}
+
+/* ---------- Partículas ---------- */
+const chorro = [], dentro = [], burbujas = [];
+for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 40, r = Math.sqrt(Math.random()) * 70; dentro.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, vx: Math.cos(a * 7) * v, vy: Math.sin(a * 7) * v }); }
+let debe = 0;
+function particulas(dt, d) {
+  debe += S.Ps > .02 ? d * (20 + 60 * S.Ps) : 0;
+  while (debe > 1) {
+    debe--;
+    for (const k of [0, 1]) {
+      const b = boquilla(k), v = 1250 * Math.sqrt(S.Ps) * (.85 + Math.random() * .3), q = (Math.random() - .5) * .22;
+      chorro.push({ x: b.punta[0], y: b.punta[1], vx: (b.dir[0] - b.dir[1] * q) * v - S.w * b.punta[1], vy: (b.dir[1] + b.dir[0] * q) * v + S.w * b.punta[0], t: 0, s: Math.random() * 99 | 0 });
+    }
+  }
+  const f = Math.exp(-8 * d);
+  for (const p of chorro) { p.x += p.vx * d; p.y += p.vy * d; p.vx *= f; p.vy *= f; p.t += d; }
+  for (let i = chorro.length; i--;) if (chorro[i].t > .8) chorro.splice(i, 1);
+  for (const p of dentro) {
+    p.x += p.vx * dt * (.4 + S.P); p.y += p.vy * dt * (.4 + S.P);
+    const r = Math.hypot(p.x, p.y);
+    if (r > R - 16) { const nx = p.x / r, ny = p.y / r, v = p.vx * nx + p.vy * ny; if (v > 0) { p.vx -= 2 * v * nx; p.vy -= 2 * v * ny; } }
+  }
+  const n = S.T < 60 ? 0 : S.T < 100 ? (S.T - 60) * .12 : 9 + S.m * 28;
+  if (Math.random() < n * dt) burbujas.push({ x: (Math.random() * 2 - 1) * 108, y: POT.bot - 14, r: 2 + Math.random() * (S.T < 100 ? 2 : 6), s: Math.random() * 99 | 0 });
+  for (const b of burbujas) b.y -= (45 + b.r * 12) * dt;
+  for (let i = burbujas.length; i--;) if (burbujas[i].y < POT.agua + 4) burbujas.splice(i, 1);
+}
+
+/* ---------- Lápiz ---------- */
+const AZAR = Array.from({ length: 78 }, Math.random);
+let c, pat, tic = 0, dim = 1;
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + tic * 74.7) * 43758.5453; return s - Math.floor(s); };
+function grano(rgb) {                       // el trazo se pinta con un patrón granulado: parece grafito
+  const t = document.createElement('canvas'); t.width = t.height = 128;
+  const x = t.getContext('2d'), im = x.createImageData(128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { im.data.set(rgb, i); im.data[i + 3] = 255 * (Math.random() < .14 ? .3 : .68 + Math.random() * .32); }
+  x.putImageData(im, 0, 0); return t;
+}
+const tiles = { ink: grano(INK), fire: grano(FIRE), steam: grano(STEAM) };
+function lienzo(el) {
+  const x = el.getContext('2d'), L = { el, x, s: 1, k: 1, w: 0, h: 0 };
+  L.ajustar = () => {
+    const w = el.clientWidth, h = el.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+    if (!w || !h) return;
+    el.width = Math.round(w * d); el.height = Math.round(h * d); Object.assign(L, { w, h, d });
+    L.pat = {}; for (const n in tiles) L.pat[n] = x.createPattern(tiles[n], 'repeat');
+  };
+  L.usar = s => { c = x; pat = L.pat; L.s = s; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, el.width, el.height); x.scale(s * L.d, s * L.d); x.lineCap = x.lineJoin = 'round'; for (const n in pat) pat[n].setTransform(new DOMMatrix().scale(1 / (s * L.d))); };
+  return L;
+}
+// Traza una lista de puntos con pulso humano; dos pasadas, como quien repasa.
+function traza(pts, o = {}) {
+  const { seed = 1, w = 2.2, a = .9, col = 'ink', amp = 1.1, pasadas = 2, cerrar = false, fill } = o;
+  for (let p = 0; p < pasadas; p++) {
+    const q = pts.map((v, i) => [v[0] + (hash(seed + p * 31, i) - .5) * 2 * amp, v[1] + (hash(seed + p * 31, i + 500) - .5) * 2 * amp]);
+    if (cerrar) q.push(q[0], q[1]);
+    c.beginPath();
+    if (cerrar) c.moveTo((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); else c.moveTo(...q[0]);
+    for (let i = 1; i < q.length - 1; i++) c.quadraticCurveTo(...q[i], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2);
+    if (!cerrar) c.lineTo(...q[q.length - 1]);
+    if (!p && fill) { c.globalAlpha = 1; c.fillStyle = fill; c.fill(); }
+    c.globalAlpha = a * dim * (p ? .5 : 1); c.lineWidth = w * (p ? .7 : 1); c.strokeStyle = pat[col]; c.stroke();
+  }
+}
+const recta = (x1, y1, x2, y2, o) => { const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 24)); traza(Array.from({ length: n + 1 }, (_, i) => [mix(x1, x2, i / n), mix(y1, y2, i / n)]), o); };
+const poli = (pts, o) => { const q = []; pts.forEach((p, i) => { const r = pts[i + 1]; if (!r) return q.push(p); const n = Math.max(1, Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 20)); q.push(p, p); for (let j = 1; j < n; j++) q.push([mix(p[0], r[0], j / n), mix(p[1], r[1], j / n)]); }); traza(q, o); };
+const circ = (x, y, r, o = {}, a0 = 0, a1 = TAU) => { const full = a1 - a0 >= TAU - .01, n = Math.max(8, Math.ceil(r * (a1 - a0) / 18)); traza(Array.from({ length: full ? n : n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }), { cerrar: full, ...o }); };
+function flecha(x1, y1, x2, y2, o = {}) {
+  const { cab = 16, ...r } = o, a = Math.atan2(y2 - y1, x2 - x1);
+  recta(x1, y1, x2, y2, r);
+  for (const s of [-.5, .5]) recta(x2, y2, x2 - Math.cos(a + s) * cab, y2 - Math.sin(a + s) * cab, { ...r, seed: (r.seed || 1) + 7 + s });
+}
+// Rayado de la parte en sombra (abajo a la derecha) de un círculo.
+function sombraCirc(x, y, r, desde, o) { const u = Math.SQRT1_2; for (let t = desde * r, i = 0; t < r - 2; t += 6, i++) { const h = Math.sqrt(r * r - t * t) * .92; recta(x + u * t + u * h, y + u * t - u * h, x + u * t - u * h, y + u * t + u * h, { w: 1.1, a: .38, pasadas: 1, ...o, seed: 300 + i }); } }
+let fs = 20;
+function nota(lineas, x, y, o = {}) {
+  const { al = 'center', col = INK, a = 1, k = 1, guia } = o, px = fs * k;
+  if (a * dim < .02) return;
+  if (guia) { const [gx, gy, hx, hy] = guia; flecha(gx, gy, hx, hy, { w: 1.5, a: .7 * a, cab: 9, seed: 77, amp: .8, pasadas: 1 }); }
+  c.font = `${px}px "Patrick Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.globalAlpha = a * dim; c.strokeStyle = PAPER; c.lineWidth = px * .32; c.fillStyle = `rgb(${col})`;
+  lineas.forEach((t, i) => { const yy = y + (i - (lineas.length - 1) / 2) * px * 1.08; c.strokeText(t, x, yy); c.fillText(t, x, yy); });
+}
+
+/* ---------- Dibujo ---------- */
+//             fuego caldero tubo esfera boquillas chorros perfil
+const FOCO = [[1, 1, .2, .2, .2, .2, .2], [.2, .45, 1, 1, .3, .3, 1], [.2, .2, .2, .6, 1, 1, .2], [.2, .2, .2, 1, 1, .8, .2], [1, 1, 1, 1, 1, 1, 1]];
+const foco = [...FOCO[0]], vis = [1, 0, 0, 0, 0];
+let ver = 0;                                  // visibilidad de las flechas de fuerza
+const A = lienzo(cv), G = lienzo(gl);
+
+function fuego(x, y) {
+  dim = foco[0];
+  for (let i = 0; i < 9; i++) recta(x - 130 + i * 34, y + 12 + (i % 3) * 4, x - 160 + i * 34, y + 20 + (i % 3) * 4, { seed: 20 + i, w: 1.1, a: .35, pasadas: 1 });
+  const f = S.llama;
+  if (f > .03) for (let i = 0; i < 5; i++) {
+    const u = (i - 2) / 2, h = (28 + 56 * f) * (1 - .42 * u * u) * (.84 + .26 * hash(i, 900)), w = 17 + 7 * f, bx = x + u * (32 + 44 * f), lean = (hash(i, 901) - .5) * 16 - u * 9;
+    for (const k of [1, .55]) traza([[bx - w * k * .4, y - 2], [bx - w * k, y - h * k * .14], [bx - w * k * 1.05, y - h * k * .38], [bx - w * k * .35, y - h * k * .62], [bx + lean * .4 - w * k * .12, y - h * k * .84], [bx + lean, y - h * k], [bx + lean, y - h * k], [bx + lean * .4 + w * k * .3, y - h * k * .74], [bx + w * k * .85, y - h * k * .46], [bx + w * k * 1.05, y - h * k * .2], [bx + w * k * .4, y - 2]], { col: 'fire', seed: 40 + i, w: k < 1 ? 1.6 : 2.5, a: clamp(f * 4, 0, 1) * (k < 1 ? .7 : .95), pasadas: 1, amp: 1 });
+  }
+  for (const [x1, y1, x2, y2, s] of [[-92, 10, 78, -5, 1], [-78, -5, 94, 10, 2]]) {
+    const n = [0, 7];
+    poli([[x + x1, y + y1 - n[1]], [x + x2, y + y2 - n[1]], [x + x2, y + y2 + n[1]], [x + x1, y + y1 + n[1]], [x + x1, y + y1 - n[1]]], { seed: 60 + s, fill: PAPER, w: 2 });
+    recta(x + x1 + 14, y + y1 + 1, x + x2 - 20, y + y2 + 2, { seed: 65 + s, w: 1, a: .45, pasadas: 1 });
+  }
+}
+function caldero(x) {
+  dim = foco[1];
+  const { w, top, agua, bot } = POT, g = 9;
+  const pared = k => [[x - 12, top - 4 + k], [x - w + 30, top + k], [x - w + k, top + 34], [x - w + k, bot - 42], [x - w + 34 + k * .6, bot - k], [x, bot + 4 - k], [x + w - 34 - k * .6, bot - k], [x + w - k, bot - 42], [x + w - k, top + 34], [x + w - 30, top + k], [x + 12, top - 4 + k]];
+  for (const s of [-1, 1]) { recta(x + s * 104, bot - 8, x + s * 128, 778, { seed: 80 + s, w: 3 }); recta(x + s * 112, bot - 12, x + s * 136, 778, { seed: 84 + s, w: 2 }); }
+  const curva = p => { for (let k = 0; k < 2; k++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) q.push([mix(p[i][0], p[i + 1][0], .25), mix(p[i][1], p[i + 1][1], .25)], [mix(p[i][0], p[i + 1][0], .75), mix(p[i][1], p[i + 1][1], .75)]); q.push(p[p.length - 1]); p = q; } return p; };
+  traza(curva(pared(0)), { seed: 90, w: 3, fill: PAPER });
+  // agua
+  c.save(); c.beginPath(); curva(pared(g)).forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.clip();
+  c.globalAlpha = .13 * dim; c.fillStyle = `rgb(${STEAM})`; c.fillRect(x - w, agua, w * 2, 120);
+  const ag = clamp((S.T - 70) / 30, 0, 1) * (1 + S.m * 2);
+  traza(Array.from({ length: 19 }, (_, i) => [x - w + i * w / 9, agua + Math.sin(i * 1.7 + tic) * ag * 1.6]), { col: 'steam', seed: 91, w: 2.2 });
+  for (let i = 0; i < 5; i++) recta(x - w + 16 + hash(i, 3) * 6, agua + 17 + i * 16, x + w - 20 - hash(i, 4) * 6, agua + 17 + i * 16, { col: 'steam', seed: 92 + i, w: 1, a: .3, pasadas: 1 });
+  for (const b of burbujas) circ(x + b.x, b.y, b.r, { col: 'steam', seed: b.s, w: 1.5, amp: .4, pasadas: 1 });
+  // vapor sobre el agua
+  for (let i = 0; i < 26; i++) { const v = (AZAR[i] + S.flujo * (.35 + AZAR[i + 26] * .3)) % 1, u = AZAR[i + 52]; circ(x + (u * 2 - 1) * 112 * (1 - v * .25), agua - 6 - v * 48, 3.2, { col: 'steam', seed: i, w: 1.6, amp: .5, pasadas: 1, a: clamp(S.P * 2.5, 0, .85) * Math.sin(v * Math.PI) }); }
+  c.restore();
+  traza(curva(pared(g)), { seed: 97, w: 1.5, a: .7, pasadas: 1 });
+  for (let i = 0; i < 9; i++) recta(x + w - 10 - i * .6, top + 48 + i * 9, x + w + 1, top + 38 + i * 9, { seed: 100 + i, w: 1.1, a: .55, pasadas: 1 });
+}
+function tubo(x) {
+  dim = foco[2];
+  const y0 = POT.top + 4, y1 = CY + R + 4;
+  for (const s of [-1, 1]) {
+    recta(x + s * 12, y0, x + s * 12, y1, { seed: 110 + s, w: 2.6 });
+    for (let y = y1 - 14, i = 0; y > CY + 14; y -= 17, i++) recta(x + s * 12, y, x + s * 12, y - 9, { seed: 114 + i + s, w: 1.4, a: .5, pasadas: 1 });
+  }
+  for (let i = 0; i < 6; i++) recta(x + 5, y0 - 12 - i * 22, x + 11, y0 - 20 - i * 22, { seed: 120 + i, w: 1, a: .45, pasadas: 1 });
+  const largo = y0 + 10 - CY;
+  for (let i = 0; i < 20; i++) { const u = (i / 20 + S.flujo * .55) % 1; if (u < S.fill) circ(x + Math.sin(i * 2.4) * 5, y0 + 10 - u * largo, 3.2, { col: 'steam', seed: i, w: 1.7, amp: .5, pasadas: 1, a: clamp(S.P * 3, 0, .95) }); }
+}
+function esfera(x) {
+  dim = foco[3];
+  circ(x, CY, R, { seed: 130, w: 3.2, fill: PAPER });
+  c.globalAlpha = .1 * dim * clamp(S.Ps * 5 + (S.fill >= 1 ? S.P : 0), 0, 1); c.fillStyle = `rgb(${STEAM})`; c.beginPath(); c.arc(x, CY, R - 8, 0, TAU); c.fill();
+  circ(x, CY, R - 8, { seed: 131, w: 1.4, a: .65, pasadas: 1 });
+  sombraCirc(x, CY, R - 9, .6);
+}
+function esferaDentro(x) {
+  dim = foco[3];
+  const a = S.fill >= 1 ? clamp(S.P * 3, 0, .9) : 0;
+  if (a) for (const [i, p] of dentro.entries()) circ(x + p.x, CY + p.y, 3.2, { col: 'steam', seed: i, w: 1.7, amp: .5, pasadas: 1, a });
+  circ(x, CY, 15, { seed: 133, w: 2.4, amp: .7 }); circ(x, CY, 9, { seed: 134, w: 1.3, amp: .5, pasadas: 1 });
+}
+function boquillas(x) {
+  dim = foco[4];
+  for (const k of [0, 1]) {
+    c.save(); c.translate(x, CY); c.rotate(S.th + k * Math.PI);
+    const f = S.doblez * Math.PI / 2, d = [-Math.sin(f), -Math.cos(f)], n = [-d[1], d[0]], h = 8, e = -R - CUELLO, base = -R + 10, m = Math.tan(f / 2) * h;
+    const lado = s => { const q = [s * h, e + (s > 0 ? -m : m)]; return [[s * h, base], q, [d[0] * PICO + s * n[0] * h, e + d[1] * PICO + s * n[1] * h]]; };
+    const i = lado(-1), r = lado(1);
+    c.globalAlpha = 1; c.fillStyle = PAPER; c.beginPath(); [...i, ...r.slice().reverse()].forEach((p, j) => j ? c.lineTo(...p) : c.moveTo(...p)); c.fill();
+    c.globalAlpha = .13 * dim * clamp(S.Ps * 5, 0, 1); c.fillStyle = `rgb(${STEAM})`; c.fill();
+    poli(i, { seed: 140 + k * 9, w: 2.8, amp: .7 }); poli(r, { seed: 144 + k * 9, w: 2.8, amp: .7 });
+    for (const s of [-1, 1]) recta(s * h, -R + 1, s * (h + 9), -R + 2, { seed: 150 + s, w: 3.4, amp: .5, pasadas: 1 });
+    // vapor recorriendo la boquilla
+    if (S.Ps > .03) for (let j = 0; j < 5; j++) { const u = (j / 5 + S.flujo * 1.6) % 1, L1 = e - base, t = u * (Math.abs(L1) + PICO) - Math.abs(L1); const p = t < 0 ? [0, e - t] : [d[0] * t, e + d[1] * t]; circ(p[0], p[1], 2.8, { col: 'steam', seed: j, w: 1.5, amp: .4, pasadas: 1, a: clamp(S.Ps * 4, 0, .9) }); }
+    // remaches: ayudan a ver el giro
+    c.restore();
+    dim = foco[3]; for (const q of [.7, 1.25, 1.9, 2.45]) { const a = S.th + k * Math.PI - Math.PI / 2 + q; circ(x + Math.cos(a) * (R - 4), CY + Math.sin(a) * (R - 4), 1.6, { seed: 5, w: 2.2, amp: .2, pasadas: 1 }); } dim = foco[4];
+  }
+}
+function chorros(x) {
+  dim = foco[5];
+  for (const p of chorro) { const u = p.t / .8, r = 3 + 15 * Math.sqrt(u), a0 = p.s; circ(x + p.x, CY + p.y, r, { col: 'steam', seed: p.s, w: 1.7, amp: .8, pasadas: 1, a: .75 * (1 - u) * clamp(.35 + S.Ps, 0, 1) }, a0, a0 + 4.6); }
+}
+function fuerzas(x) {
+  if (ver < .02) return;
+  dim = ver;
+  const emp = clamp(S.Ps * 3, 0, 1), lon = 40 + 50 * Math.min(1, S.Ps * 1.4), W = A.w / A.s;
+  for (const k of [0, 1]) {
+    const b = boquilla(k), [ex, ey] = b.codo, [px, py] = b.punta, [dx, dy] = b.dir;
+    flecha(x + ex - dx * 14, CY + ey - dy * 14, x + ex - dx * (14 + lon), CY + ey - dy * (14 + lon), { w: 7, a: emp, cab: 24, seed: 160 + k, amp: .8 });
+    if (S.paso === 3 || S.lenta) flecha(x + px + dx * 12, CY + py + dy * 12, x + px + dx * 70, CY + py + dy * 70, { w: 3.6, a: emp, cab: 17, col: 'steam', seed: 164 + k, amp: .8 });
+    // los textos acompañan a la boquilla que está más arriba
+    const arriba = clamp(-ey / (R + CUELLO) * 2.2 + .1, 0, 1), t = arriba * emp * (S.paso === 3 || S.lenta ? 1 : 0) * S.doblez;
+    if (t > .02) {
+      const hw = fs * 3.2, pon = (qx, qy, ux, uy, l, col) => { const e = hw * Math.abs(ux) + fs * 1.3 * Math.abs(uy) + 8; nota(l, clamp(x + qx + ux * e, hw + 4, W - hw - 4), Math.max(fs * 1.3, CY + qy + uy * e), { a: t, col }); };
+      pon(px + dx * 72, py + dy * 72, dx, dy, ['el vapor sale', 'hacia aquí'], STEAM);
+      pon(ex - dx * (16 + lon), ey - dy * (16 + lon), -dx, -dy, ['la boquilla se', 'va hacia allá'], INK);
+    }
+  }
+}
+// La misma máquina vista de lado: aquí se ve por dónde entra el vapor.
+function perfil(x, k) {
+  dim = foco[6];
+  c.save(); c.translate(x, 0); const base = 772;
+  c.translate(0, base); c.scale(k, k);
+  const r = 34, cy = -108, o = { amp: .7 }, e = r / R;
+  const stub = delante => { for (const j of [0, 1]) { const b = boquilla(j); if ((b.codo[0] > 0) !== delante) continue; const y1 = b.codo[1] * e, y2 = b.punta[1] * e, y0 = Math.sign(y1) * Math.min(Math.abs(y1), r - 2) * (delante ? .8 : 1); for (const s of [-1, 1]) recta(s * 3.4, cy + y0, s * 3.4, cy + y1, { ...o, seed: 170 + s + j, w: 1.8, pasadas: 1 }); recta(0, cy + y1, 0, cy + y2, { ...o, seed: 175 + j, w: 7, a: .55, pasadas: 1 }); if (delante) circ(0, cy + y2, 4.2, { ...o, amp: .3, seed: 177, w: 1.8, fill: PAPER, pasadas: 1 }); } };
+  stub(false);
+  circ(0, cy, r, { ...o, seed: 180, w: 2.4, fill: PAPER });
+  sombraCirc(0, cy, r - 2, .45, { w: .9 });
+  stub(true);
+  for (const s of [-1, 1]) {
+    poli([[s * 66, -36], [s * 66, cy - 5], [s * (r + 1), cy - 5]], { ...o, seed: 182 + s, w: 2 });
+    poli([[s * 56, -36], [s * 56, cy + 5], [s * (r + 1), cy + 5]], { ...o, seed: 186 + s, w: 2 });
+    const a = clamp(S.fill * 2, 0, 1) * clamp(S.P * 4, 0, 1);
+    for (let i = 0; i < 7; i++) { const u = (i / 7 + S.flujo * .55) % 1, L = u * 98; if (u > S.fill) continue; circ(s * (L < 72 ? 61 : 61 - (L - 72)), L < 72 ? -36 - L : cy, 2, { col: 'steam', seed: i, w: 1.4, amp: .3, pasadas: 1, a }); }
+  }
+  poli([[-76, -36], [76, -36], [80, -8], [66, 0], [-66, 0], [-80, -8], [-76, -36]], { ...o, seed: 190, w: 2.2, fill: PAPER });
+  for (let i = 0; i < 6; i++) recta(48 + i * 5, -4, 60 + i * 3, -26, { ...o, seed: 192 + i, w: .9, a: .4, pasadas: 1 });
+  c.restore();
+  const y = base + (cy - r - 24) * k;
+  nota(['Vista de lado:', 'dos tubos la sostienen', 'y le llevan el vapor'], x, y - fs * 1.6, { k: .95 });
+}
+function escena() {
+  const s = Math.min(A.w / 640, A.h / H), W = A.w / s, x = W > 860 ? W * .6 : W * .59;
+  A.usar(s); c.translate(0, (A.h / s - H) / 2);
+  fs = clamp(12 + A.h / 130, 15, 20) / s;
+  const ancho = W > 860, izq = x - POT.w - 8, k = Math.min(1.45, (izq - 22) / 160);
+  fuego(x, 762); caldero(x); esfera(x); tubo(x); esferaDentro(x); chorros(x); boquillas(x); perfil(Math.max(izq / 2, 80 * k + 6), k); fuerzas(x);
+  // notas a mano
+  const T = Math.round(S.T), agua = S.m > 0 ? '¡el agua hierve!' : `agua a ${T} °C`;
+  dim = foco[1]; if (S.paso === 0 || S.paso === 4) nota([agua], x, POT.agua + 48, { col: STEAM });
+  dim = 1;
+  const ty = CY + R + 78;
+  nota(['el vapor sube'], x + 34 + fs * .4, ty, { al: 'left', a: vis[1], col: STEAM });
+  if (vis[1] > .02) { flecha(x + 26, ty + 26, x + 26, ty - 32, { col: 'steam', w: 3, a: vis[1], cab: 13, seed: 201 }); nota(['entra por el eje'], x, CY - R - fs * 1.6, { a: vis[1], guia: [x, CY - R - fs * .9, x, CY - 20] }); }
+  if (vis[2] > .02) {
+    nota(['boquilla'], x - 40, CY - R - 78, { a: vis[2], guia: [x - 48, CY - R - 62, x - 82, CY - 116] });
+    nota(['la otra apunta', 'al lado contrario'], x + 60 + fs * 3.2, CY + 186, { a: vis[2], guia: [x + 104, CY + 164, x + 92, CY + 118] });
+    nota(['(la sujetamos', 'un momento)'], x, CY + 44, { a: vis[2], k: .9 });
+  }
+  if (S.paso === 4 && ancho) { nota(['tubo'], x + 26 + fs, ty, { al: 'left', a: 1 - ver, guia: [x + 24 + fs * .9, ty, x + 16, ty] }); }
+}
+function globo(t) {
+  if (S.paso !== 3 || !G.w) return;
+  G.usar(G.w / 132); dim = 1;
+  const u = calm.matches ? .5 : (t / 2600) % 1, x = 46 + 34 * u, y = 36 + Math.sin(u * 9) * 3, r = 22 - 5 * u;
+  traza(Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU; return [x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r]; }), { cerrar: true, seed: 210, w: 2.2, amp: .6 });
+  poli([[x - r * 1.2, y - 4], [x - r * 1.2 - 9, y - 6], [x - r * 1.2 - 9, y + 6], [x - r * 1.2, y + 4]], { seed: 211, w: 2, amp: .4 });
+  recta(x + r * .3, y - r * .65, x + r * .8, y - r * .35, { seed: 212, w: 1.6, a: .5, amp: .4 });
+  for (const s of [-1, 0, 1]) recta(x - r * 1.2 - 14, y + s * 4, x - r * 1.2 - 32, y + s * 9, { col: 'steam', seed: 214 + s, w: 2, amp: .7 });
+  flecha(x + r * 1.25 + 4, y, x + r * 1.25 + 21, y, { seed: 218, w: 4, cab: 10, amp: .4 });
+}
+
+/* ---------- Texto del modo libre ---------- */
+let dicho = '';
+function estado() {
+  const f = S.fuego, gira = S.w > .05, eq = 20 + CALOR * f / PERDIDA;
+  let t;
+  if (f < .01) t = gira ? 'Sin fuego se acaba el vapor, y el rozamiento la va frenando.' : 'Enciende el fuego para que empiece a hervir el agua.';
+  else if (eq <= 101) t = 'Con tan poco fuego el agua no llega a hervir. Sin vapor no hay empuje.';
+  else if (S.m <= 0) t = 'El agua se calienta, pero aún no hierve. De momento no pasa nada.';
+  else if (S.recta) t = `El vapor sale hacia fuera: los dos empujes van uno contra otro y se anulan. ${gira ? 'La esfera se frena.' : 'La esfera no gira.'}`;
+  else if (S.Ps < .05) t = 'Ya hierve. El vapor sube y va llenando la esfera.';
+  else if (!gira && S.dw <= 0) t = 'Sale tan poco vapor que no vence el rozamiento.';
+  else if (Math.abs(S.dw) < .06) t = 'El rozamiento ya iguala el empuje, así que mantiene la velocidad.';
+  else t = S.dw > 0 ? 'Los chorros empujan más que el rozamiento: gira cada vez más deprisa.' : 'Hay menos vapor y puede más el rozamiento: va perdiendo velocidad.';
+  if (t !== dicho) $('estado').textContent = dicho = t;
+}
+
+/* ---------- Pasos y controles ---------- */
+const hojas = [...$('hojas').children], pasos = [...document.querySelectorAll('#pasos button')];
+function pon(f, r, l) { S.fuego = f; $('fuego').value = f * 100; S.recta = r; $(r ? 'rectas' : 'dobladas').checked = true; S.lenta = l; $('lenta').setAttribute('aria-pressed', l); }
+function ir(n) {
+  S.paso = n; pon(.7, false, false); chorro.length = 0;
+  if (n < 4) S.w = 0;
+  if (n === 0) Object.assign(S, { T: 20, P: 0, Ps: 0, fill: 0 });
+  else { S.T = 100; S.P = Math.max(S.P, .5); if (n === 1) { S.fill = 0; S.Ps = 0; } else S.fill = 1; }
+  if (n === 3) { S.Ps = .6; S.ritmo = .45; }
+  hojas.forEach((h, i) => h.classList.toggle('on', i === n));
+  pasos.forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  $('ant').disabled = !n; $('sig').textContent = ['Siguiente', 'Siguiente', 'Siguiente', 'Probar yo', 'Empezar de nuevo'][n];
+  estado();
+}
+pasos.forEach((b, i) => b.onclick = () => ir(i));
+$('ant').onclick = () => ir(Math.max(0, S.paso - 1));
+$('sig').onclick = () => ir((S.paso + 1) % 5);
+$('fuego').oninput = e => S.fuego = e.target.value / 100;
+$('dobladas').onchange = $('rectas').onchange = () => S.recta = $('rectas').checked;
+$('lenta').onclick = () => { S.lenta = !S.lenta; $('lenta').setAttribute('aria-pressed', S.lenta); };
+
+/* ---------- Papel cuadriculado ---------- */
+{
+  const p = document.createElement('canvas'); p.width = p.height = 260; const x = p.getContext('2d');
+  for (let i = 0; i < 5200; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(70,60,40,.045)' : 'rgba(255,255,255,.22)'; x.fillRect(Math.random() * 260, Math.random() * 260, 1 + Math.random() * 1.5, 1); }
+  x.strokeStyle = 'rgba(60,60,70,.085)'; for (let i = 0; i < 10; i++) { x.beginPath(); x.moveTo(i * 26 + .5, 0); x.lineTo(i * 26 + .5, 260); x.moveTo(0, i * 26 + .5); x.lineTo(260, i * 26 + .5); x.stroke(); }
+  document.body.style.backgroundImage = `url(${p.toDataURL()})`;
+}
+
+const mira = new ResizeObserver(() => { A.ajustar(); G.ajustar(); }); mira.observe(cv); mira.observe(gl);
+A.ajustar(); G.ajustar(); ir(0);
+let antes = performance.now();
+function cuadro(t) {
+  const dt = Math.min(.05, Math.max(0, (t - antes) / 1000)); antes = t;
+  if (!calm.matches) tic = Math.floor(t / 200) % 5;          // el trazo tiembla a 5 fotogramas por segundo
+  for (let i = 0; i < 3; i++) fisica(dt / 3);
+  const q = Math.min(1, dt * 5);
+  foco.forEach((v, i) => foco[i] += (FOCO[S.paso][i] - v) * q); vis.forEach((v, i) => vis[i] += ((i === S.paso ? 1 : 0) - v) * q);
+  ver += ((S.paso === 3 || S.paso === 4 && (S.lenta || S.recta) ? 1 : 0) - ver) * q;
+  if (S.paso === 4) estado();
+  if (A.w) { escena(); globo(t); }
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
