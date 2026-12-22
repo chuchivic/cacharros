@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barrio: San Lorenzo de El Escorial en miniatura</title>
+<meta name="description" content="Una maqueta viva de San Lorenzo de El Escorial: 300 vecinos con nombre, casa, trabajo y rutina. Síguelos, abre los edificios y mira qué pasa cuando llueve.">
+<meta property="og:title" content="Barrio">
+<meta property="og:description" content="San Lorenzo de El Escorial en miniatura, viva y generada por código. 300 vecinos y ni un figurante.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/barrio.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2b2f35">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%232b2f35'/%3E%3Cpath d='M5 16 16 6l11 10v11H5z' fill='%23d9c7a4'/%3E%3Cpath d='M5 16 16 6l11 10' fill='none' stroke='%238b98a8' stroke-width='3'/%3E%3Cpath d='M13 19h6v8h-6z' fill='%23e8a34e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,500;0,700;1,400;1,500&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="lienzo" aria-label="Maqueta viva de San Lorenzo de El Escorial. Arrastra para moverte, toca a una persona para seguirla o un edificio para abrirlo."></canvas>
+
+<div id="telon"><div><h1>Barrio</h1><p id="telon-txt">Colocando las primeras casas</p></div></div>
+
+<div id="aviso" role="status" aria-live="polite"></div>
+<div id="pista"></div>
+<div id="nombre" aria-hidden="true"></div>
+
+<aside id="ficha" hidden aria-live="off"></aside>
+
+<div id="cronica"></div>
+
+<nav id="mandos" aria-label="Mandos">
+  <div class="tiempo">
+    <button id="pausa" class="ic" aria-label="Pausar"></button>
+    <button id="ritmo" title="Velocidad del tiempo" aria-label="Velocidad del tiempo">1×</button>
+    <div class="reloj"><b id="hora">7:50</b><span id="dia">jueves</span></div>
+    <div id="linea" role="slider" tabindex="0" aria-label="Ir a una hora" aria-valuemin="0" aria-valuemax="1439"><i class="cielo"></i><i id="marca"></i><i id="destino" hidden></i></div>
+  </div>
+  <div class="sucesos" role="group" aria-label="Provocar algo">
+    <button class="ic" data-suceso="lluvia" title="Que llueva" aria-label="Que llueva"></button>
+    <button class="ic" data-suceso="nevada" title="Que nieve" aria-label="Que nieve"></button>
+    <button class="ic" data-suceso="apagon" title="Cortar la luz" aria-label="Cortar la luz"></button>
+    <button class="ic" data-suceso="fiesta" title="Fiesta en la plaza" aria-label="Fiesta en la plaza"></button>
+    <button class="ic" data-suceso="averia" title="Averiar un tranvía" aria-label="Averiar un tranvía"></button>
+  </div>
+  <div class="resto">
+    <button id="sonido" class="ic" title="Sonido" aria-label="Sonido"></button>
+    <button id="menu" class="ic" title="Ciudad y opciones" aria-label="Ciudad y opciones"></button>
+  </div>
+</nav>
+
+<section id="opciones" hidden>
+  <form id="fsemilla"><label for="semilla">Semilla de esta ciudad</label><div class="fila"><input id="semilla" autocomplete="off" spellcheck="false" maxlength="24"><button type="submit">Levantar</button></div></form>
+  <div class="fila"><button id="otra">Otra ciudad al azar</button><button id="copia">Copiar enlace</button></div>
+  <div class="fila"><button id="vista">Ver el pueblo entero</button><button id="alguien">Seguir a alguien</button></div>
+  <button id="verdad" class="texto">Qué es simulación y qué es truco</button>
+</section>
+
+<dialog id="honesto">
+  <h2>Qué es verdad y qué es truco</h2>
+  <div class="cols"><div>
+  <h3>Simulación</h3>
+  <ul>
+    <li>Cada figura es uno de los <span id="nvec">300</span> vecinos. Tiene cama, hogar, oficio o escuela, horario, amistades y un camino que recorre paso a paso. Quien está dentro de un edificio está ahí de verdad: ábrelo.</li>
+    <li>Los diarios y los pensamientos se escriben a partir de hechos apuntados: a qué hora, con quién, dónde y por culpa de qué.</li>
+    <li>Las ventanas se encienden porque hay alguien despierto en ese cuarto y es de noche.</li>
+    <li>Coches, bicis y tranvías llevan a alguien. Respetan semáforos, pasos y turnos en el cruce. Los del tranvía son sus viajeros.</li>
+    <li>Toldos y parasoles abren cuando llega quien atiende. La ropa se tiende, se seca, se recoge o se empapa. El humo de una chimenea es alguien cocinando.</li>
+    <li>Las amistades nuevas, los retrasos y los plantones salen de quién coincide con quién. La misma semilla, sin tocar nada, da siempre la misma historia.</li>
+  </ul></div><div>
+  <h3>Truco</h3>
+  <ul>
+    <li>El tiempo no cuadra con el cuerpo: un día dura cuatro minutos, así que la gente anda a zancadas de gigante. Al seguir a alguien, el reloj se frena.</li>
+    <li>Las frases son plantillas que se rellenan con datos; nadie razona. Al dormir, cenar o trabajar solo ocupan su sitio y pasa el tiempo.</li>
+    <li>Dentro de casa cruzan los muebles si les pillan de paso, y las escaleras son un salto entre plantas.</li>
+    <li>Brazos, bailes y gestos son animación según lo que hace cada cual. Los paraguas los llevan de verdad.</li>
+    <li>Los vencejos, la cigüeña, el pinar, las sombras de las nubes y la corriente del arroyo son decorado.</li>
+    <li>El parecido con San Lorenzo es libre: el Monasterio, la Lonja, el Coliseo, Abantos y la Silla están; el tranvía y el arroyo, no. Las calles se inventan con la semilla.</li>
+  </ul></div></div>
+  <button id="cierra-honesto">Cerrar</button>
+</dialog>
+
+<noscript>Barrio necesita JavaScript.</noscript>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<script type="module" src="vista/principal.js"></script>
+</body>
+</html>

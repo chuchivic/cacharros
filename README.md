@@ -12,6 +12,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
+| [Barrio](https://chuchivic.github.io/cacharros/barrio/) ([código](barrio/)) | San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera. |
 | [Eolípila](https://chuchivic.github.io/cacharros/eolipila/) ([código](eolipila/)) | Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz. |
 | [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
 | [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
