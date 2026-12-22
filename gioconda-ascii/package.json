@@ -1,0 +1,12 @@
+{
+  "name": "gioconda-ascii",
+  "version": "2.0.0",
+  "private": true,
+  "description": "La Gioconda en ASCII a color, generada desde mona.jpg",
+  "scripts": {
+    "gen": "node tools/gen.js"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}
