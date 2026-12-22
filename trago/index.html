@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Trago</title>
+<meta name="description" content="Tu móvil es un vaso lleno. Inclínalo, agítalo, bébetelo. Y procura no tirarlo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#5fa3b8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trago">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Trago">
+<meta property="og:description" content="Tu móvil es un vaso lleno. Procura no tirarlo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/trago.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 4h18l-2 24H9z' fill='%23e8f5f8' stroke='%231f6f8a' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M9 14l14-4-1.4 16H10z' fill='%232f9dbd'/%3E%3C/svg%3E">
+<link rel="preload" href="./vendor/fuente/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./js/main.js"></script>
+</head>
+<body data-fase="portada">
+<canvas id="lienzo" aria-label="Un vaso lleno que ocupa toda la pantalla"></canvas>
+
+<main id="portada">
+  <h1 class="oculto">Trago</h1>
+  <p id="lema">Tu móvil es un vaso lleno.</p>
+  <button id="coger" class="fuerte">Coger el vaso</button>
+  <p id="porque">Te pedirá permiso para notar cómo lo inclinas.</p>
+</main>
+
+<p id="pista" role="status"></p>
+<p id="cuenta" aria-live="polite"></p>
+
+<nav id="barra" aria-label="Líquidos y opciones">
+  <div id="puntos"></div>
+  <div id="mandos"><button id="bbeber">Beber</button><button id="breto">Reto</button><button id="bsonido" aria-pressed="true">Sonido</button></div>
+</nav>
+
+<section id="pboca" class="hoja" hidden aria-label="Beber con la cámara">
+  <h2>Acércatelo a la boca</h2>
+  <p>La cámara frontal mide lo cerca que está tu boca, para saber cuándo bebes. Todo se procesa en tu aparato: ninguna imagen sale de él.</p>
+  <div class="fila"><button id="bcamara" class="fuerte">Usar la cámara</button><button id="bsin" class="liso">Beber sin cámara</button></div>
+</section>
+
+<section id="preto" class="hoja" hidden aria-label="Reto">
+  <h2>Diez pasos</h2>
+  <p id="treto">Camina diez pasos sin derramar una gota. El vaso se llena al empezar.</p>
+  <div class="fila"><button id="bempezar" class="fuerte">Empezar</button><button id="bdejar" class="liso">Ahora no</button></div>
+</section>
+
+<div id="fallo"><p>Este navegador no puede dibujar el vaso: hace falta WebGL 2. Prueba con una versión reciente de Safari o Chrome.</p></div>
+<noscript><p style="position:fixed;inset:auto 0 0;margin:0;padding:1em;background:#fff;color:#000">Trago necesita JavaScript.</p></noscript>
+</body>
+</html>
