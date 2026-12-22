@@ -1,0 +1,1 @@
+{ "name": "Hueco", "short_name": "Hueco", "lang": "es", "start_url": "./index.html", "scope": "./", "display": "fullscreen", "orientation": "any", "background_color": "#1b3796", "theme_color": "#1b3796", "icons": [{ "src": "./icono.png", "sizes": "512x512", "type": "image/png" }] }
