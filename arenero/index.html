@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arenero</title>
+<meta name="claude:search" content="Arenero de física de partículas en el navegador: arena con ángulo de reposo real que se moja y se vuelve cohesiva, sal que se disuelve, agua dulce y salada, tinta, aceite y miel con densidades y viscosidades distintas que flotan, se hunden, se mezclan o se separan en capas. Experimentos como la columna de densidad, la corriente de densidad o un castillo de arena mojada. Estilo falling sand o Powder Toy, en tonos verde azulado y arena dorada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2a2e;--ink:#eef6f2;--mute:#9fc0bc;--sup:#e2b866;--onsup:#2a1f0a;--acc:#ff6b4a;--onacc:#2b0d05;--line:rgba(226,184,102,.2);--panel:rgba(8,30,34,.9);--btn:rgba(255,255,255,.05);--well:rgba(0,0,0,.25);--font:Sora}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
+#stats{margin-top:6px;color:var(--mute);font-size:14px}
+#stats b{color:var(--sup);font-weight:500}
+#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
+aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
+aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
+.chips button:hover,.row button:hover{filter:brightness(1.15)}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.info{margin:8px 0 0;color:var(--mute);font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
+.row{display:flex;gap:6px}
+.row button{flex:1}
+.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{margin:0;color:var(--mute);font-size:13px}
+kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
+@media (max-width:760px){
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
+  aside h2,.info{display:none}
+  aside.closed>:not(.keep){display:none}
+  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chips.keepline button{flex:none}
+  #toggle{display:block}
+  #hint{display:none}
+  header{left:14px;top:10px;max-width:none;right:14px}
+  h1{font-size:23px}
+  #stats{font-size:13px;margin-top:2px}
+}
+
+#mats button{padding:4px 9px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <h1>Arenero</h1>
+  <div id="stats">&nbsp;</div>
+</header>
+<p id="hint">Arrastra para echar material · clic derecho borra · <kbd>F</kbd> da la vuelta a la gravedad</p>
+
+<aside id="panel">
+  <section class="keep">
+    <h2>Material</h2>
+    <div class="chips keepline" id="mats">
+      <button data-m="1"><span class="sw" style="background:#e2b866"></span>Arena</button>
+      <button data-m="2"><span class="sw" style="background:#f4f1ea"></span>Sal</button>
+      <button data-m="3"><span class="sw" style="background:#2f8fd8"></span>Agua</button>
+      <button data-m="4"><span class="sw" style="background:#1d6aa0"></span>Agua salada</button>
+      <button data-m="5"><span class="sw" style="background:#d63a8c"></span>Tinta</button>
+      <button data-m="6"><span class="sw" style="background:#e8c454"></span>Aceite</button>
+      <button data-m="7"><span class="sw" style="background:#c97a12"></span>Miel</button>
+      <button data-m="8"><span class="sw" style="background:#8a948f"></span>Piedra</button>
+      <button data-m="9"><span class="sw" style="background:#ff6b4a"></span>Grifo</button>
+      <button data-m="10"><span class="sw" style="background:#1a1a1a;border:1px solid #9fc0bc"></span>Desagüe</button>
+      <button data-m="0"><span class="sw" style="background:transparent;border:1px solid #9fc0bc"></span>Goma</button>
+    </div>
+    <p class="info" id="matInfo"></p>
+  </section>
+  <div class="row keep">
+    <button id="flip" class="main">Dar la vuelta</button>
+    <button id="rot">Girar 90°</button>
+    <button id="pause">Pausa</button>
+  </div>
+  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: experimentos, vista y velocidad</button></div>
+  <section>
+    <h2>Experimento</h2>
+    <div class="chips" id="scenes">
+      <button data-s="reloj">Reloj de arena</button>
+      <button data-s="densidad">Columna de densidad</button>
+      <button data-s="corriente">Corriente de densidad</button>
+      <button data-s="sal">Sal en agua</button>
+      <button data-s="playa">Castillo de arena</button>
+      <button data-s="presa">Presa</button>
+      <button data-s="vacio">Vacío</button>
+    </div>
+    <p class="info" id="sceneInfo"></p>
+  </section>
+  <section>
+    <h2>Vista</h2>
+    <div class="seg" id="views">
+      <button data-v="natural">Natural</button>
+      <button data-v="densidad">Densidad</button>
+      <button data-v="humedad">Sal y humedad</button>
+    </div>
+  </section>
+  <section style="display:grid;gap:8px">
+    <label class="rng">Tamaño del pincel <output id="brushO"></output><input id="brush" type="range" min="1" max="24" step="1" value="6"></label>
+    <label class="rng">Velocidad <output id="speedO"></output><input id="speed" type="range" min="1" max="6" step="1" value="2"></label>
+    <label class="rng">Difusión (mezcla de líquidos miscibles) <output id="diffO"></output><input id="diff" type="range" min="0" max="0.06" step="0.002" value="0.012"></label>
+    <label class="rng">Tamaño del grano <output id="cellO"></output><input id="cell" type="range" min="2" max="6" step="1" value="3"></label>
+  </section>
+  <div class="row"><button id="clear">Limpiar todo</button></div>
+  <p class="note">Cada celda tiene densidad, velocidad y, según el material, viscosidad, humedad o sal disuelta. Lo denso se hunde y lo ligero flota con una rapidez que depende de la diferencia de densidad y de la viscosidad. El agua dulce y la salada se mezclan poco a poco; el aceite y la miel no se mezclan con el agua. La arena seca forma laderas de unos 34°; mojada a medias se vuelve cohesiva y aguanta paredes verticales.</p>
+  <p class="note">Teclado: <kbd>1</kbd>–<kbd>9</kbd> materiales · <kbd>0</kbd> goma · <kbd>F</kbd> dar la vuelta · <kbd>G</kbd> girar 90° · <kbd>Espacio</kbd> pausa · <kbd>[</kbd> <kbd>]</kbd> pincel · <kbd>C</kbd> limpiar</p>
+</aside>
+
+<script>// ---- utilidades comunes de la interfaz ----
+const $ = id => document.getElementById(id);
+const Shell = {
+  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
+  layout(onResize, opts = {}) {
+    const stage = $('stage'), panel = $('panel');
+    const fit = () => {
+      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
+      const top = mob ? (opts.mobTop ?? 58) : 0;
+      stage.style.top = top + 'px';
+      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
+      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      onResize(stage.clientWidth, stage.clientHeight);
+    };
+    addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(panel);
+    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
+    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
+    panel.classList.add('closed');
+    fit();
+    return fit;
+  },
+  // grupo de botones con uno pulsado
+  pick(id, attr, value, onPick) {
+    const box = $(id);
+    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
+    set(value);
+    return set;
+  },
+  range(id, fmt, on) {
+    const inp = $(id), out = $(id + 'O');
+    const f = () => { if (out) out.textContent = fmt(+inp.value); on(+inp.value); };
+    inp.addEventListener('input', f); f();
+    return v => { inp.value = v; f(); };
+  },
+  check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
+  fps(text) {
+    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
+    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
+    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
+  },
+  snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
+  start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
+  dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
+};
+</script>
+<script>
+// ---- Motor del arenero: celdas con velocidad, densidad, viscosidad, humedad y solutos ----
+// Tipos de celda
+const EMPTY = 0, SAND = 1, SALT = 2, WATER = 3, OIL = 4, HONEY = 5, STONE = 6, TAP = 7, DRAIN = 8;
+// 0 vacío · 1 polvo · 2 líquido · 3 sólido · 4 especial
+const KIND = new Uint8Array([0, 1, 1, 2, 2, 2, 3, 4, 4]);
+// densidad (agua = 1). Los polvos usan la del grano; el agua suma la de la sal disuelta.
+const RHO = new Float32Array([0.0012, 2.0, 2.16, 1.0, 0.91, 1.42, 99, 99, 99]);
+// viscosidad relativa (0 = agua) y alcance lateral por paso
+const VISC = new Float32Array([0, 0, 0, 0, 0.35, 0.93, 0, 0, 0]);
+const DISP = new Uint8Array([0, 0, 0, 7, 4, 1, 0, 0, 0]);
+// pinceles (lo que se pinta) → celda
+const BR = { ERASE: 0, SAND: 1, SALT: 2, WATER: 3, BRINE: 4, INK: 5, OIL: 6, HONEY: 7, STONE: 8, TAP: 9, DRAIN: 10 };
+const GDIR = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // abajo, izquierda, arriba, derecha
+
+class Sand {
+  constructor(w, h) {
+    this.w = w; this.h = h; this.g = 0; this.tick = 1; const n = w * h;
+    this.t = new Uint8Array(n); this.s = new Uint8Array(n); this.k = new Uint8Array(n);
+    this.va = new Float32Array(n); this.vs = new Float32Array(n); // velocidad a lo largo de la gravedad y de lado
+    this.c1 = new Float32Array(n); // agua: salinidad · arena: humedad
+    this.c2 = new Float32Array(n); // agua: tinte
+    this.P = new Float32Array(n); // presión hidrostática dentro de los líquidos
+    this.G = 0.16; this.diff = 0.012; this.aval = 0.9; this.creep = 0.5; this.dam = null;
+  }
+  clear() { this.t.fill(0); this.va.fill(0); this.vs.fill(0); this.c1.fill(0); this.c2.fill(0); }
+  // coloca un pincel en una celda
+  place(x, y, b, force) {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = x + y * this.w, t = this.t;
+    if (b == BR.ERASE) { t[i] = 0; return; }
+    if (!force && t[i] != EMPTY && b != BR.STONE && b != BR.DRAIN) return;
+    const m = [0, SAND, SALT, WATER, WATER, WATER, OIL, HONEY, STONE, TAP, DRAIN][b];
+    t[i] = m; this.s[i] = b == BR.TAP ? this.tapB : (Math.random() * 256) | 0;
+    this.va[i] = 0; this.vs[i] = 0;
+    this.c1[i] = b == BR.BRINE ? 1 : 0; this.c2[i] = b == BR.INK ? 1 : 0;
+  }
+  rho(i) { const m = this.t[i]; return m == WATER ? 1 + 0.2 * this.c1[i] : RHO[m]; }
+  swap(i, j) {
+    const { t, s, va, vs, c1, c2, k } = this, tk = this.tick;
+    let a = t[i]; t[i] = t[j]; t[j] = a; a = s[i]; s[i] = s[j]; s[j] = a;
+    let f = va[i]; va[i] = va[j]; va[j] = f; f = vs[i]; vs[i] = vs[j]; vs[j] = f;
+    f = c1[i]; c1[i] = c1[j]; c1[j] = f; f = c2[i]; c2[i] = c2[j]; c2[j] = f;
+    k[i] = tk; k[j] = tk;
+  }
+  copyFrom(o) {
+    const dy = this.h - o.h;
+    for (let y = 0; y < o.h; y++) {
+      const ny = y + dy; if (ny < 0 || ny >= this.h) continue;
+      for (let x = 0; x < Math.min(o.w, this.w); x++) {
+        const a = x + y * o.w, b = x + ny * this.w;
+        this.t[b] = o.t[a]; this.s[b] = o.s[a]; this.c1[b] = o.c1[a]; this.c2[b] = o.c2[a];
+      }
+    }
+    this.g = o.g;
+  }
+  setGravity(g) { this.g = (g + 4) % 4; this.va.fill(0); this.vs.fill(0); }
+
+  step() {
+    const { w, h, t, s, k, va, vs, c1, c2 } = this;
+    const tk = this.tick = (this.tick % 250) + 1;
+    const [gx, gy] = GDIR[this.g], sx = -gy, sy = gx;
+    const A = gx + gy * w, Sd = sx + sy * w; // desplazamientos de índice: "abajo" y "a un lado"
+    const vert = gy != 0, flip = tk & 1;
+    const nO = vert ? h : w, nI = vert ? w : h;
+    const G = this.G, rnd = Math.random, D = this.diff;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+    // presión hidrostática: suma de densidades de líquido por encima, en la dirección de la gravedad
+    {
+      const P = this.P, nL = vert ? w : h, nA = vert ? h : w;
+      for (let l = 0; l < nL; l++) {
+        let p = 0;
+        for (let a = 0; a < nA; a++) {
+          const aa = (vert ? gy : gx) > 0 ? a : nA - 1 - a;
+          const x = vert ? l : aa, y = vert ? aa : l, i = x + y * w, m = t[i];
+          if (KIND[m] == 2) { p += m == WATER ? 1 + 0.2 * c1[i] : RHO[m]; P[i] = p; }
+          else { if (m == STONE || m == EMPTY) p = 0; P[i] = 0; }
+        }
+      }
+    }
+    const Pr = this.P;
+    for (let o = 0; o < nO; o++) {
+      const outer = vert ? (gy > 0 ? h - 1 - o : o) : (gx > 0 ? w - 1 - o : o);
+      for (let q = 0; q < nI; q++) {
+        const inner = flip ? q : nI - 1 - q;
+        const x = vert ? inner : outer, y = vert ? outer : inner;
+        const i = x + y * w, m = t[i];
+        if (m == EMPTY || m == STONE || k[i] == tk) continue;
+        const kind = KIND[m];
+        if (kind == 4) { this.special(i, x, y, m, gx, gy, A); continue; }
+
+        // ---------- interacciones químicas ----------
+        if (m == SALT) {
+          // la sal se disuelve en agua no saturada y la vuelve salmuera (más densa)
+          const j = this.nb4(x, y, WATER);
+          if (j >= 0 && c1[j] < 0.92 && rnd() < 0.05) {
+            t[i] = WATER; c1[i] = 1; c2[i] = c2[j] * 0.5; va[i] = 0; vs[i] = 0; k[i] = tk;
+            c1[j] = Math.min(1, c1[j] + 0.15); continue;
+          }
+        } else if (m == SAND) {
+          // humedad: el agua empapa la arena y la arena húmeda reparte humedad por capilaridad
+          const j = this.nb4(x, y, WATER);
+          if (j >= 0) {
+            if (c1[i] < 0.6 && rnd() < 0.08) { if (rnd() < 0.35) { t[j] = EMPTY; } c1[i] = 1; }
+            else if (c1[i] < 1) c1[i] = Math.min(1, c1[i] + 0.05);
+          } else {
+            const dir = (rnd() * 4) | 0;
+            const nx = x + (dir == 0 ? 1 : dir == 1 ? -1 : 0), ny = y + (dir == 2 ? 1 : dir == 3 ? -1 : 0);
+            const jj = nx + ny * w;
+            if (inside(nx, ny) && t[jj] == SAND) {
+              const a = c1[i], b = c1[jj];
+              if (a > b + 0.04) { const d = (a - b) * 0.12; c1[i] -= d; c1[jj] += d * 0.97; }
+            }
+            if (c1[i] > 0) c1[i] = Math.max(0, c1[i] - 0.00025); // se seca poco a poco
+          }
+        } else if (m == WATER) {
+          // difusión de sal y tinte entre agua vecina (mezcla de líquidos miscibles)
+          const dir = (rnd() * 4) | 0;
+          const nx = x + (dir == 0 ? 1 : dir == 1 ? -1 : 0), ny = y + (dir == 2 ? 1 : dir == 3 ? -1 : 0);
+          if (inside(nx, ny)) {
+            const j = nx + ny * w;
+            if (t[j] == WATER) {
+              let a = c1[i], b = c1[j], d = (b - a) * D; c1[i] = a + d; c1[j] = b - d;
+              a = c2[i]; b = c2[j]; d = (b - a) * D; c2[i] = a + d; c2[j] = b - d;
+            }
+          }
+        }
+
+        // ---------- movimiento ----------
+        const myR = m == WATER ? 1 + 0.2 * c1[i] : RHO[m];
+        const visc = VISC[m];
+        let bx = x + gx, by = y + gy;
+        const belowIn = inside(bx, by);
+        const b = belowIn ? i + A : -1, mb = belowIn ? t[b] : STONE;
+
+        if (mb == EMPTY) {
+          // caída libre con aceleración
+          if (kind == 1 && m == SAND && c1[i] > 0.25 && c1[i] < 0.95 && this.stuck(x, y, sx, sy)) continue; // arena húmeda cohesiva
+          const vmax = m == HONEY ? 2.2 : 7;
+          let v = va[i] + G * (m == HONEY ? 0.6 : 1); if (v > vmax) v = vmax; va[i] = v;
+          let steps = Math.max(1, v | 0), cur = i, cx = x, cy = y;
+          // deriva lateral (salpicaduras)
+          let side = vs[i];
+          for (let n = 0; n < steps; n++) {
+            let nx = cx + gx, ny = cy + gy;
+            if (Math.abs(side) >= 1) { const sg = side > 0 ? 1 : -1; const tx = nx + sx * sg, ty = ny + sy * sg; if (inside(tx, ty) && t[tx + ty * w] == EMPTY) { nx = tx; ny = ty; side -= sg; } else side = 0; }
+            if (!inside(nx, ny)) break;
+            const j = nx + ny * w;
+            if (t[j] != EMPTY) { if (KIND[t[j]] == 2 && t[j] != m) va[cur] *= 0.35; break; }
+            this.swap(cur, j); cur = j; cx = nx; cy = ny;
+          }
+          vs[cur] = side * 0.9;
+          continue;
+        }
+
+        // aterriza: convierte la velocidad vertical en movimiento lateral (los líquidos salpican y se extienden)
+        if (va[i] > 0) {
+          if (kind == 2 && va[i] > 1.5) vs[i] += (vs[i] != 0 ? Math.sign(vs[i]) : (rnd() < 0.5 ? -1 : 1)) * va[i] * (0.9 - visc * 0.8);
+          else if (kind == 1) vs[i] = Math.min(6, Math.abs(vs[i]) + va[i] * 0.9) * (m == SAND ? 1 - Math.min(1, c1[i] * 2) : 1);
+          va[i] = 0;
+        }
+
+        // hundirse en un fluido más ligero (flotabilidad): más rápido cuanto mayor la diferencia y menor la viscosidad
+        const kb = KIND[mb];
+        if (kb == 2) {
+          const rB = mb == WATER ? 1 + 0.2 * c1[b] : RHO[mb];
+          if (myR > rB) {
+            const vis = Math.max(visc, VISC[mb]);
+            const misc = (m == WATER && mb == WATER);
+            const p = Math.min(1, (misc ? 9 : (kind == 1 ? 1.4 : 5)) * (myR - rB) / myR) * (1 - vis * 0.92);
+            if (rnd() < p) {
+              // a veces en diagonal: forma dedos y penachos en vez de columnas perfectas
+              const sd = rnd() < 0.5 ? 1 : -1, dx = bx + sx * sd, dy = by + sy * sd;
+              if (rnd() < 0.3 && inside(dx, dy)) { const j = dx + dy * w; if (KIND[t[j]] == 2 && (t[j] == WATER ? 1 + 0.2 * c1[j] : RHO[t[j]]) < myR) { this.swap(i, j); continue; } }
+              this.swap(i, b);
+              // diferencias grandes de densidad: varias celdas por paso (velocidad terminal mayor)
+              if (p > 0.85 && vis < 0.5) { const bx2 = bx + gx, by2 = by + gy; if (inside(bx2, by2)) { const b2 = bx2 + by2 * w; if (KIND[t[b2]] == 2 && (t[b2] == WATER ? 1 + 0.2 * c1[b2] : RHO[t[b2]]) < myR) this.swap(b, b2); } }
+              continue;
+            }
+            if (kind == 1) continue; // el grano espera dentro del líquido
+          }
+        }
+        // flujo por gradiente de presión: lo denso avanza por el fondo hacia donde la presión es menor
+        if (kind == 2) {
+          const d = rnd() < 0.5 ? 1 : -1, nx = x + sx * d, ny = y + sy * d;
+          if (inside(nx, ny)) {
+            const j = nx + ny * w, mj = t[j];
+            if (KIND[mj] == 2 && k[j] != tk) {
+              const rJ = mj == WATER ? 1 + 0.2 * c1[j] : RHO[mj], dP = Pr[i] - Pr[j];
+              if (myR > rJ + 0.004 && dP > 0.05) {
+                const p = Math.min(1, dP * 2.0) * (1 - Math.max(visc, VISC[mj]) * 0.9);
+                if (rnd() < p) { this.swap(i, j); continue; }
+              }
+            }
+          }
+        }
+        // corriente de densidad: un líquido denso se cuela en diagonal por debajo de uno más ligero
+        if (kind == 2) {
+          const d = rnd() < 0.5 ? 1 : -1, dx = bx + sx * d, dy = by + sy * d;
+          if (inside(dx, dy)) {
+            const j = dx + dy * w, mj = t[j];
+            if (KIND[mj] == 2) {
+              const rJ = mj == WATER ? 1 + 0.2 * c1[j] : RHO[mj];
+              if (myR > rJ) {
+                const ax = x + sx * d, ay = y + sy * d, ma = t[ax + ay * w];
+                const p = Math.min(1, ((m == WATER && mj == WATER) ? 9 : 5) * (myR - rJ) / myR) * (1 - Math.max(visc, VISC[mj]) * 0.92);
+                if (KIND[ma] == 2 && rnd() < p * 0.8) { this.swap(i, j); continue; }
+              }
+            }
+          }
+        }
+
+        // ---------- polvos: deslizamiento con ángulo de reposo ----------
+        if (kind == 1) {
+          const wetc = m == SAND ? Math.min(0.97, 4 * c1[i] * (1 - c1[i]) * 1.5) : 0; // cohesión máxima a humedad media
+          if (rnd() < wetc) continue;
+          const sd = rnd() < 0.5 ? 1 : -1;
+          let r = 0;
+          for (; r < 2; r++) {
+            const d = r ? -sd : sd;
+            const ax = x + sx * d, ay = y + sy * d, dx = bx + sx * d, dy = by + sy * d;
+            if (!inside(dx, dy)) continue;
+            const side = ax + ay * w, dj = dx + dy * w, md = t[dj];
+            const free = md == EMPTY || (KIND[md] == 2 && RHO[md] < myR && rnd() < 0.5);
+            if (!free || KIND[t[side]] == 3 || KIND[t[side]] == 1) continue;
+            if (md != EMPTY && rnd() > 0.4) continue;
+            // fricción: no siempre resbala; además prueba un paso más largo para un ángulo de reposo de ~33°
+            // con energía de la caída da un paso largo (pendiente más suave); si no, cae en diagonal (45° como máximo)
+            const e = vs[i];
+            const fx = dx + sx * d, fy = dy + sy * d, ex = ax + sx * d, ey = ay + sy * d;
+            if (e > 0.6 && inside(fx, fy) && inside(ex, ey) && t[fx + fy * w] == EMPTY && t[ex + ey * w] == EMPTY && rnd() < 0.85) { vs[i] = e - 0.4; this.swap(i, fx + fy * w); r = 9; break; }
+            if (rnd() < 0.8) { vs[i] = Math.max(0, e - 0.1); this.swap(i, dj); r = 9; break; }
+          }
+          if (r < 9) {
+            vs[i] *= 0.7;
+            // fluencia estática: si la ladera es más empinada que ~34° (baja 2 celdas en 3), el grano de la superficie se desliza
+            if (rnd() < this.creep * (1 - wetc)) {
+              const d = rnd() < 0.5 ? 1 : -1;
+              const p1x = x + sx * d, p1y = y + sy * d, p2x = x + gx + 2 * sx * d, p2y = y + gy + 2 * sy * d, p3x = x + 2 * gx + 3 * sx * d, p3y = y + 2 * gy + 3 * sy * d;
+              if (inside(p3x, p3y) && t[p1x + p1y * w] == EMPTY && t[p2x + p2y * w] == EMPTY && t[p3x + p3y * w] == EMPTY) { this.swap(i, p3x + p3y * w); r = 9; }
+            }
+          }
+          if (r < 9) {}
+          else { // avalancha: el grano de encima pierde apoyo y recibe un empujón
+            const ux = x - gx, uy = y - gy;
+            if (inside(ux, uy)) { const u = ux + uy * w; if (KIND[t[u]] == 1) vs[u] = Math.max(vs[u], this.aval); }
+          }
+          continue;
+        }
+
+        // ---------- líquidos ----------
+        if (m == HONEY && rnd() < 0.7) continue; // la miel se mueve a trompicones: es muy viscosa
+        // diagonal hacia abajo
+        const sd0 = vs[i] > 0.3 ? 1 : vs[i] < -0.3 ? -1 : (rnd() < 0.5 ? 1 : -1);
+        let moved = false;
+        for (let r = 0; r < 2 && !moved; r++) {
+          const d = r ? -sd0 : sd0, dx = bx + sx * d, dy = by + sy * d;
+          if (!inside(dx, dy)) continue;
+          const j = dx + dy * w, mj = t[j];
+          if (mj == EMPTY) { this.swap(i, j); moved = true; }
+        }
+        if (moved) continue;
+        // se extiende de lado: más lejos cuanto menos viscoso y con más impulso
+        let mom = vs[i];
+        // la presión de la columna empuja el frente del líquido (rotura de presa, chorros)
+        // sólo empuja si el líquido está apoyado (no en el aire) y con un tope, para no abrir burbujas dentro de la columna
+        const sup = belowIn && mb != EMPTY;
+        const pm = sup ? Math.min(3.2, Math.sqrt(Pr[i]) * 0.4) * (1 - visc) : 0;
+        if (Math.abs(mom) < pm) mom = (mom > 0 ? 1 : mom < 0 ? -1 : (rnd() < 0.5 ? 1 : -1)) * pm;
+        const reach = DISP[m] + Math.min(6, Math.abs(mom) | 0);
+        const dir = mom > 0.3 ? 1 : mom < -0.3 ? -1 : (rnd() < 0.5 ? 1 : -1);
+        for (let r = 0; r < 2 && !moved; r++) {
+          const d = r ? -dir : dir;
+          let best = -1;
+          for (let n = 1; n <= reach; n++) {
+            const tx = x + sx * d * n, ty = y + sy * d * n;
+            if (!inside(tx, ty)) break;
+            const j = tx + ty * w, mj = t[j];
+            if (mj != EMPTY) {
+              // erosión: el agua rápida empuja y levanta granos de arena
+              const am = Math.abs(mom);
+              if (KIND[mj] == 1 && m == WATER && am > 1.2 && rnd() < 0.3 * (am - 1.2)) {
+                const fx = tx + sx * d, fy = ty + sy * d, ux = tx - gx, uy = ty - gy;
+                for (const [qx, qy] of [[fx, fy], [ux, uy]]) {
+                  if (!inside(qx, qy)) continue;
+                  const q = qx + qy * w, mq = t[q];
+                  if (mq == EMPTY || KIND[mq] == 2) { this.swap(j, q); c1[q] = mj == SAND ? 1 : c1[q]; vs[q] = 1.5; mom *= 0.8; break; }
+                }
+              }
+              break;
+            }
+            best = j;
+            const ux = tx + gx, uy = ty + gy;
+            if (inside(ux, uy) && t[ux + uy * w] == EMPTY) break; // hay hueco debajo: caerá ahí
+          }
+          if (best >= 0) { this.swap(i, best); vs[best] = d * Math.max(0, Math.abs(mom) * (0.92 - visc * 0.6)); moved = true; }
+          else if (r == 0) mom = -mom * 0.5; // rebota en la pared
+        }
+        if (!moved) vs[i] *= 0.5;
+        // un líquido más ligero atrapado bajo uno más denso también puede subir de lado (intercambio lateral)
+        if (!moved && kind == 2) {
+          const d = rnd() < 0.5 ? 1 : -1, tx = x + sx * d, ty = y + sy * d;
+          if (inside(tx, ty)) {
+            const j = tx + ty * w, mj = t[j];
+            if (KIND[mj] == 2 && mj != m && rnd() < 0.08 * (1 - Math.max(visc, VISC[mj]))) this.swap(i, j);
+          }
+        }
+      }
+    }
+    this.update();
+  }
+  // ¿está la arena húmeda sujeta por vecinos a los lados?
+  stuck(x, y, sx, sy) {
+    const { w, h, t } = this;
+    let n = 0;
+    for (const d of [1, -1]) { const ax = x + sx * d, ay = y + sy * d; if (ax >= 0 && ay >= 0 && ax < w && ay < h) { const m = t[ax + ay * w]; if (m == SAND || m == STONE) n++; } }
+    return n == 2 ? Math.random() < 0.96 : n == 1 ? Math.random() < 0.55 : false;
+  }
+  nb4(x, y, m) {
+    const { w, h, t } = this;
+    if (x > 0 && t[x - 1 + y * w] == m) return x - 1 + y * w;
+    if (x < w - 1 && t[x + 1 + y * w] == m) return x + 1 + y * w;
+    if (y > 0 && t[x + (y - 1) * w] == m) return x + (y - 1) * w;
+    if (y < h - 1 && t[x + (y + 1) * w] == m) return x + (y + 1) * w;
+    return -1;
+  }
+  special(i, x, y, m, gx, gy, A) {
+    const { w, h, t } = this;
+    if (m == TAP) {
+      const tx = x + gx, ty = y + gy;
+      if (tx >= 0 && ty >= 0 && tx < w && ty < h && t[tx + ty * w] == EMPTY && Math.random() < 0.6) { const sv = this.s[i]; this.place(tx, ty, sv); this.k[tx + ty * w] = this.tick; }
+    } else if (m == DRAIN) {
+      for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = nx + ny * w; if (KIND[t[j]] == 1 || KIND[t[j]] == 2) t[j] = EMPTY;
+      }
+    }
+  }
+  // ---- escenas ----
+  scene(name) {
+    const { w, h } = this; this.clear(); this.g = 0; this.dam = null;
+    const rnd = Math.random;
+    const P = (x, y, b) => this.place(x | 0, y | 0, b, true);
+    const fill = (x0, y0, x1, y1, b, p = 1, f) => { for (let y = Math.max(0, y0 | 0); y < Math.min(h, y1 | 0); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(w, x1 | 0); x++) if (rnd() < p) { P(x, y, b); if (f) f(x + y * w, x, y); } };
+    const line = (x0, y0, x1, y1, b, th = 1) => {
+      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1;
+      for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; for (let a = -th; a <= th; a++) for (let c = -th; c <= th; c++) P(Math.round(x + a), Math.round(y + c), b); }
+    };
+    const box = (x0, y0, x1, y1) => { line(x0, y0, x0, y1, BR.STONE); line(x1, y0, x1, y1, BR.STONE); line(x0, y1, x1, y1, BR.STONE); };
+    if (name == 'reloj') {
+      const H = Math.min(h * 0.92, w * 1.5), W = Math.min(H * 0.62, w * 0.9), cx = w / 2, top = (h - H) / 2, mid = top + H / 2, neck = 2;
+      const half = y => neck + (W / 2 - neck) * Math.min(1, Math.abs(y - mid) / (H / 2 - 4));
+      for (let y = Math.floor(top); y < top + H; y++) { const hw = half(y); for (let x = 0; x < w; x++) { const d = Math.abs(x - cx); if (d >= hw && d < hw + 3) P(x, y, BR.STONE); } }
+      line(cx - W / 2 - 2, top, cx + W / 2 + 2, top, BR.STONE, 1); line(cx - W / 2 - 2, top + H, cx + W / 2 + 2, top + H, BR.STONE, 1);
+      for (let y = Math.floor(top + 3); y < mid - H * 0.12; y++) { const hw = half(y); for (let x = Math.ceil(cx - hw + 0.5); x < cx + hw - 0.5; x++) P(x, y, BR.SAND); }
+    } else if (name == 'densidad') {
+      // tarro con cuatro líquidos mezclados al azar: se separan en capas por densidad
+      const x0 = w * 0.3, x1 = w * 0.7, y0 = h * 0.12, y1 = h * 0.96;
+      box(x0 - 2, y0, x1 + 2, y1);
+      const opts = [BR.HONEY, BR.BRINE, BR.WATER, BR.OIL];
+      fill(x0, y0 + (y1 - y0) * 0.12, x1, y1, 0, 1, (j, x, y) => { const b = opts[(rnd() * 4) | 0]; P(x, y, b); if (b == BR.BRINE) this.c2[j] = 0.0; if (b == BR.WATER) this.c2[j] = 0.55; });
+    } else if (name == 'sal') {
+      // pecera de agua dulce con una gota de tinte: la sal que cae se disuelve y la salmuera baja en penachos
+      const x0 = w * 0.15, x1 = w * 0.85, y0 = h * 0.25, y1 = h * 0.96;
+      box(x0 - 2, y0, x1 + 2, y1);
+      fill(x0, y0 + (y1 - y0) * 0.1, x1, y1, BR.WATER);
+      fill(w * 0.47, y0 + (y1 - y0) * 0.14, w * 0.53, y0 + (y1 - y0) * 0.22, BR.INK, 1);
+      for (let i = 0; i < 6; i++) { this.tapB = BR.SALT; P(w * 0.3 + i, h * 0.06, BR.TAP); P(w * 0.7 + i, h * 0.06, BR.TAP); }
+      this.stopTaps = 260;
+    } else if (name == 'corriente') {
+      // experimento de intercambio: salmuera teñida a la izquierda, agua dulce a la derecha; la compuerta se abre
+      const x0 = w * 0.06, x1 = w * 0.94, y0 = h * 0.35, y1 = h * 0.95, gate = Math.round(w * 0.36);
+      box(x0 - 2, y0, x1 + 2, y1);
+      fill(x0, y0 + 4, gate, y1, 0, 1, (j, x, y) => { P(x, y, BR.BRINE); this.c2[j] = 1; });
+      fill(gate + 2, y0 + 4, x1, y1, BR.WATER);
+      fill(gate, y0 - 4, gate + 2, y1, BR.STONE);
+      this.dam = { x: gate, timer: 50, w: 2, yMax: Math.floor(y1) };
+    } else if (name == 'playa') {
+      // castillo de arena húmeda que aguanta paredes verticales; una ola lo erosiona
+      fill(0, h * 0.86, w, h, BR.SAND, 1, j => { this.c1[j] = 0.5; });
+      const cx = w * 0.62, base = h * 0.86, tw = w * 0.08, th = h * 0.22;
+      for (const dx of [-1.3, 1.3]) fill(cx + dx * tw - tw * 0.35, base - th, cx + dx * tw + tw * 0.35, base, BR.SAND, 1, j => { this.c1[j] = 0.5; });
+      fill(cx - tw * 1.3, base - th * 0.6, cx + tw * 1.3, base, BR.SAND, 1, j => { this.c1[j] = 0.5; });
+      fill(0, h * 0.3, w * 0.24, h * 0.86, BR.WATER);
+      fill(w * 0.24, h * 0.26, w * 0.24 + 3, h * 0.86, BR.STONE);
+      fill(w * 0.86, h * 0.7, w, h * 0.86, BR.SAND, 1);
+      this.dam = { x: Math.round(w * 0.24), timer: 90, w: 4 };
+    } else if (name == 'presa') {
+      const wall = Math.round(w * 0.34);
+      fill(0, h * 0.25, wall, h, BR.WATER);
+      fill(wall, h * 0.2, wall + 3, h, BR.STONE);
+      this.dam = { x: wall, timer: 70, w: 3 };
+      for (let i = 0; i < 3; i++) { const x0 = w * (0.5 + i * 0.16), hh = h * (0.12 + 0.06 * i); for (let y = 0; y < hh; y++) { const hw = (hh - y) * 1.4; fill(x0 - hw, h - 1 - y, x0 + hw, h - y, BR.SAND); } }
+      fill(w * 0.62, h * 0.55, w * 0.66, h * 0.58, BR.STONE);
+    }
+  }
+  update() {
+    if (this.dam && --this.dam.timer <= 0) {
+      const x = this.dam.x;
+      for (let y = 0; y < (this.dam.yMax ?? this.h); y++) for (let a = 0; a < this.dam.w; a++) { const i = x + a + y * this.w; if (this.t[i] == STONE) this.t[i] = EMPTY; }
+      this.dam = null;
+    }
+    if (this.stopTaps && --this.stopTaps <= 0) { this.stopTaps = 0; for (let i = 0; i < this.t.length; i++) if (this.t[i] == TAP) this.t[i] = EMPTY; }
+  }
+}
+
+</script>
+<script>
+{
+const S = { mat: 1, flow: 1, scene: 'reloj', view: 'natural', brush: 6, speed: 2, diff: 0.012, cell: 3, paused: false };
+const INFO = {
+  1: 'Arena: cae con aceleración y forma laderas de unos 34°. El agua la empapa; húmeda a medias se vuelve cohesiva.',
+  2: 'Sal: se disuelve en el agua y la convierte en salmuera, que es más densa y baja en penachos.',
+  3: 'Agua dulce: fluye, salpica al caer y se nivela. Densidad 1,00.',
+  4: 'Agua salada: hasta un 20 % más densa que la dulce. Se hunde en ella y se mezcla despacio.',
+  5: 'Tinta: agua teñida para ver cómo se mueve y se mezcla el líquido.',
+  6: 'Aceite: densidad 0,91 y algo viscoso. No se mezcla con el agua: siempre acaba flotando.',
+  7: 'Miel: densidad 1,42 y muy viscosa. Se hunde despacio y fluye a trompicones.',
+  8: 'Piedra: pared fija para construir recipientes, rampas y tubos.',
+  9: 'Grifo: suelta sin parar el último material que hayas elegido.',
+  10: 'Desagüe: se traga todo lo que fluye o cae sobre él.',
+  0: 'Goma: borra todo lo que toca.'
+};
+const SCENE = {
+  reloj: 'Arena seca en un reloj: fíjate en el cono de abajo, con su ángulo de reposo. Dale la vuelta con F.',
+  densidad: 'Miel, salmuera, agua teñida y aceite mezclados al azar: cada uno busca su altura según su densidad.',
+  corriente: 'Al abrir la compuerta, la salmuera teñida se mete por debajo del agua dulce como una cuña, y el agua dulce pasa por encima.',
+  sal: 'Cae sal sobre agua dulce: se disuelve, la salmuera baja en penachos y el fondo acaba más salado que la superficie.',
+  playa: 'Un castillo de arena húmeda que aguanta paredes verticales. Al abrir la compuerta, la ola lo empapa y lo derrumba.',
+  presa: 'Una presa que se rompe: la ola arrastra la energía y moja los montones de arena.',
+  vacio: 'Lienzo vacío para tus propios experimentos.'
+};
+const ARROW = ['↓', '←', '↑', '→'];
+const stage = $('stage'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+stage.appendChild(cv);
+const off = document.createElement('canvas'), octx = off.getContext('2d');
+let sim, img, px, cs = 3, cssW = 0, cssH = 0, EMPTYROW;
+
+// ---------- colores ----------
+const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const pack = (r, g, b) => (255 << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0));
+const C = { dry: rgb('#e2b866'), wet: rgb('#8a6630'), salt: rgb('#f2efe8'), fresh: rgb('#2f8fd8'), brine: rgb('#1b5f96'), dye: rgb('#d63a8c'), oil: rgb('#e8c454'), honey: rgb('#c97a12'), stone: rgb('#8a948f'), tap: rgb('#ff6b4a'), drain: rgb('#161616') };
+const NOISE = new Float32Array(256); for (let i = 0; i < 256; i++) NOISE[i] = 0.9 + 0.2 * ((i * 97 % 256) / 255);
+// mapa de densidad: 0,9 (azul) → 1,0 (verde) → 1,2 (amarillo) → 1,45+ (rojo)
+function dens2rgb(r) {
+  const f = Math.max(0, Math.min(1, (r - 0.88) / 0.6)), stops = [[40, 70, 200], [40, 190, 160], [235, 220, 60], [230, 70, 40]];
+  const p = f * 3, i = Math.min(2, p | 0), k = p - i, a = stops[i], b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+const DLUT = new Uint32Array(256); for (let i = 0; i < 256; i++) { const c = dens2rgb(0.88 + 0.6 * i / 255); DLUT[i] = pack(c[0], c[1], c[2]); }
+
+const offL = document.createElement('canvas'), lctx = offL.getContext('2d');
+let imgL, pxL, bg = null;
+function build(w, h) {
+  const old = sim;
+  sim = new Sand(w, h); sim.diff = S.diff;
+  if (old) sim.copyFrom(old); else sim.scene(S.scene);
+  off.width = offL.width = w; off.height = offL.height = h;
+  img = octx.createImageData(w, h); px = new Uint32Array(img.data.buffer);
+  imgL = lctx.createImageData(w, h); pxL = new Uint32Array(imgL.data.buffer);
+}
+// fondo: degradado profundo con viñeta, dibujado una vez por tamaño
+function makeBg() {
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const g = bg.getContext('2d'), W = bg.width, H = bg.height;
+  const lin = g.createLinearGradient(0, 0, 0, H); lin.addColorStop(0, '#17474f'); lin.addColorStop(1, '#071a1e');
+  g.fillStyle = lin; g.fillRect(0, 0, W, H);
+  const rad = g.createRadialGradient(W * 0.45, H * 0.25, 0, W * 0.45, H * 0.25, Math.max(W, H) * 0.8);
+  rad.addColorStop(0, 'rgba(120,200,200,0.10)'); rad.addColorStop(1, 'rgba(0,0,0,0.35)');
+  g.fillStyle = rad; g.fillRect(0, 0, W, H);
+}
+function resize(W, H) {
+  if (!W || !H) return;
+  cssW = W; cssH = H;
+  const d = Shell.dpr(2);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); makeBg();
+  cs = S.cell; while ((W / cs) * (H / cs) > 120000) cs++;
+  const w = Math.max(20, Math.floor(W / cs)), h = Math.max(20, Math.floor(H / cs));
+  if (!sim || sim.w != w || sim.h != h) build(w, h);
+}
+
+// ---------- dibujo ----------
+// dos capas: líquidos (suavizados, con profundidad, superficie brillante y espuma) y granos/piedra (nítidos, con relieve)
+const packA = (r, g, b, a) => (a << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0));
+const L = { fresh: rgb('#3aa6ec'), brine: rgb('#155a8c'), dye: rgb('#e0408f'), oil: rgb('#f2cc55'), honey: rgb('#c4670c'), foam: [235, 248, 255] };
+function render() {
+  const { w, h, t, s, c1, c2, va, vs, P } = sim, view = S.view, N = t.length;
+  const [gx, gy] = GDIR[sim.g], up = -(gx + gy * w), sideL = -(-gy + gx * w) ; // vecino "arriba" y "a la izquierda" respecto a la gravedad
+  const time = performance.now() / 1000;
+  let grains = 0, liquid = 0;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = row + x, m = t[i];
+      if (m == EMPTY) { px[i] = 0; pxL[i] = 0; continue; }
+      const n = NOISE[s[i]], kind = KIND[m];
+      const u = i + up, d = i - up, uE = u >= 0 && u < N ? t[u] : STONE, dE = d >= 0 && d < N ? t[d] : STONE;
+      if (kind == 2) {
+        liquid++; px[i] = 0;
+        let r, g, b;
+        if (view == 'densidad') { const c = DLUT[Math.max(0, Math.min(255, (((m == WATER ? 1 + 0.2 * c1[i] : RHO[m]) - 0.88) / 0.6 * 255) | 0))]; r = c & 255; g = (c >> 8) & 255; b = (c >> 16) & 255; }
+        else if (m == WATER) {
+          const sa = view == 'humedad' ? 0 : c1[i], dy = view == 'humedad' ? 0 : Math.min(1, c2[i] * 1.3) * 0.92;
+          if (view == 'humedad') { const k = c1[i]; r = 30 + 225 * k; g = 70 + 130 * k; b = 140 - 80 * k; }
+          else {
+            r = L.fresh[0] + (L.brine[0] - L.fresh[0]) * sa; g = L.fresh[1] + (L.brine[1] - L.fresh[1]) * sa; b = L.fresh[2] + (L.brine[2] - L.fresh[2]) * sa;
+            r += (L.dye[0] - r) * dy; g += (L.dye[1] - g) * dy; b += (L.dye[2] - b) * dy;
+          }
+        } else if (m == OIL) { r = L.oil[0]; g = L.oil[1]; b = L.oil[2]; }
+        else { r = L.honey[0]; g = L.honey[1]; b = L.honey[2]; }
+        // profundidad: cuanto más hondo, más oscuro (absorción de la luz)
+        const dk = 0.5 + 0.5 * Math.exp(-P[i] / (m == WATER ? 55 : 30));
+        // ondulación de la luz dentro del agua
+        const ca = m == WATER ? 1 + 0.035 * Math.sin(x * 0.11 + time * 0.8 + Math.sin(y * 0.07 + time * 0.5) * 1.5) * Math.sin(y * 0.09 - x * 0.04 + time * 0.6) : 1;
+        let f = dk * ca * (0.985 + 0.015 * (n - 0.9) * 5);
+        r *= f; g *= f; b *= f;
+        // espuma donde el líquido corre o cae deprisa
+        const sp = Math.abs(vs[i]) + va[i];
+        if (sp > 2.4 && m == WATER && P[i] < 12) { const k = Math.min(0.6, (sp - 2.4) * 0.2); r += (L.foam[0] - r) * k; g += (L.foam[1] - g) * k; b += (L.foam[2] - b) * k; }
+        // superficie libre: línea brillante
+        // superficie libre de verdad (aire encima en dos celdas): línea brillante; una burbuja aislada no cuenta
+        if (uE == EMPTY) { const u2 = u + up; if (u2 < 0 || u2 >= N || t[u2] == EMPTY) { r = r * 1.12 + 40; g = g * 1.12 + 40; b = b * 1.12 + 40; } }
+        pxL[i] = packA(r, g, b, m == WATER ? 232 : 245);
+        continue;
+      }
+      pxL[i] = 0;
+      if (m == TAP) { px[i] = pack(255, 107, 74); continue; }
+      if (m == DRAIN) { px[i] = pack(22, 22, 22); continue; }
+      let r, g, b;
+      if (m == SAND) {
+        grains++;
+        if (view == 'humedad') { const k = c1[i]; r = 40 + 200 * k; g = 60 + 120 * k; b = 230 * k + 20; }
+        else if (view == 'densidad') { r = g = b = 150; }
+        else { const k = Math.min(1, c1[i] * 1.3); r = C.dry[0] + (C.wet[0] - C.dry[0]) * k; g = C.dry[1] + (C.wet[1] - C.dry[1]) * k; b = C.dry[2] + (C.wet[2] - C.dry[2]) * k; }
+        // cada grano con su tono: unos más claros, otros más rojizos
+        const j = s[i]; if (j < 26) { r *= 0.82; g *= 0.8; b *= 0.78; } else if (j > 236) { r *= 1.12; g *= 1.1; b *= 1.05; } else if (j % 7 == 0) { r *= 1.04; g *= 0.95; b *= 0.85; }
+      } else if (m == SALT) { grains++; r = C.salt[0]; g = C.salt[1]; b = C.salt[2]; if (s[i] > 225) { r = g = b = 255; } }
+      else { r = C.stone[0]; g = C.stone[1]; b = C.stone[2]; }
+      // relieve: luz desde arriba, sombra en la cara de abajo
+      let f = n;
+      if (uE == EMPTY || KIND[uE] == 2) f *= m == STONE ? 1.3 : 1.22;
+      else if (dE == EMPTY || KIND[dE] == 2) f *= 0.72;
+      if (m == STONE) { const l = i + sideL; if (l >= 0 && l < N && t[l] != STONE) f *= 1.1; f *= 0.9 + 0.2 * ((s[i] * 13 % 255) / 255); }
+      px[i] = pack(r * f, g * f, b * f);
+    }
+  }
+  octx.putImageData(img, 0, 0); lctx.putImageData(imgL, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, 0, 0);
+  const k = cv.width / cssW, DW = w * cs * k, DH = h * cs * k;
+  // líquidos suavizados (bordes redondeados y degradados), granos nítidos encima
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(offL, 0, 0, DW, DH);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, 0, DW, DH);
+  if (hover) {
+    ctx.strokeStyle = S.mat == 0 || erase ? 'rgba(255,255,255,.55)' : 'rgba(255,107,74,.8)';
+    ctx.lineWidth = 1.5 * k;
+    ctx.beginPath(); ctx.arc(hover.x * k, hover.y * k, Math.max(1, S.brush) * cs * k, 0, 6.283); ctx.stroke();
+  }
+  return [grains, liquid];
+}
+
+// ---------- pincel ----------
+let drawing = false, erase = false, last = null, hover = null;
+function paint(cx, cy) {
+  const r = S.brush, m = erase ? 0 : S.mat;
+  sim.tapB = S.flow;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r) continue;
+    const x = cx + dx, y = cy + dy;
+    if (x < 0 || y < 0 || x >= sim.w || y >= sim.h) continue;
+    if (m == BR.ERASE) { sim.place(x, y, 0); continue; }
+    if (m == BR.STONE) { sim.place(x, y, m, true); continue; }
+    if (m == BR.TAP || m == BR.DRAIN) { if (dx * dx + dy * dy <= 2) sim.place(x, y, m, true); continue; }
+    if (Math.random() < (m <= 2 ? 0.45 : 0.6)) sim.place(x, y, m);
+  }
+}
+function cellAt(ev) { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+function stroke(p) {
+  const a = last || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / (cs * Math.max(1, S.brush * 0.5))));
+  for (let i = 1; i <= n; i++) paint(Math.floor((a.x + (p.x - a.x) * i / n) / cs), Math.floor((a.y + (p.y - a.y) * i / n) / cs));
+  last = p;
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drawing = true; erase = e.button == 2; last = null; const p = cellAt(e); hover = p; stroke(p); });
+cv.addEventListener('pointermove', e => { const p = cellAt(e); hover = e.pointerType == 'mouse' ? p : (drawing ? p : null); if (drawing) stroke(p); });
+const endDraw = () => { drawing = false; erase = false; last = null; };
+cv.addEventListener('pointerup', e => { endDraw(); if (e.pointerType != 'mouse') hover = null; });
+cv.addEventListener('pointercancel', endDraw);
+cv.addEventListener('pointerleave', () => { if (!drawing) hover = null; });
+setInterval(() => { if (drawing && last && S.mat != BR.STONE && S.mat != BR.TAP && S.mat != BR.DRAIN) paint(Math.floor(last.x / cs), Math.floor(last.y / cs)); }, 40);
+
+// ---------- panel ----------
+const setMat = Shell.pick('mats', 'm', String(S.mat), v => chooseMat(+v));
+function chooseMat(m) { S.mat = m; if (m >= 1 && m <= 7) S.flow = m; setMat(String(m)); $('matInfo').textContent = INFO[m]; snap(); }
+const setScene = Shell.pick('scenes', 's', S.scene, v => loadScene(v));
+function loadScene(v) { if (!SCENE[v]) v = 'reloj'; S.scene = v; if (v == 'vacio') { sim.clear(); sim.dam = null; sim.stopTaps = 0; } else sim.scene(v); setScene(v); $('sceneInfo').textContent = SCENE[v]; snap(); }
+const setView = Shell.pick('views', 'v', S.view, v => { S.view = v; snap(); });
+function gravity(d) { sim.setGravity(sim.g + d); }
+$('flip').addEventListener('click', () => gravity(2));
+$('rot').addEventListener('click', () => gravity(1));
+function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
+$('pause').addEventListener('click', togglePause);
+$('clear').addEventListener('click', () => { sim.dam = null; sim.stopTaps = 0; sim.clear(); });
+const setBrush = Shell.range('brush', v => v + ' granos', v => { S.brush = v; snap(); });
+Shell.range('speed', v => '×' + v, v => { S.speed = v; snap(); });
+Shell.range('diff', v => v == 0 ? 'nada' : v < 0.008 ? 'lenta' : v < 0.025 ? 'realista' : 'rápida', v => { S.diff = v; if (sim) sim.diff = v; snap(); });
+Shell.range('cell', v => v + ' px', v => { if (S.cell != v) { S.cell = v; sim = null; resize(cssW, cssH); } snap(); });
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,select')) return;
+  const k = e.key.toLowerCase();
+  if (/^[0-9]$/.test(k)) chooseMat(+k);
+  else if (k == 'f') gravity(2); else if (k == 'g') gravity(1);
+  else if (k == ' ') togglePause(); else if (k == 'c') { sim.dam = null; sim.stopTaps = 0; sim.clear(); }
+  else if (k == '[') setBrush(Math.max(1, S.brush - 1)); else if (k == ']') setBrush(Math.min(24, S.brush + 1));
+  else return;
+  e.preventDefault();
+});
+function snap() { const { mat, flow, scene, view, brush, speed, diff, cell } = S; Shell.snap(() => ({ v: 2, mat, flow, scene, view, brush, speed, diff, cell })); }
+
+// ---------- bucle ----------
+function frame() {
+  requestAnimationFrame(frame);
+  if (!sim) return;
+  if (!S.paused) for (let i = 0; i < S.speed; i++) sim.step();
+  const [g, l] = render();
+  Shell.fps(f => `<b>${g.toLocaleString('es-ES')}</b> granos · <b>${l.toLocaleString('es-ES')}</b> celdas de líquido · gravedad ${ARROW[sim.g]} · ${f} fps`);
+}
+Shell.start(d => {
+  if (d.v == 2) { for (const k of ['mat', 'flow', 'brush', 'speed', 'diff', 'cell']) if (typeof d[k] == 'number') S[k] = d[k]; if (d.view) S.view = d.view; }
+  else for (const k of ['brush', 'speed', 'cell']) if (typeof d[k] == 'number') S[k] = d[k];
+  if (d.scene && SCENE[d.scene]) S.scene = d.scene;
+  $('brush').value = S.brush; $('speed').value = S.speed; $('cell').value = S.cell; $('diff').value = S.diff;
+  ['brush', 'speed', 'cell', 'diff'].forEach(id => $(id).dispatchEvent(new Event('input')));
+  setView(S.view);
+  Shell.layout(resize);
+  loadScene(S.scene);
+  chooseMat(S.mat);
+  requestAnimationFrame(frame);
+});
+}
+</script>
+</body>
+</html>
