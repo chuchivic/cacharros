@@ -13,6 +13,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Cuenco](https://chuchivic.github.io/cacharros/cuenco/) ([código](cuenco/)) | Pones la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
+| [Trazo](https://chuchivic.github.io/cacharros/trazo/) ([código](trazo/)) | Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus materiales, calca sus hojas y mira cómo es tu línea. |
 | [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |
 | [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |

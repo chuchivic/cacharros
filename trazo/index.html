@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Trazo, dibujar a mano</title>
+<meta name="description" content="Cuatro siglos de dibujo en nueve hojas originales, de Leonardo a Van Gogh. Prueba sus materiales, calca sus obras y mira cómo es tu trazo.">
+<meta property="og:title" content="Trazo">
+<meta property="og:description" content="La línea de Andrea del Sarto sigue. Continúala tú.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/trazo.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f1e0c3'/%3E%3Cpath d='M5 22c6-14 10-14 11-6s6 6 11-6' fill='none' stroke='%23a03f22' stroke-width='3.500' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
+<style>
+:root{color-scheme:light;--tinta:#2f1d12;--gris:#5b4231;--rojo:#97381f;--p:#f1e0c3;--g:max(5vw,20px);--t:"IM Fell Double Pica","EB Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;background:#ead9bd}
+body{margin:0;color:var(--tinta);font:19px/1.5 "EB Garamond",Garamond,Georgia,serif;overflow-x:clip}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--t);font-weight:400;text-wrap:balance}
+h2{font-size:clamp(36px,5vw,60px);line-height:1.04;letter-spacing:-.01em;max-width:15em}
+h3{font-size:clamp(29px,3.3vw,42px);line-height:1.06}
+p{max-width:35em;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--rojo);outline-offset:3px}
+button{font:500 18px/1.2 "EB Garamond",Georgia,serif;color:inherit;background:none;border:1.4px solid currentColor;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;min-height:46px;padding:9px 19px 11px;cursor:pointer}
+button:hover{background:#fff4}
+button[aria-pressed=true],button.lleno{background:var(--tinta);border-color:var(--tinta);color:#f7ead2}
+[hidden]{display:none!important}
+section,#inicio{background:var(--p) url(img/papel.jpg);background-blend-mode:multiply;position:relative}
+section{padding:clamp(64px,8vw,120px) var(--g)}
+.caja{max-width:1200px;margin:auto;position:relative}
+.borde{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:12px;display:block;pointer-events:none;z-index:3;filter:drop-shadow(0 -3px 3px #2f1d1230)}
+.intro{margin-top:18px;font-size:clamp(20px,1.7vw,23px);line-height:1.45}
+.nota,figcaption{color:var(--gris);font-size:17px;line-height:1.4}
+.fila{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:16px}
+
+/* inicio */
+#inicio{height:100vh;height:100svh;min-height:600px;max-height:1050px;overflow:clip}
+#inicio canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sarto{position:absolute;right:max(1vw,calc(50vw - 860px));top:clamp(58px,8vh,90px);width:min(65vw,calc((100svh - 190px)*1.45),1150px);mix-blend-mode:multiply;pointer-events:none;user-select:none}
+#lienzo{touch-action:pan-y;cursor:crosshair;z-index:2}#eco{pointer-events:none;z-index:2}
+header{position:absolute;z-index:6;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--g);pointer-events:none}
+header a,header button{pointer-events:auto}
+nav{display:flex;gap:26px}nav a{text-decoration:none;padding:11px 0}nav a:hover{text-decoration:underline}
+.lema{position:absolute;z-index:3;left:var(--g);top:clamp(150px,27vh,260px);pointer-events:none;user-select:none;-webkit-user-select:none}
+h1{font-size:clamp(92px,13.5vw,200px);line-height:.8;letter-spacing:-.035em;margin-left:-.03em}
+.lema p{margin-top:clamp(22px,4vh,38px);font-size:clamp(21px,1.9vw,27px);line-height:1.32;max-width:13.5em}
+#cred{position:absolute;z-index:3;right:var(--g);bottom:14px;font-size:16px;color:var(--gris);max-width:none}
+
+/* maestros */
+.anos{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));margin-top:clamp(34px,5vw,64px);border-top:1.4px solid var(--tinta)}
+.anos a{text-decoration:none;padding:14px 10px 8px 0;font-size:17px;line-height:1.2;position:relative}
+.anos a::before{content:"";position:absolute;left:0;top:-7px;width:12px;height:12px;background:var(--rojo);border-radius:55% 45% 60% 40%/50% 60% 40% 50%}
+.anos b{display:block;font:400 25px/1.2 var(--t)}.anos a:hover{text-decoration:underline}
+.era .caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:center}
+.era.ancha .caja{grid-template-columns:minmax(0,13fr) minmax(0,10fr)}.era.ancha.inv .caja{grid-template-columns:minmax(0,10fr) minmax(0,13fr)}
+.inv .obra{order:2}
+.obra{width:100%;max-width:calc(86vh*(var(--r)));margin-inline:auto}
+.lam{position:relative;background:#e6d3b4;box-shadow:0 1px 1px #2f1d1240,0 22px 34px -20px #2f1d12a0;aspect-ratio:var(--r)}
+.lam img{width:100%;height:100%}
+.lam canvas,.velo{position:absolute;inset:0;width:100%;height:100%}
+.lam canvas{pointer-events:none;cursor:crosshair}.velo{background:#f3e6cb url(img/papel.jpg);background-blend-mode:multiply;opacity:0;transition:opacity .5s;pointer-events:none}
+.calcando canvas{pointer-events:auto;touch-action:none}.calcando .velo{opacity:.6}.calcando.sola .velo{opacity:1}
+.obra figcaption{margin-top:14px}
+.an{font:italic 400 clamp(24px,2.4vw,31px)/1 var(--t);color:var(--rojo);margin-bottom:8px}
+.era h3{font-size:clamp(38px,4.6vw,60px);margin-bottom:18px}.tx>p+p{margin-top:12px}
+.prueba{position:relative;height:150px;margin-top:26px;background:#fff6e33d;box-shadow:inset 0 0 0 1px #2f1d1233}
+.prueba canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.prueba span{position:absolute;right:12px;bottom:6px;font-style:italic;font-size:17px;color:var(--gris);pointer-events:none}
+.otra{display:grid;grid-template-columns:clamp(96px,11vw,150px) minmax(0,1fr);gap:18px;align-items:center;margin-top:30px}
+.otra img{box-shadow:0 10px 18px -10px #2f1d1290}
+.osc{color:#f1e4cd;--gris:#c9b699;--rojo:#e7a07f}.osc .prueba{background:#efe2c8}.osc .prueba span{color:#5b4231}
+.osc button[aria-pressed=true]{background:#f1e4cd;border-color:#f1e4cd;color:#1f1a17}.osc button:hover{background:#fff2}.osc button[aria-pressed=true]:hover{background:#f1e4cd}
+
+/* tu línea */
+.manos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,1.8vw,26px);margin-top:clamp(30px,4vw,52px)}
+.manos img{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 12px 20px -14px #2f1d12a0}
+.manos figcaption{margin-top:12px}.manos b{display:block;font:400 25px/1.2 var(--t);color:var(--tinta);margin-bottom:3px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,76px);margin-top:clamp(28px,4vw,48px);align-items:center}
+.hoja{position:relative;background:#f6ead3 url(img/papel.jpg);background-blend-mode:multiply;box-shadow:0 1px 1px #2f1d1240,0 22px 34px -20px #2f1d12a0;overflow:hidden}
+.hoja canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#hojaL{aspect-ratio:1/1;max-height:76vh}#tuya{margin-top:clamp(64px,8vw,110px)}
+#retrato{font:400 clamp(24px,2.5vw,32px)/1.28 var(--t);margin-top:6px}
+.esc{margin:26px 0 22px;display:grid;gap:12px}
+.esc div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.2em;gap:12px;align-items:center;font-size:18px;line-height:1.2}
+.esc div>:last-child{text-align:right}
+.esc i{height:1.4px;background:var(--gris);position:relative}
+.esc i::after{content:"";position:absolute;left:var(--v);top:-8px;width:19px;height:17px;margin-left:-9px;background:var(--rojo);border-radius:52% 48% 60% 40%/55% 60% 40% 45%;transition:left .6s}
+#cinta{width:100%;height:64px;display:block;color:var(--tinta)}
+
+/* beneficios */
+.ben{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(26px,6vw,90px);align-items:center;margin-top:clamp(40px,5vw,70px)}
+.ben:nth-of-type(odd){margin-left:clamp(0px,12vw,190px)}
+.ben>img{width:100%;max-height:420px;object-fit:cover;box-shadow:0 18px 28px -18px #2f1d12a0}
+.ben p{margin-top:12px}
+
+#hojaM{aspect-ratio:4/3}
+#mancha .dos{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+#mancha .dos p+p{margin-top:14px}
+
+/* papel */
+#manos{width:100%;mix-blend-mode:multiply;--k:100%}
+#manos.va{-webkit-mask:linear-gradient(115deg,#000 calc(var(--k) - 6%),#0002 var(--k));mask:linear-gradient(115deg,#000 calc(var(--k) - 6%),#0002 var(--k))}
+#reto{font:400 clamp(36px,4.6vw,56px)/1.05 var(--t);margin-top:30px;color:var(--rojo);text-wrap:balance}.r{min-height:clamp(190px,18vw,250px)}
+#pista{margin-top:12px;font-size:21px}
+#reloj{font:400 clamp(60px,7vw,92px)/1 "EB Garamond",Georgia,serif;font-variant-numeric:lining-nums tabular-nums;margin-top:26px}
+#aviso{margin-top:8px;min-height:3em}
+footer{background:var(--rojo) url(img/papel.jpg);background-blend-mode:multiply;color:#fbeedb;position:relative;padding:44px var(--g) 38px}
+footer .caja{display:flex;flex-wrap:wrap;gap:16px 60px;justify-content:space-between}
+footer p{max-width:42em;font-size:17px}
+@media(max-width:900px){.anos{display:flex;overflow-x:auto;border:0;padding-top:8px;gap:0}.anos a{flex:0 0 132px;border-top:1.4px solid var(--tinta)}}
+@media(max-width:800px){
+nav{display:none}header{justify-content:flex-end}
+#sarto{width:108vw;right:-6vw;top:66px}
+.lema{top:calc(66px + 78vw)}h1{font-size:clamp(84px,25vw,150px)}#cred{left:var(--g);right:auto}
+.dos,#mancha .dos,.ben,.era .caja,.era.ancha .caja,.era.ancha.inv .caja{grid-template-columns:minmax(0,1fr)}
+.inv .obra{order:0}.ben:nth-of-type(odd){margin-left:0}.ben{gap:22px}.ben>img{max-width:320px}
+.manos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(var(--g)*-1);padding:0 var(--g) 18px;scroll-padding-left:var(--g)}.manos figure{flex:0 0 66vw;max-width:270px;scroll-snap-align:start}
+#hojaL{max-height:none}#hojaM{aspect-ratio:1/1}.r{min-height:215px}#aviso{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="inicio">
+  <header>
+    <nav aria-label="Secciones"><a href="#maestros">Los maestros</a><a href="#linea">Tu línea</a><a href="#beneficios">Lo que te da</a><a href="#mancha">La mancha</a><a href="#papel">En papel</a></nav>
+    <button id="sonido" aria-pressed="false">Oír el roce</button>
+  </header>
+  <img id="sarto" src="img/sarto.webp" width="1900" height="1310" alt="Cabeza de niño de perfil y mano que sostiene una vara, dibujo a sanguina de Andrea del Sarto" fetchpriority="high">
+  <div class="lema"><h1>Trazo</h1><p>Esta mano la dibujó Andrea del Sarto en 1510. La línea sigue. Continúala tú.</p></div>
+  <canvas id="lienzo" tabindex="0" role="img" aria-label="Hoja para dibujar con sanguina. Con el teclado: flechas para trazar, espacio para levantar o apoyar."></canvas>
+  <canvas id="eco" aria-hidden="true"></canvas>
+</div>
+
+<section id="maestros"><div class="caja">
+  <h2>Cuatro siglos en nueve hojas</h2>
+  <p class="intro">Cada época encontró una manera distinta de tocar el papel. Aquí están las hojas, con sus manchas y sus dudas. Prueba cada material y, si te apetece, calca. Es como empezaban los aprendices: copiando al maestro.</p>
+  <nav class="anos scroll" aria-label="Épocas" style="gap:0"><a href="#plata"><b>1482</b>Punta de plata</a><a href="#pluma"><b>1485</b>Pluma y tinta</a><a href="#sanguina"><b>1510</b>Sanguina</a><a href="#humo"><b>1512</b>Carboncillo y difumino</a><a href="#aguada"><b>S. XVII</b>Pincel y aguada</a><a href="#tizas"><b>1717</b>Tres tizas</a><a href="#grafito"><b>1815</b>Lápiz de grafito</a><a href="#conte"><b>1882</b>Barra conté</a><a href="#cana"><b>1888</b>Caña y tinta</a></nav>
+</div></section>
+
+<section class="era" id="plata" style="--p:#dab9a7"><div class="caja">
+<figure class="obra" style="--r:1329/1500"><div class="lam"><img src="img/lippi.webp" width="1329" height="1500" loading="lazy" alt="Joven de pie y joven sentado leyendo. Filippino Lippi, hacia 1482. Punta de metal y toques de blanco sobre papel preparado en rosa."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/339343"><cite>Joven de pie y joven sentado leyendo</cite></a>. Filippino Lippi, hacia 1482. Punta de metal y toques de blanco sobre papel preparado en rosa.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Hacia 1482</p><h3>Punta de plata</h3><p>Un alambre de plata sobre un papel cubierto con polvo de hueso, cola y pigmento. La punta va dejando un hilo de metal que se oscurece con los años.</p><p>No engorda por mucho que aprietes y no se borra. Obliga a mirar mucho y a tocar poco. Las luces llegan al final, con blanco.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Punta de plata. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button data-u="plata" aria-pressed="true">Punta de plata</button><button data-u="gouache" aria-pressed="false">Blanco</button><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era inv" id="pluma" style="--p:#d8c3ac"><div class="caja">
+<figure class="obra" style="--r:1255/1500"><div class="lam"><img src="img/natividad.webp" width="1255" height="1500" loading="lazy" alt="Bocetos de la Virgen adorando al Niño. Leonardo da Vinci, 1480-1485. Pluma y tinta parda sobre papel preparado en rosa."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/337494"><cite>Bocetos de la Virgen adorando al Niño</cite></a>. Leonardo da Vinci, 1480-1485. Pluma y tinta parda sobre papel preparado en rosa.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Hacia 1485</p><h3>Pluma y tinta</h3><p>Una pluma de ave y tinta hecha con agallas de roble. Rápida, sucia, viva.</p><p>Leonardo la usa para pensar: arrodilla a la misma Virgen una y otra vez hasta encontrar el gesto. El dibujo deja de ser un paso previo y se convierte en la manera de tener ideas.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Pluma y tinta. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button class="limpia" hidden>Otro papel</button></div><figure class="otra"><a href="https://www.metmuseum.org/art/collection/search/459214"><img src="img/durero.webp" width="802" height="1100" loading="lazy" alt="En 1493, al otro lado de los Alpes, Alberto Durero prueba la misma pluma con lo que tiene a mano: su cara, sus dedos y la almohada."></a><figcaption>En 1493, al otro lado de los Alpes, Alberto Durero prueba la misma pluma con lo que tiene a mano: su cara, sus dedos y la almohada.</figcaption></figure></div></div></section>
+<section class="era" id="sanguina" style="--p:#dcbd92"><div class="caja">
+<figure class="obra" style="--r:1241/1700"><div class="lam"><img src="img/sibila.webp" width="1241" height="1700" loading="lazy" alt="Estudios para la Sibila libia. Miguel Ángel, hacia 1510-1511. Sanguina."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/337497"><cite>Estudios para la Sibila libia</cite></a>. Miguel Ángel, hacia 1510-1511. Sanguina.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">1510</p><h3>Sanguina</h3><p>Una piedra de tierra roja, afilada. Trae ya el color de la piel, sin pintar nada.</p><p>Miguel Ángel prepara así una figura del techo de la Capilla Sixtina. Mira cómo repite aparte la cara, la mano y el dedo gordo del pie hasta que le salen.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Sanguina. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button class="limpia" hidden>Otro papel</button></div><figure class="otra"><a href="https://www.metmuseum.org/art/collection/search/340577"><img src="img/rafael.webp" width="786" height="1100" loading="lazy" alt="Rafael, hacia 1506-1507, la lleva con más suavidad. Busca una Virgen para un amigo y deja a la vista todos los tanteos."></a><figcaption>Rafael, hacia 1506-1507, la lleva con más suavidad. Busca una Virgen para un amigo y deja a la vista todos los tanteos.</figcaption></figure></div></div></section>
+<section class="era inv" id="humo" style="--p:#cdbfb2"><div class="caja">
+<figure class="obra" style="--r:1124/1500"><div class="lam"><img src="img/virgen.webp" width="1124" height="1500" loading="lazy" alt="Cabeza de la Virgen. Leonardo da Vinci, 1510-1513. Piedra negra, carboncillo y sanguina."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/337496"><cite>Cabeza de la Virgen</cite></a>. Leonardo da Vinci, 1510-1513. Piedra negra, carboncillo y sanguina.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Hacia 1512</p><h3>Carboncillo y difumino</h3><p>Se frota con el dedo hasta que la línea desaparece. La sombra entra en la luz sin que nadie sepa dónde empieza.</p><p>Leonardo pedía sombras sin trazos ni bordes, como el humo. De ahí viene la palabra «sfumato».</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Carboncillo y difumino. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button data-u="humo" aria-pressed="true">Carboncillo</button><button data-u="sanguina" aria-pressed="false">Un toque rojo</button><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era ancha" id="aguada" style="--p:#ead3b3"><div class="caja">
+<figure class="obra" style="--r:1600/1244"><div class="lam"><img src="img/lectora.webp" width="1600" height="1244" loading="lazy" alt="Mujer leyendo. Rembrandt. Pluma y pincel, tinta y aguada parda."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/347891"><cite>Mujer leyendo</cite></a>. Rembrandt. Pluma y pincel, tinta y aguada parda.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Siglo XVII</p><h3>Pincel y aguada</h3><p>La tinta se mezcla con agua y el pincel pone la sombra de un golpe.</p><p>Rembrandt no dibuja solo a la lectora. Dibuja la luz que sube de la página y le da en la cara. El papel sin tocar hace el resto.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Pincel y aguada. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button data-u="aguada" aria-pressed="true">Pincel</button><button data-u="pluma" aria-pressed="false">Pluma</button><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era inv ancha" id="tizas" style="--p:#dcc4ab"><div class="caja">
+<figure class="obra" style="--r:1600/1434"><div class="lam"><img src="img/watteau.webp" width="1600" height="1434" loading="lazy" alt="Estudios de una mujer con cofia. Antoine Watteau, hacia 1717-1718. Piedra negra y sanguina, realzadas con blanco."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/339852"><cite>Estudios de una mujer con cofia</cite></a>. Antoine Watteau, hacia 1717-1718. Piedra negra y sanguina, realzadas con blanco.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Hacia 1717</p><h3>Tres tizas</h3><p>Negra para el pelo y la ropa, roja para la piel, blanca para la luz. Tres piedras en la misma mano y un papel que ya es de color carne.</p><p>Watteau llenaba cuadernos con gente de espaldas, nucas y manos. Luego los sacaba de ahí para sus cuadros.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Tres tizas. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button data-u="negra" aria-pressed="true">Negra</button><button data-u="sanguina" aria-pressed="false">Roja</button><button data-u="blanca" aria-pressed="false">Blanca</button><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era" id="grafito" style="--p:#ece3d2"><div class="caja">
+<figure class="obra" style="--r:1118/1500"><div class="lam"><img src="img/ingres.webp" width="1118" height="1500" loading="lazy" alt="Madame Alexandre Lethière y su hija Letizia. Jean-Auguste-Dominique Ingres, hacia 1815. Grafito."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/337431"><cite>Madame Alexandre Lethière y su hija Letizia</cite></a>. Jean-Auguste-Dominique Ingres, hacia 1815. Grafito.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Hacia 1815</p><h3>Lápiz de grafito</h3><p>En 1795, Nicolas-Jacques Conté mezcla grafito con arcilla y nace el lápiz que tienes en un cajón.</p><p>Ingres le saca una línea finísima. La cara está terminada; el vestido, apenas dicho. Decide dónde quiere que mires.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Lápiz de grafito. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era osc inv" id="conte" style="--p:#1f1a17"><div class="caja">
+<figure class="obra" style="--r:1155/1500"><div class="lam"><img src="img/seurat.webp" width="1155" height="1500" loading="lazy" alt="Bordando. La madre del artista. Georges Seurat, 1882-1883. Lápiz conté."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/334652"><cite>Bordando. La madre del artista</cite></a>. Georges Seurat, 1882-1883. Lápiz conté.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">1882</p><h3>Barra conté</h3><p>Negra, grasa, frotada sobre un papel de grano grueso. Aquí no hay ni una línea.</p><p>Seurat oscurece alrededor y deja que el papel sin tocar sea la luz. Es su madre, bordando en silencio.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Barra conté. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+<section class="era ancha" id="cana" style="--p:#e8d5a8"><div class="caja">
+<figure class="obra" style="--r:1700/1301"><div class="lam"><img src="img/vangogh.webp" width="1700" height="1301" loading="lazy" alt="Calle en Saintes-Maries-de-la-Mer. Vincent van Gogh, hacia el 15 de julio de 1888. Pluma de caña, pluma y tinta parda sobre grafito."><i class="velo"></i><canvas tabindex="-1" role="img" aria-label="Papel de calco sobre el dibujo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+<figcaption><a href="https://www.metmuseum.org/art/collection/search/336318"><cite>Calle en Saintes-Maries-de-la-Mer</cite></a>. Vincent van Gogh, hacia el 15 de julio de 1888. Pluma de caña, pluma y tinta parda sobre grafito.</figcaption>
+<div class="fila"><button class="calca" aria-pressed="false">Calcar</button><button class="solo" aria-pressed="false" hidden>Ver solo mi calco</button><button class="nueva" hidden>Otro calco</button></div></figure>
+<div class="tx"><p class="an">Julio de 1888</p><h3>Caña y tinta</h3><p>Una caña cortada a cuchillo. Carga poca tinta, así que pide trazos cortos: puntos, comas, remolinos.</p><p>Van Gogh inventa un signo para cada cosa. La tierra son puntos, la hierba rayas, las matas llamas. Se le oye trabajar.</p>
+<div class="prueba"><canvas tabindex="0" role="img" aria-label="Trozo de papel para probar: Caña y tinta. Flechas para trazar, espacio para levantar o apoyar."></canvas><span>Pruébalo aquí</span></div>
+<div class="fila tintas" role="group" aria-label="Material"><button class="limpia" hidden>Otro papel</button></div></div></div></section>
+
+<section id="linea" style="--p:#f1e0c3"><div class="caja">
+  <h2>La mano se reconoce</h2>
+  <p class="intro">Tapa la firma y dará igual. En un trozo de papel del tamaño de un sello ya se sabe quién ha pasado por ahí.</p>
+  <div class="manos"><figure><img src="img/d-leonardo.webp" width="900" height="900" loading="lazy" alt="Detalle de los trazos de Leonardo"><figcaption><b>Leonardo</b>Era zurdo: sus sombras suelen caer hacia el lado contrario que las de casi todos.</figcaption></figure><figure><img src="img/d-durero.webp" width="900" height="900" loading="lazy" alt="Detalle de los trazos de Durero"><figcaption><b>Durero</b>Cruza líneas como un grabador. La sombra es una red y no tiene prisa.</figcaption></figure><figure><img src="img/d-miguel.webp" width="900" height="900" loading="lazy" alt="Detalle de los trazos de Miguel Ángel"><figcaption><b>Miguel Ángel</b>Frota y aprieta hasta sacar el músculo, como si el papel fuera piedra.</figcaption></figure><figure><img src="img/d-rembrandt.webp" width="900" height="900" loading="lazy" alt="Detalle de los trazos de Rembrandt"><figcaption><b>Rembrandt</b>Dos golpes de pincel y fuera. Se fía de lo que no dibuja.</figcaption></figure><figure><img src="img/d-vangogh.webp" width="900" height="900" loading="lazy" alt="Detalle de los trazos de Van Gogh"><figcaption><b>Van Gogh</b>Nunca se queda quieto. Cada rincón lleva su propio ritmo.</figcaption></figure></div>
+  <h2 id="tuya">¿Y la tuya?</h2>
+  <p class="intro">Dibuja una espiral, o firma como firmas siempre. Sin pensarlo mucho.</p>
+  <div class="dos">
+    <div><div class="hoja" id="hojaL"><canvas id="cL" tabindex="0" role="img" aria-label="Hoja para tu espiral o tu firma. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+    <div class="fila"><button id="otraLinea">Probar en una hoja limpia</button></div></div>
+    <div>
+      <p class="nota" id="dequien"></p>
+      <p id="retrato" aria-live="polite"></p>
+      <div class="esc" id="escalas"></div>
+      <svg id="cinta" role="img" aria-label="Tu línea estirada"></svg>
+      <p class="nota">Tu línea, estirada: gruesa donde frenaste, fina donde corriste.</p>
+      <p class="nota" style="margin-top:14px">Esto es un juego. La grafología no tiene respaldo científico y un trazo no revela tu carácter. Pero sí guarda cómo se ha movido tu mano, y eso no lo puede repetir nadie.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="beneficios" style="--p:#e2c7a4"><div class="caja">
+  <h2>Qué pasa cuando dibujas</h2>
+  <div class="ben"><img src="img/b-ojos.webp" width="465" height="465" loading="lazy" alt="Detalle del autorretrato de Durero, mirando de frente"><div><h3>Miras de verdad</h3><p>Sabes cómo es tu cara hasta que intentas dibujarla. Entonces descubres que un ojo está más bajo y que la nariz empieza donde no creías. Dibujar cambia lo que creías saber por lo que tienes delante.</p></div></div><div class="ben"><img src="img/b-ideas.webp" width="1100" height="1082" loading="lazy" alt="Detalle de los bocetos de Leonardo"><div><h3>Recuerdas más</h3><p>Lee la palabra «manzana» y se irá. Dibújala y se queda. En siete experimentos, la gente recordó mejor las palabras que había dibujado que las que había escrito, incluso con muy poco tiempo para hacerlo.</p><p class="nota"><a href="https://doi.org/10.1080/17470218.2015.1094494">Wammes, Meade y Fernandes, 2016</a></p></div></div><div class="ben"><img src="img/b-lectora.webp" width="900" height="898" loading="lazy" alt="Detalle de la mujer leyendo de Rembrandt"><div><h3>Te calmas</h3><p>Tras 45 minutos creando algo con las manos, a cerca del 75&nbsp;% de los participantes de un estudio les había bajado el cortisol, una hormona ligada al estrés. Daba igual si tenían experiencia o no.</p><p class="nota"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5004743">Kaimal, Ray y Muniz, 2016</a>. Fueron 39 personas y sin grupo de comparación: una buena pista, no una receta.</p></div></div><div class="ben"><img src="img/b-cojines.webp" width="728" height="1000" loading="lazy" alt="Seis estudios de almohadas, de Durero"><div><h3>La mano se ocupa y la cabeza va a lo suyo</h3><p>Durero llenó el dorso de una hoja con seis almohadas arrugadas. Garabatear mientras escuchas quizá también ayude: en un experimento, quienes sombreaban figuras durante una llamada aburridísima recordaron un 29&nbsp;% más.</p><p class="nota"><a href="https://doi.org/10.1002/acp.1561">Andrade, 2010</a>, con 40 personas. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11295400">Un estudio de 2024</a>, con 222, no encontró esa ventaja. Garabatea por gusto, que ya es bastante.</p></div></div><div class="ben"><img src="img/b-grito.webp" width="522" height="900" loading="lazy" alt="Cabeza grotesca de perfil gritando, copia según Leonardo"><div><h3>Dices lo que no cabe en palabras</h3><p>Dibujamos antes de saber escribir. Una línea puede estar enfadada, cansada o contenta sin representar nada. Y a veces basta un perfil del tamaño de un pulgar para que se oiga el grito.</p><p class="nota"><a href="https://www.metmuseum.org/art/collection/search/338125">Cabeza grotesca</a>, según Leonardo da Vinci, después de 1500.</p></div></div>
+</div></section>
+
+<section id="mancha" style="--p:#d3b893"><div class="caja">
+  <h2>La mancha también dibuja</h2>
+  <div class="dos">
+    <div><div class="hoja" id="hojaM"><canvas id="cM" tabindex="0" role="img" aria-label="Hoja con una mancha de tinta. Dibuja encima para convertirla en algo. Flechas para trazar, espacio para levantar o apoyar."></canvas></div>
+    <div class="fila"><button data-t="pluma" aria-pressed="true">Con pluma</button><button data-t="gouache" aria-pressed="false">Con blanco</button><button id="otraMancha">Otra mancha</button></div></div>
+    <div><p class="intro" style="margin:0">Leonardo aconsejaba a sus alumnos pararse ante las paredes manchadas. Decía que ahí se encuentran paisajes, batallas, caras y gestos.</p><p>A ti se te acaba de caer la tinta. Gira la cabeza, entorna los ojos y añade lo que falte.</p><p>No hay botón de deshacer. Tampoco lo tenían ellos: sus correcciones siguen a la vista. Se llaman «arrepentimientos» y son lo más vivo de la hoja.</p></div>
+  </div>
+</div></section>
+
+<section id="papel" style="--p:#efdfc4"><div class="caja">
+  <div class="dos" style="margin-top:0">
+    <div><h2>Ahora, en papel</h2>
+      <p class="intro">Todo esto era una excusa. La pantalla no huele, no cruje y no te mancha el canto de la mano. Busca un lápiz cualquiera.</p>
+      <div class="r"><p id="reto" aria-live="polite">Dibuja tu mano sin mirar el papel.</p><p id="pista">Los ojos en la mano y el lápiz a su aire. No vale espiar.</p></div>
+      <div class="fila"><button id="otroReto">Otro reto</button><button id="empezar" class="lleno">Empezar cinco minutos</button></div>
+      <p id="reloj" role="timer">5:00</p><p id="aviso" aria-live="polite">Cuando empieces, estas manos volverán a dibujarse poco a poco. Tardarán lo mismo que tú.</p></div>
+    <figure><img id="manos" src="img/manos.webp" width="1500" height="1125" loading="lazy" alt="Dos manos que sujetan un libro y un objeto, dibujo a sanguina"><figcaption><a href="https://www.metmuseum.org/art/collection/search/338103"><cite>Estudios de manos</cite></a>. Andrea del Sarto, hacia 1517. Sanguina.</figcaption></figure>
+  </div>
+</div></section>
+<footer><div class="caja"><p>Las obras pertenecen al Metropolitan Museum of Art de Nueva York, que las ofrece en acceso abierto. En la portada, los <a href="https://www.metmuseum.org/art/collection/search/334646">Estudios de una cabeza y una mano</a> de Andrea del Sarto. A esa hoja y a las últimas manos se les ha quitado el fondo del papel; las demás son reproducciones recortadas de la hoja.</p><p>Lo que dibujas aquí no sale de tu dispositivo. <a href="#inicio">Volver a la primera línea</a></p></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calma=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v)),mez=(a,b,t)=>a+(b-a)*t;
+const azar=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* grano del papel */
+const N=256,grano=(()=>{const r=azar(7),a=Float32Array.from({length:N*N},r),b=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)s+=a[((y+j+N)%N)*N+(x+i+N)%N];b[y*N+x]=lim((s/9-.5)*2.6+.5,0,1)}return b})();
+const gr=(x,y)=>grano[((y*1.3|0)&255)*N+((x*1.3|0)&255)];
+
+/* materiales. k: t tiza, l línea de tinta, p pincel. w ancho, pw cuánto pesa la presión, n granos, a opacidad, g cuánto papel cubre */
+const TIPO={
+  plata:{k:'t',c:'#6d574b',w:.45,pw:.15,n:4,a:.42,g:.75,s:.7},
+  sanguina:{k:'t',c:'#a03f22',w:1,pw:2.1,n:10,a:.34,g:.48,s:.95},
+  negra:{k:'t',c:'#2a211d',w:1,pw:2.4,n:11,a:.38,g:.44,s:.95},
+  blanca:{k:'t',c:'#fffaf0',w:1.2,pw:2.6,n:13,a:.55,g:.5,s:1},
+  humo:{k:'t',c:'#38312d',w:1.6,pw:4.6,n:12,a:.16,g:.5,s:1,humo:1},
+  grafito:{k:'t',c:'#46423f',w:.55,pw:1.1,n:7,a:.36,g:.5,s:.75},
+  conte:{k:'t',c:'#17120f',w:2.6,pw:5.6,n:34,a:.42,g:.3,s:1},
+  pluma:{k:'l',c:'#3d2313',w:.5,pw:1.5},gouache:{k:'l',c:'#fff9ec',w:.9,pw:1.2},cana:{k:'l',c:'#4a3018',w:1.5,pw:1.1,seco:1},
+  aguada:{k:'p',c:'#5a3a20'}};
+const PASO={t:1.1,l:.7,p:2};
+function pincelada(c,s){
+  const T=TIPO[s.u],r=azar(s.s);let q=null,m=null,pq=0,d=0,resto=0,ang=null;
+  const pelos=T.k==='p'&&Array.from({length:38},()=>({o:r()+r()-1,k:r(),x:null,y:0}));
+  const punto=(x,y,p,a)=>{c.fillStyle=c.strokeStyle=T.c;
+    if(T.k==='t'){const P=Math.min(p,1),w=T.w+T.pw*P;
+      if(T.humo&&d%9<1.1){c.globalAlpha=.035;for(const R of[w*2.1,w*3.2]){c.beginPath();c.arc(x+r()*3-1.5,y+r()*3-1.5,R,0,6.3);c.fill()}}
+      c.globalAlpha=T.a*(.6+.6*P);const n=T.n*(T.pw>1?.5+P*.7:1),z=T.s;
+      for(let i=0;i<n;i++){const u=r()*6.283,v=Math.sqrt(r())*w,X=x+Math.cos(u)*v,Y=y+Math.sin(u)*v;if(gr(X,Y)<T.g+.36*P)c.fillRect(X-z/2,Y-z/2,z,z)}}
+    else if(T.k==='l'){const carga=T.seco?1-(d%150)/150:1,w=(p<=1?T.w+T.pw*p*p:T.w+T.pw+2.3*(p-1))*(T.seco?.72+.4*carga:1);
+      c.globalAlpha=T.seco?.45+.55*carga:.93;c.beginPath();c.arc(x,y,w,0,6.3);c.fill()}
+    else{const P=Math.min(p,1),w=20*(.25+.75*P),carga=Math.max(0,1-d/560),nx=-Math.sin(a),ny=Math.cos(a);
+      if(d%4<2){c.globalAlpha=.05+.045*carga;c.beginPath();c.arc(x,y,w*1.1,0,6.3);c.fill()}
+      c.globalAlpha=.3;c.lineWidth=2.1;c.lineCap='round';c.beginPath();
+      for(const h of pelos){const X=x+nx*h.o*w,Y=y+ny*h.o*w,seco=(1-carga)*.85+(1-P)*.2;if(h.x!=null&&h.k*.62+gr(X,Y)*.5>seco){c.moveTo(h.x,h.y);c.lineTo(X,Y)}h.x=X;h.y=Y}
+      c.stroke()}
+    c.globalAlpha=1};
+  const tramo=(A,C,B,p0,p1)=>{const L=Math.hypot(C[0]-A[0],C[1]-A[1])+Math.hypot(B[0]-C[0],B[1]-C[1]);if(!L)return;
+    const e=PASO[T.k];let l=e-resto;for(;l<=L;l+=e){const t=l/L,u=1-t,x=u*u*A[0]+2*u*t*C[0]+t*t*B[0],y=u*u*A[1]+2*u*t*C[1]+t*t*B[1];
+      const b=Math.atan2(u*(C[1]-A[1])+t*(B[1]-C[1]),u*(C[0]-A[0])+t*(B[0]-C[0]));
+      if(ang==null)ang=b;else{let k=b-ang;k=Math.atan2(Math.sin(k),Math.cos(k));ang+=k*.25}
+      d+=e;punto(x,y,mez(p0,p1,t),ang)}
+    resto=L-(l-e)};
+  return{pon(x,y,p){
+    if(!q){q=m=[x,y];pq=p;punto(x,y,p,0);return}
+    const n=[mez(q[0],x,.6),mez(q[1],y,.6)];
+    if(Math.hypot(n[0]-q[0],n[1]-q[1])<.3){if(p>1)punto(q[0],q[1],p,0);pq=p;return}
+    const k=[(q[0]+n[0])/2,(q[1]+n[1])/2];tramo(m,q,k,pq,p);m=k;q=n;pq=p},
+  fin(x,y){if(q)tramo(m,q,[x,y],pq,pq*.7)}}
+}
+function pinta(c,s,k){if(s.salta){const b0=[];let t=[];for(const p of s.p){if(p[4]){b0.push(t);t=[]}t.push(p)}b0.push(t);b0.forEach((p,i)=>pinta(c,{...s,salta:0,s:s.s+i,p},k));return}
+  const b=pincelada(c,s);c.save();c.scale(k,k);for(const p of s.p)b.pon(p[0],p[1],p[2]);const u=s.p.at(-1);b.fin(u[0],u[1]);c.restore()}
+
+/* sonido: ruido filtrado que sigue la velocidad de la mano */
+let au=null,gan,fil;
+const roce=(v,u)=>{if(!au)return;const f={l:4600,p:900,t:2500}[TIPO[u].k];fil.frequency.setTargetAtTime(f*(.8+Math.min(v,3)*.2),au.currentTime,.03);gan.gain.setTargetAtTime(Math.min(v,2.5)*.07,au.currentTime,.03)};
+$('#sonido').onclick=e=>{const b=e.currentTarget;
+  if(au){au.close();au=null}else try{au=new AudioContext;const n=au.createBuffer(1,au.sampleRate*2,au.sampleRate),d=n.getChannelData(0);let z=0;for(let i=0;i<d.length;i++){if(i%90===0)z=.45+Math.random()*.55;d[i]=(Math.random()*2-1)*z}
+    const s=au.createBufferSource();s.buffer=n;s.loop=true;fil=au.createBiquadFilter();fil.type='bandpass';fil.Q.value=.8;gan=au.createGain();gan.gain.value=0;s.connect(fil).connect(gan).connect(au.destination);s.start()}catch{au=null}
+  b.setAttribute('aria-pressed',!!au);b.textContent=au?'Silenciar el lápiz':'Oír el lápiz'};
+
+
+/* una hoja en la que se dibuja */
+const hojas=[];
+class Hoja{
+  constructor(cv,o){Object.assign(this,{cv,o,u:o.u,st:[],demo:true,w:0});this.c=cv.getContext('2d');hojas.push(this);
+    new ResizeObserver(()=>this.mide()).observe(cv);
+    cv.addEventListener('pointerdown',e=>{if(this.a||e.button)return;this.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch{}this.abre(...this.xy(e),e)});
+    cv.addEventListener('pointermove',e=>{const xy=this.xy(e);o.mueve?.(...xy,e);if(!this.a||e.pointerId!==this.id)return;const l=e.getCoalescedEvents?.()||[];for(const x of l.length?l:[e])this.sigue(...this.xy(x),x)});
+    const fin=e=>{if(this.a&&e.pointerId===this.id)this.cierra()};
+    cv.addEventListener('pointerup',fin);
+    cv.addEventListener('pointercancel',e=>{if(!this.a||e.pointerId!==this.id)return;clearInterval(this.tic);roce(0,this.u);this.st.pop();this.a=null;this.todo()});
+    cv.addEventListener('keydown',e=>{const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+      if(e.key===' '){e.preventDefault();if(this.a)this.cierra();else this.k=this.k||[this.w/2,this.h/2],this.abre(...this.k,{timeStamp:performance.now()},1);return}
+      if(!D)return;e.preventDefault();if(!this.k)this.k=[this.w/2,this.h/2];if(!this.a)this.abre(...this.k,{timeStamp:performance.now()},1);
+      this.k=[lim(this.k[0]+D[0]*9,2,this.w-2),lim(this.k[1]+D[1]*9,2,this.h-2)];this.sigue(...this.k,{timeStamp:performance.now()});o.mueve?.(...this.k,e)});
+    cv.addEventListener('blur',()=>this.a&&this.tecla&&this.cierra())}
+  xy(e){const r=this.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+  mide(){const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||w===this.w&&h===this.h)return;this.w=w;this.h=h;const d=Math.min(devicePixelRatio||1,2);this.cv.width=w*d;this.cv.height=h*d;this.c.setTransform(d,0,0,d,0,0);
+    if(this.demo&&this.o.demo)this.st=this.o.demo(w,h);this.o.mide?.(this);this.todo()}
+  todo(){const c=this.c;c.clearRect(0,0,this.w,this.h);this.o.debajo?.(c,this.w,this.h);for(const s of this.st)pinta(c,s,this.w/s.w)}
+  abre(x,y,e,tecla){if(this.demo){this.demo=false;if(this.o.demo&&!this.o.guarda){this.st=[];this.todo()}}
+    this.tecla=tecla;const p=e.pointerType==='pen'&&e.pressure?e.pressure:.6;
+    this.a={u:this.u,s:Math.random()*1e9|0,w:this.w,p:[[x,y,p,0]]};this.t0=this.tu=e.timeStamp;this.v=p;this.st.push(this.a);this.b=pincelada(this.c,this.a);this.b.pon(x,y,p);this.o.abre?.(this);
+    this.tic=setInterval(()=>{const u=this.a?.p.at(-1);if(!u)return;const t=performance.now();if(t-this.tu<110||this.tecla)return;roce(0,this.u);const q=lim(Math.max(1,u[2])+.05,1,2.7);this.a.p.push([u[0],u[1],q,t-this.t0]);this.b.pon(u[0],u[1],q)},60)}
+  sigue(x,y,e){const u=this.a.p.at(-1),dt=Math.max(1,e.timeStamp-this.tu),D=Math.hypot(x-u[0],y-u[1]);if(D<.6)return;const v=D/dt;this.tu=e.timeStamp;
+    const meta=e.pointerType==='pen'&&e.pressure?e.pressure:lim(1.02-v*.33,.22,1);this.v=mez(this.v,meta,.22);
+    this.a.p.push([+x.toFixed(1),+y.toFixed(1),+this.v.toFixed(2),Math.round(e.timeStamp-this.t0)]);this.b.pon(x,y,this.v);roce(v,this.u)}
+  cierra(){clearInterval(this.tic);roce(0,this.u);const u=this.a.p.at(-1);this.b.fin(u[0],u[1]);const s=this.a;this.a=null;this.o.cierra?.(s,this)}
+  limpia(){this.st=[];this.demo=false;this.k=null;this.todo()}
+}
+
+const curva=(u,w,s,n,f)=>({u,s,w,p:Array.from({length:n+1},(_,i)=>f(i/n,i))});
+
+/* inicio: la línea sale de la vara que sostiene la mano de Del Sarto */
+const eco=$('#eco'),ce=eco.getContext('2d'),im=$('#sarto');let vuelo=0,animando=0,frase=null,nf=0,demoS=null;
+const FRASES=['Nadie más la habría hecho igual.','Ha salido torcida, y está bien.','Ya estás dibujando.','La mano sabe más de lo que crees.','Otra. Más larga.','Eso ya es un gesto tuyo.','Sigue.'];
+const FR0=w=>w<=800?'Acaba de nacer.':'Esta línea no existía hace un momento.';
+const lineaDemo=(w,h)=>{const q=im.getBoundingClientRect(),z=$('#inicio').getBoundingClientRect(),X=q.left-z.left+q.width*.7,Y=q.top-z.top+q.width*.69*.548,m=w<=800,R=m?15:30;
+  const lp=$('.lema p').getBoundingClientRect(),yb=m?Math.min(lp.bottom-z.top+74,h-64):h*.865;
+  const K=m?[[X,Y],[X+w*.018,Y+h*.05],[X+w*.1,Y+h*.13],[w*.93,mez(Y,yb,.62)],[w*.86,yb-6],[w*.66,yb-14],[w*.4,yb+4],[w*.2,yb-8],[w*.07,yb+4]]
+    :[[X,Y],[X+w*.007,Y+h*.05],[X+w*.03,Y+h*.12],[X+w*.03,mez(Y,yb,.6)],[X-w*.05,yb-h*.03],[X-w*.17,yb],[w*.42,yb-h*.045],[w*.26,yb+h*.012],[w*.13,yb-h*.012],[w*.052,yb+h*.015]];
+  const P=[];for(let i=0;i<K.length-1;i++){const a=K[Math.max(0,i-1)],b=K[i],c=K[i+1],d=K[Math.min(K.length-1,i+2)];for(let j=0;j<22;j++){const t=j/22,f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t**3);P.push([f(0),f(1)])}}
+  const i0=P.length*(m?.36:.46)|0,B=P[i0],L=[];P.forEach((p,i)=>{L.push([...p,lim(.55+.3*Math.sin(i*.11),.2,.9),i*14]);if(i===i0)for(let v=0;v<2;v++)for(let j=1;j<=26;j++){const a=j/26*6.283;L.push([B[0]-R*(1-v*.25)*Math.sin(a)-(v*26+j)*.35,B[1]-R*(1-v*.25)*(1-Math.cos(a)),.6,0])}});
+  const s={u:'sanguina',s:11,w,demo:1,p:L};return[s]};
+function escribe(s,txt){const d=Math.min(devicePixelRatio||1,2),w=eco.clientWidth,h=eco.clientHeight;eco.width=w*d;eco.height=h*d;ce.scale(d,d);if(!s)return;
+  const k=w/s.w,P=[];let u=null;for(const p of s.demo?s.p.slice(s.p.length*.62|0):s.p){const x=p[0]*k,y=p[1]*k;if(!u){P.push(u=[x,y]);continue}let D=Math.hypot(x-u[0],y-u[1]);while(D>=5){u=[u[0]+(x-u[0])*5/D,u[1]+(y-u[1])*5/D];P.push(u);D=Math.hypot(x-u[0],y-u[1])}}
+  const S=P.map((_,i)=>{let a=0,b=0,n=0;for(let j=Math.max(0,i-11);j<=Math.min(P.length-1,i+11);j++){a+=P[j][0];b+=P[j][1];n++}return[a/n,b/n]});
+  if(S.length&&S.at(-1)[0]<S[0][0])S.reverse();
+  const tam=w<=800?20:27;ce.font=`italic 400 ${tam}px "IM Fell Double Pica","EB Garamond",Georgia,serif`;ce.fillStyle='#2f1d12';ce.textBaseline='alphabetic';
+  const ac=[0];let giro=0;for(let i=1;i<S.length;i++){ac.push(ac[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));if(i>4){const a=Math.atan2(S[i][1]-S[i-2][1],S[i][0]-S[i-2][0]),b=Math.atan2(S[i-2][1]-S[i-4][1],S[i-2][0]-S[i-4][0]);giro+=Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))/2}}
+  const largo=ac.at(-1),tw=ce.measureText(txt).width,atras=S.some((p,i)=>i>3&&p[0]<S[i-3][0]-2);
+  if(largo>tw+16&&giro<4.5&&!atras){let l=(largo-tw)/2*(s.demo?.3:1),i=1;for(const ch of txt){const cw=ce.measureText(ch).width,o=l+cw/2;while(i<S.length-1&&ac[i]<o)i++;const a=S[Math.max(0,i-3)],b=S[Math.min(S.length-1,i+3)],t=(o-ac[i-1])/((ac[i]-ac[i-1])||1);
+      ce.save();ce.translate(mez(S[i-1][0],S[i][0],t),mez(S[i-1][1],S[i][1],t));ce.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));ce.fillText(ch,-cw/2,-14);ce.restore();l+=cw}}
+  else if(!s.demo){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);ce.fillText(P.length<4?(txt='Un punto también vale.'):txt,lim(Math.min(...xs),16,Math.max(16,w-tw-16)),lim(Math.max(...ys)+tam+12,tam,h-12))}}
+const dice=()=>{if(frase)escribe(...frase)};
+const H=new Hoja($('#lienzo'),{u:'sanguina',guarda:1,demo:lineaDemo,
+  mide(z){const s=z.st[0];if(z.demo&&s){if(!vuelo&&!calma){vuelo=1;z.st=[];trazaDemo(z,s)}frase=[s,FR0(z.w)]}if(!animando)dice()},
+  abre(z){if(animando){cancelAnimationFrame(animando);animando=0;z.st.unshift(demoS);z.todo();z.b=pincelada(z.c,z.a)}},
+  cierra(s){frase=[s,FRASES[nf++%FRASES.length]];dice()}});
+function trazaDemo(z,s){demoS=s;const b=pincelada(z.c,s),t0=performance.now()+700;let i=0;
+  const f=t=>{const k=lim((t-t0)/3200,0,1),e=k<.5?2*k*k:1-2*(1-k)**2,n=Math.floor(e*(s.p.length-1));for(;i<=n;i++)b.pon(...s.p[i]);
+    if(k<1)animando=requestAnimationFrame(f);else{animando=0;if(!z.st.includes(s)){z.st.unshift(s);z.todo()}dice()}};animando=requestAnimationFrame(f)}
+
+/* cada época: una muestra del material y papel de calco sobre la obra */
+const cic=(x0,x1,y,rx,ry,n,p)=>t=>{const a=t*6.283*n;return[mez(x0,x1,t)+Math.sin(a)*rx,y-Math.cos(a)*ry,p(t),0]};
+const raya=(u,w,s,x,y,l,al,n,dx,p,cur=0)=>{const P=[];for(let i=0;i<n;i++)for(let j=0;j<=8;j++){const t=j/8;P.push([x+i*dx+t*l+Math.sin(t*3.14)*cur,y+t*al+Math.sin(i*1.7)*3,p(i/n,t),0,j===0&&i?1:0])}return{u,w,s,salta:1,p:P}};
+const MUESTRA={
+  plata:(w,h)=>[raya('plata',w,1,w*.05,h*.2,46,h*.5,24,5,()=>.5),raya('plata',w,2,w*.05+64,h*.22,-46,h*.48,20,5,()=>.5),curva('plata',w,3,200,cic(w*.5,w*.8,h*.45,22,30,5,()=>.5)),raya('gouache',w,4,w*.05+60,h*.3,26,h*.24,6,6,(i,t)=>.6*Math.sin(t*3.1)*.7)],
+  pluma:(w,h)=>[raya('pluma',w,1,w*.06,h*.24,36,h*.46,20,6,(i,t)=>.2+.75*Math.sin(t*2.6)),curva('pluma',w,2,320,t=>{const a=t*6.283*6;return[mez(w*.45,w*.84,t)+Math.sin(a)*20,h*.45-Math.cos(a)*(h*.2)*(1-t*.5),.25+.7*(Math.sin(a+1)>0?Math.sin(a+1):0),0]})],
+  sanguina:(w,h)=>[raya('sanguina',w,1,w*.06,h*.2,40,h*.5,26,4.5,(i,t)=>.25+.6*i*Math.sin(t*3.1)),curva('sanguina',w,2,260,t=>[mez(w*.5,w*.9,t),h*.45+Math.sin(t*9)*h*.22,.3+.65*Math.abs(Math.sin(t*7)),0])],
+  humo:(w,h)=>[raya('humo',w,1,w*.08,h*.22,30,h*.42,17,8,(i,t)=>.95-i*.75),curva('humo',w,2,200,t=>[mez(w*.55,w*.9,t),h*.42+Math.sin(t*6.283)*h*.2,.9-.75*t,0])],
+  aguada:(w,h)=>[curva('aguada',w,1,160,t=>[mez(w*.09,w*.55,t),h*.45+Math.sin(t*9.5)*h*.2,1-.25*t,0]),curva('aguada',w,2,60,t=>[mez(w*.68,w*.88,t),h*(.55-.3*t),.6*(1-t)+.08,0]),curva('pluma',w,3,80,t=>[mez(w*.64,w*.9,t),h*(.3+.3*t*t),.2+.6*t,0])],
+  tizas:(w,h)=>[raya('negra',w,1,w*.05,h*.2,20,h*.5,16,6,()=>.6,8),raya('sanguina',w,2,w*.38,h*.2,20,h*.5,16,6,()=>.6,8),raya('blanca',w,3,w*.7,h*.2,20,h*.5,16,6,()=>.8,8)],
+  grafito:(w,h)=>[raya('grafito',w,1,w*.06,h*.2,30,h*.46,30,3.6,(i,t)=>.2+.7*i),curva('grafito',w,2,300,t=>{const a=t*6.283*7;return[mez(w*.5,w*.86,t)+Math.sin(a)*14,h*.42-Math.cos(a)*h*.17,.2+.5*Math.abs(Math.sin(a/2)),0]})],
+  conte:(w,h)=>[raya('conte',w,1,w*.09,h*.2,14,h*.5,26,Math.max(6,w*.018),(i,t)=>1-i*.95),raya('conte',w,2,w*.08,h*.24,18,h*.42,12,8,()=>.9)],
+  cana:(w,h)=>{const r=azar(9),P=[];for(let i=0;i<70;i++){const x=w*.05+r()*w*.24,y=h*.16+r()*h*.58;P.push([x,y,.6,0,i?1:0],[x+1.5,y+1,.8,0])}
+    const Q=[];for(let i=0;i<13;i++)for(let j=0;j<=10;j++){const t=j/10,a=-2.9+i*.23;Q.push([w*.76+Math.cos(a)*t*h*.5+Math.sin(t*3)*8,h*.76+Math.sin(a)*t*h*.56,.9-.6*t,0,j===0&&i?1:0])}
+    return[{u:'cana',w,s:1,salta:1,p:P},raya('cana',w,2,w*.34,h*.26,5,h*.2,14,9,()=>.7,4),raya('cana',w,4,w*.35,h*.54,-5,h*.2,14,9,()=>.6,-4),{u:'cana',w,s:3,salta:1,p:Q}]}};
+const perezosas=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){perezosas.unobserve(e.target);e.target._abre()}},{rootMargin:'700px'});
+const eras=$$('.era').map(el=>{const id=el.id,o=el.querySelector('.obra'),q=s=>el.querySelector(s),z={el,u:q('[data-u]')?.dataset.u||id,p:null,k:null};
+  el._abre=()=>{if(z.p)return;
+    z.p=new Hoja(q('.prueba canvas'),{u:z.u,guarda:1,demo:(w,h)=>{const W=Math.max(w,520);return MUESTRA[id](W,h*W/w)},abre(){q('.limpia').hidden=false}});z.k=new Hoja(q('.lam canvas'),{u:z.u,abre(){q('.nueva').hidden=false}});z.k.demo=false};
+  perezosas.observe(el);
+  el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{el._abre();z.u=z.p.u=z.k.u=b.dataset.u;el.querySelectorAll('[data-u]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  q('.limpia').onclick=e=>{z.p.limpia();e.currentTarget.hidden=true};
+  q('.nueva').onclick=e=>{z.k.limpia();e.currentTarget.hidden=true};
+  q('.calca').onclick=e=>{el._abre();const s=o.classList.toggle('calcando');e.currentTarget.setAttribute('aria-pressed',s);e.currentTarget.textContent=s?'Quitar el calco':'Calcar';q('.solo').hidden=!s;q('.lam canvas').tabIndex=s?0:-1;q('.lam canvas').style.opacity=s?1:0;q('.nueva').hidden=!s||!z.k.st.length};
+  q('.solo').onclick=e=>{const s=o.classList.toggle('sola');e.currentTarget.setAttribute('aria-pressed',s);e.currentTarget.textContent=s?'Ver el original debajo':'Ver solo mi calco'};
+  return z});
+
+/* tu línea */
+const media=(a,k)=>a.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(a.length-1,i+k);j++){s+=a[j];n++}return s/n});
+function lee(st,W,Hh){let L=0,T=0,giro=0,tem=0,nt=0,par=0;const cin=[];let bx=[1e9,1e9,-1e9,-1e9];
+  for(const s of st){const R=[];let u=null,quieto=0,q0=s.p[0];
+    for(const p of s.p){bx=[Math.min(bx[0],p[0]),Math.min(bx[1],p[1]),Math.max(bx[2],p[0]),Math.max(bx[3],p[1])];
+      if(Math.hypot(p[0]-q0[0],p[1]-q0[1])>4){if(p[3]-q0[3]>260)par++;q0=p}
+      if(!u){u=[...p];R.push(u);continue}let D=Math.hypot(p[0]-u[0],p[1]-u[1]);if(D<3){continue}const n=Math.floor(D/3),A=u;for(let i=1;i<=n;i++){const t=i*3/D;u=[mez(A[0],p[0],t),mez(A[1],p[1],t),0,mez(A[3],p[3],t)];R.push(u)}}
+    T+=s.p.at(-1)[3];L+=R.length*3;if(R.length<12)continue;
+    const X=media(R.map(p=>p[0]),4),Y=media(R.map(p=>p[1]),4),dv=R.map((p,i)=>{const a=Math.max(0,i-2),b=Math.min(R.length-1,i+2),x=X[b]-X[a],y=Y[b]-Y[a],l=Math.hypot(x,y)||1;return((p[0]-X[i])*-y+(p[1]-Y[i])*x)/l}),dm=media(dv,7);
+    dv.forEach((v,i)=>{tem+=Math.abs(v-dm[i]);nt++});
+    for(let i=6;i<R.length;i+=3){const a=Math.atan2(Y[i]-Y[i-3],X[i]-X[i-3]),b=Math.atan2(Y[i-3]-Y[i-6],X[i-3]-X[i-6]);giro+=Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
+    const ve=media(R.map((p,i)=>i?3/Math.max(1,p[3]-R[i-1][3])*1000:0),5);R.forEach((p,i)=>cin.push([ve[i]||ve[1],dv[i]-dm[i]]))}
+  par+=st.length-1;const v=L/Math.max(T,1)*1000;
+  return{L,cin,par,vel:lim(Math.log(v/110)/Math.log(13),0,1),fir:1-lim((tem/Math.max(nt,1)-.08)/.5,0,1),cur:lim(giro/Math.max(L,1)/.022,0,1),pau:lim(par/7,0,1),
+    area:(bx[2]-bx[0])*(bx[3]-bx[1])/(W*Hh),
+    fin:cin.length>60?media(cin.map(c=>c[0]),8).slice(-20).reduce((a,b)=>a+b)/media(cin.map(c=>c[0]),8).slice(10,30).reduce((a,b)=>a+b):1}}
+function retrata(z,ejemplo){const r=lee(z.st,z.w,z.h);
+  $('#dequien').textContent=ejemplo?'Esta espiral es de ejemplo. Dibuja encima y hablará de la tuya.':'Esto ha contado tu mano:';
+  if(r.L<60){$('#retrato').textContent='Un poco más. Con una línea corta apenas da tiempo a conocerse.';return}
+  const de=(v,a,b,c)=>v<.34?a:v<.68?b:c;
+  $('#retrato').textContent=[de(r.vel,'Vas despacio, como quien no quiere despertar a nadie.','Vas a paso de paseo: ni corres ni te entretienes.','Vas deprisa, con la idea tirando de la mano.'),
+    de(r.fir,'La línea tiembla un poco, y en ese temblor se nota que hay alguien detrás.','Duda a ratos y luego se afirma, como una voz que coge confianza.','No titubea: apoya y sigue.'),
+    de(r.cur,'Prefieres ir recto de un sitio a otro.','Giras cuando hace falta, sin adornos.','Te gusta dar la vuelta antes de llegar.'),
+    r.par===0?'No te has parado ni una vez.':r.par===1?'Te has parado una vez, y se nota dónde.':r.par<5?`Te has parado ${r.par} veces; ahí es donde pensabas.`:'Te paras mucho. Miras, y luego sigues.',
+    r.fin>1.7?'Al final has acelerado, como si ya vieras la salida.':r.fin<.55?'Al final has frenado, como si diera pena acabar.':'',
+    r.area<.08?'Y has usado un rincón de la hoja, guardando el resto para luego.':r.area>.55?'Y has necesitado casi toda la hoja.':''].filter(Boolean).join(' ');
+  $('#escalas').innerHTML=[['lenta','veloz',r.vel],['temblorosa','firme',r.fir],['recta','curva',r.cur],['seguida','con pausas',r.pau]].map(([a,b,v])=>`<div><span>${a}</span><i style="--v:${(4+v*92).toFixed(0)}%"></i><span>${b}</span></div>`).join('');
+  cinta(r)}
+let ult=null;function cinta(r){ult=r||ult;if(!ult?.cin.length)return;const sv=$('#cinta'),w=sv.clientWidth,n=Math.min(180,ult.cin.length),a=[],b=[],V=media(ult.cin.map(c=>Math.log(Math.max(c[0],8))),4),o=[...V].sort((x,y)=>x-y),lo=o[o.length*.04|0],hi=Math.max(o[o.length*.96|0],lo+.7),D=media(ult.cin.map(c=>c[1]),2);
+  for(let i=0;i<n;i++){const j=Math.floor(i/(n-1||1)*(ult.cin.length-1)),x=i/(n-1||1)*(w-4)+2,g=mez(17,1,lim((V[j]-lo)/(hi-lo),0,1)**.8)*Math.min(1,i/5+.2,(n-1-i)/5+.1),y=32+lim(D[j]*7,-8,8);a.push(`${x.toFixed(1)} ${(y-g).toFixed(1)}`);b.unshift(`${x.toFixed(1)} ${(y+g).toFixed(1)}`)}
+  sv.innerHTML=`<path d="M${a.join('L')}L${b.join('L')}Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/>`}
+new ResizeObserver(()=>cinta()).observe($('#cinta'));
+
+const HL=new Hoja($('#cL'),{u:'pluma',demo:(w,h)=>{const r=azar(21);let t0=0,q=null;return[curva('pluma',w,9,420,t=>{const a=t*6.283*4.3+2,R=t*Math.min(w,h)*.38+3,k=Math.sin(t*40)*.9+(r()-.5)*.7,x=w/2+Math.cos(a)*(R+k),y=h/2+Math.sin(a)*(R*.94+k);
+    if(q)t0+=Math.hypot(x-q[0],y-q[1])/(.26+.5*t+.14*Math.sin(t*23))+(Math.abs(t-.62)<.0012?420:0);q=[x,y];return[x,y,.62+.36*Math.sin(a+.7),t0]})]},
+  mide(z){if(z.demo)retrata(z,true)},cierra(s,z){clearTimeout(z.tr);z.tr=setTimeout(()=>retrata(z),500)},abre(z){clearTimeout(z.tr)}});
+$('#otraLinea').onclick=()=>{HL.limpia();$('#dequien').textContent='Hoja limpia. Cuando quieras.'};
+
+/* mancha */
+let sem=5;
+function mancha(c,w,h){const r=azar(sem*7919),R=Math.min(w,h)*(.18+r()*.05),x=w*(.42+r()*.16),y=h*(.4+r()*.16);
+  const f=Array.from({length:6},(_,i)=>[i+2,r()*6.3,(.17+r()*.1)/(i*.7+1)]),el=.8+r()*.5,g=r()*3.1;
+  const rad=a=>R*(1+f.reduce((s,[n,p,k])=>s+k*Math.sin(n*a+p),0)),pt=(a,k)=>{const X=Math.cos(a)*k*el,Y=Math.sin(a)*k/el;return[x+X*Math.cos(g)-Y*Math.sin(g),y+X*Math.sin(g)+Y*Math.cos(g)]};
+  const forma=(k,q)=>{c.beginPath();for(let a=0;a<6.283;a+=.04)c.lineTo(...pt(a+q,rad(a+q)*k));c.closePath()};
+  c.fillStyle='#3a2112';
+  for(let i=0;i<7;i++){const a=r()*6.283,k=rad(a),l=k*(1.12+r()*.55),n=R*(.03+r()*.06),A=pt(a-.16,k*.9),B=pt(a+.16,k*.9),C=pt(a,l),M=pt(a,k*1.12);c.beginPath();c.moveTo(...A);c.quadraticCurveTo(...M,...C);c.quadraticCurveTo(...M,...B);c.fill();c.beginPath();c.arc(...C,n,0,6.3);c.fill()}
+  c.fillStyle='#5a3a20';c.globalAlpha=.16;forma(1.16,0);c.fill();forma(1.08,0);c.fill();c.globalAlpha=1;
+  const d=c.createRadialGradient(x-R*.2,y-R*.2,R*.1,x,y,R*1.35);d.addColorStop(0,'#6b4425');d.addColorStop(.55,'#50301a');d.addColorStop(1,'#341d0f');c.fillStyle=d;forma(1,0);c.fill();c.strokeStyle='#2a160b';c.lineWidth=1.6;c.stroke();c.fillStyle='#3d2313';
+  for(let i=0;i<16;i++){const a=r()*6.283,k=R*(1.4+r()*1.2);c.globalAlpha=.5+r()*.5;c.beginPath();c.arc(...pt(a,k),R*.055*r()**2+1,0,6.3);c.fill()}c.globalAlpha=1}
+const HM=new Hoja($('#cM'),{u:'pluma',debajo:mancha});
+$('#otraMancha').onclick=()=>{sem=Math.random()*9999|0;HM.limpia()};
+$$('[data-t]').forEach(b=>b.onclick=()=>{HM.u=b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+/* en papel */
+let crono=null;const pon=()=>{const m=$('#manos');m.classList.toggle('va',!!crono);if(crono)m.style.setProperty('--k',(crono.k*106).toFixed(2)+'%')};
+const RETOS=[['Dibuja tu mano sin mirar el papel.','Los ojos en la mano y el lápiz a su aire. No vale espiar.'],['Dibuja lo que tengas delante sin levantar el lápiz.','Si te pierdes, vuelve por la misma línea. Eso también se dibuja.'],
+['Dibuja una taza con la otra mano.','Saldrá torpe y viva, como los dibujos de cuando tenías seis años.'],['Dibuja solo las sombras de la mesa.','Nada de contornos. El objeto aparecerá sin que lo nombres.'],
+['Dibuja de memoria la puerta de tu casa.','Luego sal y compárala. ¿De qué lado estaba la cerradura?'],['Dibuja a quien tengas cerca, cinco veces.','Un minuto cada vez. La quinta no se parecerá a la primera.'],
+['Llena una hoja de líneas paralelas, despacio.','No hace falta que signifiquen nada. Escucha el lápiz.'],['Dibuja el ruido que oyes ahora.','¿Es fino o ancho? ¿Sube, se corta, da vueltas?']];
+let nr=0;const ponReto=()=>{$('#reto').textContent=RETOS[nr][0];$('#pista').textContent=RETOS[nr][1]};
+$('#otroReto').onclick=()=>{nr=(nr+1)%RETOS.length;ponReto()};
+const DUR=300000,AV=$('#aviso').textContent;
+function corre(t0){crono={t:t0||Date.now(),k:0};$('#empezar').textContent='Parar';$('#aviso').textContent='Ya puedes dejar de mirar la pantalla.';clearInterval(crono.i);
+  const f=()=>{const e=Date.now()-crono.t;crono.k=lim(e/DUR,0,1);const s=Math.ceil(Math.max(0,DUR-e)/1000);$('#reloj').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`;pon();
+    if(e>=DUR){clearInterval(crono.i);crono=null;pon();$('#empezar').textContent='Otros cinco minutos';$('#aviso').textContent='Han pasado cinco minutos. Ponlo de pie, aléjate dos pasos y míralo.'}};
+  crono.i=setInterval(f,250);f()}
+$('#empezar').onclick=()=>{if(crono){clearInterval(crono.i);crono=null;pon();$('#empezar').textContent='Empezar cinco minutos';$('#reloj').textContent='5:00';$('#aviso').textContent=AV}else corre()};
+
+
+/* borde de barba entre papeles */
+$$('section,footer').forEach((s,i)=>{const r=azar(i*31+5),n=170;let y=6,d='M0 13';for(let k=0;k<=n;k++){y=lim(y+(r()-.5)*3.4,1.5,9.5);d+=`L${(k/n*1000).toFixed(1)} ${(y+(r()-.5)*1.6).toFixed(1)}`}
+  const c=s.tagName==='FOOTER'?'#8d341d':getComputedStyle(s).getPropertyValue('--p');s.insertAdjacentHTML('beforeend',`<svg class="borde" viewBox="0 0 1000 12" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L1000 13Z" fill="${c}" style="filter:brightness(.955)"/></svg>`)});
+
+const otra=()=>{if(H.demo&&H.w&&!animando){H.st=H.o.demo(H.w,H.h);H.todo();frase=[H.st[0],FR0(H.w)]}if(!animando)dice()};
+document.fonts?.load('italic 27px "IM Fell Double Pica"').then(otra,()=>{});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({v:2,h:[H,HL,HM].map(z=>z.demo?0:z.st),e:eras.map(z=>z.p&&[z.p.demo?0:z.p.st,z.k.st]),sem,nr,t:crono?.t||0}));
+const vuelve=d=>{if(d?.v!==2)return;[H,HL,HM].forEach((z,i)=>{if(d.h[i]){if(!i){vuelo=1;cancelAnimationFrame(animando);animando=0}z.demo=false;z.st=d.h[i];z.w&&z.todo()}});
+  d.e.forEach((x,i)=>{if(!x)return;const z=eras[i];z.el._abre();if(x[0]){z.p.demo=false;z.p.st=x[0]}z.k.st=x[1];z.p.w&&z.p.todo();z.k.w&&z.k.todo()});
+  sem=d.sem??sem;HM.w&&HM.todo();nr=d.nr|0;ponReto();if(d.t)corre(d.t);if(!HL.demo&&HL.st.length)retrata(HL)};
+if(hot?.ready)hot.ready(vuelve);else vuelve(hot?.data);
+}
+</script>
+</body>
+</html>
