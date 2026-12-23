@@ -4,7 +4,7 @@
 const { abre } = require('../../hilos/pruebas/nav.cjs'), fs = require('fs'), path = require('path');
 (async () => {
   const [, , dir, ...L] = process.argv; fs.mkdirSync(dir, { recursive: true }); const real = L[0] === '--real' ? path.resolve(L[1]) : null;
-  const n = await abre({ extra: real ? { '/real/': real + '/' } : {} }), { p, s } = n; await p.goto(s.url + '/ajena/pruebas/banco.html'); await p.waitForFunction(() => document.body.dataset.listo, null, { timeout: 60000 }); await p.evaluate(() => banco.det());
+  const n = await abre({ extra: real ? { '/real/': real + '/' } : {} }), { p, s } = n; await p.goto(s.url + '/ajena/pruebas/banco.html?' + (process.env.Q || '')); await p.waitForFunction(() => document.body.dataset.listo, null, { timeout: 60000 }); await p.evaluate(() => banco.det());
   if (real) {
     const fps = +L[2], F = fs.readdirSync(real).filter(f => /jpg$/.test(f)).sort(), r = await p.evaluate(async ([F, fps]) => { await banco.nuevo(fps ? 'VIDEO' : 'IMAGE'); const out = []; for (const [i, f] of F.entries()) { const im = new Image(); im.src = '/real/' + f; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); out.push({ f, t: fps ? i / fps : 0, W: im.width, H: im.height, h: banco.ve(c, 1000 / (fps || 1)) }); } return out; }, [F, fps]);
     fs.writeFileSync(`${dir}/${path.basename(real)}.json`, JSON.stringify(r)); console.log(r.length, 'imágenes,', r.filter(x => !x.h.length).length, 'sin mano');

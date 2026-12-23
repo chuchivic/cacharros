@@ -1,11 +1,23 @@
 // La mano de relojería. Se construye con tus longitudes: las piezas (ruedas, tornillos, horquillas) no se estiran; solo cambian las bielas.
 // Unidades: largos de palma. En el marco de cada hueso, y va hacia la yema, z sale por el dorso y x es el eje en que se dobla.
-import { Taller, MAT as M, circulo, redondea, caja } from './piezas.js';
-import { PUL, DED } from './esqueleto.js';
+import { Taller, PASO, MAT as M, circulo, redondea, caja } from './piezas.js';
+import { PUL, DED, MEDIA } from './esqueleto.js';
 import { azar, clamp, mix } from './util.js';
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], mX = [-1, 0, 0], mY = [0, -1, 0], mZ = [0, 0, -1];
 // huesos de más: 20-23 metacarpos (marco del nudillo sin doblar), 24 antebrazo, 25 asiento del pulgar
 export const META = 20, BRAZO = 24, ASIENTO = 25, LAMA = 26, NH = 29;
+
+// Lleva la palma media a la tuya sin pliegues: cada columna sigue a su nudillo, y más cuanto más cerca está de ellos. Las ruedas se mueven enteras, para que sigan redondas
+export function horma(nud) {
+  const A = MEDIA.nud, x = nud.map(v => v[0]), c = (x[0] + x[3]) / 2 - (A[0][0] + A[3][0]) / 2; for (let f = 1; f < 4; f++) x[f] = Math.max(x[f], x[f - 1] + .6 * (A[f][0] - A[f - 1][0]));
+  const D = A.map((a, f) => [a[0], clamp(x[f] - a[0], -.2, .2), clamp(nud[f][1] / a[1], .8, 1.22)]), en = (u, k) => { if (u <= D[0][0]) return D[0][k]; for (let f = 1; f < 4; f++) if (u < D[f][0]) return mix(D[f - 1][k], D[f][k], (u - D[f - 1][0]) / (D[f][0] - D[f - 1][0])); return D[3][k]; };
+  const con = q => (u, v) => { const t = clamp((v - .05) / .6); return [u + q * mix(clamp(c, -.05, .05), en(u, 1), t) * t, v * mix(1, en(u, 2), t * q)]; };
+  for (let q = 1; ; q *= .8) { const W = con(q), e = 1e-3; let m = 9; for (let x = -.4; x < .45; x += .03) for (let y = .01; y < 1; y += .04) { const a = W(x, y), b = W(x + e, y), d = W(x, y + e); m = Math.min(m, ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])) / e / e); } if (m > .3 || q < .1) return W; }
+}
+function amolda(T, i0, nud) {
+  const W = horma(nud), v = T.v, fijas = T.piezas.map((q, i) => { if (i < i0 || !q.gira) return null; const [x, y] = q.gira.o, a = W(x, y), b = W(x + .06, y), c = W(x, y + .06), d = W(x - .06, y), f = W(x, y - .06), s = Math.min(1.04, Math.hypot(b[0] - d[0], b[1] - d[1]) / .12, Math.hypot(c[0] - f[0], c[1] - f[1]) / .12); q.gira = { ...q.gira, o: [a[0], a[1], q.gira.o[2]] }; return { x, y, a, s }; });
+  for (let k = 0; k < v.length; k += PASO) { const i = v[k + 8]; if (i < i0) continue; const h = fijas[i], [x, y] = h ? [h.a[0] + (v[k] - h.x) * h.s, h.a[1] + (v[k + 1] - h.y) * h.s] : W(v[k], v[k + 1]); v[k] = x; v[k + 1] = y; }
+}
 
 export const GRUESO = [1.27, 1.31, 1.25, 1.1], GP = 1.42;      // grosor de cada dedo y del pulgar
 export function relojeria(p, calidad = 1, o = {}) {
@@ -76,8 +88,9 @@ export function relojeria(p, calidad = 1, o = {}) {
     nudillo(1, l[0], 2, GP, PUL + 3, oo + .14, .1); falange(2, l[1], GP, GP * .95, PUL + 3, oo + .2, PUL + 5); nudillo(2, l[1], 3, GP * .95, PUL + 5, oo + .28, .06); yema(3, l[2], GP * 1.02, oo + .33); }
 
   // ---- palma: la máquina
-  const n = p.nud, bajo = (f, dx, dy) => [n[f][0] + dx, n[f][1] - dy], borde = e => redondea([[-.215 + e, .04 + e], [.245 - e, .04 + e], [.385 - e, .22, .1], bajo(3, .1 - e, .26), bajo(3, .06 - e, .15 + e), bajo(2, .04, .165 + e), bajo(1, 0, .175 + e), bajo(0, .04, .175 + e), bajo(0, -.085 + e, .17 + e), [-.335 + e, .62, .08], [-.265 + e, .44, .06], [-.245 + e, .2, .08]], .035, 6), CD = 40;
-  const v1 = [.13, .43, .158], v2 = [-.13, .635, .118], v3 = [.215, .69, .082], v4 = [-.005, .205, .118], cy = ([x, y, R], e = 0) => circulo(R + e, CD, [x, y]);
+  // se dibuja para una mano media y al final se amolda entera a la tuya: así los huecos nunca se pisan entre sí ni se salen de la placa
+  const i0 = T.piezas.length, n = MEDIA.nud, bajo = (f, dx, dy) => [n[f][0] + dx, n[f][1] - dy], borde = e => redondea([[-.215 + e, .04 + e], [.245 - e, .04 + e], [.385 - e, .22, .1], bajo(3, .1 - e, .26), bajo(3, .06 - e, .15 + e), bajo(2, .04, .165 + e), bajo(1, 0, .175 + e), bajo(0, .04, .175 + e), bajo(0, -.085 + e, .17 + e), [-.335 + e, .62, .08], [-.265 + e, .44, .06], [-.245 + e, .2, .08]], .035, 6), CD = 40;
+  const v1 = [.13, .43, .148], v2 = [-.13, .635, .118], v3 = [.225, .665, .076], v4 = [-.005, .202, .1], cy = ([x, y, R], e = 0) => circulo(R + e, CD, [x, y]);
   T.nueva(0, { orden: .12 }); T.en([0, 0, .066]).de(M.laton).placa(borde(.016), [cy(v1), cy(v2), cy(v3), cy(v4), redondea([[-.205, .33], [-.09, .36], [-.06, .46], [-.215, .5]], .03), redondea([[.185, .1], [.29, .22], [.2, .235], [.135, .12]], .025), redondea([[.0, .6], [.075, .625], [.1, .75], [.02, .775]], .025), redondea([[.33, .37], [.36, .47], [.325, .56], [.31, .48]], .02)], 0, .014, .0045, { domo: .9, cy: .4 });
   T.nueva(0, { orden: .16 }); T.en([0, 0, .078]).de(M.acero).placa(borde(0), [borde(.03)], 0, .013, .0042, { domo: .9, cy: .4 }); for (const v of [v1, v2, v3, v4]) { T.nueva(0, { orden: .15 }); T.en([v[0], v[1], .078]).de(M.oro).torno([[v[2] - .001, 0], [v[2] - .001, .006], [v[2] + .004, .0085], [v[2] + .0085, .006], [v[2] + .0105, 0]], CD); }
   T.nueva(0, { orden: .1 }); T.en([0, 0, -.004]).de(M.pavon, .45).placa(borde(.022), [], 0, .008, .002);
@@ -87,7 +100,7 @@ export function relojeria(p, calidad = 1, o = {}) {
   const PI = [[-.175, .085], [.205, .085], [.33, .24], [.405, .45], [-.205, .29], [-.275, .56], [.3, .7], [-.28, .74]]; for (const [i, [x, y]] of PI.entries()) { T.nueva(0, { orden: .1 + i * .012 }); T.en([x, y, -.074], Z, X).de(M.laton).torno([[.02, 0], [.012, .012], [.012, .128], [.02, .14]], 14); T.en([x, y, .082], Z, X).tornillo(.0165, M.azul, r() * 3); T.en([x, y, -.09], mZ, X).tornillo(.0165, M.azul, r() * 3); }
   const rueda = (x, y, z, sg, R, n, gir, o = {}) => { T.nueva(0, { orden: .14 + y * .08, gira: { o: [x, y, 0], w: Z, ...gir } }); T.en([x, y, z], [0, 0, sg], X).de(o.mat ?? M.oro).engranaje(R, Math.round(n * DENT), 0, .012, { brazos: 5, eje: R * .1, ...o }); };
   // tren del dorso: barrilete → centro → escape; se mueve con los nudillos y late con el volante
-  const C = i => DED(i), dor = { i: C(1), k: .9 }; rueda(v1[0], v1[1], .038, 1, .152, 70, dor, { brazos: 6, mat: M.oro, aro: .02 }); rueda(v1[0], v1[1], .056, 1, .05, 18, dor, { brazos: 0, mat: M.acero, eje: .014 }); rueda(v2[0], v2[1], .044, 1, .112, 48, { i: C(0), k: -1.25 }, { mat: M.laton }); rueda(v2[0] + .035, v2[1] - .03, .018, 1, .07, 30, { i: C(0), k: 2.2 }, { mat: M.acero }); rueda(v3[0], v3[1], .05, 1, .077, 15, { tic: 1 }, { mat: M.acero, alto: .016, punta: .06, brazos: 4 });
+  const C = i => DED(i), dor = { i: C(1), k: .9 }; rueda(v1[0], v1[1], .038, 1, .143, 66, dor, { brazos: 6, mat: M.oro, aro: .02 }); rueda(v1[0], v1[1], .056, 1, .05, 18, dor, { brazos: 0, mat: M.acero, eje: .014 }); rueda(v2[0], v2[1], .044, 1, .112, 48, { i: C(0), k: -1.25 }, { mat: M.laton }); rueda(v2[0] + .035, v2[1] - .03, .018, 1, .07, 30, { i: C(0), k: 2.2 }, { mat: M.acero }); rueda(v3[0], v3[1], .05, 1, .071, 15, { tic: 1 }, { mat: M.acero, alto: .016, punta: .06, brazos: 4 });
   rueda(-.0, .54, .02, 1, .085, 34, { i: C(2), k: -1.4 }, { mat: M.acero }); rueda(-.13, .41, .024, 1, .075, 28, { i: PUL + 3, k: 1.6 }, { mat: M.oro }); rueda(.23, .18, .03, 1, .07, 26, { i: C(3), k: 1.5 }, { mat: M.acero }); rueda(.05, .69, .034, 1, .06, 24, { i: C(1), k: -2.1 }, { mat: M.oro }); rueda(-.0, .205, .02, 1, .09, 40, { i: C(3), k: -1.1 }, { mat: M.laton, brazos: 4 }); rueda(.12, .17, -.052, -1, .085, 36, { i: PUL + 3, k: -1.5 }, { mat: M.laton });
   // tren de la palma
   rueda(u1[0], u1[1], -.05, -1, .158, 72, { i: C(1), k: 1.1 }, { brazos: 6, aro: .022 }); rueda(u1[0] - .05, u1[1] + .02, -.028, -1, .09, 40, { i: C(2), k: -1.9 }, { mat: M.acero }); rueda(u2[0], u2[1], -.052, -1, .08, 32, { i: C(0), k: 1.7 }, { mat: M.oro }); rueda(u3[0], u3[1], -.052, -1, .066, 26, { i: C(3), k: -1.7 }, { mat: M.acero }); T.nueva(0, { orden: .2 }); T.en([u1[0], u1[1], -.062], mZ, X).cojinete(.026); T.en([u2[0], u2[1], -.064], mZ, X).cojinete(.014); T.en([u3[0], u3[1], -.064], mZ, X).cojinete(.013); T.en([-.09, .27, -.05], mZ, X).cojinete(.017);
@@ -102,6 +115,7 @@ export function relojeria(p, calidad = 1, o = {}) {
     T.nueva(0, { orden: .21 }); const E = []; for (let i = 0; i <= 170 * Math.max(.6, calidad); i++) { const t = i / (170 * Math.max(.6, calidad)), a = t * 6.283 * 6.5, q = .013 + .044 * t; E.push([x + Math.cos(a) * q, y + Math.sin(a) * q, z + .019]); } T.en().de(M.azul).tubo(E, .0016, 5);
     puente([[-.2, .1], [-.15, .075], [.002, .178, .02], [.02, .205, .02], [-.004, .23, .02], [-.05, .218, .03], [-.21, .17]], z + .03, 1, M.geneva, [[-.17, .125]], [[x, y, .015]], .26); T.nueva(0, { orden: .24 }); T.en([-.17, .125, .08], Z, X).de(M.laton).torno([[.024, 0], [.024, z + .03 - .08]], 16); }
 
+  amolda(T, i0, p.nud);
   // ---- muñeca y puño
   { const ov = .74, B = { orden: 0 }; T.nueva(0, { orden: .07 }); T.en([.02, .0, 0], Y, X).de(M.acero).esfera(.105, 34); T.de(M.laton).torno([[.05, .06], [.12, .068], [.15, .085], [.15, .105], [.12, .12], [.04, .12]], 34, { ovalo: .7 });
     const RA = .40;      // el puño abraza la muñeca de verdad: su interior es algo mayor que ella

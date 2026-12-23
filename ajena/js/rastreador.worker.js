@@ -3,7 +3,7 @@
 // En navegadores sin WebGL en hilos (iOS 16) esta misma página lo carga como script normal.
 const HILO = typeof importScripts === 'function';
 const BASE = new URL('../vendor/mediapipe/', HILO ? self.location.href : document.currentScript.src).href;
-let hl = null, last = 0;
+let hl = null, h2 = null, last = 0, dos = false, mirado = 0, solo = 0, habia = false, lee = null;
 
 async function grab(url, total, tick){
   const r = await fetch(url); if(!r.ok) throw new Error('No se pudo leer '+url+' ('+r.status+')');
@@ -19,9 +19,9 @@ async function init({sample}, post){
   const tick = n => { got += n; post({type:'progress', p:Math.min(1,got/total)}); };
   const [wasm, model] = await Promise.all([grab(BASE+'vision_wasm_internal.wasm',0,tick), grab(BASE+'hand_landmarker.task',0,tick)]);
   const files = { wasmLoaderPath:BASE+'vision_wasm_internal.js', wasmBinaryPath:URL.createObjectURL(new Blob([wasm],{type:'application/wasm'})) };
-  const make = async delegate => {
+  const make = async (delegate, numHands = 1) => {
     const canvas = HILO ? new OffscreenCanvas(1,1) : document.createElement('canvas');
-    const h = await HandLandmarker.createFromOptions(files,{ baseOptions:{modelAssetBuffer:model.slice(),delegate}, canvas, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
+    const h = await HandLandmarker.createFromOptions(files,{ baseOptions:{modelAssetBuffer:model.slice(),delegate}, canvas, runningMode:'VIDEO', numHands, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
     // Prueba con una mano conocida: comprueba que ve de verdad y mide lo que tarda
     let seen = 0, ms = 1e9; for(let i=0;i<6;i++){ const t = performance.now(); const r = h.detectForVideo(sample, last += 33); const d = performance.now()-t; if(i>1) ms = Math.min(ms,d); if(r.landmarks.length) seen++; }
     return { h, ms, seen, delegate };
@@ -32,13 +32,16 @@ async function init({sample}, post){
   const ok = [gpu,cpu].filter(x=>x&&x.seen).sort((a,b)=>a.ms-b.ms)[0] || gpu || cpu;
   if(!ok) throw new Error('El seguimiento no arranca: '+err);
   for(const x of [gpu,cpu]) if(x && x!==ok) x.h.close();
-  hl = ok.h; post({type:'ready', delegate:ok.delegate, ms:ok.ms, seen:ok.seen});
+  // Buscar una segunda mano en cada fotograma cuesta tanto como seguir la primera. Por eso hay dos: uno sigue una mano, y otro mira de vez en cuando si hay dos
+  hl = ok.h; try { h2 = (await make(ok.delegate, 2)).h; } catch(e){} post({type:'ready', delegate:ok.delegate, ms:ok.ms, seen:ok.seen});
 }
 const run = (m, post) => {
   const t = performance.now(); last = Math.max(last+1, Math.round(m.ts)); let r = null, error;
-  try { r = hl.detectForVideo(m.bmp, last); } catch(e){ error = String(e&&e.message||e); }
+  const con = h => { last++; return h.detectForVideo(m.bmp, last); }, n = () => r ? r.landmarks.length : 0;
+  try { if(h2 && (dos || m.ts-mirado>900)){ r = con(h2); mirado = m.ts; if(n()>1){ dos = true; solo = 0; } else if(dos && ++solo>12) dos = false; } else { r = con(hl); if(!n() && habia && h2){ r = con(h2); mirado = m.ts; } } } catch(e){ error = String(e&&e.message||e); }
+  habia = n()>0; const ms = performance.now()-t; let px = null; try { const w = m.bmp.width, h = m.bmp.height; if(!lee || lee.canvas.width!==w || lee.canvas.height!==h){ const c = HILO ? new OffscreenCanvas(w,h) : document.createElement('canvas'); c.width = w; c.height = h; lee = c.getContext('2d',{alpha:false,willReadFrequently:true}); } lee.drawImage(m.bmp,0,0); px = { w, h, buf:lee.getImageData(0,0,w,h).data.buffer }; } catch(e){}
   const hands = r ? r.landmarks.map((l,i)=>({ l:l.map(p=>[p.x,p.y,p.z]), w:r.worldLandmarks[i].map(p=>[p.x,p.y,p.z]), left:r.handedness[i][0].categoryName==='Left', score:r.handedness[i][0].score })) : [];
-    m.bmp.close && m.bmp.close(); post({type:'result', id:m.id, ts:m.ts, ms:performance.now()-t, error, hands});
+  m.bmp.close && m.bmp.close(); post({type:'result', id:m.id, ts:m.ts, ms, tl:performance.now()-t-ms, dos, error, hands, px}, px ? [px.buf] : []);
 };
-if(!HILO) self.ajenaRastreo = {init,run}; else self.onmessage = async e => { const m = e.data, post = o => self.postMessage(o);
+if(!HILO) self.ajenaRastreo = {init,run}; else self.onmessage = async e => { const m = e.data, post = (o,tr) => self.postMessage(o,tr||[]);
   try { if(m.type==='init') await init(m,post); else if(m.type==='frame') run(m,post); } catch(x){ post({type:'error', error:String(x&&x.message||x)}); } };

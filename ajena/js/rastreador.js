@@ -6,6 +6,8 @@ export class Rastreador {
   constructor() { this.listo = false; this.ocupado = false; this.est = { ms: 0, modo: '—', donde: '', fps: 0, cam: 0, n: 0, total: 0 }; this.dos = [lienzo(), lienzo()]; this.cual = 0; this.chico = lienzo(); this.T = []; this.Tc = []; this.L = []; this.maxLado = 1280; this.video = null; }
   async muestra() { const i = new Image(); i.src = new URL('./mano.jpg', import.meta.url).href; await i.decode(); return createImageBitmap(i); }
   llega(m, prog, ok, ko) { if (m.type === 'progress') prog?.(m.p); else if (m.type === 'ready') { this.listo = true; Object.assign(this.est, { modo: m.delegate, ms: m.ms, donde: this.w ? 'hilo aparte' : 'página' }); ok(m); this.envia(); } else if (m.type === 'error') ko?.(new Error(m.error)); else if (m.type === 'result') this.resultado(m); }
+  // la copia pequeña vuelve del hilo ya leída: mirarla aquí no hace esperar a la gráfica
+  vista(p) { const q = this.mini ||= [0, 1].map(() => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d', { alpha: false, willReadFrequently: true }) }; }), v = q[this.cm = (this.cm ^ 1) || 0]; if (v.c.width !== p.w || v.c.height !== p.h) { v.c.width = p.w; v.c.height = p.h; } v.g.putImageData(new ImageData(new Uint8ClampedArray(p.buf), p.w, p.h), 0, 0); return v.c; }
   async carga(prog) {
     const url = new URL('./rastreador.worker.js', import.meta.url).href;
     try { const s = await this.muestra(); await new Promise((ok, ko) => { this.w = new Worker(url); this.w.onerror = e => ko(new Error(e.message || 'no arranca el hilo de seguimiento')); this.w.onmessage = e => this.llega(e.data, prog, ok, ko); this.w.postMessage({ type: 'init', sample: s }, [s]); }); }
@@ -29,7 +31,7 @@ export class Rastreador {
     const k = Math.min(1, 640 / Math.max(W, H)), s = this.chico, w2 = Math.round(W * k), h2 = Math.round(H * k); if (s.c.width !== w2 || s.c.height !== h2) { s.c.width = w2; s.c.height = h2; } s.g.drawImage(c, 0, 0, w2, h2); this.cu = cu;
     try { const b = await createImageBitmap(s.c), m = { type: 'frame', bmp: b, ts, id: ++this.est.n }; if (this.w) this.w.postMessage(m, [b]); else setTimeout(() => self.ajenaRastreo.run(m, r => this.llega(r)), 0); } catch (x) { this.ocupado = false; }
   }
-  resultado(m) { const ya = performance.now(); this.est.ms += (m.ms - this.est.ms) * .1; this.T.push(ya); while (this.T.length && ya - this.T[0] > 1000) this.T.shift(); this.est.fps = this.T.length; if (m.error) this.est.error = m.error; const cu = this.cu; this.ocupado = false; if (this.vivo && cu) this.al?.(m, cu); }
+  resultado(m) { const ya = performance.now(); this.est.ms += (m.ms - this.est.ms) * .1; this.T.push(ya); while (this.T.length && ya - this.T[0] > 1000) this.T.shift(); this.est.fps = this.T.length; if (m.error) this.est.error = m.error; const cu = this.cu; this.ocupado = false; if (this.vivo && cu) { if (m.px) cu.mini = this.vista(m.px); this.al?.(m, cu); this.envia(); } }
   // lo llama la página cuando el fotograma ya está en pantalla
   pintado(ts) { this.L.push(performance.now() - ts); if (this.L.length > 60) this.L.shift(); this.est.total = mediana(this.L); }
 }
