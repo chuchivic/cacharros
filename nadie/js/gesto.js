@@ -140,7 +140,8 @@ export class Gesto {
   }
   diferencia(C, out = new Float32Array(N*3), cab = 0) {
     const M = this.neutro, sb = Math.min(1, this.S.boca); for (let i = 0; i < N*3; i++) out[i] = (C[i] - M[i]);
-    for (const [n, i] of CEJAS.entries()) { out[i*3+1] = (out[i*3+1] + CEJA_CABECEO*cab - (n < 10 ? this.rep.D : this.rep.I)) * 1.75; out[i*3] *= 1.3; }   // MediaPipe se queda muy corto con las cejas (comparado a ojo con los vídeos)
+    for (const [n, i] of CEJAS.entries()) { out[i*3+1] = (out[i*3+1] + CEJA_CABECEO*lim(cab, -.5, .5) - (n < 10 ? this.rep.D : this.rep.I)) * 1.75; out[i*3] *= 1.3; const f = 1 - .75*suave(.38, .7, Math.abs(cab)); out[i*3] *= f; out[i*3+1] *= f; }   // con la cabeza muy agachada o levantada ya no se puede medir la ceja
+      // MediaPipe se queda muy corto con las cejas (comparado a ojo con los vídeos)
     for (const l of [LABIO_FUERA, LABIO_DENTRO, LABIO_MEDIO]) for (const i of l) { out[i*3] *= sb; out[i*3+1] *= sb; out[i*3+2] *= sb; } return out;
   }
 
@@ -164,7 +165,7 @@ export class Gesto {
     // postura respecto a la neutra: R·R0⁻¹ (la cabeza de la persona gira igual que la de Nadie)
     const q = mulq(conj(T.q), this.p0.q), giro = Math.abs(2 * Math.asin(lim(q[2], -1, 1)));
     const yaw = 2 * Math.asin(lim(q[2], -1, 1)), vI = 1 - .93 * suave(.3, .85, yaw), vD = 1 - .93 * suave(.3, .85, -yaw);   // yaw>0: gira hacia su izquierda y su lado izquierdo se esconde
-    const cab = lim(2 * Math.asin(lim(q[1], -1, 1)), -.5, .5); this.#reposo(C, cab, yaw, bs, dt);
+    const cab = lim(2 * Math.asin(lim(q[1], -1, 1)), -.8, .8); this.#reposo(C, cab, yaw, bs, dt);
     const d = this.diferencia(C, this.d, cab), f = this.filt, prim = this.primera;
     // Filtro: lo que supera al ruido medido pasa entero; lo que no, entra más despacio pero entra
     const kf = dt / .033; for (let i = 0; i < N; i++) { const j = i*3, ex = d[j]-f[j], ey = d[j+1]-f[j+1], ez = d[j+2]-f[j+2], e = Math.hypot(ex, ey) / this.ruido[i], a = prim ? 1 : lim((.38 + .62 * suave(.8, 3, e)) * Math.max(.6, kf)); f[j] += ex*a; f[j+1] += ey*a; f[j+2] += ez * (prim ? 1 : .35); }
@@ -176,6 +177,8 @@ export class Gesto {
     const jaw = this.id.jawOpen; if (bs) { prior[this.id.mouthRollLower] = Math.max(prior[this.id.mouthRollLower], .6*(bs.mouthRollLower||0)); prior[this.id.mouthRollUpper] = Math.max(prior[this.id.mouthRollUpper], .6*(bs.mouthRollUpper||0)); }
     // morritos: vistos de frente se confunden con labios metidos y mandíbula abierta. El coeficiente sí los distingue, así que inclina la balanza
     let cx = null; if (bs && this.bs0) { const p = this.pMor = (this.pMor || 0) + (lim((bs.mouthPucker - this.bs0.mouthPucker - .3) * 1.7) * (1 - .8*suave(.2, .6, (bs.mouthSmileLeft + bs.mouthSmileRight) / 2)) - (this.pMor || 0)) * .6; if (p > .02) { cx = this._cx ||= new Float64Array(this.nF); cx.fill(1); prior[this.id.mouthPucker] = 1.05*p; cx[this.id.mouthPucker] = 1 + 60*p; for (const n of CONTRA_MORRITOS) { cx[this.id[n]] = 1 + 40*p; prior[this.id[n]] *= 1 - p; } prior[jaw] = .45 * Math.max(0, bs.jawOpen - bs.mouthClose*.6) * p; cx[jaw] = 1 + 60*p; } }
+    // boca muy abierta: los labios no pueden a la vez apretarse, estirarse ni meterse, aunque la suma cuadre con los puntos
+    { const h = (C[13*3+1] - C[14*3+1] - this.hueco0[0]) * this.S.hueco, p = suave(.7, 2, h); if (p > .01) { if (!cx) { cx = this._cx ||= new Float64Array(this.nF); cx.fill(1); } for (const n of CONTRA_ABIERTA) cx[this.id[n]] += 40*p; } }
     this.resolver(f, this.w, prior, vI, vD, 1, 24, cx);
     // retoque: diferencia que las formas no explican, solo en los puntos de control
     const n = CONTROL.length, r = this.retoque ||= new Float32Array(n*3), W = this.w;
@@ -224,6 +227,7 @@ export class Gesto {
 }
 const miraBs = b => [(b.eyeLookOutLeft - b.eyeLookInLeft + b.eyeLookInRight - b.eyeLookOutRight) / 2, (b.eyeLookUpLeft + b.eyeLookUpRight - b.eyeLookDownLeft - b.eyeLookDownRight) / 2];
 const CONTRA_MORRITOS = [...lados('mouthFrown', 'mouthPress', 'mouthStretch', 'mouthDimple'), 'mouthRollLower', 'mouthRollUpper', 'mouthClose', 'mouthShrugLower', 'mouthShrugUpper'];
+const CONTRA_ABIERTA = [...lados('mouthPress', 'mouthStretch', 'mouthDimple', 'mouthFrown'), 'mouthRollLower', 'mouthRollUpper', 'mouthClose', 'mouthShrugLower', 'mouthShrugUpper'];
 const CEJA_BS = { browDown: ['browDownLeft', 'browDownRight'], browInnerUp: ['browInnerUp', 'browInnerUp'], browOuterUp: ['browOuterUpLeft', 'browOuterUpRight'] };
 const quantil = (l, q) => { l = [...l].sort((a, b) => a - b); return l[Math.min(l.length-1, Math.floor(l.length*q))]; };
 export const conj = q => [q[0], -q[1], -q[2], -q[3]];

@@ -28,13 +28,17 @@ export class Vida {
   #mirar(o, dt, ahora) {
     const M = matriz(o.q), g = o.g, v = [Math.sin(g[0])*Math.cos(g[1]), Math.sin(g[1]), Math.cos(g[0])*Math.cos(g[1])], W = [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]], c = this.cen, parp = Math.min(o.ab.I, o.ab.D) < .45;
     if (parp) return;                                                     // con el ojo medio cerrado el iris no se ve: se queda donde estaba
-    const y = Math.atan2(W[0], W[2]) - c[0], p = Math.asin(lim(W[1], -1, 1)) - c[1], lej = Math.hypot(y / (9.5*RAD), p / (15*RAD)); this.lej = lej;
-    if (this.fuera ? lej < .7 : lej < 1) { this.fuera = false; this.sal = 0; this.fijo = [0, 0]; const q = k(dt, 3); c[0] = lim(c[0] + y*q, -7*RAD, 7*RAD); c[1] = lim(c[1] + p*q, -14*RAD, 14*RAD); return; }
+    // ¿Te mira? Cuando giras la cabeza sin dejar de mirarme, el ojo gira al revés; pero la cámara solo ve un 60 % de ese giro, y un tercio al agachar la cabeza.
+    // Se compara con eso, no con el ángulo ideal. Con la barbilla en alto el iris no dice nada fiable: se supone que me sigues mirando
+    const giro = 2*Math.asin(lim(o.q[2], -1, 1)), cab = 2*Math.asin(lim(o.q[1], -1, 1)), alta = suave(4, 12, -cab/RAD); let mx = g[0] + .6*giro, my = g[1] - .35*Math.max(0, cab); my += (c[1] - my)*alta; mx = c[0] + (mx - c[0])*(1 - .6*alta);
+    const y = mx - c[0], p = my - c[1], lej = Math.hypot(y / (9.5*RAD), p / ((p > 0 ? 19 : 15 - 5*suave(8, 15, cab/RAD))*RAD)); this.lej = lej; this.tMira = (this.tMira || 0) + dt;
+    if (this.fuera ? lej < .7 : lej < 1) { this.fuera = false; this.sal = 0; this.fijo = [0, 0]; const q = k(dt, this.tMira < 4 ? .8 : 3); c[0] = lim(c[0] + y*q, -7*RAD, 7*RAD); c[1] = lim(c[1] + p*q, -14*RAD, 14*RAD); return; }
     this.sal = (this.sal || 0) + dt; if (!this.fuera && this.sal < (lej > 1.6 ? .03 : .11)) return;        // una sola medida dudosa no basta
+    if (this.fuera && Math.abs(y) < 6*RAD && Math.abs(cab) < 12*RAD) c[1] = lim(c[1] + p*k(dt, 1.2), -16*RAD, 16*RAD);   // solo arriba o abajo y con la cabeza quieta: casi siempre es una deriva de la medida, así que vuelve pronto
     // fuera: fijaciones y saltos, como un ojo de verdad. Si te quedas mucho rato mirando a un sitio, no se toma por el centro
-    if (!this.fuera || Math.hypot(y - this.fijo[0], p - this.fijo[1]) > 5*RAD) this.fijo = [y, p*.85]; this.fuera = true;
+    const wy = Math.atan2(W[0], W[2]) - c[0], wp = (Math.asin(lim(W[1], -1, 1)) - c[1]) * (1 - alta) * .85; if (!this.fuera || Math.hypot(wy - this.fijo[0], wp - this.fijo[1]) > 5*RAD) this.fijo = [wy, wp]; this.fuera = true;
   }
-  olvidar() { this.cen = [0, 0]; this.fijo = [0, 0]; this.fuera = false; this.obj = null; this.tDato = -1e9; }
+  olvidar() { this.tMira = 0; this.cen = [0, 0]; this.fijo = [0, 0]; this.fuera = false; this.obj = null; this.tDato = -1e9; }
   get viendo() { return this.perdida < .5; }
 
   paso(ahora, dt, cam, luz) {

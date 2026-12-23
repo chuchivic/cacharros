@@ -1,5 +1,5 @@
 // De los músculos a la carne: junta formas, retoque, párpados, labios y cuello en una sola malla de control.
-import { CONTROL, PARES, FORMAS, conj, mulq } from './gesto.js';
+import { CONTROL, PARES, FORMAS, LABIO_FUERA, LABIO_DENTRO, conj, mulq } from './gesto.js';
 
 const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, suave = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const PIVOTE = [0, -5.5, -.5];
@@ -18,15 +18,19 @@ export class Carne {
     const sg = c.map((p, a) => { const d = c.map((q, b) => a === b ? 1e9 : Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2])).sort((x, y) => x - y); return lim((d[1] + d[2] + d[3]) / 3 * 1.15, .55, 2.6); });
     // Dos escalas: primero un tirón ancho y blando, luego el detalle que falte. Así la piel acompaña y no se arruga junto a cada punto.
     const invertir = (M) => { for (let i = 0; i < n; i++) { let p = i; for (let r = i+1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]]; const f = 1 / M[i][i]; for (let k = i; k < 2*n; k++) M[i][k] *= f; for (let r = 0; r < n; r++) if (r !== i && M[r][i]) { const q = M[r][i]; for (let k = i; k < 2*n; k++) M[r][k] -= q * M[i][k]; } } const o = new Float32Array(n*n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) o[i*n+k] = M[i][n+k]; return o; };
+    // el borde de los párpados no sigue a la ceja: tiene su propia corrección, y tirar de él lo mella
+    const libre = v => { let f = 1; for (const k of 'ID') { const { c, r } = m.ojos[k]; f = Math.min(f, suave(1.08, 1.75, Math.hypot(B[v*3]-c[0], (B[v*3+1]-c[1]) * (B[v*3+1] > c[1] ? 1 : 1.25), B[v*3+2]-c[2]) / r)); } return f; };
     this.niveles = [[3, 1.2, .12, 18, 9], [1.35, .35, .06, 11, .22]].map(([esc, mu, base, max, tope]) => {
       const pesos = (x, y, z) => { const l = []; let s = base; for (let k = 0; k < n; k++) { const e = sg[k]*esc, d = ((x-c[k][0])**2 + (y-c[k][1])**2 + (z-c[k][2])**2) / (e*e); if (d < 6) { const w = Math.exp(-d); s += w; l.push([k, w]); } } for (const e of l) e[1] /= s; return l; };
       const M = Array.from({ length: n }, () => new Float64Array(n * 2)), K = new Float32Array(n*n); c.forEach((p, i) => { for (const [k, w] of pesos(...p)) { M[i][k] = w; K[i*n+k] = w; } M[i][i] += mu * .3; M[i][n+i] = 1; });
       let inv = invertir(M);
       if (esc > 2) { const R = new Float32Array(n*n), o = new Float32Array(n*n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { let q = 0; for (let j = 0; j < n; j++) q += K[i*n+j]*inv[j*n+k]; R[i*n+k] = (i === k ? 2 : 0) - q; } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = inv[i*n+j]; for (let k = 0; k < n; k++) o[i*n+k] += q*R[j*n+k]; } inv = o; }   // una segunda vuelta de ajuste, ya incluida en la matriz: los puntos llegan más cerca de su sitio
       const vi = [], ini = [0], qk = [], qw = [];
-      for (const [a, b] of blandas) for (let v = a; v < b; v++) { if (B[v*3+2] < 0) continue; let l = pesos(ab[v*3], ab[v*3+1], ab[v*3+2]); if (l.length > max) { l.sort((x, y) => y[1]-x[1]); const t = l.reduce((s, e) => s+e[1], 0); l = l.slice(0, max); const u = l.reduce((s, e) => s+e[1], 0); for (const e of l) e[1] *= t/u; } l = l.filter(e => e[1] > .004); if (!l.length) continue; vi.push(v); for (const [k, w] of l) { qk.push(k); qw.push(w); } ini.push(qk.length); }
+      for (const [a, b] of blandas) for (let v = a; v < b; v++) { if (B[v*3+2] < 0) continue; let l = pesos(ab[v*3], ab[v*3+1], ab[v*3+2]); if (l.length > max) { l.sort((x, y) => y[1]-x[1]); const t = l.reduce((s, e) => s+e[1], 0); l = l.slice(0, max); const u = l.reduce((s, e) => s+e[1], 0); for (const e of l) e[1] *= t/u; } const li = libre(v); if (li < 1) for (const e of l) e[1] *= li; l = l.filter(e => e[1] > .004); if (!l.length) continue; vi.push(v); for (const [k, w] of l) { qk.push(k); qw.push(w); } ini.push(qk.length); }
       return { tope, inv, K, rv: Uint16Array.from(vi), ri: Uint32Array.from(ini), rk: Uint8Array.from(qk), rw: Float32Array.from(qw), co: new Float32Array(n*3) }; });
     this.resto = new Float32Array(n*3);
+    // los dos anillos de los labios, en orden, y qué puntos de control son de la boca
+    this.anillos = [LABIO_FUERA, LABIO_DENTRO].map(l => [...l.slice(0, 11), ...l.slice(11).reverse()].map(i => CONTROL.indexOf(i)).filter(k => k >= 0)); this.deBoca = Float32Array.from(CONTROL, i => suave(-1.2, -2.6, gesto.R0[i*3+1]));
     // ── labios: columnas por las que se abren y se cierran ──
     const P0 = this.P0 = gesto.puntosDe(B), col = PARES.map(([a, b], i) => ({ i, x: (P0[a*3]+P0[b*3])/2, y: (P0[a*3+1]+P0[b*3+1])/2, z: (P0[a*3+2]+P0[b*3+2])/2 })).sort((p, q) => p.x - q.x);
     const e1 = [P0[61*3], P0[61*3+1], P0[61*3+2]], e2 = [P0[291*3], P0[291*3+1], P0[291*3+2]], cs = [{ i: -1, x: e1[0]+.25, y: e1[1], z: e1[2] }, ...col, { i: -1, x: e2[0]-.25, y: e2[1], z: e2[2] }];
@@ -70,8 +74,11 @@ export class Carne {
     }
     const p = def.aplicar(w);
     // retoque
-    const mor = suave(.35, .9, w[id.mouthPucker]);   // con morritos la forma muscular ya frunce bien: tirar además de cada punto arruga la piel
-    const n = CONTROL.length, r = this.resto; if (e.retoque) { r.set(e.retoque); if (mor) { const f = 1 - .75*mor; for (let i = 0; i < n*3; i++) r[i] *= f; }
+    const mor = suave(.12, .6, w[id.mouthPucker]), abierta = e.hueco ? suave(.9, 2.3, e.hueco[0]) : 0;   // con morritos la forma muscular ya frunce bien: tirar además de cada punto arruga la piel
+    const n = CONTROL.length, r = this.resto; if (e.retoque) { r.set(e.retoque); 
+      // El retoque de los labios se alisa a lo largo del labio: un punto suelto arruga la piel, una ola larga es el gesto. Y con la boca muy abierta o en morritos mandan los músculos
+      for (let v = 0; v < 2; v++) for (const a of this.anillos) { const m = a.length, t = this._t ||= new Float32Array(66); for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) t[i*3+j] = .5*r[a[i]*3+j] + .25*(r[a[(i+1)%m]*3+j] + r[a[(i+m-1)%m]*3+j]); for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) r[a[i]*3+j] = t[i*3+j]; }
+      const quita = 1 - (1 - .75*mor)*(1 - .9*abierta); if (quita > .001) for (let i = 0; i < n; i++) { const f = 1 - quita*this.deBoca[i]; r[i*3] *= f; r[i*3+1] *= f; r[i*3+2] *= f; }
       for (const { tope, inv, K, rv, ri, rk, rw, co } of this.niveles) {
         for (let i = 0; i < n; i++) { const f = 1 / Math.sqrt(1 + (r[i*3]**2 + r[i*3+1]**2) / (tope*tope)); r[i*3] *= f; r[i*3+1] *= f; r[i*3+2] *= f; }   // el detalle fino tiene un tope blando: en gestos extremos manda el tirón ancho
         for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0; for (let k = 0, f = i*n; k < n; k++, f++) { const q = inv[f]; x += q*r[k*3]; y += q*r[k*3+1]; z += q*r[k*3+2]; } co[i*3] = x; co[i*3+1] = y; co[i*3+2] = z; }
@@ -82,7 +89,7 @@ export class Carne {
       const ex = this._x ||= new Float32Array(PARES.length); PARES.forEach(([a, b], k) => { const h = e.hueco[k], q = h > 0 ? h * suave(.02, .13, h) : Math.max(h * .3, -.08); c[k] = lim(q + this.gap0[k] - (y(a) - y(b)), -2.5, 2.5); const u = y(a) + c[k]*.5 - this.P0[a*3+1]; ex[k] = u > .3 ? (u - .3) * [.5, .46, .46, .27, .27, .08, .08][k] : 0; }); this.corr = c;
       for (const L of this.lab) { const d = (L.a < 0 ? 0 : c[L.a]) * (1 - L.t) + (L.b < 0 ? 0 : c[L.b]) * L.t; p[L.v+1] += d * L.f - ((L.a < 0 ? 0 : ex[L.a]) * (1 - L.t) + (L.b < 0 ? 0 : ex[L.b]) * L.t) * Math.abs(L.f) * 2; } }
     { const at = g.atado, L = (i, e) => at[i][3]*p[at[i][0]*3+e] + at[i][4]*p[at[i][1]*3+e] + at[i][5]*p[at[i][2]*3+e], my = l => { let y = 0; for (const i of l) y += L(i, 1); return y / l.length; };
-      const pc = e.pcom ?? 1; if (e.comisura && pc) this.com.forEach((c, k) => { const q = 1 - .85*mor, dx = q * lim(this.P0[c.i*3] + e.comisura[k*2] - L(c.i, 0), -.6, .6), dy = q * lim(this.P0[c.i*3+1] + e.comisura[k*2+1] - L(c.i, 1), -.6, .6); for (let i = 0; i < c.v.length; i++) { p[c.v[i]] += pc*dx*c.f[i]; p[c.v[i]+1] += pc*dy*c.f[i]; } });
+      const pc = e.pcom ?? 1; if (e.comisura && pc) this.com.forEach((c, k) => { const q = (1 - .85*mor) * (1 - .5*abierta), dx = q * lim(this.P0[c.i*3] + e.comisura[k*2] - L(c.i, 0), -.6, .6), dy = q * lim(this.P0[c.i*3+1] + e.comisura[k*2+1] - L(c.i, 1), -.6, .6); for (let i = 0; i < c.v.length; i++) { p[c.v[i]] += pc*dx*c.f[i]; p[c.v[i]+1] += pc*dy*c.f[i]; } });
       // párpados: se mide dónde han quedado y se corrige lo que falta, el de abajo y la abertura
       if (e.comisura) for (const k of 'ID') { const o = this.ojo[k], b = my(INF[k]), eb = lim(o.B0 + lim(e.bajo[k], -.3, .45) - (b - my(ESQ[k])), -.3, .3) * lim(e.ab[k] * 2.5), T = o.A0 + o.J.eyeBlink + e.ab[k] * -o.J.eyeBlink, ea = T - (my(SUP[k]) - b);
         const det = o.bajoSq * o.J.eyeBlink - o.blBajo * o.J.eyeSquint; let ds = (eb * o.J.eyeBlink - o.blBajo * ea) / det, db = (o.bajoSq * ea - o.J.eyeSquint * eb) / det; ds = lim(ds, -.8, .8); db = lim(db, -this.cierre[k] - .25, 1.08 - this.cierre[k]); this.cierre[k] += db; for (let i = 0; i < o.cv.length; i++) { const v = o.cv[i]; for (let j = 0; j < 3; j++) p[v+j] += ds*o.cs[i*3+j] + db*o.cb[i*3+j]; } } }

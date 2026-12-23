@@ -29,17 +29,19 @@ El mismo MediaPipe mide la cara real y la cabeza en gris que la imita (`pruebas/
 |---|---|---|
 | Distancia entre labios | 0,98 | 1,00 |
 | Anchura de la boca | 0,97 | 1,00 |
-| Comisuras | 0,79–0,81 | 1,00 |
-| Párpados | 0,95 | 0,97 |
-| Cejas | 0,72–0,87 | 0,91–0,94 |
-| Mirada, horizontal / vertical | 0,77 / 0,78 | — |
+| Comisuras | 0,80–0,81 | 0,99 |
+| Párpados | 0,94–0,95 | 0,97 |
+| Cejas | 0,76–0,88 | 0,91–0,94 |
+| Mirada, horizontal / vertical | 0,78 / 0,75 | — |
 | Giro, cabeceo / ladeo | 0,95–0,96 / 0,99 | — |
 
-Sin desfase en ninguna. En 215 imágenes de habla: distancia entre labios 0,88 (malla 0,95), anchura de la boca 0,51 (malla 0,99), cejas que apenas se mueven y no se pueden comparar bien, y mirada horizontal 0,77 con dos imágenes de desfase.
+Sin desfase en ninguna. En 215 imágenes de habla: distancia entre labios 0,88 (malla 0,95), anchura de la boca 0,51 (malla 0,99), cejas que apenas se mueven y no se pueden comparar bien, y mirada horizontal 0,76 con dos imágenes de desfase.
 
 La mirada de esa tabla es la que mide `gesto.js`. Después, `vida.js` decide: o te mira a ti, o mira a un punto concreto; no sigue el temblor del iris.
 
 `pruebas/tiempo.mjs` sigue parpadeos y cierres de labios hasta el dibujo: 35 de 37 parpadeos se cierran del todo, y también los 171 cierres de labios que detecta MediaPipe. No comprueba si MediaPipe se salta alguno.
+
+Límites conocidos: con la barbilla en alto el iris no da una medida fiable, así que se supone que sigues mirando a la cámara; y al girar la cabeza la cámara solo ve en torno al 60 % del giro del ojo. Con la boca muy abierta o en morritos mandan las formas musculares y el ajuste punto a punto se retira, porque arruga la piel.
 
 `pruebas/mirada.html` hace mirar a la cabeza a ángulos conocidos. MediaPipe ve poco más de la mitad del movimiento horizontal y una quinta parte del vertical; `gesto.js` lo corrige.
 

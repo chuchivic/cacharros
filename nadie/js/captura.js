@@ -2,7 +2,7 @@
 // Un móvil tarda unos 70 ms por imagen en la CPU: diez caras por segundo, y con eso se pierden los gestos. Por eso hay varios «motores»:
 // se prueba la GPU con tu cámara en marcha y, si no gana, se reparten las imágenes entre dos trabajadores.
 const med = (l, q = .5) => { if (!l.length) return 0; const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }, cola = (l, v, n = 90) => { l.push(v); if (l.length > n) l.shift(); };
-const op = new URLSearchParams(location.search), CLAVE = 'nadie.motor.1', limite = (p, ms) => Promise.race([p, new Promise((_, mal) => setTimeout(() => mal(Error('tarda demasiado')), ms))]);
+const op = new URLSearchParams(location.search), CLAVE = 'nadie.motor.2', limite = (p, ms) => Promise.race([p, new Promise((_, mal) => setTimeout(() => mal(Error('tarda demasiado')), ms))]);
 const guarda = v => { try { localStorage.setItem(CLAVE, v); } catch {} }, leida = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 
 class Motor {
@@ -43,10 +43,14 @@ export class Captura extends EventTarget {
   // Una sola vez por aparato: ¿GPU, uno o dos trabajadores? Se mide con la cabeza dibujándose, que es como va a funcionar
   async #elegir(gen) {
     const v = this.video, prueba = async (m, n, ref) => { const T = []; let difer = [], cara = 0; for (let i = 0; i < n && gen === this.gen; i++) { const rec = this.#recorte(), a = await createImageBitmap(v, rec.ox, rec.oy, rec.l, rec.l), b = ref && i % 4 === 3 ? await createImageBitmap(a) : null, t0 = performance.now(), d = await m.detectar(a, t0, rec); if (d.tipo === 'error') throw Error(d.mensaje); if (i > n * .3) T.push(performance.now() - t0); if (d.p) { cara++; this.#centrar(d.p); } if (b) { const e = await ref.detectar(b, t0, rec); if (e.p && !d.p) difer.push(1); else if (e.p) { const h = Math.hypot(e.p[30]-e.p[456], e.p[31]-e.p[457]) || 1; const q = []; for (let k = 0; k < 468; k += 3) q.push(Math.hypot(e.p[k*3]-d.p[k*3], e.p[k*3+1]-d.p[k*3+1]) / h); difer.push(med(q)); } } } return { ms: med(T), difer: med(difer), cara }; };
-    while (!v.videoWidth && gen === this.gen) await new Promise(r => setTimeout(r, 40)); const cpu = this.motores[0], a = await prueba(cpu, 8); if (gen !== this.gen) return; this.nota = ` (cpu ${a.ms.toFixed(0)}`;
+    while (!v.videoWidth && gen === this.gen) await new Promise(r => setTimeout(r, 40)); const cpu = this.motores[0], a = await prueba(cpu, 12); if (gen !== this.gen) return; this.nota = ` (cpu ${a.ms.toFixed(0)}`;
     let que = 'CPU'; if (a.ms > 24) {
       let g = null; try { g = await limite(new Motor('GPU').iniciar(), 9000); const b = await limite(prueba(g, 14, cpu), 6000); this.nota += `, gpu ${b.ms.toFixed(0)}, dif. ${(b.difer*100).toFixed(1)} %`; if (b.ms < a.ms * .62 && b.difer < .025 && (b.cara || !a.cara)) que = 'GPU'; } catch (e) { this.nota += ', gpu no'; }
-      if (gen !== this.gen) { g?.cerrar(); return; } if (que === 'GPU') { cpu.cerrar(); this.motores = [g]; } else { g?.cerrar(); que = 'CPU2'; try { this.motores.push(await new Motor('CPU').iniciar()); } catch { que = 'CPU'; } }
+      if (gen !== this.gen) { g?.cerrar(); return; } if (que === 'GPU') { cpu.cerrar(); this.motores = [g]; } else { g?.cerrar(); let c = null; try {
+        // dos a la vez solo si compensa: en un móvil se estorban, y un espejo que llega tarde se nota más que uno con menos imágenes
+        c = await limite(new Motor('CPU').iniciar(), 9000); const T = [], fin = [], t9 = performance.now(), corre = async (m, espera) => { await new Promise(r => setTimeout(r, espera)); while (performance.now() - t9 < 1500 && gen === this.gen) { const rec = this.#recorte(), im = await createImageBitmap(v, rec.ox, rec.oy, rec.l, rec.l), t0 = performance.now(), d = await m.detectar(im, t0, rec); if (d.tipo === 'error') throw Error(d.mensaje); T.push(performance.now() - t0); fin.push(performance.now()); if (d.p) this.#centrar(d.p); } };
+        await Promise.all([corre(cpu, 0), corre(c, a.ms / 2)]); const n = fin.length, cada = n > 4 ? (Math.max(...fin) - Math.min(...fin)) / (n - 1) : 1e9, dos = med(T) + Math.max(cada, 33) / 2, una = a.ms + Math.max(a.ms, 33) / 2; this.nota += `, dos ${med(T).toFixed(0)} cada ${cada.toFixed(0)}`; if (dos < una) { que = 'CPU2'; this.motores.push(c); c = null; }
+      } catch (e) { this.nota += ', dos no'; } c?.cerrar(); if (gen !== this.gen) return; }
       } this.nota += ')'; if (a.cara) guarda(que + '|' + this.nota); this.elegido = true;
   }
   async empezar() { await this.preparar(); const gen = ++this.gen; if (!this.elegido) try { await this.#elegir(gen); } catch (e) { this.nota += ' sin elegir)'; this.elegido = true; } if (gen !== this.gen) return; this.estado = 'activo'; this.tSal = 0; this.#bombear(gen); }
