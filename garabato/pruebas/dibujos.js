@@ -8,7 +8,8 @@ const elipse = (cx, cy, rx, ry, { a0 = -1.9, de = 6.55, n = 16, d = 0, amp = 3 }
 const seg = (...p) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const n = Math.max(2, Math.round(Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) / 45)); for (let k = 0; k < n; k++) o.push([p[i][0] + (p[i + 1][0] - p[i][0]) * k / n, p[i][1] + (p[i + 1][1] - p[i][1]) * k / n]); } o.push(p[p.length - 1]); return o; };
 const recto = (amp, ...p) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const s = mano(seg(p[i], p[i + 1]), amp); o.push(s); } return o; };
 // Relleno a rayajos dentro de una forma (función dentro(x,y)), saliéndose un poco
-const rayajos = (g, dentro, [x0, y0, x1, y1], ang, sep, pincel, fuera = 8) => { const c = Math.cos(ang), s = Math.sin(ang), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, L = Math.hypot(x1 - x0, y1 - y0) / 2; let zig = [], dir = 1;
+let hueca = false; // sin colorear: solo el contorno, como a boli
+const rayajos = (g, dentro, [x0, y0, x1, y1], ang, sep, pincel, fuera = 8) => { if (hueca) return; const c = Math.cos(ang), s = Math.sin(ang), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, L = Math.hypot(x1 - x0, y1 - y0) / 2; let zig = [], dir = 1;
   for (let v = -L; v < L; v += sep * u(.8, 1.2)) { let a = null, b = null; for (let t = -L; t < L; t += 5) { const x = mx + c * t - s * v, y = my + s * t + c * v; if (dentro(x, y)) { a ??= t; b = t; } } if (a === null) { if (zig.length > 1) trazo(g, zig, pincel, R); zig = []; continue; }
     a -= u(-4, fuera); b += u(-4, fuera); const P = t => [mx + c * t - s * v, my + s * t + c * v], q = [P(a), P((a + b) / 2 + u(-9, 9)), P(b)]; zig.push(...(dir > 0 ? q : q.reverse())); dir = -dir; }
   if (zig.length > 1) trazo(g, zig, pincel, R); };
@@ -64,14 +65,17 @@ export const DIBUJOS = {
   serpiente(g) { const c = { tipo: 'cera', color: '#d1569b', ancho: 24 }, n = { tipo: 'cera', color: '#4c1d5c', ancho: 14 }, a = [], b = []; for (let i = 0; i <= 26; i++) { const x = 130 + i * 28, y = 760 + 95 * Math.sin(i * .45), w = 52 - (i > 14 ? (i - 14) * 3.6 : 0); a.push([x, y - w]); b.unshift([x, y + w]); } const P = [...a, ...b, [90, 760], a[0]]; rayajos(g, (x, y) => enPoli(P)(x, y) && x > 260, [90, 600, 880, 920], -1.1, 25, c, 6); trazo(g, mano(P, 3), n, R); for (const [x, y] of [[150, 735], [215, 745]]) trazo(g, elipse(x, y, 13, 14, { n: 7, de: 12, amp: 1 }), n, R); trazo(g, mano([[96, 790], [50, 800], [22, 780]], 2), { ...n, color: '#d8302f', ancho: 11 }, R); },
   pelota(g) { const r = { tipo: 'rotulador', color: '#e0532b', ancho: 16 }, z = { ...r, color: '#2a62c9' }; rayajos(g, (x, y) => enElipse(500, 700, 210, 210)(x, y) && Math.abs(y - 700) < 60, [280, 630, 720, 770], .1, 19, z, 2); trazo(g, elipse(500, 700, 222, 216, { n: 18, amp: 4 }), r, R); trazo(g, mano([[285, 640], [500, 622], [716, 640]], 3), r, R); trazo(g, mano([[285, 762], [500, 778], [714, 764]], 3), r, R); },
   pajaro(g) { const n = { tipo: 'boli', color: '#141414', ancho: 6 }, t = p => trazo(g, mano(p, 2.5), n, R); trazo(g, elipse(520, 480, 190, 130, { n: 16 }), n, R); trazo(g, elipse(330, 330, 80, 74, { n: 12 }), n, R); t([[256, 320], [160, 340], [262, 366]]); trazo(g, elipse(318, 312, 9, 9, { n: 6, de: 12, amp: 1 }), n, R); t([[700, 440], [800, 380], [812, 470], [706, 500]]); t([[460, 604], [452, 800], [470, 980], [466, 1150]]); t([[390, 1160], [466, 1150], [500, 1168]]); t([[590, 600], [600, 800], [586, 980], [594, 1150]]); t([[572, 1162], [594, 1150], [660, 1166]]); t([[480, 440], [560, 520], [640, 450]]); },
+  jarras(g) { const n = { tipo: 'rotulador', color: '#22242c', ancho: 12 }, t = (p, a = 3) => trazo(g, mano(p, a), n, R); trazo(g, elipse(500, 330, 130, 120, { n: 14 }), n, R); t([[400, 470], [380, 640], [390, 860], [500, 880], [615, 858], [625, 640], [600, 468], [500, 446], [398, 472]]); t([[395, 510], [300, 600], [270, 740], [335, 800]]); t([[606, 510], [710, 610], [735, 740], [672, 806]]); t([[440, 875], [430, 1040], [436, 1180], [480, 1184]]); t([[570, 875], [585, 1040], [578, 1180], [530, 1186]]); for (const x of [450, 550]) trazo(g, elipse(x, 310, 11, 12, { n: 6, de: 12, amp: 1 }), n, R); t([[455, 380], [500, 400], [548, 378]], 1); }, // manos en la cadera y pies hacia dentro: esos huecos no se cierran
   fantasma(g) { const n = { tipo: 'rotulador', color: '#5a3ea8', ancho: 14 }, t = (p, a = 4) => trazo(g, mano(p, a), n, R); t([[300, 980], [290, 700], [320, 480], [420, 360], [560, 350], [680, 450], [716, 680], [712, 985], [650, 930], [590, 990], [520, 932], [450, 990], [380, 930], [302, 984]]); trazo(g, elipse(430, 560, 30, 44, { n: 10, de: 13, amp: 2 }), n, R); trazo(g, elipse(585, 555, 32, 46, { n: 10, de: 13, amp: 2 }), n, R); trazo(g, elipse(510, 700, 34, 44, { n: 10 }), n, R); },
 };
 
-export function hoja(nombre, { papel = '#ffffff', trama = '', semilla = 5, w = 1000, h = 1400 } = {}) {
-  R = azar(semilla); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = papel; g.fillRect(0, 0, w, h);
+export function hoja(nombre, { papel = '#ffffff', trama = '', semilla = 5, w = 1000, h = 1400, sinColor = false, cortes = [] } = {}) {
+  R = azar(semilla); hueca = sinColor; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = papel; g.fillRect(0, 0, w, h);
   if (trama === 'cuadros') { g.strokeStyle = 'rgba(94,128,205,.5)'; g.lineWidth = 1.6; g.beginPath(); for (let x = 19; x < w; x += 25) { g.moveTo(x, 0); g.lineTo(x, h); } for (let y = 21; y < h; y += 25) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); }
   if (trama === 'rayas') { g.strokeStyle = 'rgba(94,140,205,.55)'; g.lineWidth = 2; g.beginPath(); for (let y = 90; y < h; y += 38) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); g.strokeStyle = 'rgba(220,70,80,.6)'; g.beginPath(); g.moveTo(95, 0); g.lineTo(95, h); g.stroke(); }
-  if (DIBUJOS[nombre]) DIBUJOS[nombre](g); return c;
+  const limpia = cortes.length && g.getImageData(0, 0, w, h); if (DIBUJOS[nombre]) DIBUJOS[nombre](g);
+  if (limpia) { const I = g.getImageData(0, 0, w, h); for (const [x, y, r] of cortes) for (let b = Math.max(0, y - r | 0); b < Math.min(h, y + r); b++) for (let a = Math.max(0, x - r | 0); a < Math.min(w, x + r); a++) if ((a - x) ** 2 + (b - y) ** 2 < r * r) { const i = (b * w + a) * 4; I.data.set(limpia.data.subarray(i, i + 4), i); } g.putImageData(I, 0, 0); } // trazos que no llegan a cerrarse
+  return c;
 }
 
 export function homografia(o, d) { // 4 puntos → 4 puntos
@@ -116,6 +120,9 @@ export const CASOS = {
   perroOscuro: { d: 'perro', p: { trama: 'cuadros', semilla: 8 }, f: { quad: V, fondo: 'madera', nivel: .34, ruido: 9, luz: [1, .86, .62], sombra: .3 } },
   monstruoTorcido: { d: 'monstruo', p: { papel: '#ffffff' }, f: { quad: [[330, 150], [1140, 420], [840, 1480], [50, 1240]], fondo: 'madera', sombra: .4 } },
   patataCerca: { d: 'patata', p: { papel: '#ffffff' }, f: { quad: [[-120, -160], [1330, -140], [1360, 1790], [-150, 1770]], fondo: 'madera' } },
+  // contornos que no se cierran
+  monstruoAbierto: { d: 'monstruo', p: { sinColor: true, trama: 'cuadros', cortes: [[285, 700, 60], [560, 855, 55], [700, 440, 45]] }, f: { quad: V, fondo: 'madera', nivel: .7, ruido: 6 } },
+  fantasmaAbierto: { d: 'fantasma', p: { cortes: [[480, 350, 65], [712, 800, 60]] }, f: { quad: [[96, 190], [1068, 118], [1140, 1440], [92, 1524]], fondo: 'azul', luz: [1, .95, .85] } },
   casaRayas: { d: 'casa', p: { trama: 'rayas' }, f: { quad: V, fondo: 'azul', nivel: .5, ruido: 7 } },
 };
 export const caso = n => { const k = CASOS[n]; return foto(hoja(k.d, k.p), k.f); };
