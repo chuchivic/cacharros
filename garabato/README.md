@@ -18,6 +18,7 @@ No usa ningún modelo entrenado: el seguimiento de la hoja y la lectura del dibu
 
 - `js/hoja.js`: busca las cuatro esquinas, endereza la perspectiva y quita la sombra, el color del papel y las cuadrículas o renglones.
 - `js/forma.js`: silueta, esqueleto, patas, brazos, orejas, cola, ojos y boca según la forma. También la malla, los pesos y el hueco que queda en la hoja.
+  Si el contorno no se cierra, une cada cabo con el que tiene enfrente o con la línea a la que apunta, y solo se queda con las uniones que encierran un cuerpo grande para el hueco que tapan. Así no rellena el aire entre las piernas o bajo un brazo.
 - `js/analisis.js` y `js/analista.worker.js`: unen esos pasos en un Worker. Si no se puede, en el hilo principal.
 - `js/puntos.js`: cuando duda, enseña lo que cree y deja corregirlo. Si se equivoca sin dudar, el último dibujo tiene «Corregir» en su ficha.
 
@@ -51,6 +52,7 @@ Tomadas en Chromium, en un servidor sin GPU, con una hoja simulada de trayectori
 | Temblor con la hoja quieta | 0,02 px |
 | De la foto al dibujo listo | 1,1 s |
 | Fotos bien entendidas a la primera (tres ejemplos, 40 variaciones de cada uno) | 115 de 120 |
+| Contornos con trozos borrados que se cierran bien (diez dibujos, de uno a tres huecos por dibujo) | huecos del 4 % del ancho de la hoja: 70 de 70; 8 %: 66 de 70; 12 %: 57 de 70; 17 %: 35 de 70 |
 | Física con seis dibujos | 1,0 ms por fotograma (4,3 ms con la CPU frenada ×4) |
 | Triángulos de la malla vueltos | hasta el 2,3 % un instante al despertar y el 4,8 % al sacudirlo con fuerza |
 
@@ -62,6 +64,7 @@ Con Playwright instalado y `python3 -m http.server 8123` en la raíz del reposit
 node garabato/pruebas/flujo.cjs       # cámara, permiso negado, dedo, puntos, coger, lanzar, cosquillas, vídeo y memoria
 node garabato/pruebas/medir.cjs       # retardo, error y temblor del seguimiento
 node garabato/pruebas/variaciones.cjs # el mismo dibujo con otro pulso, giro, luz y ruido
+node garabato/pruebas/abiertos.cjs    # contornos sin cerrar, comparados con el dibujo entero
 node garabato/pruebas/roturas.cjs     # estado de la malla en gestos, sacudidas y lanzamientos
 node garabato/pruebas/captura.cjs portada/garabato.jpg
 node garabato/pruebas/generar.cjs garabato/ejemplos perro monstruo patata casa   # vuelve a crear los ejemplos
