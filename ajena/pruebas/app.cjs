@@ -1,0 +1,9 @@
+// La página de verdad con una cámara fingida. node app.cjs salida video.webm [ancho alto consulta segundos,de,captura]
+const { abre } = require('../../hilos/pruebas/nav.cjs'), path = require('path'), fs = require('fs');
+(async () => {
+  const [, , sal, vid, W = 1280, H = 720, q = 'nivel=2&dpr=1', seg = '4,8,12'] = process.argv; fs.mkdirSync(sal, { recursive: true }); const n = await abre({ vista: { width: +W, height: +H }, extra: vid !== '-' ? { '/v/': path.dirname(path.resolve(vid)) + '/' } : {} }), { p, s } = n, fuera = []; p.on('request', r => { if (!r.url().startsWith(s.url) && !/^(blob|data):/.test(r.url())) fuera.push(r.url()); });
+  await p.addInitScript(u => { if (!u) return; navigator.mediaDevices.getUserMedia = async () => { const v = document.createElement('video'); v.src = u; v.muted = true; v.loop = true; await v.play(); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); window.vid = v; setInterval(() => g.drawImage(v, 0, 0), 33); return c.captureStream(30); }; }, vid === '-' ? '' : '/v/' + path.basename(vid));
+  await p.goto(`${s.url}/ajena/?${q}`); await p.waitForFunction(() => document.body.dataset.listo, null, { timeout: 60000 }); const T = seg.split(',').map(Number); let t = 0; if (vid !== '-') await p.click('#bfront'); else if (/sola/.test(q)) await p.click('#bsin');
+  for (const x of T) { await p.waitForTimeout((x - t) * 1000); t = x; await p.screenshot({ path: `${sal}/${String(x).padStart(2, '0')}.png` }); console.log(x + 's', await p.evaluate(() => JSON.stringify({ fase: ajena.fase, mide: +(ajena.mide || 0).toFixed(1), manos: ajena.manos.map(m => [m.monta?.toFixed(2), m.cae?.toFixed(2), m.n]), fps: ajena.fps, med: ajena.ras.est.fps, ms: Math.round(ajena.ras.est.ms), nivel: ajena.nivel }))); }
+  console.log('peticiones fuera:', fuera.length); await n.cierra();
+})();

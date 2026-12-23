@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Banco de manos</title><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"../../hilos/vendor/three/three.module.min.js"}}</script><body style="margin:0;background:#222"><script type="module">
+// La mano 3D de Hilos (generic-hand, MIT) hace de mano de verdad: se sabe dónde está cada articulación
+import * as T from 'three';
+import { Mano3D } from '../../hilos/pruebas/mano3d/mano3d.js';
+import * as G from './guiones.js';
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1280), H = +(q.get('h') || 720), m = window.banco = await new Mano3D(W, H, 42).carga(); m.G = G; document.body.append(m.c2);
+const fondo = new T.CanvasTexture(G.cuarto(W, H)); fondo.colorSpace = T.SRGBColorSpace; m.sc.background = fondo;
+m.det = async () => { window.exports = {}; await new Promise(ok => { const e = document.createElement('script'); e.src = '../vendor/mediapipe/vision_bundle.js'; e.onload = ok; document.head.append(e); }); m.modos = {}; m.B = new URL('../vendor/mediapipe/', location.href).href; };
+m.nuevo = async modo => { m.hl?.close(); m.ts = 0; m.modo = modo; m.hl = await window.exports.HandLandmarker.createFromOptions({ wasmLoaderPath: m.B + 'vision_wasm_internal.js', wasmBinaryPath: m.B + 'vision_wasm_internal.wasm' }, { baseOptions: { modelAssetPath: m.B + 'hand_landmarker.task', delegate: 'CPU' }, canvas: document.createElement('canvas'), runningMode: modo, numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 }); };
+m.ve = (img, dt = 33.3) => { m.ts += dt; const r = m.modo === 'IMAGE' ? m.hl.detect(img) : m.hl.detectForVideo(img, m.ts); return r.landmarks.map((l, i) => ({ l: l.map(p => [p.x, p.y, p.z]), w: r.worldLandmarks[i].map(p => [p.x, p.y, p.z]), left: r.handedness[i][0].categoryName === 'Left', score: r.handedness[i][0].score })); };
+document.body.dataset.listo = 1;
+</script>
