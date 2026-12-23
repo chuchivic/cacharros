@@ -49,8 +49,8 @@ export class Mano {
     const I = off(entre(W, J[5], .5), fondo * .7); cap(off(W, talon * .5), I, 1.25, 1.05, 0); cap(I, J[5], 1.05, .95, 0);
     for (const q of [9, 13]) { const M = off(entre(W, J[q], .55), fondo); cap(off(W, talon * .8), M, 1.2, .95, 0); cap(M, J[q], .95, .95, 0); }
     cap(J[5], J[9], .95, .95, 0); cap(J[9], J[13], .95, .93, 0); cap(J[13], J[17], .93, .9, 0);
-    cap(off(J[2], -.1), off(entre(J[5], W, .15), -.1), .75, .75, 0); cap(entre(J[1], J[2], .6), off(entre(J[5], W, .42), fondo * .3), 1.1, .95, 0);      // piel entre pulgar e índice, sin huecos hasta la palma
-    cap(off(W, talon, -.7), off(W, talon, .9), 1.25, 1.25, 0);                                     // talón
+    cap(off(J[2], -.1), off(entre(J[5], W, .15), -.1), .75, .75, 0); cap(off(entre(J[1], J[2], .82), -.55), off(entre(J[5], W, .36), fondo * .3), 1.25, 1.05, 0);      // piel entre pulgar e índice, sin huecos hasta la palma
+    cap(entre(J[1], J[2], .5), off(entre(J[5], W, .52), fondo * .3), 1.15, 1.05, 0);
     cap(I, off(entre(W, J[9], .55), fondo), 1, .95, 0); cap(off(entre(W, J[13], .55), fondo), off(entre(W, J[17], .6), -.1), .95, 1, 0);      // cierra la palma de lado a lado
     // borde del cuenco: el canto y la membrana del pulgar se levantan al ahuecar
     { const R = off(H, .8 * hueco); cap(off(W, .2 + talon, 1.1), R, 1.15, 1.2, 0); cap(R, off(J[17], .3 * hueco), 1.2, .95, 0); cap(off(entre(J[1], J[2], .8), 1.05 * hueco), off(entre(J[5], W, .08), 1.1 * hueco), 1.15, 1.05, 0); }
