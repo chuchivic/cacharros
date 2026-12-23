@@ -1,6 +1,6 @@
 // Metales y sus acabados. El dibujo (Côtes de Genève, perlado, cepillado, soleado) se calcula en el
 // sombreador a partir de la posición en la pieza: no hay texturas que descargar ni que se pixelen en macro.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.min.js';
 
 const FIN = { liso: 0, geneve: 1, perlado: 2, circular: 3, sol: 4, recto: 5, nylon: 6, mate: 7 };
 const comun = /* glsl */`

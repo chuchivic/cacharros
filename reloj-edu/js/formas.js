@@ -1,5 +1,5 @@
 // Taller de formas: perfiles 2D → sólidos con bisel (anglage), torneados y puentes por campos de distancia.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.min.js';
 import { TAU, rot } from './perfiles.js';
 
 export const circulo = (r, n = 48, c = [0, 0], a0 = 0) => Array.from({ length: n }, (_, i) => [c[0] + r * Math.cos(a0 + i / n * TAU), c[1] + r * Math.sin(a0 + i / n * TAU)]);

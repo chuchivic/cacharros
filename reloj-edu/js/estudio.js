@@ -1,5 +1,5 @@
 // El plató: luces, mesa, cámara con profundidad de campo y calidad que se adapta al equipo.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.min.js';
 
 export const FONDO = new THREE.Color(0xe4571f);
 const TAU = Math.PI * 2;

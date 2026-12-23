@@ -1,4 +1,4 @@
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.min.js';
 import { TAU } from './perfiles.js';
 import { DIA, SEMANA, FECHA } from './calibre.js';
 import { PULSO, pasoMotor, tension } from './motor.js';

@@ -1,6 +1,6 @@
 // Las piezas, dibujadas sobre las cotas del calibre. Nada aquí decide cómo se mueven:
 // cada fotograma solo copian los ángulos que salen de calibre.js y motor.js.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.min.js';
 import { TAU, rot } from './perfiles.js';
 import { EJES, ENGRANES, FECHA, SEMANA } from './calibre.js';
 import { solido, torno, eje, aroRubi, unir, circulo, radios, redondear, D, contornos, tornillo } from './formas.js';
