@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Banco de manos</title><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js"}}</script><body style="margin:0;background:#222"><script type="module">
+import { Mano3D, BASE } from './mano3d.js';
+const m = window.banco = await new Mano3D().carga(); document.body.append(m.c2);
+m.BASE = BASE; m.detector = async (delegate='CPU', modo='VIDEO') => { window.exports = {}; await new Promise(ok => { const e = document.createElement('script'); e.src = '../../vendor/mediapipe/vision_bundle.js'; e.onload = ok; document.head.append(e); }); m.modo = modo; const { HandLandmarker } = window.exports, B = new URL('../../vendor/mediapipe/', location.href).href;
+  m.hl = await HandLandmarker.createFromOptions({ wasmLoaderPath: B + 'vision_wasm_internal.js', wasmBinaryPath: B + 'vision_wasm_internal.wasm' }, { baseOptions: { modelAssetPath: B + 'hand_landmarker.task', delegate }, canvas: document.createElement('canvas'), runningMode: modo, numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 }); };
+let ts = 0; m.ve = (img, dt = 33.3) => { ts += dt; const r = m.modo === "IMAGE" ? m.hl.detect(img) : m.hl.detectForVideo(img, ts); const M = r.landmarks.map((l, i) => ({ l: l.map(p => [p.x, p.y, p.z]), w: r.worldLandmarks[i].map(p => [p.x, p.y, p.z]), left: r.handedness[i][0].categoryName === 'Left', score: r.handedness[i][0].score })); return M; };
+document.body.dataset.listo = 1;
+</script>

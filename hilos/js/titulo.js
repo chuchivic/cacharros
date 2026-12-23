@@ -1,0 +1,5 @@
+// Las letras del título cuelgan de verdad: cada una es un péndulo que el puntero empuja al pasar.
+export class Titulo {
+  constructor(el) { const t = el.textContent; el.setAttribute('aria-label', t); el.textContent = ''; this.l = [...t].map((c, i) => { const s = document.createElement('span'); s.textContent = c; s.setAttribute('aria-hidden', 'true'); el.append(s); return { s, a: .035 + i * .004, v: 0, k: 9 + i * .5 }; }); let px = null; addEventListener('pointermove', e => { if (document.body.dataset.fase !== 'portada') return; const dx = px === null ? 0 : e.clientX - px; px = e.clientX; for (const l of this.l) { const r = l.s.getBoundingClientRect(); if (e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY < r.bottom + 12 && e.clientY > r.top - 60) l.v -= Math.max(-.16, Math.min(.16, dx * .012)); } }); this.quieto = matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  avanza(dt) { if (this.quieto) return; for (const l of this.l) { l.v += (-l.k * Math.sin(l.a) - .22 * l.v) * dt; l.a += l.v * dt; l.s.style.transform = `rotate(${l.a.toFixed(4)}rad)`; } }
+}

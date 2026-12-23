@@ -1,0 +1,10 @@
+// Pasa los guiones por la mano 3D y por el modelo de verdad, y guarda lo que ve junto a la verdad: node graba.cjs carpeta [guion…]
+const { abre } = require('./nav.cjs'), fs = require('fs');
+const { execFile } = require('child_process');
+(async () => { const [, , dir, ...cual] = process.argv;
+  if (!cual.length) { const { GUION } = await import('./guiones.js'), L = Object.keys(GUION).sort((a, b) => GUION[b][0] - GUION[a][0]), n = 4, T = Array.from({ length: n }, () => []); L.forEach((g, i) => T[i % (2 * n) < n ? i % n : n - 1 - i % n].push(g)); await Promise.all(T.map(t => new Promise(ok => execFile('node', [__filename, dir, ...t], (e, o, r) => { console.log(o.split('\n').filter(l => /fot\./.test(l)).join('\n'), e ? r : ''); ok(); })))); return; }      // sin lista: todos, repartidos en cuatro procesos
+  fs.mkdirSync(dir, { recursive: true }); const n = await abre(), { p, s } = n; await p.goto(s.url + '/hilos/pruebas/mano3d/'); await p.waitForFunction(() => document.body.dataset.listo, null, { timeout: 60000 }); await p.evaluate(async () => { await banco.detector('CPU'); banco.G = await import('../guiones.js'); });
+  const lista = cual.length ? cual : await p.evaluate(() => Object.keys(banco.G.GUION));
+  for (const g of lista) { const t0 = Date.now(), r = await p.evaluate(async g => { const { GUION, pose } = banco.G, N = Math.round(GUION[g][0] * 30), out = []; for (let i = 0; i < 12; i++) banco.ve(banco.foto([pose(g, 0)]), i ? 33.3 : 2000);      // arranca ya enganchado
+      for (let i = 0; i < N; i++) { const t = i / 30, ex = .014; const im = banco.foto([t - ex, t - ex / 2, t].map(t => pose(g, Math.max(0, t)))), h = banco.ve(im), P = pose(g, Math.max(0, t - ex / 2)); out.push({ t, c: P.c, flex: P.flex, tapa: P.tapa ?? null, v: banco.verdad(banco.pon(P)), h }); } return out; }, g); fs.writeFileSync(`${dir}/${g}.json`, JSON.stringify(r)); console.log(g, r.length, 'fot.', r.filter(x => !x.h.length).length, 'sin mano', ((Date.now() - t0) / r.length).toFixed(0) + ' ms/fot'); }
+  await n.cierra(); })();
