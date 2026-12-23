@@ -1,0 +1,11 @@
+// ¿Se nota el fotograma que mide el buscador de segunda mano? node relevo.cjs datos quieta,rapido
+// El mismo vídeo por dos hilos de verdad: en uno el buscador mira de vez en cuando; en el otro, nunca. Diferencia entre sus puntos, en % de la palma.
+const { abre } = require('../../hilos/pruebas/nav.cjs'), path = require('path');
+(async () => {
+  const [, , datos, lista = 'quieta,rapido,giro'] = process.argv, D = path.resolve(datos);
+  await Promise.all(lista.split(',').map(async g => { const n = await abre({ vista: { width: 300, height: 200 }, extra: { '/d/': D + '/' } }), { p, s } = n; await p.goto(`${s.url}/ajena/?prueba`); const r = await p.evaluate(async g => {
+    const im = async (u, w) => { const i = new Image(); i.src = u; await i.decode(); return createImageBitmap(i, w ? { resizeWidth: w } : {}); }, H = [0, 1].map(() => new Worker('./js/rastreador.worker.js')), pide = (w, m, t) => new Promise((ok, ko) => { w.onmessage = e => { if (e.data.type === t) ok(e.data); else if (e.data.type === 'error') ko(new Error(e.data.error)); }; w.postMessage(m); });
+    const mu = await (await fetch('/d/' + g + '/0000.jpg')).blob(); for (const w of H) await pide(w, { type: 'init', sample: await createImageBitmap(mu, { resizeWidth: 640 }) }, 'ready');
+    const mira = [], resto = []; let u = 0; for (let k = 0; k < 75; k++) { const url = `/d/${g}/${String(k * 2).padStart(4, '0')}.jpg`, ts = 1000 + k * 66, R = await Promise.all(H.map(async (w, j) => pide(w, { type: 'frame', id: k, ts: j ? 500 + k * 4 : ts, bmp: await im(url, 640) }, 'result'))), es = ts - u > 1000; if (es) u = ts; const [a, b] = R.map(x => x.hands[0]?.l); if (!a || !b) continue; const A = 9 / 16, pal = Math.hypot(b[9][0] - b[0][0], (b[9][1] - b[0][1]) * A), e = a.reduce((v, q, i) => v + Math.hypot(q[0] - b[i][0], (q[1] - b[i][1]) * A), 0) / 21 / pal * 100; if (k) (es ? mira : resto).push(e); }
+    const m = a => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2), M = a => Math.max(...a).toFixed(2); return `${g}: uno por segundo ${m(mira)} % de media, ${M(mira)} % el peor (${mira.length}); los demás ${m(resto)} %, ${M(resto)} %`; }, g).catch(e => g + ' ' + e.message); console.log(r); await n.cierra(); }));
+})();

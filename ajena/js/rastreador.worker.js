@@ -3,7 +3,7 @@
 // En navegadores sin WebGL en hilos (iOS 16) esta misma página lo carga como script normal.
 const HILO = typeof importScripts === 'function';
 const BASE = new URL('../vendor/mediapipe/', HILO ? self.location.href : document.currentScript.src).href;
-let hl = null, h2 = null, last = 0, dos = false, mirado = 0, solo = 0, habia = false, lee = null;
+let hl = null, h2 = null, last = 0, dos = false, mirado = 0, solo = 0, ant = null, paso = 9, lee = null;
 
 async function grab(url, total, tick){
   const r = await fetch(url); if(!r.ok) throw new Error('No se pudo leer '+url+' ('+r.status+')');
@@ -38,10 +38,15 @@ async function init({sample}, post){
 const run = (m, post) => {
   const t = performance.now(); last = Math.max(last+1, Math.round(m.ts)); let r = null, error;
   const con = h => { last++; return h.detectForVideo(m.bmp, last); }, n = () => r ? r.landmarks.length : 0;
-  try { if(h2 && (dos || m.ts-mirado>900)){ r = con(h2); mirado = m.ts; if(n()>1){ dos = true; solo = 0; } else if(dos && ++solo>12) dos = false; } else { r = con(hl); if(!n() && habia && h2){ r = con(h2); mirado = m.ts; } } } catch(e){ error = String(e&&e.message||e); }
-  habia = n()>0; const ms = performance.now()-t; let px = null; try { const w = m.bmp.width, h = m.bmp.height; if(!lee || lee.canvas.width!==w || lee.canvas.height!==h){ const c = HILO ? new OffscreenCanvas(w,h) : document.createElement('canvas'); c.width = w; c.height = h; lee = c.getContext('2d',{alpha:false,willReadFrequently:true}); } lee.drawImage(m.bmp,0,0); px = { w, h, buf:lee.getImageData(0,0,w,h).data.buffer }; } catch(e){}
+  try { if(dos){ r = con(h2); mirado = m.ts; if(n()>1) solo = 0; else { if(++solo>9) con(hl); if(solo>12) dos = false; } } else { r = con(hl); if(!n() && ant && h2){ r = con(h2); mirado = m.ts; } } } catch(e){ error = String(e&&e.message||e); }
+  // cuánto se ha movido la mano desde la medida anterior, en palmas
+  const l0 = n() ? r.landmarks[0] : null; paso = l0 && ant ? [0,5,8,12,17,20].reduce((s,i)=>s+Math.hypot(l0[i].x-ant[i].x,l0[i].y-ant[i].y),0)/6/(Math.hypot(l0[9].x-l0[0].x,l0[9].y-l0[0].y)+1e-6) : 0; ant = l0;
+  const ms = performance.now()-t; let px = null; try { const w = m.bmp.width, h = m.bmp.height; if(!lee || lee.canvas.width!==w || lee.canvas.height!==h){ const c = HILO ? new OffscreenCanvas(w,h) : document.createElement('canvas'); c.width = w; c.height = h; lee = c.getContext('2d',{alpha:false,willReadFrequently:true}); } lee.drawImage(m.bmp,0,0); px = { w, h, buf:lee.getImageData(0,0,w,h).data.buffer }; } catch(e){}
   const hands = r ? r.landmarks.map((l,i)=>({ l:l.map(p=>[p.x,p.y,p.z]), w:r.worldLandmarks[i].map(p=>[p.x,p.y,p.z]), left:r.handedness[i][0].categoryName==='Left', score:r.handedness[i][0].score })) : [];
-  m.bmp.close && m.bmp.close(); post({type:'result', id:m.id, ts:m.ts, ms, tl:performance.now()-t-ms, dos, error, hands, px}, px ? [px.buf] : []);
+  post({type:'result', id:m.id, ts:m.ts, ms, tl:performance.now()-t-ms, dos, error, hands, px}, px ? [px.buf] : []);
+  // ¿hay otra mano? Se mira con la medida ya entregada y, si se puede, con la mano tranquila. Lo que diga de la primera no se usa: parte de un sitio viejo y daría un tirón
+  if(h2 && !dos && m.ts-mirado>(paso<.04 ? 1000 : 3500)) try { mirado = m.ts; if(con(h2).landmarks.length>1){ dos = true; solo = 0; } } catch(e){}
+  m.bmp.close && m.bmp.close();
 };
 if(!HILO) self.ajenaRastreo = {init,run}; else self.onmessage = async e => { const m = e.data, post = (o,tr) => self.postMessage(o,tr||[]);
   try { if(m.type==='init') await init(m,post); else if(m.type==='frame') run(m,post); } catch(x){ post({type:'error', error:String(x&&x.message||x)}); } };

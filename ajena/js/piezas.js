@@ -2,7 +2,7 @@
 // cada vértice sabe a qué pieza pertenece y de qué está hecho.
 import earcut from '../vendor/earcut/earcut.js';
 import { unit, cruz, mas, menos, por, dot, largo } from './util.js';
-export const MAT = { laton: 0, acero: 1, azul: 2, pavon: 3, rubi: 4, cuero: 5, oro: 6, cable: 7, geneva: 8, perla: 9 };
+export const MAT = { laton: 0, acero: 1, azul: 2, pavon: 3, rubi: 4, cuero: 5, oro: 6, cable: 7, geneva: 8, perla: 9, hueso: 11, tendon: 12, venda: 13, madera: 14, nogal: 15, sombra: 16 };
 const T2 = Math.PI * 2;
 export const PASO = 11;      // pos3 nor3 uv2 pieza mat hueco(0 = metido, 1 = a la vista; +2 = canto pulido)
 export class Taller {
@@ -11,7 +11,7 @@ export class Taller {
   nueva(hueso, o = {}) { this.piezas.push({ hueso, orden: o.orden ?? 0, gira: o.gira || null, c: null }); this.pieza = this.piezas.length - 1; this.en(); return this.pieza; }
   // dónde se trabaja: origen, eje z local, eje x local
   en(o = [0, 0, 0], z = [0, 0, 1], x = null) { z = unit(z); x ||= Math.abs(z[0]) < .9 ? [1, 0, 0] : [0, 1, 0]; x = unit(mas(x, z, -dot(x, z))); this.M = { o, x, y: cruz(z, x), z }; return this; }
-  de(mat, ao = 1) { this.mat = mat; this.ao = ao; return this; }
+  de(mat, ao = 1) { if (mat === 10) this.piezas[this.pieza].sombra = true; this.mat = mat; this.ao = ao; return this; }
   p(p, n, u, w, ao = this.ao) { const { o, x, y, z } = this.M, v = this.v; for (let k = 0; k < 3; k++) v.push(o[k] + x[k] * p[0] + y[k] * p[1] + z[k] * p[2]); for (let k = 0; k < 3; k++) v.push(x[k] * n[0] + y[k] * n[1] + z[k] * n[2]); v.push(u, w, this.pieza, this.mat, ao); return v.length / PASO - 1; }
   t(a, b, c) { this.i.push(a, b, c); }
   // perfil [[radio, altura, hueco?], …] girado sobre z. Los ángulos vivos se quedan vivos

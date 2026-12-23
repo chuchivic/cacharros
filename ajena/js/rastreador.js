@@ -31,7 +31,7 @@ export class Rastreador {
     const k = Math.min(1, 640 / Math.max(W, H)), s = this.chico, w2 = Math.round(W * k), h2 = Math.round(H * k); if (s.c.width !== w2 || s.c.height !== h2) { s.c.width = w2; s.c.height = h2; } s.g.drawImage(c, 0, 0, w2, h2); this.cu = cu;
     try { const b = await createImageBitmap(s.c), m = { type: 'frame', bmp: b, ts, id: ++this.est.n }; if (this.w) this.w.postMessage(m, [b]); else setTimeout(() => self.ajenaRastreo.run(m, r => this.llega(r)), 0); } catch (x) { this.ocupado = false; }
   }
-  resultado(m) { const ya = performance.now(); this.est.ms += (m.ms - this.est.ms) * .1; this.T.push(ya); while (this.T.length && ya - this.T[0] > 1000) this.T.shift(); this.est.fps = this.T.length; if (m.error) this.est.error = m.error; const cu = this.cu; this.ocupado = false; if (this.vivo && cu) { if (m.px) cu.mini = this.vista(m.px); this.al?.(m, cu); this.envia(); } }
+  resultado(m) { const ya = performance.now(); this.est.ms += (m.ms - this.est.ms) * .1; this.T.push(ya); while (this.T.length && ya - this.T[0] > 1000) this.T.shift(); this.est.fps = this.T.length; if (m.error) this.est.error = m.error; this.est.dos = m.dos; const cu = this.cu; this.ocupado = false; if (this.vivo && cu) { if (m.px) cu.mini = this.vista(m.px); this.al?.(m, cu); this.envia(); } }
   // lo llama la página cuando el fotograma ya está en pantalla
   pintado(ts) { this.L.push(performance.now() - ts); if (this.L.length > 60) this.L.shift(); this.est.total = mediana(this.L); }
 }

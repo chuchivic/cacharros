@@ -6,7 +6,7 @@
 <!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Miras tu mano por la cámara y ya no es la tuya. Es de relojería y se mueve exactamente como tú.">
+<meta name="description" content="Miras tu mano por la cámara y ya no es la tuya. Es de relojería, de hueso o de madera, y se mueve exactamente como tú.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f0f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <script type="module" src="./js/main.js"></script>
 </head>
 <body data-fase="portada">
-<canvas id="lienzo" aria-label="Una mano mecánica de latón y acero"></canvas>
+<canvas id="lienzo" aria-label="Una mano articulada en 3D"></canvas>
 <canvas id="marcas" aria-hidden="true"></canvas>
 <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
 <main id="portada">
@@ -28,8 +28,9 @@
   <p id="priv">El vídeo se procesa en tu aparato. Ninguna imagen sale de él ni se guarda.</p>
 </main>
 <p id="pista" role="status" aria-live="polite"></p>
-<nav id="barra" aria-label="Opciones"><button id="bgira">Cambiar de cámara</button><button id="bmide">Volver a medir</button><button id="bsale">Salir</button></nav>
+<nav id="barra" aria-label="Opciones"><button id="bgira">Cambiar de cámara</button><button id="bmide">Volver a medir</button><button id="bson">Quitar sonido</button><button id="bsale">Salir</button></nav>
 <section id="fallo" hidden role="alertdialog" aria-labelledby="tfallo"><div><h2 id="tfallo"></h2><p id="mfallo"></p><p class="fila"><button id="fotra" class="fuerte">Volver a intentarlo</button><button id="fsin">Ver sin cámara</button></p></div></section>
+<p id="nombre" aria-live="polite"></p>
 <pre id="debug" hidden></pre>
 <noscript><p>Ajena necesita JavaScript.</p></noscript>
 </body>
