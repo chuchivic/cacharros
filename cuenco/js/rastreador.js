@@ -56,9 +56,17 @@ export class Rastreador {
     F.n = F.n ? unit(mas(por(F.n, .4), r.n, .6)) : r.n; const n = F.n, Q = d.A.map((a, i) => [a, d.B[i], -1]), c = [0, 5, 9, 13, 17].reduce((s, i) => mas(s, Q[i], .2), [0, 0, 0]), cM = [0, 5, 9, 13, 17].reduce((s, i) => mas(s, M[i], .2), [0, 0, 0]), D = r.D, k = dot(n, c) * D; d.D = D; d.mal = r.e;
     return Q.map((q, i) => { const base = [0, 5, 9, 13, 17].includes(i), w = base ? 0 : dot(nm, menos(M[i], cM)) * D / -cM[2], e = dot(n, q), b = suave(.15, .35, Math.abs(dot(n, unit(q)))), z0 = -d.Z[i] * d.g; return clamp(Math.abs(e) > 1e-3 ? mix(z0, (k + w) / e - D, b) : z0, -14, 14); });
   }
+  // ¿Izquierda o derecha? De eso depende hacia dónde mira la palma. La etiqueta del modelo falla con la mano tumbada, así que vota junto a otra pista
+  // (aquí casi siempre se enseña la palma) y los votos se acumulan: una mano que se sigue sin perderla no puede cambiar de lado.
+  // Con la trasera, además, se recuerda de una aparición a otra: quien sujeta el móvil enseña siempre la misma mano.
+  cual(F, d, nueva) {
+    const P = i => [d.A[i], d.B[i]], [a, b, c] = [P(0), P(5), P(17)], ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), palma = Math.sign(ar) * suave(.12, .4, Math.abs(ar) / (Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - a[0], c[1] - a[1]) + 1e-9)), et = (d.der ? 1 : -1) * suave(.45, .9, d.nota ?? 1);
+    if (nueva) { const m = this.n === 1 ? this.memoria || 0 : 0; F.voto = 12 * palma + 5 * et; if (m && palma * et <= 0) F.voto = clamp(F.voto + m * .6, -90, 90); } else F.voto = clamp(F.voto + et + (this.n === 1 ? .9 : .7) * palma, -150, 150);
+    if (this.n === 1) this.memoria = F.voto; return F.voto >= 0 ? 1 : -1;
+  }
   pasa(i, d, ts, up) {
-    const F = this.f[i]; let dt = (ts - F.t) / 1000, nueva = !F.on; if (!(dt > .001) || nueva) dt = .033; if (nueva) { F.p.olvida(); F.z.olvida(); F.d.olvida(); F.n = null; F.ay = {}; F.voto = 0; if (up) { const M = d.A.map((a, k) => [a * d.D, d.B[k] * d.D, d.Z[k] - d.D]); F.voto = 3 * Math.sign(dot(normalPalma(M, 1).n, up)); } } F.t = ts; F.on = true;
-    F.voto = clamp(F.voto + (nueva ? 5 : 1) * (d.der ? 1 : -1), -12, 12); const chir = F.voto >= 0 ? 1 : -1; if (F.chir !== chir) F.n = null; F.chir = chir;      // izquierda o derecha, por votación
+    const F = this.f[i]; let dt = (ts - F.t) / 1000, nueva = !F.on; if (!(dt > .001) || nueva) dt = .033; if (nueva) { F.p.olvida(); F.z.olvida(); F.d.olvida(); F.n = null; F.ay = {}; F.voto = 0; } F.t = ts; F.on = true;
+    const chir = this.cual(F, d, nueva); if (F.chir !== chir) F.n = null; F.chir = chir;
     const Z = this.profundidad(F, d, up, chir);
     const v = new Float64Array(42); for (let k = 0; k < 21; k++) { v[k * 2] = d.A[k] * 1000; v[k * 2 + 1] = d.B[k] * 1000; }
     const p = F.p.pasa(v, dt, 2), z = F.z.pasa(Z, dt), D = F.d.pasa([Math.log(d.D) * 40], dt), dist = Math.exp(D[0] / 40); F.u = d.u; F.v = d.v; F.dist = dist; F.crudo = v;

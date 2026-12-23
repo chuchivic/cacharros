@@ -4,7 +4,7 @@ export const DIBUJO = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };
 struct Cam { view: mat4x4f, pr: vec4f, prm: vec4f, vid: vec4f, luz: vec4f, op: vec4f, md: vec4f };
 // view: rejilla → cámara (en celdas) · pr=(fx, fy, cerca, lejos) · prm=(radio de partícula, escala de la profundidad, ancho, alto) · vid=(ancho y alto del vídeo en píxeles de pantalla, espejo, h en cm)
-// luz=(dirección en cámara, fuerza) · op=(ver volumen, ver agua, piel falsa, tiempo) · md=(profundidad del centro de la mano, hay mano, 0, 0)
+// luz=(dirección en cámara, fuerza): solo para la mano de mentira · op=(ver volumen, ver agua, cubitos, escala del grosor) · md=(profundidad del centro de la mano, hay mano, segundos desde el dibujo anterior, 0)
 struct Cap { a: vec4f, b: vec4f };      // en cámara, en celdas
 @group(0) @binding(0) var<uniform> cam: Cam;
 @group(0) @binding(1) var<storage, read> parts: array<Part>;
@@ -55,14 +55,14 @@ struct FM { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
   if (r.x <= 0.0) { discard; }
   let d = -rd.z * r.x;
   var o: FM;
-  o.c = vec4f(r.yz, d - cam.md.x, 1.0 + f32(in.i % 48u));      // normal xy, profundidad relativa, cápsula
+  o.c = vec4f(r.yz, d - cam.md.x, 1.0 + f32(in.i));      // normal xy, profundidad relativa, cápsula
   let p = aClip(rd * r.x);
   o.z = p.z / p.w;
   return o;
 }
 
 // ---- partículas ----
-struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32 };
+struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) cz: f32, @location(2) @interpolate(flat) r: f32 };
 fn mkv(pi: u32, vi: u32) -> VOut {
   let corner = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u));
   let p = parts[pi];
@@ -72,11 +72,12 @@ fn mkv(pi: u32, vi: u32) -> VOut {
   let l = length(vv);
   let e = select(vec2f(1.0, 0.0), vv / max(l, 0.0001), l > 0.01);
   let k = 1.0 + min(l * 0.55, 2.2);
-  let r = cam.prm.x / sqrt(sqrt(k));
+  let r = cam.prm.x * p.vel.w / sqrt(sqrt(k));
   let o2 = e * (corner.x * r * k) + vec2f(-e.y, e.x) * (corner.y * r);
   var o: VOut;
   o.pos = aClip(vc + vec3f(o2, 0.0));
   o.uv = corner;
+  o.r = cam.prm.x * p.vel.w;
   o.cz = vc.z;
   if (p.pos.w < -0.5 || vc.z > -cam.pr.z * 1.5) { o.pos = vec4f(2.0, 2.0, 2.0, 1.0); }
   return o;
@@ -86,14 +87,70 @@ fn mkv(pi: u32, vi: u32) -> VOut {
 @fragment fn fs_prof(in: VOut) -> @location(0) f32 {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
-  return -(in.cz + sqrt(max(1.0 - r2, 0.0)) * cam.prm.x);
+  return -(in.cz + sqrt(max(1.0 - r2, 0.0)) * in.r);
 }
 @fragment fn fs_grosor(in: VOut) -> @location(0) vec4f {
   let r2 = dot(in.uv, in.uv);
   if (r2 > 1.0) { discard; }
   let m = textureLoad(tMano, vec2i(in.pos.xy * cam.op.w), 0);      // lo que cae por detrás de la mano no cuenta
   if (m.w > 0.5 && -in.cz > m.z + cam.md.x + 1.0) { discard; }
-  return vec4f(2.0 * cam.prm.x * sqrt(max(1.0 - r2, 0.0)) * 0.42, 0.0, 0.0, 0.0);
+  return vec4f(2.0 * in.r * sqrt(max(1.0 - r2, 0.0)) * 0.42, 0.0, 0.0, 0.0);
+}
+
+// ---- cubitos: uno por partícula, como en piscina-voxels. Cada uno es un cuadrado en el que se corta el rayo con el cubo ----
+struct QO { @builtin(position) pos: vec4f, @location(0) @interpolate(flat) c: vec3f, @location(1) @interpolate(flat) s: f32, @location(2) @interpolate(flat) tono: vec3f, @location(3) q: vec2f };
+fn rampa(t: f32) -> vec3f {      // la misma idea que la piscina: azul hondo en calma, espuma al correr
+  let a = vec3f(0.002, 0.054, 0.195); let b = vec3f(0.010, 0.397, 0.672); let c = vec3f(0.212, 0.791, 0.913); let d = vec3f(0.905, 1.0, 1.0);
+  return mix(mix(a, b, clamp(t * 3.0, 0.0, 1.0)), mix(c, d, clamp(t * 3.0 - 2.0, 0.0, 1.0)), clamp(t * 3.0 - 1.0, 0.0, 1.0));
+}
+fn cubo(pi: u32, vi: u32) -> QO {
+  let p = parts[pi];
+  let vc = (cam.view * vec4f(p.pos.xyz, 1.0)).xyz;
+  let s = 0.41 * (0.62 + 0.38 * p.vel.w) * max(p.vel.w, 1.0);
+  let e = vec2f(select(-1.0, 1.0, (vi & 1u) == 1u), select(-1.0, 1.0, (vi & 2u) == 2u)) * s * 1.85;
+  var o: QO;
+  o.c = vc;
+  o.s = s;
+  let pt = vec3f(vc.xy + e, vc.z);
+  o.pos = aClip(pt);
+  o.q = pt.xy / -pt.z;
+  let n = pcg2(pi);
+  o.tono = rampa(clamp(length(p.vel.xyz) * cam.vid.w / 330.0 + 0.10 + 0.24 * n, 0.0, 1.0));
+  if (p.pos.w < -0.5 || vc.z > -cam.pr.z * 1.5) { o.pos = vec4f(2.0, 2.0, 2.0, 1.0); }
+  return o;
+}
+fn pcg2(v: u32) -> f32 { let s = v * 747796405u + 2891336453u; let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return f32((w >> 22u) ^ w) / 4294967296.0; }
+@vertex fn vs_cubo(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> QO { return cubo(surf[ii], vi); }
+@vertex fn vs_cubo2(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> QO { return cubo(ii, vi); }
+struct FC { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
+@fragment fn fs_cubo(in: QO) -> FC {
+  let rd = vec3f(in.q, -1.0);
+  let M = mat3x3f(cam.view[0].xyz, cam.view[1].xyz, cam.view[2].xyz);      // a los ejes del mundo: los cubos van a plomo
+  let ro = -in.c * M;
+  let d = rd * M;
+  let inv = 1.0 / select(d, vec3f(1e-5), abs(d) < vec3f(1e-5));
+  let t1 = (-sign(inv) * in.s - ro) * inv;
+  let t2 = (sign(inv) * in.s - ro) * inv;
+  let tn = max(max(t1.x, t1.y), t1.z);
+  if (tn > min(min(t2.x, t2.y), t2.z)) { discard; }
+  let u = abs((ro + d * tn) / in.s);
+  var n = vec3f(0.0);
+  var borde = 0.0;
+  if (tn == t1.x) { n.x = -sign(d.x); borde = max(u.y, u.z); } else if (tn == t1.y) { n.y = -sign(d.y); borde = max(u.x, u.z); } else { n.z = -sign(d.z); borde = max(u.x, u.y); }
+  var asoma = 0.0;      // borde limpio contra la mano
+  let ro2 = max(1.0, cam.prm.w / 800.0);
+  for (var i = 0; i < 5; i++) {
+    let o = vec2f(f32(i & 1) * 2.0 - 1.0, f32(i >> 1u) * 2.0 - 1.0) * ro2 * select(1.0, 0.0, i == 4);
+    let k = textureLoad(tMano, clamp(vec2i(in.pos.xy + o), vec2i(0), vec2i(cam.prm.zw) - vec2i(1)), 0);
+    asoma += select(1.0, 1.0 - smoothstep(-0.25, 0.35, tn - k.z - cam.md.x), k.w > 0.5) * 0.2;
+  }
+  if (asoma < 0.02) { discard; }
+  let luz = 0.50 + 0.62 * max(n.y, 0.0) + 0.16 * n.x + 0.10 * n.z;
+  var o: FC;
+  o.c = vec4f(sqrt(clamp(in.tono * luz + vec3f(0.10, 0.16, 0.18) * smoothstep(0.78, 0.95, borde) * (0.4 + max(n.y, 0.0)), vec3f(0.0), vec3f(1.0))), asoma);
+  let p = aClip(rd * tn);
+  o.z = p.z / p.w;
+  return o;
 }
 
 @group(0) @binding(0) var src: texture_2d<f32>;
@@ -130,10 +187,33 @@ fn mkv(pi: u32, vi: u32) -> VOut {
 @group(0) @binding(5) var video: texture_2d<f32>;
 @group(0) @binding(6) var mini: texture_2d<f32>;
 @group(0) @binding(7) var mM: texture_2d<f32>;
+@group(0) @binding(8) var<uniform> capA: array<Cap, 96>;
+@group(0) @binding(9) var<uniform> capB: array<Cap, 96>;
+@group(0) @binding(10) var pel: texture_2d<f32>;
 struct SV { @builtin(position) pos: vec4f };
+// luz de la escena, sacada del propio vídeo: de qué lado viene, de qué color y cuánta
+struct FO { @builtin(position) pos: vec4f, @location(0) @interpolate(flat) L: vec3f, @location(1) @interpolate(flat) col: vec3f, @location(2) @interpolate(flat) med: vec3f };
 @vertex fn vs_full(@builtin(vertex_index) vi: u32) -> SV {
   var o: SV;
   o.pos = vec4f(f32((vi << 1u) & 2u) * 2.0 - 1.0, f32(vi & 2u) * 2.0 - 1.0, 0.0, 1.0);
+  return o;
+}
+@vertex fn vs_final(@builtin(vertex_index) vi: u32) -> FO {
+  var o: FO;
+  o.pos = vec4f(f32((vi << 1u) & 2u) * 2.0 - 1.0, f32(vi & 2u) * 2.0 - 1.0, 0.0, 1.0);
+  var s = vec3f(0.0); var b = vec3f(0.0); var g = vec2f(0.0); var w = 0.0; var t = 0.0;
+  for (var i = 0; i < 64; i++) {
+    let q = vec2i(i % 8, i / 8) * 3 + vec2i(1);
+    let c = textureLoad(mini, q, 0).rgb; let c2l = c * c; let l = dot(c2l, vec3f(0.25, 0.65, 0.10));
+    s += c2l / 64.0; let k = l * l; b += c2l * k; w += k; g += vec2f(f32(q.x) - 11.5, 11.5 - f32(q.y)) / 11.5 * k; t += l / 64.0;
+  }
+  b /= max(w, 1e-6); g /= max(w, 1e-6);
+  if (c2.vid.z > 0.5) { g.x = -g.x; }
+  let up = (c2.view * vec4f(0.0, 1.0, 0.0, 0.0)).xyz;
+  o.L = normalize(up * 0.85 + vec3f(g.x * 1.4, g.y * 0.4, 0.12));      // casi siempre cae de arriba; el lado lo dice la imagen
+  let lb = dot(b, vec3f(0.25, 0.65, 0.10));
+  o.col = mix(vec3f(1.0), b / max(lb, 1e-3), 0.55) * clamp(0.22 + 1.1 * sqrt(lb), 0.3, 1.15);
+  o.med = s;
   return o;
 }
 fn uvV(p: vec2f) -> vec2f {      // píxel de pantalla → vídeo (centrado, recortado y, en la frontal, en espejo)
@@ -163,26 +243,99 @@ fn dsmp(p: vec2f) -> vec2f {      // reescalado bilateral de la profundidad: (pr
 }
 fn rayo(p: vec2f) -> vec3f { return vec3f(vec2f(p.x / c2.prm.z * 2.0 - 1.0, 1.0 - p.y / c2.prm.w * 2.0) / c2.pr.xy, -1.0); }
 fn aPix(p: vec3f) -> vec2f { let n = p.xy * c2.pr.xy / max(-p.z, 0.1); return vec2f((n.x * 0.5 + 0.5) * c2.prm.z, (0.5 - n.y * 0.5) * c2.prm.w); }
-fn entorno(R: vec3f) -> vec3f {      // lo que se refleja: la propia escena, borrosa, y una ventana de luz arriba
+fn entorno(R: vec3f, L: vec3f, luz: vec3f) -> vec3f {      // lo que se refleja: la propia escena, borrosa, y una ventana de luz arriba
   let u = vec2f(0.5 + R.x * 0.42 * select(1.0, -1.0, c2.vid.z > 0.5), 0.5 - R.y * 0.42);
   let c = textureSampleLevel(mini, smp, u, 0.0).rgb;
-  let L = normalize(c2.luz.xyz);
   let a = dot(R, L);
-  return c * c * (1.0 + 1.2 * max(R.y, 0.0)) + c2.luz.w * (smoothstep(0.86, 0.93, a) * 2.6 + smoothstep(0.2, 1.0, a) * 0.5);
+  return c * c * (1.0 + 1.2 * max(R.y, 0.0)) + luz * (smoothstep(0.84, 0.92, a) * 3.0 + smoothstep(0.2, 1.0, a) * 0.40);
 }
-@fragment fn fs_final(@builtin(position) fp: vec4f) -> @location(0) vec4f {
-  let p = fp.xy;
+fn mascara(p: vec2f) -> vec4f { return textureLoad(mM, clamp(vec2i(p), vec2i(0), vec2i(c2.prm.zw) - vec2i(1)), 0); }
+// lo que el agua le hace a la luz que llega a la piel en P: sombra suave y cáusticas (donde la superficie se curva como una lente, la luz se junta)
+fn paso(P: vec3f, L: vec3f) -> vec3f {
+  var s = 0.0;
+  for (var i = 0; i < 3; i++) { let q = P + L * (0.8 + 1.7 * f32(i)); s += textureSampleLevel(tT, smp, aPix(q) / c2.prm.zw, 0.0).r / 3.0; }
+  if (s < 0.004) { return vec3f(1.0); }
+  let q = aPix(P + L * 1.6); let e = max(2.0, 0.75 * c2.pr.y * c2.prm.w * 0.5 / max(-P.z, 1.0));
+  let c = dsmp(q); if (c.y <= 0.0 || c.x >= -P.z) { return vec3f(1.0 - 0.20 * smoothstep(0.1, 2.2, s)); } let a = dsmp(q + vec2f(e, 0.0)); let b = dsmp(q - vec2f(e, 0.0)); let u = dsmp(q + vec2f(0.0, e)); let d = dsmp(q - vec2f(0.0, e));
+  var k = 0.0;
+  let cob = a.y * b.y * u.y * d.y * c.y;      // donde el agua se acaba no hay lente: se apaga poco a poco
+  if (cob > 0.0) { let lap = clamp((a.x + b.x + u.x + d.x) * 0.25 - c.x, -0.5, 0.5); k = lap * smoothstep(0.45, 0.15, abs(lap)) * smoothstep(0.0, 1.0, cob) * smoothstep(0.0, 0.6, -P.z - c.x); }
+  let f = smoothstep(0.1, 2.2, s);
+  return vec3f(1.0 - 0.20 * f) + vec3f(1.0, 0.97, 0.90) * clamp(k * 4.5, -0.14, 0.75) * (0.25 + 0.75 * f);
+}
+// película de agua sobre la piel: se queda donde ha tocado, resbala despacio y se seca. Vive en pantalla, pero pegada a cada hueso de la mano
+@fragment fn fs_pelicula(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+  let p = fp.xy / c2.prm.y;
+  let m = mascara(p);
+  if (m.w < 0.5) { return vec4f(0.0); }
+  let dm = m.z + c2.md.x;
+  let P = rayo(p) * dm;
+  let i = u32(m.w + 0.5) - 1u;
+  let A = capA[i]; let B = capB[i];
+  let ba = A.b.xyz - A.a.xyz; let bb = B.b.xyz - B.a.xyz;
+  let t = clamp(dot(P - A.a.xyz, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+  let o = P - (A.a.xyz + ba * t);
+  let up = (c2.view * vec4f(0.0, 1.0, 0.0, 0.0)).xyz;
+  var v = vec2f(0.0);
+  if (B.a.w > 0.0) {
+    let w = cross(normalize(ba + vec3f(1e-5)), normalize(bb + vec3f(1e-5)));
+    let Q = B.a.xyz + bb * t + o + cross(w, o);
+    let q0 = textureSampleLevel(pel, smp, aPix(Q) / c2.prm.zw, 0.0).rg;
+    let q1 = textureSampleLevel(pel, smp, aPix(Q + up * (1.3 / c2.vid.w) * c2.md.z) / c2.prm.zw, 0.0).rg;      // resbala algo más de un centímetro por segundo
+    if (q0.y > 0.25) { v = q0 / q0.y; }
+    if (q0.y < 0.95) {      // la silueta estrena píxeles en cada movimiento: heredan de un poco más adentro
+      let q2 = textureSampleLevel(pel, smp, aPix(Q - vec3f(m.xy, 0.0) * 0.9) / c2.prm.zw, 0.0).rg;
+      if (q2.y > 0.25) { v.x = max(v.x, q2.x / q2.y); }
+    }
+    if (q1.y > 0.25) { v.x = max(v.x, q1.x / q1.y * exp(-c2.md.z * 1.1)); }
+  }
+  let s = textureLoad(dT, vec2i(fp.xy), 0).r;
+  let toca = select(0.0, 1.0, s > 0.0 && s < dm + 0.4 && dm - s < 2.4);
+  let x = v.x * exp(-c2.md.z / 16.0);
+  return vec4f(max(x, mix(x, 1.0, toca * min(c2.md.z * 14.0, 1.0))), 1.0, 0.0, 0.0);
+}
+@fragment fn fs_final(in: FO) -> @location(0) vec4f {
+  let p = in.pos.xy;
+  let L0 = in.L;
+  let luz = in.col;
   var col = foto(p);
   let m = textureLoad(mM, vec2i(p), 0);
   let hay = m.w > 0.5;
   let dm = m.z + c2.md.x;
+  if (hay && c2.op.y > 0.5) {      // la piel: sombra y cáusticas del agua, y brillo donde está mojada
+    let P = rayo(p) * dm;
+    col *= paso(P, L0);
+    let w0 = textureSampleLevel(pel, smp, p / c2.prm.zw, 0.0).rg;
+    let l0 = dot(col, vec3f(0.25, 0.65, 0.10));
+    let r = max(1.5, c2.pr.y * c2.prm.w * 0.5 / dm);      // píxeles por celda
+    let gx = dot(foto(p + vec2f(r * 0.14, 0.0)) - foto(p - vec2f(r * 0.14, 0.0)), vec3f(0.25, 0.65, 0.10));
+    let gy = dot(foto(p + vec2f(0.0, r * 0.14)) - foto(p - vec2f(0.0, r * 0.14)), vec3f(0.25, 0.65, 0.10));
+    let w = smoothstep(0.10, 0.62, w0.x / max(w0.y, 0.01)) * smoothstep(0.02, 0.2, w0.y);
+    if (w > 0.01) {
+      var n2 = vec2f(0.0); var k2 = 0.0;
+      for (var i = 0; i < 12; i++) { let a = f32(i) * 2.399; let q = mascara(p + vec2f(cos(a), sin(a)) * r * sqrt((f32(i) + 0.5) / 12.0) * 1.9); if (q.w > 0.5) { let k = exp(-abs(q.z - m.z) * 0.8); n2 += q.xy * k; k2 += k; } }
+      n2 = select(m.xy, n2 / k2, k2 > 0.0) - vec2f(gx, -gy) * 2.6 / max(l0, 0.04);      // las rayas de la piel rizan la película
+      n2 *= min(1.0, 0.97 / max(length(n2), 1e-3));
+      let n = vec3f(n2, sqrt(max(1.0 - dot(n2, n2), 0.02)));
+      let V = normalize(-P);
+      let ndv = max(dot(n, V), 0.0);
+      let R = reflect(-V, n);
+      let med = max(dot(in.med, vec3f(0.25, 0.65, 0.10)), 0.02);
+      var piel = mix(vec3f(l0), col, 1.18) * 0.80;                                   // mojada: más oscura y más viva
+      piel += col * smoothstep(1.0, 2.6, l0 / med) * 0.35;                            // y lo que ya brillaba, brilla más
+      piel += entorno(R, L0, luz) * (0.05 + 0.6 * pow(1.0 - ndv, 3.0)) + luz * (pow(max(dot(R, L0), 0.0), 26.0) * 0.55 + pow(max(dot(R, L0), 0.0), 140.0) * 0.8);
+      let L1 = normalize(L0 * 0.75 + V);      // y el reflejo de la habitación, que al mirar la palma de frente es el que hace brillar la piel
+      let h1 = max(dot(R, L1), 0.0); piel += luz * (pow(h1, 18.0) * 0.10 + pow(h1, 90.0) * 0.42);
+      col = mix(col, max(piel, vec3f(0.0)), w);
+    }
+  }
   if (c2.op.x > 0.0 && hay) {      // ?debug: el volumen encima del vídeo
     let n = vec3f(m.xy, sqrt(max(1.0 - dot(m.xy, m.xy), 0.0)));
-    let i = m.w - 1.0;
+    let i = (m.w - 1.0) - 48.0 * floor((m.w - 0.5) / 48.0);
     let tono = select(vec3f(1.0, 0.45, 0.2), vec3f(0.1, 0.8, 0.95), i < 14.5);
     col = mix(col, tono * tono * (0.12 + 0.88 * max(dot(n, normalize(vec3f(0.3, 0.7, 0.6))), 0.0)), c2.op.x);
   }
-  if (c2.op.y > 0.5) {
+  if (c2.op.y > 0.5 && c2.op.z < 0.5) {
     let s = dsmp(p);
     // cuánto asoma el agua por delante de la mano: con varias muestras alrededor y desvaneciéndose al tocar la piel, para que el borde no salga recortado
     var asoma = 0.0;
@@ -190,7 +343,7 @@ fn entorno(R: vec3f) -> vec3f {      // lo que se refleja: la propia escena, bor
     for (var i = 0; i < 9; i++) {
       let o = vec2f(f32(i % 3 - 1), f32(i / 3 - 1)) * ro;
       let k = textureLoad(mM, clamp(vec2i(p + o), vec2i(0), vec2i(c2.prm.zw) - vec2i(1)), 0);
-      asoma += select(1.0, 1.0 - smoothstep(-0.75, 0.15, s.x - k.z - c2.md.x), k.w > 0.5) / 9.0;
+      asoma += select(1.0, 1.0 - smoothstep(-1.10, -0.22, s.x - k.z - c2.md.x), k.w > 0.5) / 9.0;      // una capa muy fina ya no es agua: es piel mojada
     }
     let a = smoothstep(0.15, 0.85, s.y) * asoma;
     if (a > 0.003 && s.x > 0.0) {
@@ -210,13 +363,15 @@ fn entorno(R: vec3f) -> vec3f {      // lo que se refleja: la propia escena, bor
       let T = refract(-V, n, 0.752);
       let L = select(clamp(th, 1.0, 6.0), clamp(dm - s.x, 0.15, 9.0), hay && dm > s.x);
       let q = P0 + T * (L / max(-T.z, 0.3));
-      let fondo = foto(aPix(q));
+      let pq = aPix(q);
+      var fondo = foto(pq);
+      if (hay && dm > s.x) { fondo *= paso(rayo(p) * dm, L0) * 1.04; }
       // grosor: hasta la piel si hay mano debajo; el agua de verdad casi no tiñe, solo enfría un poco
       let cm = min(select(th * 0.35, L, hay && dm > s.x), 9.0 / c2.vid.w) * c2.vid.w;
       let tr = exp(-cm * vec3f(0.050, 0.016, 0.011));
       var agua = fondo * tr * 0.97 + vec3f(0.012, 0.030, 0.034) * (1.0 - tr.r);
-      agua = mix(agua, entorno(reflect(-V, n)), F);
-      agua += c2.luz.w * vec3f(1.0, 0.98, 0.94) * pow(max(dot(reflect(-V, n), normalize(c2.luz.xyz)), 0.0), 260.0) * 2.0 * smoothstep(0.9, 1.0, s.y) * smoothstep(0.12, 0.45, ndv);
+      agua = mix(agua, entorno(reflect(-V, n), L0, luz), F);
+      agua += luz * pow(max(dot(reflect(-V, n), L0), 0.0), 220.0) * 4.0 * smoothstep(0.9, 1.0, s.y) * smoothstep(0.12, 0.45, ndv);
       col = mix(col, agua, a);
     }
   }

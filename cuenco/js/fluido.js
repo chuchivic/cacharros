@@ -1,6 +1,7 @@
 // Motor: búferes, pasadas y lectura asíncrona. Una celda mide h cm; el mundo llega ya en ejes con la gravedad hacia −y.
 import { FLUIDO } from './fluido.wgsl.js';
 import { NCAP } from './mano.js';
+import { COLGAR } from './gotas.js';
 export const G = 981;
 export const PASO_B = 128 + NCAP * 2 * 64, MAXPASOS = 8;
 const CAJA = [21, 15.5, 21];      // cm: la mano justa. Lo que sale sigue cayendo sin rejilla
@@ -24,9 +25,9 @@ export class Fluido {
     const g = this.g = [Math.ceil((CJ[0] / h + 1) / 8) * 8 - 1, Math.ceil((CJ[1] / h + 1) / 8) * 8 - 1, Math.ceil((CJ[2] / h + 1) / 4) * 4 - 1], D = this.D = g.map(v => v + 1), N3 = this.N3 = D[0] * D[1] * D[2]; this.nt = N3 / 256;
     this.n = Math.ceil(N.ml / h ** 3 * PPC / 64) * 64; this.mlParte = h ** 3 / PPC; this.semilla = 1; this.res = []; this.pasos = 0;
     const U = GPUBufferUsage, mk = (size, usage = U.STORAGE | U.COPY_DST | U.COPY_SRC) => { const b = dev.createBuffer({ size, usage }); this.res.push(b); return b; };
-    const B = this.B = { parts: mk(this.n * 80), acc: mk(N3 * 24), marker: mk(N3 * 4), grid: mk(N3 * 16), gridOld: mk(N3 * 16), ctype: mk(N3 * 4), pr: mk(N3 * 4), coef: mk(N3 * 8), sol: mk(N3 * 16), cri: mk(this.nt * 16), surf: mk(this.n * 4), tes: mk(16 + this.nt * 8, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ind: mk(32, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), par: mk(80, U.UNIFORM | U.COPY_DST), paso: mk(PASO_B, U.UNIFORM | U.COPY_DST), etapa: mk(PASO_B * MAXPASOS, U.COPY_SRC | U.COPY_DST) };
+    const B = this.B = { parts: mk((this.n + COLGAR) * 80), acc: mk(N3 * 24), marker: mk(N3 * 4), grid: mk(N3 * 16), gridOld: mk(N3 * 16), ctype: mk(N3 * 4), pr: mk(N3 * 4), coef: mk(N3 * 8), sol: mk(N3 * 16), cri: mk(this.nt * 16), surf: mk(this.n * 4), tes: mk(16 + this.nt * 8, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), ind: mk(80, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC), par: mk(80, U.UNIFORM | U.COPY_DST), paso: mk(PASO_B, U.UNIFORM | U.COPY_DST), etapa: mk(PASO_B * MAXPASOS, U.COPY_SRC | U.COPY_DST) };
     this.par = { kd: op.kd ?? 14, flip: op.flip ?? .95, adh: op.adh ?? 1.3, peli: op.peli ?? 38, roce: op.roce ?? 1.2, coh: op.coh ?? .5, une: op.une ?? .3 }; this.escribePar();
-    this.lee = Array.from({ length: 3 }, () => ({ b: mk(32, U.COPY_DST | U.MAP_READ), libre: true })); this.est = { vivas: 0, mano: 0, surf: 0 };
+    this.lee = Array.from({ length: 3 }, () => ({ b: mk(80, U.COPY_DST | U.MAP_READ), libre: true })); this.est = { vivas: 0, mano: 0, surf: 0, yemas: new Array(10).fill(0) };
     this.st = new ArrayBuffer(PASO_B * MAXPASOS); this.vacia();
     const bg = (k, m) => dev.createBindGroup({ layout: tubos[k].getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
     this.bg = {
@@ -38,6 +39,8 @@ export class Fluido {
   }
   escribePar() { const { h, g, D } = this, p = this.par, b = new ArrayBuffer(80), u = new Uint32Array(b), f = new Float32Array(b), gc = G / h; u.set([...g, this.n, ...D, this.N3]); f.set([this.dt, p.kd, p.flip, 4.5 / this.dt, PPC, p.adh * gc, p.peli, p.roce, p.coh * gc, p.une / h, 4 / h, 0], 8); this.dev.queue.writeBuffer(this.B.par, 0, b); }
   vacia() { const F = new Float32Array(this.n * 20); for (let i = 0; i < this.n; i++) F[i * 20 + 3] = -1; this.dev.queue.writeBuffer(this.B.parts, 0, F); this.dev.queue.writeBuffer(this.B.ind, 0, new Uint32Array([4, 0, 0, 0, 0, 0, 0, 0])); }
+  // Gotas colgantes: van detrás de las demás partículas, solo para dibujarlas. L: [x, y, z, radio] en cm, mundo
+  cuelga(L, o) { const f = new Float32Array(COLGAR * 20), h = this.h; for (let i = 0; i < COLGAR; i++) { const g = L[i]; f.set(g ? [(g[0] - o[0]) / h, (g[1] - o[1]) / h, (g[2] - o[2]) / h, 0, 0, 0, 0, g[3] / h / .74] : [0, 0, 0, -1], i * 20); } this.dev.queue.writeBuffer(this.B.parts, this.n * 80, f); }
   // Prepara el subpaso k. o = esquina de la rejilla (cm, mundo). manos = [{caps, vel, grupo, c, r}] en cm y cm/s.
   paso(k, { g = [0, -G, 0], o, despl = [0, 0, 0], nacen = 0, tipo = 0, src = [0, 0, 0], rad = .6, vsrc = [0, -60, 0], ymin = -60, ymax = 60, ancho = 60, yMano = 0, manos = [] }) {
     const h = this.h, f = new Float32Array(this.st, k * PASO_B, PASO_B / 4), u = new Uint32Array(this.st, k * PASO_B, PASO_B / 4), R = (v, i, n) => (v - o[n]) / h;
@@ -49,15 +52,15 @@ export class Fluido {
   codifica(enc, n, tw) {
     this.dev.queue.writeBuffer(this.B.etapa, 0, this.st, 0, PASO_B * n); const D = this.D, dg = [Math.ceil(D[0] / 8), Math.ceil(D[1] / 4), Math.ceil(D[2] / 2)], dp = [Math.ceil(this.n / 64)];
     for (let i = 0; i < n; i++) {
-      enc.copyBufferToBuffer(this.B.etapa, i * PASO_B, this.B.paso, 0, PASO_B); enc.clearBuffer(this.B.ind, 4, 4); enc.clearBuffer(this.B.ind, 16, 16);
+      enc.copyBufferToBuffer(this.B.etapa, i * PASO_B, this.B.paso, 0, PASO_B); enc.clearBuffer(this.B.ind, 4, 4); enc.clearBuffer(this.B.ind, 16, 64);
       const w = tw && { querySet: tw, ...(i === 0 ? { beginningOfPassWriteIndex: 0 } : {}), ...(i === n - 1 ? { endOfPassWriteIndex: 1 } : {}) }, p = enc.beginComputePass(w && (i === 0 || i === n - 1) ? { timestampWrites: w } : {});
       const c = (k, d) => { p.setPipeline(tubos[k]); p.setBindGroup(0, this.bg[k]); p.dispatchWorkgroups(...d); };
       c('p2g', dp); c('criba', [Math.ceil(this.nt / 64)]); c('solidos', dg); c('grid_update', dg); c('divergence', dg); const ci = k => { p.setPipeline(tubos[k]); p.setBindGroup(0, this.bg[k]); p.dispatchWorkgroupsIndirect(this.B.tes, 0); }; if (this.cpu) for (let t = 0; t < this.td * 4; t++) { ci('press_color0'); ci('press_color1'); } else for (let t = 0; t < this.td; t++) ci('press_tile'); c('project', dg); c('g2p', dp); p.end(); this.pasos++;
     }
-    const L = this.lee.find(l => l.libre); if (L && n) { L.libre = false; enc.copyBufferToBuffer(this.B.ind, 0, L.b, 0, 32); this.pend = L; }
+    const L = this.lee.find(l => l.libre); if (L && n) { L.libre = false; enc.copyBufferToBuffer(this.B.ind, 0, L.b, 0, 80); this.pend = L; }
   }
   // tras enviar: recoge los contadores sin parar a la GPU
-  recoge() { const L = this.pend; this.pend = null; if (L) L.b.mapAsync(GPUMapMode.READ).then(() => { const u = new Uint32Array(L.b.getMappedRange()); this.est = { surf: u[1], vivas: u[5], mano: u[6], mlMano: u[6] * this.mlParte, mlVivas: u[5] * this.mlParte }; L.b.unmap(); L.libre = true; }).catch(() => {}); }
+  recoge() { const L = this.pend; this.pend = null; if (L) L.b.mapAsync(GPUMapMode.READ).then(() => { const u = new Uint32Array(L.b.getMappedRange()); this.est = { surf: u[1], vivas: u[5], mano: u[6], mlMano: u[6] * this.mlParte, mlVivas: u[5] * this.mlParte, yemas: [...u.subarray(8, 18)] }; L.b.unmap(); L.libre = true; }).catch(() => {}); }
   async leeTodo(buf, size) { const s = this.dev.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = this.dev.createCommandEncoder(); e.copyBufferToBuffer(buf, 0, s, 0, size); this.dev.queue.submit([e.finish()]); await s.mapAsync(GPUMapMode.READ); const r = s.getMappedRange().slice(0); s.unmap(); s.destroy(); return r; }
   tubos() { return tubos; }
   destruye() { this.res.forEach(b => b.destroy()); }

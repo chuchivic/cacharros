@@ -27,8 +27,19 @@
   <p id="priv">Todo se procesa en tu aparato y ninguna imagen sale de él. También usa el sensor de inclinación, si le dejas, para saber hacia dónde cae el agua.</p>
 </main>
 <p id="pista" role="status" aria-live="polite"></p>
-<nav id="barra" aria-label="Opciones"><button id="bcaudal">Chorro</button><button id="bvolver" hidden>Usar la cámara</button><button id="bgira" hidden>Cambiar de cámara</button></nav>
-<section id="fallo" hidden><h2 id="tfallo"></h2><p id="mfallo"></p></section>
+<div id="marca" role="status" hidden><b id="mnum"></b><span id="mtxt"></span><i id="mbar"></i></div>
+<nav id="lado" aria-label="Opciones">
+  <button id="bgira" aria-label="Cambiar de cámara" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><path d="M9 13.5a3 3 0 0 1 5.4-1.8M15 13.5a3 3 0 0 1-5.4 1.8M14.6 9.8v2h-2M9.4 17.2v-2h2"/></svg></button>
+  <button id="bestilo" aria-label="Agua de cubitos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></button>
+  <button id="bsonido" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path class="si" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button id="bpeli" aria-label="Grabar un vídeo de seis segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle class="lleno" cx="12" cy="12" r="4"/></svg><em id="cuenta"></em></button>
+</nav>
+<nav id="barra" aria-label="El agua">
+  <div class="arriba"><button id="bcaudal"><span id="ncaudal">Chorro</span><i id="puntos" aria-hidden="true"><u></u><u></u><u></u></i></button><button id="breto">Reto</button><button id="bvolver" hidden>Cámara</button></div>
+  <div id="fuentes" role="group" aria-label="De dónde viene el agua"><button aria-pressed="true">Grifo</button><button aria-pressed="false">Lluvia</button><button aria-pressed="false">Jarra</button><button aria-pressed="false">Gota</button></div>
+</nav>
+<dialog id="visor"><video id="vpeli" playsinline loop muted autoplay></video><p>El vídeo está solo en tu aparato.</p><p class="fila"><button id="bguarda" class="fuerte">Guardar</button><button id="bcierra">Cerrar</button></p></dialog>
+<section id="fallo" hidden><h2 id="tfallo"></h2><p id="mfallo"></p><video id="muestra" playsinline muted loop controls hidden></video></section>
 <div id="depura" hidden><canvas id="dlienzo"></canvas><pre id="dtexto"></pre><p id="dmandos"><label><input type="checkbox" id="dvol" checked> volumen</label><label><input type="checkbox" id="dagua" checked> agua</label><label><input type="checkbox" id="dpuntos" checked> puntos</label></p></div>
 <noscript><p>Cuenco necesita JavaScript.</p></noscript>
 </body>

@@ -6,6 +6,7 @@ struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };   // po
 struct Params { g: vec4u, d: vec4u, s: vec4f, e: vec4f, f: vec4f };        // g=(celdas xyz, nº de partículas) d=(nodos xyz, total) s=(dt, k de volumen, mezcla FLIP, v máx) e=(partículas por celda, adherencia, roce de la película, roce del agua) f=(cohesión, radio de unión entre dedos, distancia a la mano que cuenta como retenida, 0)
 struct Cap { a: vec4f, b: vec4f, va: vec4f, vb: vec4f };                   // extremos y radios; velocidades; va.w = grupo (0 palma, 1..5 dedos)
 struct Paso { ge: vec4f, sh: vec4f, em: vec4u, s0: vec4f, s1: vec4f, kb: vec4f, li: array<vec4f, 2>, caps: array<Cap, 96> };
+// Part.vel.w = tamaño con que se dibuja (la película y las gotas sueltas, más finas)
 // ge=(gravedad, tiempo) sh=(desplazamiento de la rejilla, 0) em=(cuántas nacen, semilla, tipo, nº de manos) s0=(origen, radio) s1=(velocidad, largo) kb=(y mínima, y máxima, |x,z| máximo, y desde la que cuenta como retenida) li=libre
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read_write> parts: array<Part>;
@@ -16,7 +17,7 @@ struct Paso { ge: vec4f, sh: vec4f, em: vec4u, s0: vec4f, s1: vec4f, kb: vec4f, 
 @group(0) @binding(6) var<storage, read_write> ctype: array<u32>;          // 0 aire, 1 fluido, 2 mano
 @group(0) @binding(8) var<storage, read_write> pr: array<f32>;
 @group(0) @binding(11) var<storage, read_write> coef: array<vec2f>;
-@group(0) @binding(13) var<storage, read_write> ind: array<atomic<u32>>;   // [0..3] dibujo indirecto, [4] nacidas, [5] vivas, [6] en la mano, [7] v máx
+@group(0) @binding(13) var<storage, read_write> ind: array<atomic<u32>>;   // [0..3] dibujo indirecto, [4] nacidas, [5] vivas, [6] en la mano, [8..17] partículas que rozan cada yema
 @group(0) @binding(14) var<storage, read_write> surf: array<u32>;
 @group(0) @binding(19) var<storage, read_write> sol: array<vec4f>;         // mano: velocidad y distancia con signo en el centro de cada celda
 @group(0) @binding(20) var<uniform> S: Paso;
@@ -291,12 +292,20 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
           if (S.em.z == 3u) {        // gota gigante: esfera
             let z = azar(&s) * 2.0 - 1.0; let a = azar(&s) * 6.2831853; let r = pow(azar(&s), 0.33333); let h = sqrt(1.0 - z * z);
             o = vec3f(h * cos(a), z, h * sin(a)) * r * S.s0.w;
-            pa = Part(vec4f(S.s0.xyz + o, 0.0), vec4f(S.s1.xyz, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
+            pa = Part(vec4f(S.s0.xyz + o, 0.0), vec4f(S.s1.xyz, 1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
+          } else if (S.em.z == 2u) {   // lluvia: gotas de cinco partículas repartidas por un disco
+            var q = pcg(e / 5u + pcg(S.em.y * 31u)); let a = azar(&q) * 6.2831853; let r = sqrt(azar(&q)) * S.s0.w; let y = azar(&q) * 9.0;
+            o = vec3f(r * cos(a) + azar(&s) * 0.5, y + azar(&s) * 0.9, r * sin(a) + azar(&s) * 0.5);
+            pa = Part(vec4f(S.s0.xyz + o, 1.0), vec4f(S.s1.xyz, 0.75), vec4f(0.0), vec4f(0.0), vec4f(0.0, 0.0, 0.0, 1.0));
+          } else if (S.em.z == 1u) {   // jarra: una lengua ancha que sale con empuje y desordenada
+            let a = azar(&s) * 6.2831853; let r = sqrt(azar(&s)) * S.s0.w; let l = normalize(vec3f(-S.s1.z, 0.0, S.s1.x) + vec3f(0.0001, 0.0, 0.0)); let ta = dt * azar(&s);
+            o = l * (r * cos(a) * 1.9) + vec3f(0.0, r * sin(a) * 0.55, 0.0);
+            pa = Part(vec4f(S.s0.xyz + o + S.s1.xyz * ta, 0.0), vec4f(S.s1.xyz + S.ge.xyz * ta + l * (cos(a) * r * 1.5), 1.0), vec4f(0.0), vec4f(0.0), vec4f(0.0));
           } else {                    // grifo: disco que avanza
             let a = azar(&s) * 6.2831853; let r = sqrt(azar(&s)) * S.s0.w;
             o = vec3f(r * cos(a), 0.0, r * sin(a));
             let ta = dt * azar(&s);      // cada una nació en un instante distinto del paso: si no, el chorro sale a cuentas
-            pa = Part(vec4f(S.s0.xyz + o + S.s1.xyz * ta + S.ge.xyz * ta * ta * 0.5, 1.0), vec4f(S.s1.xyz + S.ge.xyz * ta, 0.0), vec4f(0.0, 0.0, 0.0, o.x), vec4f(0.0, 0.0, 0.0, o.z), vec4f(0.0, 0.0, 0.0, max(-S.s1.y, 1.0)));
+            pa = Part(vec4f(S.s0.xyz + o + S.s1.xyz * ta + S.ge.xyz * ta * ta * 0.5, 1.0), vec4f(S.s1.xyz + S.ge.xyz * ta, 1.0), vec4f(0.0, 0.0, 0.0, o.x), vec4f(0.0, 0.0, 0.0, o.z), vec4f(0.0, 0.0, 0.0, max(-S.s1.y, 1.0)));
           }
           parts[i] = pa;
         }
@@ -304,6 +313,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
     } else {
       let xp = pa.pos.xyz;
       var modo = pa.pos.w;
+      var tam = pa.vel.w;
       var v = pa.vel.xyz + S.ge.xyz * dt;
       if (modo > 0.5) {      // el chorro se estrecha al acelerar, como el de un grifo: radio ∝ (v0/v)^½
         let u = max(-v.y, 1.0); let k = -0.5 * sqrt(pa.cz.w / u) / u * abs(S.ge.y);
@@ -345,6 +355,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
           libre = sk.d > 1.5 && length(vN - v) < 0.22 * length(v) + 8.0;
           if (!libre) { modo = 0.0; }
         }
+        if (!libre) { tam += (0.5 + 0.5 * smoothstep(0.06, 0.55, rho) - tam) * 0.12; }
         if (libre) { C[0] = vec3f(0.0); C[1] = vec3f(0.0); C[2] = vec3f(0.0); }
         else {
           v = mix(vN, pa.vel.xyz + (vN - vO), P.s.z);
@@ -354,6 +365,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
           if (lg > 0.02) { v += gd / lg * min(lg * 4.0, 1.0) * fina * P.f.x * dt; }
           // la piel moja: una película fina se pega y resbala despacio; con más agua, gana el peso y gotea
           if (sk.d < 1.6) {
+            for (var j = 0u; j < S.em.w * 5u; j++) { let y = S.caps[(j / 5u) * 48u + (j % 5u) * 3u + 2u].b; if (distance(xp, y.xyz) < y.w + 1.5) { atomicAdd(&ind[8u + j], 1u); } }
             let cerca = 1.0 - smoothstep(0.6, 1.6, sk.d);
             let peli = (1.0 - smoothstep(0.10, 0.42, rho)) * cerca;
             let rel = v - sk.v;
@@ -393,7 +405,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u, @builtin(local_invocation_inde
       x -= S.sh.xyz;       // la rejilla se ha movido: misma posición en el mundo, otra en la rejilla
       let me = vec3f(P.g.xyz) * 0.5;
       if (x.y < S.kb.x || x.y > S.kb.y || abs(x.x - me.x) > S.kb.z || abs(x.z - me.z) > S.kb.z || !(dot(x, x) < 1e12)) { modo = -1.0; isSurf = false; x = vec3f(0.0); }
-      parts[i] = Part(vec4f(x, modo), vec4f(v, 0.0), vec4f(C[0], pa.cx.w), vec4f(C[1], pa.cy.w), vec4f(C[2], pa.cz.w));
+      parts[i] = Part(vec4f(x, modo), vec4f(v, tam), vec4f(C[0], pa.cx.w), vec4f(C[1], pa.cy.w), vec4f(C[2], pa.cz.w));
     }
   }
   var mine = 0u;

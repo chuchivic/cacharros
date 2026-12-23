@@ -3,10 +3,11 @@
 import { NCAP } from './mano.js';
 import { MAXPASOS, G } from './fluido.js';
 import { clamp } from './util.js';
+import { Gotas } from './gotas.js';
 const VMAX = 260, SALTO = 8;      // cm/s; cm en un fotograma
 
 export class Mundo {
-  constructor(fl) { this.fl = fl; this.R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; this.ant = [null, null]; this.c = null; this.o = [0, 0, 0]; this.sx = null; this.resto = 0; this.caudal = 0; this.rad = .62; this.v0 = 55; this.alto = 15; this.deuda = 0; this.gota = 0; this.lim = { ymin: -40, ymax: 40, ancho: 45 }; this.vmano = 0; this.saltos = 0; }
+  constructor(fl) { this.fl = fl; this.R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; this.ant = [null, null]; this.c = null; this.o = [0, 0, 0]; this.sx = null; this.resto = 0; this.caudal = 0; this.rad = .62; this.v0 = 55; this.alto = 15; this.deuda = 0; this.gota = 0; this.lim = { ymin: -40, ymax: 40, ancho: 45 }; this.vmano = 0; this.saltos = 0; this.fuente = 0;      /* 0 grifo, 1 lluvia, 2 jarra, 3 gota */ this.gotas = new Gotas(); this.cola = []; this.t = 0; this.reloj = .4; this.cae = 0; }
   cambia(fl) { this.fl = fl; this.ant = [null, null]; }
   // manos: [{id, caps (cm, cámara), grupo, c (cámara)}]. dtReal: segundos desde el fotograma anterior. Devuelve cuántos subpasos hay que codificar.
   prepara(manos, dtReal, maxPasos = MAXPASOS) {
@@ -29,12 +30,20 @@ export class Mundo {
     for (let i = 0; i < n; i++) {
       const o = this.c.map((v, j) => v - L[j] / 2), d = this.meta.map((v, j) => (v - this.c[j]) * kc); this.c = this.c.map((v, j) => v + d[j]); this.o = this.c.map((v, j) => v - L[j] / 2);
       this.sx[0] += (this.blanco[0] - this.sx[0]) * ks; this.sx[1] += (this.blanco[2] - this.sx[1]) * ks;
-      const f = (i + 1) / n, ms = act.map((M, j) => { const A = desde[j], caps = new Float32Array(NCAP * 8), vel = new Float32Array(NCAP * 8); for (let q = 0; q < NCAP * 8; q++) { const D = M.caps[q] - A[q]; caps[q] = A[q] + D * f; vel[q] = D / T; } return { caps, vel, grupo: M.grupo }; });
+      this.t += dt; const f = (i + 1) / n, ms = act.map((M, j) => { const A = desde[j], caps = new Float32Array(NCAP * 8), vel = new Float32Array(NCAP * 8); for (let q = 0; q < NCAP * 8; q++) { const D = M.caps[q] - A[q]; caps[q] = A[q] + D * f; vel[q] = D / T; } return { caps, vel, grupo: M.grupo }; });
       const op = { o, despl: d, manos: ms, ...this.lim, ymin: this.meta[1] + this.lim.ymin, ymax: this.meta[1] + this.lim.ymax, yMano: this.yMano, src: [this.sx[0], this.meta[1] + this.alto, this.sx[1]] };
-      if (this.gota > 0) { op.nacen = Math.round(this.gota / fl.mlParte); op.tipo = 3; op.rad = Math.cbrt(this.gota * .75 / Math.PI); op.vsrc = [0, -20, 0]; op.src[1] = this.meta[1] + 8; this.gota = 0; }
-      else if (this.caudal > 0) { this.deuda += this.caudal * dt / fl.mlParte; op.nacen = Math.floor(this.deuda); this.deuda -= op.nacen; op.vsrc = [0, -this.v0, 0]; op.rad = Math.sqrt(this.caudal / this.v0 / Math.PI); }
+      const [tx, ty, tz] = op.src, Q = this.cola.shift(); this.cae = Math.max(0, this.cae - dt);
+      if (this.fuente === 3 && this.caudal > 0 && act.length && (this.reloj -= dt) <= 0) { this.reloj = 4.2; this.gota = this.caudal; }
+      const tira = (tipo, ml, x) => { this.deuda += ml * dt / fl.mlParte; const g = tipo === 2 ? 5 : 1; op.nacen = Math.floor(this.deuda / g) * g; this.deuda -= op.nacen; op.tipo = tipo; Object.assign(op, x); };
+      if (Q) Object.assign(op, { nacen: Math.max(1, Math.round(Q.ml / fl.mlParte)), tipo: 3, rad: Math.cbrt(Q.ml * .2387), src: Q.p, vsrc: Q.v });      // una gota que se descuelga
+      else if (this.gota > 0) { const r = Math.cbrt(this.gota * .2387); Object.assign(op, { nacen: Math.round(this.gota / fl.mlParte), tipo: 3, rad: r, vsrc: [0, -40, 0], src: [tx, ty + r, tz] }); this.gota = 0; this.cae = .5; }
+      else if (this.caudal > 0 && this.fuente === 0) tira(0, this.caudal, { vsrc: [0, -this.v0, 0], rad: Math.sqrt(this.caudal / this.v0 / Math.PI) });
+      else if (this.caudal > 0 && this.fuente === 2) {      // jarra: llega en arco, a borbotones; se apunta para que caiga en la palma
+        const vx = 42 + 7 * Math.sin(this.t * 1.7), vy = 25, H = this.alto - 1, tc = (Math.sqrt(vy * vy + 2 * G * H) - vy) / G, a = .5, k = this.caudal * (1 + .4 * Math.sin(this.t * 15) * Math.sin(this.t * 2.3)); tira(1, k, { vsrc: [-vx * Math.cos(a), -vy, vx * Math.sin(a)], src: [tx + vx * Math.cos(a) * tc, ty, tz - vx * Math.sin(a) * tc], rad: Math.sqrt(k / 49 / 3.3) }); }
+      else if (this.caudal > 0 && this.fuente === 1) tira(2, this.caudal, { vsrc: [0, -210, 0], rad: 7.5, src: [this.c[0], ty, this.c[2]] });
       fl.paso(i, op);
     }
+    this.colgadas = this.gotas.paso(T, [0, 1].map(m => this.ant[m]), fl.est.yemas, (p, v, ml) => this.cola.push({ p, v, ml })); fl.cuelga(this.colgadas, this.o);
     return n;
   }
 }
