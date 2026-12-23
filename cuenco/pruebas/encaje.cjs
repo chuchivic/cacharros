@@ -1,0 +1,28 @@
+// ¿Encaja el volumen con la mano? node cuenco/pruebas/encaje.cjs carpeta_salida foto.jpg… → pasa cada foto por el seguimiento de verdad,
+// pinta el volumen encima y, si el fondo es blanco, mide el solape (IoU) entre silueta y volumen, de la muñeca para arriba.
+// También: sintetica:guion:segundos, que usa la mano de mentira como foto y además compara los puntos en centímetros.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => {
+  const [, , dir, ...F] = process.argv, b = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-angle=vulkan', '--use-vulkan=swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 640 } });
+  p.on('pageerror', e => console.log('error:', e.message)); await p.goto('http://localhost:8123/cuenco/?manual&cpu&nivel=0&dpr=1'); await p.waitForFunction(() => document.body.dataset.listo, null, { timeout: 60000 }); await p.addStyleTag({ content: '#portada,#barra,#pista{display:none!important}' }); await p.evaluate(() => cuenco.precarga());
+  for (const f of F) {
+    const sint = f.startsWith('sintetica:') && f.split(':'), url = sint ? null : `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}`, nom = path.basename(f).replace(/\.\w+$|:/g, '_');
+    const tam = await p.evaluate(async ([url, sint]) => { const c = window.lz = document.createElement('canvas'); if (url) { const i = new Image(); i.src = url; await i.decode(); const k = Math.min(1, 1280 / Math.max(i.width, i.height)); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); } else { c.width = 720; c.height = 960; } return [c.width, c.height]; }, [url, sint]);
+    const k = 640 / Math.max(...tam); await p.setViewportSize({ width: Math.round(tam[0] * k), height: Math.round(tam[1] * k) });
+    const r = await p.evaluate(async sint => {
+      const { dib, ras, mundo, volumen, dev, M, fl } = cuenco, W = lz.width, H = lz.height, focal = .77 * Math.max(W, H) / H; dib.tam(1); dib.video(W, H); let q, verdad = null;
+      if (sint) { const S = await import('./js/sintetica.js'), { ejes } = await import('./js/sensor.js'), { rotaT, unit } = await import('./js/util.js'), pit = +(sint[3] || 37) * Math.PI / 180, R = ejes([0, Math.cos(pit), Math.sin(pit)]); verdad = S.pose(sint[1], +sint[2], { incl: +(sint[4] || 0) }).map(P => { const c = rotaT(R, P); return [c[0], c[1], c[2] - 36]; }); volumen[0].pon(verdad, 1); q = dib.falsa([volumen[0]], focal, 0);
+        const bb = Math.ceil(W * 4 / 256) * 256, s = dev.createBuffer({ size: bb * H, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = dev.createCommandEncoder(); e.copyTextureToBuffer({ texture: q.t }, { buffer: s, bytesPerRow: bb }, [W, H]); dev.queue.submit([e.finish()]); await s.mapAsync(1); const o = new Uint8Array(s.getMappedRange()), I = new ImageData(W, H); for (let y = 0; y < H; y++) I.data.set(o.subarray(y * bb, y * bb + W * 4), y * W * 4); lz.getContext('2d').putImageData(I, 0, 0); }
+      else q = dib.sube(lz, 0);
+      const s = document.createElement('canvas'), k = 480 / Math.max(W, H); s.width = W * k; s.height = H * k; s.getContext('2d').drawImage(lz, 0, 0, s.width, s.height); const cam = { aspecto: W / H, f: focal, espejo: false, arriba: sint ? [0, Math.cos(+(sint[3] || 37) * Math.PI / 180), Math.sin(+(sint[3] || 37) * Math.PI / 180)] : [0, .8, .6] }; let man = [], res; ras.f.forEach(x => x.on = false);
+      const viejo = ras.alver; for (let i = 0; i < (sint ? 4 : 8); i++) { const b = await createImageBitmap(s); res = await new Promise(ok => { ras.alver = ok; ras.envia(b, 1000 * (M.k = (M.k || 0) + 1) , i); }); man = ras.manos(res, 1e5 + (M.k * 33), cam); } ras.alver = viejo;
+      const vol = man.map(m => { const V = volumen[m.id]; V.pon(m.J, m.chir, 1, 1); return { caps: V.caps, grupo: V.grupo, c: V.c }; }); mundo.R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; mundo.o = [0, 0, 0]; dib.verAgua = false;
+      window.dibuja = async v => { dib.verVol = v; dib.pinta0 = 1; const e = dev.createCommandEncoder(); dib.pinta(e, { fl, mundo, manos: vol, q, focal, espejo: false }); dev.queue.submit([e.finish()]); await dev.queue.onSubmittedWorkDone(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); };
+      const E = dib.encuadre(focal), g = P => [(P[0] / -P[2] * E.fx * .5 + .5) * dib.W, (.5 - P[1] / -P[2] * E.fy * .5) * dib.H]; let err = null; if (verdad && man[0]) { const d = man[0].J.map((P, i) => Math.hypot(...P.map((v, k) => v - verdad[i][k]))), rel = man[0].J.map((P, i) => Math.hypot(...P.map((v, k) => (v - man[0].J[9][k]) - (verdad[i][k] - verdad[9][k])))); err = { cm: +(d.reduce((a, b) => a + b) / 21).toFixed(1), forma: +(rel.reduce((a, b) => a + b) / 21).toFixed(1), dist: +(-man[0].J[9][2]).toFixed(1), real: +(-verdad[9][2]).toFixed(1) }; }
+      return { err, verdad, res, cam, J: man.map(m => m.J), crudo: man.map(m => m.crudo), chir: man.map(m => m.chir), manos: man.map((m, i) => ({ chir: m.chir, dist: +m.dist.toFixed(1), hueco: +volumen[m.id].hueco.toFixed(2), puno: +volumen[m.id].puno.toFixed(2), mu: g(m.J[0]), me: g(m.J[9]), pts: m.J.map(g) })) };
+    }, sint);
+    const { PNG } = (() => { try { return require('pngjs'); } catch { return {}; } })(); const T = []; for (const v of process.env.DATOS ? [] : [0, 1, .6]) { await p.evaluate(v => dibuja(v), v); const f = `${dir}/${nom}_${v}.png`; await p.screenshot({ path: f }); T.push(f); }
+    fs.writeFileSync(`${dir}/${nom}.json`, JSON.stringify(r)); console.log(nom, JSON.stringify(r.err), r.manos.map(m => `chir ${m.chir} a ${m.dist} cm hueco ${m.hueco} puño ${m.puno}`).join(' | '));
+  }
+  await b.close();
+})();

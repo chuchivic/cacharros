@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Banco de Cuenco</title><body><script type="module">
+import { Fluido, G } from '../js/fluido.js'; import { Mundo } from '../js/mundo.js'; import { Mano, NCAP } from '../js/mano.js'; import { pose } from '../js/sintetica.js';
+const err = []; window.err = err; const ad = await navigator.gpu.requestAdapter(), dev = await ad.requestDevice(); dev.addEventListener('uncapturederror', e => err.push(e.error.message));
+// caso: guion de la mano sintética, con el grifo abierto hasta `llena` s; devuelve los ml sobre la mano a lo largo del tiempo
+window.caso = async (guion, { nivel = 1, llena = 1.7, dur = 4.6, caudal = 60, incl = 0, cada = .25, op = {}, ruido = 0, gota = 0, alto = 15 } = {}) => {
+  const fl = await Fluido.crea(dev, nivel, { cpu: true, caja: [22, 17, 22], ...op }, m => err.push(m)), mu = new Mundo(fl), ma = new Mano(), serie = []; mu.alto = alto; let t = 0, prox = 0; const N = Math.round(dur * 60); let r = 7; const az = () => { r = (r * 16807) % 2147483647; return r / 2147483647 * 2 - 1; };
+  for (let f = 0; f < N; f++) {
+    t = f / 60; mu.caudal = t < llena && !gota ? caudal : 0; if (gota && f === 6) mu.gota = gota; let J = pose(guion, t, { incl }); if (ruido) J = J.map(p => [p[0] + az() * ruido, p[1] + az() * ruido, p[2] + az() * ruido * 2]); ma.pon(J, 1);
+    const n = mu.prepara([{ id: 0, caps: ma.caps, grupo: ma.grupo, c: ma.c }], 1 / 60 + 1e-6), e = dev.createCommandEncoder(); fl.codifica(e, n); dev.queue.submit([e.finish()]); fl.recoge(); if (f % 4 === 3) await dev.queue.onSubmittedWorkDone();
+    if (t >= prox) { prox += cada; const s = await foto(fl); serie.push({ t: +t.toFixed(2), ...s }); window.prog = [guion, t]; window.serie = serie; }
+  }
+  window.fl = fl; window.mu = mu; window.ma = ma; const ult = serie.at(-1); if (window.guarda) window.F = new Float32Array(await fl.leeTodo(fl.B.parts, fl.n * 80)); if (!window.vivo) fl.destruye(); return { guion, nivel, h: fl.h, g: fl.g, n: fl.n, serie, err };
+};
+async function foto(fl) { const u = new Uint32Array(await fl.leeTodo(fl.B.ind, 32)), F = new Float32Array(await fl.leeTodo(fl.B.parts, fl.n * 80)); let v2 = 0, k = 0, vm = 0, nan = 0, tot = 0; for (let i = 0; i < fl.n; i++) { const o = i * 20; if (!(F[o + 3] > -.5)) { if (F[o + 3] !== -1) nan++; continue; } tot++; if (F[o + 3] > .5) continue; const s = Math.hypot(F[o + 4], F[o + 5], F[o + 6]) * fl.h; v2 += s * s; k++; vm = Math.max(vm, s); } return { ml: +(u[6] * fl.mlParte).toFixed(1), vivas: +(tot * fl.mlParte).toFixed(1), vrms: +Math.sqrt(v2 / (k || 1)).toFixed(1), vmax: +vm.toFixed(0), nan }; }
+window.listo = true;
+</script></body></html>
