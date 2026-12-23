@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reloj Edu</title>
+<meta name="description" content="Un Viceroy de pila en 3D, recreado a partir de dos fotos. Dale la vuelta, desmóntalo y mira cómo un cristal que vibra acaba moviendo seis agujas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ec6830">
+<meta property="og:title" content="Reloj Edu">
+<meta property="og:description" content="Un cristal vibra 32.768 veces y la aguja da un paso.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/reloj-edu.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314110f'/%3E%3Cpath d='M16 16V7M16 16l-6 5' stroke='%23f2541b' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fuentes/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="intro">
+<canvas id="c" aria-label="Reloj de cuarzo en tres dimensiones. Arrastra para girarlo, toca una pieza para saber qué hace."></canvas>
+<svg id="hilos" aria-hidden="true"></svg>
+
+<header>
+  <h1>Reloj Edu</h1>
+  <p id="estado" role="status"></p>
+  <button id="accion" class="enlace" hidden>Poner en hora</button>
+</header>
+<div class="esquina">
+  <button id="bSonido" aria-pressed="true">Sonido</button>
+  <button id="bReal">Qué es real</button>
+</div>
+
+<aside id="ficha" hidden aria-live="polite">
+  <button class="cerrar" aria-label="Cerrar">×</button>
+  <h2></h2>
+  <p class="frase"></p>
+  <dl><dt>Recibe de</dt><dd id="de"></dd><dt>Pasa a</dt><dd id="a"></dd></dl>
+  <p class="sin"></p>
+  <button id="quitar" class="boton"></button>
+</aside>
+<div id="faltan" hidden></div>
+
+<footer>
+  <div id="panel">
+    <section data-modo="segundo" hidden>
+      <h2 id="faseN"></h2>
+      <p id="faseT"></p>
+      <div id="cuenta" hidden><ol id="bits" aria-hidden="true"></ol><p class="bitsT"><span>32.768 por segundo</span><span>1 por segundo</span></p></div>
+      <div class="linea"><div id="tramos"></div><input id="rSeg" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Avance del segundo"></div>
+      <div class="fila"><button id="bPausa" class="boton claro">Pausa</button><span id="lento" class="cifra"></span></div>
+    </section>
+    <section data-modo="desmontar" hidden>
+      <p id="paso"></p>
+      <input id="rDes" type="range" min="0" max="1" step="0.001" value="0" aria-label="Desmontar el reloj">
+      <div class="extremos"><span>Montado</span><span>Desmontado</span></div>
+    </section>
+    <section data-modo="calendario" hidden>
+      <p class="grande" id="calG"></p>
+      <p id="calT"></p>
+      <div class="fila"><button id="bNoche" class="boton">Ir a medianoche</button><button id="bCorre" class="boton claro">Mantén: una hora por segundo</button></div>
+    </section>
+    <section data-modo="aro" hidden>
+      <p class="grande" id="aroG"></p>
+      <p id="aroT"></p>
+      <input id="rAro" type="range" min="0" max="60" step="0.1" value="0" aria-label="Girar el aro interior">
+      <div class="fila"><button id="bAro" class="boton">Empezar a contar</button><button id="bMin" class="boton claro">Mantén: un minuto por segundo</button></div>
+    </section>
+    <section data-modo="pila" hidden>
+      <p class="grande" id="pilaG"></p>
+      <p id="pilaT"></p>
+      <div class="curva"><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><path id="curva"/></svg></div>
+      <input id="rPila" type="range" min="0" max="1" step="0.002" value="0" aria-label="Parte gastada de la pila">
+      <div class="extremos"><span>Pila nueva</span><span>Gastada</span></div>
+    </section>
+  </div>
+  <nav aria-label="Qué hacer">
+    <button data-ir="reloj" aria-pressed="true">Reloj</button>
+    <button data-ir="dorso">Por detrás</button>
+    <button data-ir="segundo">Un segundo</button>
+    <button data-ir="desmontar">Desmontar</button>
+    <button data-ir="calendario">Medianoche</button>
+    <button data-ir="aro">Medir un rato</button>
+    <button data-ir="pila">Gastar la pila</button>
+    <button data-ir="cuentas">Las cuentas</button>
+  </nav>
+</footer>
+
+<dialog id="hoja"><button class="cerrar" aria-label="Cerrar">×</button><div tabindex="-1" autofocus></div></dialog>
+<noscript>Este reloj necesita JavaScript y WebGL 2.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
