@@ -25,7 +25,7 @@
   self.onmessage = async ({ data: m }) => {
     try {
       if (m.tipo === 'iniciar') { if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('webgl2')) throw Error('sin WebGL2 en Worker'); await r.iniciar(m.delegado); self.postMessage({ tipo: 'listo', delegado: r.delegado }); }
-      else if (m.tipo === 'cuadro') { const t0 = performance.now(); let d = null; try { d = r.detectar(m.img, m.t, m.rec); } finally { m.img.close?.(); } self.postMessage({ tipo: 'cara', t: m.t, rec: m.rec, p: d?.p || null, bs: d?.bs, ms: performance.now() - t0 }, d ? [d.p.buffer] : []); }
+      else if (m.tipo === 'cuadro') { const t0 = performance.now(); let d = null; try { d = r.detectar(m.img, m.t, m.rec); } finally { m.img.close?.(); } self.postMessage({ tipo: 'cara', t: m.t, rec: m.rec, p: d?.p || null, bs: d?.bs, ms: performance.now() - t0, n: m.n }, d ? [d.p.buffer] : []); }
     } catch (e) { self.postMessage({ tipo: 'error', en: m.tipo, mensaje: String(e?.message || e) }); }
   };
 })();

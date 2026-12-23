@@ -6,7 +6,8 @@ Una cabeza de una persona que no existe copia tu cara por la cámara. Todo se ca
 
 - `?debug`: puntos, valores de cada gesto, retardo e imágenes por segundo.
 - `?calidad=0…5`: fija la calidad (0 es la mejor). Sin él, se ajusta sola.
-- `?gpu`: MediaPipe en la GPU. `?sinworker`: rastreo en el hilo principal.
+- `?gpu`, `?cpu`: fuerza el rastreo en la GPU o en dos trabajadores de CPU. Sin ellos, la primera vez se mide cuál va mejor en ese aparato y se recuerda. `?sinworker`: rastreo en el hilo principal.
+- `?prueba`: minuto y medio de gestos guiados. Graba los puntos de la cara (ni imagen ni voz) en un archivo que solo sale del aparato si lo compartes.
 
 Un toque enseña el menú; arrastrar (o las flechas) mueve la luz.
 
@@ -25,17 +26,19 @@ El mismo MediaPipe mide la cara real y la cabeza en gris que la imita (`pruebas/
 
 | | visto en la imagen | malla |
 |---|---|---|
-| Distancia entre labios | 0,99 | 1,00 |
-| Anchura de la boca | 0,95 | 0,99 |
-| Comisuras | 0,88–0,90 | 0,99 |
-| Párpados | 0,96 | 0,98–0,99 |
-| Cejas | 0,70–0,79 | 0,97–0,98 |
-| Mirada, horizontal / vertical | 0,75 / 0,77 | — |
-| Giro, cabeceo / ladeo | 0,95 / 0,99 | — |
+| Distancia entre labios | 0,98 | 1,00 |
+| Anchura de la boca | 0,97 | 1,00 |
+| Comisuras | 0,79–0,81 | 1,00 |
+| Párpados | 0,95 | 0,97 |
+| Cejas | 0,72–0,87 | 0,91–0,94 |
+| Mirada, horizontal / vertical | 0,77 / 0,78 | — |
+| Giro, cabeceo / ladeo | 0,95–0,96 / 0,99 | — |
 
-Sin desfase en ninguna. En 215 imágenes de habla: distancia entre labios 0,89 (malla 0,95), cejas que apenas se mueven y no se pueden comparar bien, y mirada horizontal 0,76 con dos imágenes de desfase. La anchura de la boca baja a 0,48 (malla 0,90, con la mitad de recorrido): redondear los labios se queda corto.
+Sin desfase en ninguna. En 215 imágenes de habla: distancia entre labios 0,88 (malla 0,95), anchura de la boca 0,51 (malla 0,99), cejas que apenas se mueven y no se pueden comparar bien, y mirada horizontal 0,77 con dos imágenes de desfase.
 
-`pruebas/tiempo.mjs` sigue parpadeos y cierres de labios hasta el dibujo: 35 de 37 parpadeos se cierran del todo, y también los 190 cierres de labios que detecta MediaPipe. No comprueba si MediaPipe se salta alguno.
+La mirada de esa tabla es la que mide `gesto.js`. Después, `vida.js` decide: o te mira a ti, o mira a un punto concreto; no sigue el temblor del iris.
+
+`pruebas/tiempo.mjs` sigue parpadeos y cierres de labios hasta el dibujo: 35 de 37 parpadeos se cierran del todo, y también los 171 cierres de labios que detecta MediaPipe. No comprueba si MediaPipe se salta alguno.
 
 `pruebas/mirada.html` hace mirar a la cabeza a ángulos conocidos. MediaPipe ve poco más de la mitad del movimiento horizontal y una quinta parte del vertical; `gesto.js` lo corrige.
 

@@ -5,6 +5,9 @@ const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, suave = (a, b, x) =>
 export const PIVOTE = [0, -5.5, -.5];
 export const R_CORNEA = .56, SALE_CORNEA = .085;       // radio del limbo y saliente de la córnea, en radios del ojo
 
+const INF = { I: [373, 374, 380], D: [144, 145, 153] }, SUP = { I: [387, 386, 385], D: [160, 159, 158] }, ESQ = { I: [263, 362], D: [33, 133] };
+const media = (P, l) => { let y = 0; for (const i of l) y += P[i*3+1]; return y / l.length; }, bajoDe = (P, k) => media(P, INF[k]), esquinas = (P, k) => media(P, ESQ[k]);
+
 export class Carne {
   constructor(def, gesto) {
     this.def = def; this.g = gesto; const m = this.m = def.m, B = def.base, V = def.n; this.pos = new Float32Array(V*3); this.mundo = new Float32Array(V*3);
@@ -18,7 +21,9 @@ export class Carne {
     this.niveles = [[3, 1.2, .12, 18, 9], [1.35, .35, .06, 11, .22]].map(([esc, mu, base, max, tope]) => {
       const pesos = (x, y, z) => { const l = []; let s = base; for (let k = 0; k < n; k++) { const e = sg[k]*esc, d = ((x-c[k][0])**2 + (y-c[k][1])**2 + (z-c[k][2])**2) / (e*e); if (d < 6) { const w = Math.exp(-d); s += w; l.push([k, w]); } } for (const e of l) e[1] /= s; return l; };
       const M = Array.from({ length: n }, () => new Float64Array(n * 2)), K = new Float32Array(n*n); c.forEach((p, i) => { for (const [k, w] of pesos(...p)) { M[i][k] = w; K[i*n+k] = w; } M[i][i] += mu * .3; M[i][n+i] = 1; });
-      const inv = invertir(M), vi = [], ini = [0], qk = [], qw = [];
+      let inv = invertir(M);
+      if (esc > 2) { const R = new Float32Array(n*n), o = new Float32Array(n*n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { let q = 0; for (let j = 0; j < n; j++) q += K[i*n+j]*inv[j*n+k]; R[i*n+k] = (i === k ? 2 : 0) - q; } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = inv[i*n+j]; for (let k = 0; k < n; k++) o[i*n+k] += q*R[j*n+k]; } inv = o; }   // una segunda vuelta de ajuste, ya incluida en la matriz: los puntos llegan más cerca de su sitio
+      const vi = [], ini = [0], qk = [], qw = [];
       for (const [a, b] of blandas) for (let v = a; v < b; v++) { if (B[v*3+2] < 0) continue; let l = pesos(ab[v*3], ab[v*3+1], ab[v*3+2]); if (l.length > max) { l.sort((x, y) => y[1]-x[1]); const t = l.reduce((s, e) => s+e[1], 0); l = l.slice(0, max); const u = l.reduce((s, e) => s+e[1], 0); for (const e of l) e[1] *= t/u; } l = l.filter(e => e[1] > .004); if (!l.length) continue; vi.push(v); for (const [k, w] of l) { qk.push(k); qw.push(w); } ini.push(qk.length); }
       return { tope, inv, K, rv: Uint16Array.from(vi), ri: Uint32Array.from(ini), rk: Uint8Array.from(qk), rw: Float32Array.from(qw), co: new Float32Array(n*3) }; });
     this.resto = new Float32Array(n*3);
@@ -37,13 +42,16 @@ export class Carne {
       for (const f of ['eyeBlink', 'eyeSquint', 'eyeWide', 'eyeLookDown', 'eyeLookUp', 'cheekSquint', 'mouthSmile', 'browDown', 'noseSneer']) J[f] = ap(gesto.Jojo[f + l]);
       const { c, r } = m.ojos[k], v = [], d0 = [], d1 = [], bl = D('eyeBlink' + l), rg = [R.cara, R['cuenca' + k], R['lagrima' + k], R['oclusion' + k], R['pestanas' + k]];
       for (const [a, b] of rg) for (let i = a; i < b; i++) { const x = B[i*3]-c[0], y = B[i*3+1]-c[1], z = B[i*3+2]-c[2], e = Math.hypot(x, y, z); if (e < r*1.75 && z > -.1*r) { v.push(i*3); const le = suave(1.12, 1.5, e/r), pr = (x, mn) => Math.max(x, r*mn) * (1-le) + r*mn*le; d0.push(pr(e, 1.004)); d1.push(pr(Math.hypot(x+bl[i*3], y+bl[i*3+1], z+bl[i*3+2]), 1.012)); } }
-      const bj = (g => g(gesto.J ? gesto.Jojo['eyeSquint' + l] : 0))(P => (P[s[3]*3+1] + P[s[4]*3+1] + P[s[5]*3+1]) / 3);
-      this.ojo[k] = { l, A0: ap(P0), J, c, r, v: Uint32Array.from(v), d0: Float32Array.from(d0), d1: Float32Array.from(d1), bajoSq: bj, bajoCh: (P => (P[s[3]*3+1] + P[s[4]*3+1] + P[s[5]*3+1]) / 3)(gesto.Jojo['cheekSquint' + l]) };
+      const bajo = P => (P[s[3]*3+1] + P[s[4]*3+1] + P[s[5]*3+1]) / 3, Jb = {}; for (const f of ['cheekSquint', 'mouthSmile', 'browDown', 'noseSneer', 'eyeLookDown', 'eyeLookUp']) Jb[f] = bajo(gesto.Jojo[f + l]);
+      this.ojo[k] = { l, A0: ap(P0), J, c, r, v: Uint32Array.from(v), d0: Float32Array.from(d0), d1: Float32Array.from(d1), bajoSq: bajo(gesto.Jojo['eyeSquint' + l]), Jb };
     }
     // ── cuello: 0 en los hombros, 1 en el cráneo ──
     this.cu = new Float32Array(V).fill(1); for (const [a, b] of [R.cara, R.craneo]) for (let v = a; v < b; v++) { const y = B[v*3+1], z = B[v*3+2], alto = -5.2 - .42 * (z + 6) - .02*Math.abs(B[v*3]); this.cu[v] = suave(-17.5, alto, y); }
     this.garg = []; for (let v = R.cara[0]; v < R.craneo[1]; v++) { const x = B[v*3], y = B[v*3+1], z = B[v*3+2]; if (y < -9 && z > 1.5) { const f = Math.exp(-((x/1.6)**2) - (((y+13.2)/1.5)**2)); if (f > .02) this.garg.push([v*3, f]); } }
     this.pecho = []; for (let v = R.cara[0]; v < R.craneo[1]; v++) { const y = B[v*3+1]; const f = 1 - suave(-18.5, -12, y); if (f > .01) this.pecho.push([v*3, f]); }
+    // ── comisuras: el último empujón hasta donde está la tuya ──
+    this.com = [[61, -1], [291, 1]].map(([i, l]) => { const q = gesto.puntosDe(ab), X = q[i*3], Y = q[i*3+1], Z = q[i*3+2], v = []; for (const [a, b] of [R.cara, R.boca]) for (let k = a; k < b; k++) { const x = ab[k*3]-X, y = ab[k*3+1]-Y, z = ab[k*3+2]-Z, d = x*x + y*y + .5*z*z, f = Math.exp(-d / 1.7); if (f > .02) v.push([k*3, f]); } const at = gesto.atado[i], F = new Float32Array(V); for (const [k, f] of v) F[k/3] = f; const g = at[3]*F[at[0]] + at[4]*F[at[1]] + at[5]*F[at[2]]; return { i, v: Uint32Array.from(v, x => x[0]), f: Float32Array.from(v, x => x[1]/g) }; });
+    for (const k of 'ID') { const o = this.ojo[k], sq = D('eyeSquint' + o.l), bl = D('eyeBlink' + o.l), v = [], a = [], b = []; for (let i = 0; i < V; i++) { const j = i*3; if (Math.abs(sq[j])+Math.abs(sq[j+1])+Math.abs(sq[j+2])+Math.abs(bl[j])+Math.abs(bl[j+1])+Math.abs(bl[j+2]) > 1e-4) { v.push(j); a.push(sq[j], sq[j+1], sq[j+2]); b.push(bl[j], bl[j+1], bl[j+2]); } } Object.assign(o, { cv: Uint32Array.from(v), cs: Float32Array.from(a), cb: Float32Array.from(b), blBajo: bajoDe(gesto.Jojo['eyeBlink' + o.l], k) }); o.B0 = bajoDe(P0, k) - esquinas(P0, k); }
     this.w = def.w; this.cierre = { I: 0, D: 0 };
   }
 
@@ -51,18 +59,19 @@ export class Carne {
   construir(e) {
     const { def, g, w } = this, id = def.id; w.fill(0); for (let k = 0; k < FORMAS.length; k++) w[g.kMalla[k]] = e.w[k];
     // la carne se mueve junta: la mejilla sube con la sonrisa y empuja el párpado
-    for (const l of ['_L', '_R']) { const s = w[id['mouthSmile'+l]], c = id['cheekSquint'+l]; w[c] = Math.max(w[c], .5 * suave(.12, 1, s)); w[id['noseSneer'+l]] = Math.max(w[id['noseSneer'+l]], .12 * s); }
+    for (const l of ['_L', '_R']) { const s = w[id['mouthSmile'+l]], c = id['cheekSquint'+l]; w[c] = Math.max(w[c], .32 * suave(.15, 1, s)); }
     for (const k of 'ID') {
       const o = this.ojo[k], l = o.l, [yaw, pit] = e.ojos[k], fuera = k === 'I' ? yaw : -yaw, W = n => w[id[n+l]];
       w[id['eyeLookOut'+l]] = lim(fuera / .7, 0, 1); w[id['eyeLookIn'+l]] = lim(-fuera / .7, 0, 1); w[id['eyeLookUp'+l]] = lim(pit / .55, 0, 1); w[id['eyeLookDown'+l]] = lim(-pit / .75, 0, 1);
-      const sq = lim((e.bajo[k] - o.bajoCh * W('cheekSquint')) / o.bajoSq, 0, 1); w[id['eyeSquint'+l]] = sq * lim(e.ab[k] * 1.5);
+      let bj = e.bajo[k]; for (const f in o.Jb) bj -= o.Jb[f] * W(f); const sq = lim(bj / o.bajoSq, 0, 1); w[id['eyeSquint'+l]] = sq * lim(e.ab[k] * 1.5);
       let A = o.A0; for (const f in o.J) if (f !== 'eyeBlink' && f !== 'eyeWide') A += o.J[f] * W(f);
       const cer = o.A0 + o.J.eyeBlink, T = cer + e.ab[k] * (o.A0 - cer), x = A - T; if (x > 0) w[id['eyeBlink'+l]] = lim(-x / o.J.eyeBlink, 0, 1.05); else w[id['eyeWide'+l]] = lim(-x / o.J.eyeWide, 0, 1.1);
       this.cierre[k] = w[id['eyeBlink'+l]];
     }
     const p = def.aplicar(w);
     // retoque
-    const n = CONTROL.length, r = this.resto; if (e.retoque) { r.set(e.retoque);
+    const mor = suave(.35, .9, w[id.mouthPucker]);   // con morritos la forma muscular ya frunce bien: tirar además de cada punto arruga la piel
+    const n = CONTROL.length, r = this.resto; if (e.retoque) { r.set(e.retoque); if (mor) { const f = 1 - .75*mor; for (let i = 0; i < n*3; i++) r[i] *= f; }
       for (const { tope, inv, K, rv, ri, rk, rw, co } of this.niveles) {
         for (let i = 0; i < n; i++) { const f = 1 / Math.sqrt(1 + (r[i*3]**2 + r[i*3+1]**2) / (tope*tope)); r[i*3] *= f; r[i*3+1] *= f; r[i*3+2] *= f; }   // el detalle fino tiene un tope blando: en gestos extremos manda el tirón ancho
         for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0; for (let k = 0, f = i*n; k < n; k++, f++) { const q = inv[f]; x += q*r[k*3]; y += q*r[k*3+1]; z += q*r[k*3+2]; } co[i*3] = x; co[i*3+1] = y; co[i*3+2] = z; }
@@ -72,6 +81,11 @@ export class Carne {
     if (e.hueco) { const at = g.atado, y = i => at[i][3]*p[at[i][0]*3+1] + at[i][4]*p[at[i][1]*3+1] + at[i][5]*p[at[i][2]*3+1], c = this._c ||= new Float32Array(PARES.length);
       const ex = this._x ||= new Float32Array(PARES.length); PARES.forEach(([a, b], k) => { const h = e.hueco[k], q = h > 0 ? h * suave(.02, .13, h) : Math.max(h * .3, -.08); c[k] = lim(q + this.gap0[k] - (y(a) - y(b)), -2.5, 2.5); const u = y(a) + c[k]*.5 - this.P0[a*3+1]; ex[k] = u > .3 ? (u - .3) * [.5, .46, .46, .27, .27, .08, .08][k] : 0; }); this.corr = c;
       for (const L of this.lab) { const d = (L.a < 0 ? 0 : c[L.a]) * (1 - L.t) + (L.b < 0 ? 0 : c[L.b]) * L.t; p[L.v+1] += d * L.f - ((L.a < 0 ? 0 : ex[L.a]) * (1 - L.t) + (L.b < 0 ? 0 : ex[L.b]) * L.t) * Math.abs(L.f) * 2; } }
+    { const at = g.atado, L = (i, e) => at[i][3]*p[at[i][0]*3+e] + at[i][4]*p[at[i][1]*3+e] + at[i][5]*p[at[i][2]*3+e], my = l => { let y = 0; for (const i of l) y += L(i, 1); return y / l.length; };
+      const pc = e.pcom ?? 1; if (e.comisura && pc) this.com.forEach((c, k) => { const q = 1 - .85*mor, dx = q * lim(this.P0[c.i*3] + e.comisura[k*2] - L(c.i, 0), -.6, .6), dy = q * lim(this.P0[c.i*3+1] + e.comisura[k*2+1] - L(c.i, 1), -.6, .6); for (let i = 0; i < c.v.length; i++) { p[c.v[i]] += pc*dx*c.f[i]; p[c.v[i]+1] += pc*dy*c.f[i]; } });
+      // párpados: se mide dónde han quedado y se corrige lo que falta, el de abajo y la abertura
+      if (e.comisura) for (const k of 'ID') { const o = this.ojo[k], b = my(INF[k]), eb = lim(o.B0 + lim(e.bajo[k], -.3, .45) - (b - my(ESQ[k])), -.3, .3) * lim(e.ab[k] * 2.5), T = o.A0 + o.J.eyeBlink + e.ab[k] * -o.J.eyeBlink, ea = T - (my(SUP[k]) - b);
+        const det = o.bajoSq * o.J.eyeBlink - o.blBajo * o.J.eyeSquint; let ds = (eb * o.J.eyeBlink - o.blBajo * ea) / det, db = (o.bajoSq * ea - o.J.eyeSquint * eb) / det; ds = lim(ds, -.8, .8); db = lim(db, -this.cierre[k] - .25, 1.08 - this.cierre[k]); this.cierre[k] += db; for (let i = 0; i < o.cv.length; i++) { const v = o.cv[i]; for (let j = 0; j < 3; j++) p[v+j] += ds*o.cs[i*3+j] + db*o.cb[i*3+j]; } } }
     // párpados: siempre por fuera del ojo, y con el bulto de la córnea pasando por debajo
     for (const k of 'ID') { const o = this.ojo[k], [yaw, pit] = e.ojos[k], gx = Math.sin(yaw)*Math.cos(pit), gy = Math.sin(pit), gz = Math.cos(yaw)*Math.cos(pit), b = lim(this.cierre[k]), [cx, cy, cz] = o.c;
       for (let i = 0; i < o.v.length; i++) { const v = o.v[i], x = p[v]-cx, y = p[v+1]-cy, z = p[v+2]-cz, d = Math.sqrt(x*x+y*y+z*z) || 1, co = (x*gx+y*gy+z*gz)/d, c0 = z/d, bu = (suave(.78, .97, co) - suave(.78, .97, c0)*(1-b)) * SALE_CORNEA * o.r * .8; const mn = o.d0[i] + (o.d1[i]-o.d0[i])*b + (d < o.r*1.3 ? Math.max(0, bu) : 0); if (d < mn) { const f = mn/d; p[v] = cx+x*f; p[v+1] = cy+y*f; p[v+2] = cz+z*f; } } }
