@@ -1,12 +1,12 @@
 // Los ojos. Un globo con su córnea; dentro, el iris en su sitio, medio centímetro por detrás del brillo.
 // El rayo de la cámara se refracta al entrar, así que el iris se desplaza y se deforma como en un ojo de verdad.
-import * as T from '../vendor/three/three.min.js'; import { GLSL_LUZ, uLuz } from './luz.js';
+import * as T from '../vendor/three/three.min.js'; import { GLSL_LUZ, uLuz } from './luz.js'; import { estiloDe } from './personas.js';
 
 export const LIMBO = .6, RCOR = .85;       // radio del iris y de curvatura de la córnea, en cm de Nadie
 const azar = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 
 // Iris en polares: x = ángulo, y = pupila→borde. rgb color, a relieve
-function texIris(semilla) {
+function texIris(semilla, base, anillo) {
   const W = 1024, H = 256, r = azar(semilla), d = new Uint8Array(W*H*4), capa = (n, s) => { const a = Float32Array.from({ length: n }, r); return x => { x = (x / W * n * s) % n; const i = x | 0, f = x - i, u = f*f*(3-2*f); return a[i]*(1-u) + a[(i+1) % n]*u; }; };
   const f1 = capa(190, 1), f2 = capa(420, 1), f3 = capa(64, 1), f4 = capa(23, 1), bo = capa(46, 1), bo2 = capa(13, 1), on = capa(37, 1), on2 = capa(80, 1);
   const cr = Array.from({ length: 34 }, () => ({ x: r()*W, y: .36 + r()*.32, a: 5 + r()*9, b: .06 + r()*.12, h: .12 + r()*.28 })), pecas = Array.from({ length: 7 }, () => ({ x: r()*W, y: .45 + r()*.45, a: 3 + r()*6, b: .015 + r()*.02 }));
@@ -16,8 +16,8 @@ function texIris(semilla) {
     if (v < col) h = .55 + .35*f2(x*1.0) * (v/col) - .25*(1 - v/col); h += .28*Math.exp(-(((v-col)/.045)**2));
     for (const c of cr) { let dx = Math.abs(x - c.x); dx = Math.min(dx, W-dx) / c.a; const q = dx*dx + ((v-c.y)/c.b)**2; if (q < 1) h -= c.h*(1-q)*(1-q)*1.4; }
     h -= .22 * Math.max(0, Math.sin(v*46 + 3*f4(x))) * Math.max(0, v-.72) * 3; h = Math.min(1, Math.max(0, h));
-    const am = Math.exp(-(((v-col+.02)/(.13 + .07*f4(x)))**2)) * (.55 + .6*f3(x)); let R = .105, G = .120, B = .100; const cl = .35 + 1.15*h; R *= cl; G *= cl; B *= cl;
-    R += (.17*cl - R)*Math.min(1, am); G += (.095*cl - G)*Math.min(1, am); B += (.040*cl - B)*Math.min(1, am);
+    const am = Math.exp(-(((v-col+.02)/(.13 + .07*f4(x)))**2)) * (.55 + .6*f3(x)); let [R, G, B] = base; const cl = .35 + 1.15*h; R *= cl; G *= cl; B *= cl;
+    R += (anillo[0]*cl - R)*Math.min(1, am); G += (anillo[1]*cl - G)*Math.min(1, am); B += (anillo[2]*cl - B)*Math.min(1, am);
     const bd = 1 - .82*Math.min(1, Math.max(0, (v-.80-.05*f4(x))/.2))**1.5, pu = Math.min(1, .25 + v*9); R *= bd*pu; G *= bd*pu; B *= bd*pu;
     for (const p of pecas) { let dx = Math.abs(x - p.x); dx = Math.min(dx, W-dx) / p.a; const q = dx*dx + ((v-p.y)/p.b)**2; if (q < 1) { const k = .7*(1-q); R += (.09-R)*k; G += (.045-G)*k; B += (.02-B)*k; } }
     const o = (y*W+x)*4, g = c => Math.round(255*Math.sqrt(Math.min(1, Math.max(0, c)))); d[o] = g(R); d[o+1] = g(G); d[o+2] = g(B); d[o+3] = Math.round(255*h);
@@ -79,8 +79,8 @@ void main() {
 
 export class Ojo {
   constructor(m, k) {
-    const o = m.ojos[k]; this.k = k; this.c = o.c; this.r = o.r; this.sup = o.sup; this.inf = o.inf; const { g, zl, zc } = globo(o.r); this.apice = zc + RCOR;
-    this.u = { ...uLuz, uGiro: { value: new T.Matrix3() }, uR: { value: o.r }, uZl: { value: zl }, uZc: { value: zc }, uPupila: { value: .3 }, uSup: { value: new Float32Array(16) }, uInf: { value: new Float32Array(16) }, uX0: { value: -1 }, uX1: { value: 1 }, uLado: { value: k === 'I' ? 1 : -1 }, uRojo: { value: 1 }, uIris: { value: texIris(k === 'I' ? 7 : 7) }, uBlanco: { value: texBlanco(k === 'I' ? 21 : 34) } };
+    const o = m.ojos[k], ir = estiloDe(m.quien).iris; this.k = k; this.c = o.c; this.r = o.r; this.sup = o.sup; this.inf = o.inf; const { g, zl, zc } = globo(o.r); this.apice = zc + RCOR;
+    this.u = { ...uLuz, uGiro: { value: new T.Matrix3() }, uR: { value: o.r }, uZl: { value: zl }, uZc: { value: zc }, uPupila: { value: .3 }, uSup: { value: new Float32Array(16) }, uInf: { value: new Float32Array(16) }, uX0: { value: -1 }, uX1: { value: 1 }, uLado: { value: k === 'I' ? 1 : -1 }, uRojo: { value: 1 }, uIris: { value: texIris(ir[2], ir[0], ir[1]) }, uBlanco: { value: texBlanco(k === 'I' ? 21 : 34) } };
     this.malla = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS })); this.malla.frustumCulled = false; this.malla.matrixAutoUpdate = false; this.G = new T.Matrix4(); this.C = new T.Matrix4(); this.e = new T.Euler(0, 0, 0, 'YXZ');
   }
   // carne: después de construir(); mirada [guiñada, cabeceo] respecto a la cabeza

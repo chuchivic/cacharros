@@ -1,0 +1,5 @@
+// Las dos personas que no existen. Comparten malla y músculos; cambian la cara de partida (modelo/…/posicion.bin) y estos detalles.
+//  piel: tono · labio: [color, fuerza] · ojera, rubor: intensidad · iris: tono de la fibra y del anillo de la pupila · ceja: grosor, cuánto se afila, pelos, arco, alto · pestana: largo y grosor
+const UNO = { id: '', semilla: 91, piel: [.455, .298, .226], labio: [[.360, .170, .142], .85], ojera: 1, rubor: 1, iris: [[.105, .120, .100], [.17, .095, .040], 7], pelo: [.030, .019, .013], ceja: { ancho: 1, afila: .36, n: 1250, arco: 0, alto: 0 }, pestana: { largo: 1, grueso: 1 } };
+const OTRA = { id: 'ella', semilla: 57, piel: [.470, .300, .222], labio: [[.335, .132, .112], .88], ojera: .95, rubor: .85, iris: [[.066, .036, .018], [.115, .058, .022], 19], pelo: [.024, .015, .010], ceja: { ancho: .82, afila: .20, n: 820, arco: .09, alto: .03 }, pestana: { largo: 1.3, grueso: 1.25 } };
+export const PERSONAS = [UNO, OTRA], estiloDe = id => PERSONAS.find(p => p.id === (id || '')) || UNO;

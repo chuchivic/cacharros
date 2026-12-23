@@ -2,10 +2,16 @@
 //  base + Σ peso·forma  →  tirón fino punto a punto (retoque)  →  párpado sobre el ojo  →  cuello  →  subdivisión y normales
 // Todo en centímetros. La izquierda de la cabeza está en +x; la cara mira hacia +z.
 
-export async function cargarModelo(url = new URL('../modelo/', import.meta.url)) {
+export async function cargarModelo(quien = '', url = new URL('../modelo/', import.meta.url)) {
   const [meta, buf] = await Promise.all([fetch(new URL('cabeza.json', url)).then(r => r.json()), fetch(new URL('cabeza.bin', url)).then(r => r.arrayBuffer())]);
   const b = (n, T) => new T(buf, meta.bloques[n][0], meta.bloques[n][1]);
-  return { ...meta, posicion: b('posicion', Float32Array), uv: b('uv', Float32Array), vertice: b('vertice', Uint16Array), quads: b('quads', Uint16Array), indices: b('indices', Uint16Array), deltas: b('deltas', Int16Array) };
+  const m = { ...meta, posicion: b('posicion', Float32Array), uv: b('uv', Float32Array), vertice: b('vertice', Uint16Array), quads: b('quads', Uint16Array), indices: b('indices', Uint16Array), deltas: b('deltas', Int16Array) };
+  if (quien) await vestir(m, quien, url); return m;
+}
+// Otra persona con la misma malla y los mismos músculos: solo cambian los vértices de partida y los ojos
+async function vestir(m, quien, url = new URL('../modelo/', import.meta.url)) {
+  const [o, p] = await Promise.all([fetch(new URL(quien + '/ojos.json', url)).then(r => r.json()), fetch(new URL(quien + '/posicion.bin', url)).then(r => r.arrayBuffer())]);
+  m.quien = quien; m.posicion = new Float32Array(p); m.ojos = { I: { ...m.ojos.I, ...o.I }, D: { ...m.ojos.D, ...o.D } }; return m;
 }
 
 export class Deformador {

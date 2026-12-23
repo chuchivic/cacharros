@@ -11,7 +11,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SEMILLA, ESCALA = 33, .9
+SEMILLA, ESCALA, SEMILLA_ELLA = 33, .9, 16
 MAN = {0: None}                     # modo → coeficiente fijado a mano (None: el de la semilla)
 RANGOS = dict(cara=(0, 9409), craneo=(9409, 11248), boca=(11248, 13294), cuencaI=(13294, 13678), cuencaD=(13678, 14062),
               encias=(14062, 17039), dientes=(17039, 21451), ojoI=(21451, 22221), irisI=(22221, 23021), ojoD=(23021, 23791), irisD=(23791, 24591),
@@ -40,28 +40,43 @@ def identidad(base, d, semilla=SEMILLA, escala=ESCALA):
         if v is not None: c[k] = v
     return base + sum(c[i] * d['identity%03d' % i] for i in range(100)), c
 
+# La segunda persona: también azar, pero llevada con la corrección mínima a proporciones más femeninas, y de adulta: cara larga y ojos sin agrandar (en desviaciones típicas del modelo).
+# Cada medida: (punto, punto, eje) de MediaPipe, y cuánto se aparta de la cara media
+ELLA = dict(semilla=SEMILLA_ELLA, azar=.62, medidas=[(379,150,0,-1.4), (397,172,0,-.9), (377,148,0,-.8), (10,152,1,.9), (17,152,1,.1), (327,98,0,-1.2), (358,129,0,-1.4), (351,122,0,-.8), (168,2,1,.5), (4,2,2,.4), (0,13,1,1.2), (14,17,1,1.0),
+    (291,61,0,.5), (2,0,1,-.5), (263,362,0,.4), (386,374,1,-.1), (334,386,1,.7), (105,109,2,-.6), (334,386,2,-.5), (352,123,0,.5), (330,1,2,.9), (454,234,0,-.5)])
+def identidad_ella(base, d, o=ELLA):
+    at = json.load(open(os.path.join(AQUI, '..', 'modelo', 'puntos.json'))); I = np.stack([d['identity%03d' % i] for i in range(100)]).astype(float)
+    P = lambda i, e: sum(at[i][3 + k] * I[:, at[i][k], e] for k in range(3))
+    A = np.stack([P(p, e) - P(q, e) for p, q, e, _ in o['medidas']]); A /= np.linalg.norm(A, axis=1, keepdims=True); t = np.array([m[3] for m in o['medidas']])
+    r = np.random.default_rng(o['semilla']).normal(size=100) * o['azar']; c = r + A.T @ np.linalg.solve(A @ A.T + .12 * np.eye(len(t)), t - A @ r)
+    v = base + np.tensordot(c, I, 1).astype(np.float32); y = v[:, 1]; s = np.clip((-7.5 - y) / 5, 0, 1); s = s * s * (3 - 2 * s); z0 = -3.; a, b = RANGOS['cara'][0], RANGOS['craneo'][1]   # cuello y hombros más finos
+    v[a:b, 0] *= 1 - .15 * s[a:b]; v[a:b, 2] = z0 + (v[a:b, 2] - z0) * (1 - .12 * s[a:b]); return v
+
 def esfera(p):
     A = np.c_[2 * p, np.ones(len(p))]; x = np.linalg.lstsq(A, (p * p).sum(1), rcond=None)[0]
     return x[:3], float(np.sqrt(x[3] + x[:3] @ x[:3]))
 
-def main(dic, sal):
-    base, d, F, T, M, vt = leer(dic)
-    v, _ = identidad(base, d)
+def boca_ojos(v, dientes):
     # La boca de esta persona es ancha: dentadura un 12 % mayor, creciendo hacia arriba, hacia abajo y a los lados desde el filo de los dientes
     for a, b in (RANGOS['encias'], RANGOS['dientes']):
-        p = v[a:b]; f = np.array([0, v[18067:18219, 1].min(), v[RANGOS['dientes'][0]:RANGOS['dientes'][1], 2].max()]); v[a:b] = f + (p - f) * np.array([1.1, 1.14, 1.06])
+        p = v[a:b]; f = np.array([0, v[18067:18219, 1].min(), v[RANGOS['dientes'][0]:RANGOS['dientes'][1], 2].max()]); v[a:b] = f + (p - f) * np.array(dientes)
     # Los ojos se dibujan aparte: solo se guarda su esfera. Se quitan ojos, iris y mallas de mezcla.
     ojos = {}
     for l in 'ID':
         a, b = RANGOS['ojo' + l]; p = v[a:b]; c0, r0 = esfera(p)
         atras = p[p[:, 2] < c0[2] + .55 * r0]; c, r = esfera(atras); ojos[l] = dict(c=[round(float(x), 5) for x in c], r=round(r, 5))
+    return v, ojos
+
+def main(dic, sal):
+    base, d, F, T, M, vt = leer(dic)
+    v, ojos = boca_ojos(identidad(base, d)[0], (1.1, 1.14, 1.06)); w, ojos2 = boca_ojos(identidad_ella(base, d), (1.04, 1.12, 1.04))
     fuera = [RANGOS[k + l] for k in ('ojo', 'iris', 'mezcla') for l in 'ID']
     vale = np.ones(len(v), bool)
     for a, b in fuera: vale[a:b] = False
     nuevo = np.full(len(v), -1); nuevo[vale] = np.arange(vale.sum())
     q = vale[F].all(1); F, T, M = nuevo[F[q]], T[q], M[q]
     rang = {k: [int(nuevo[a]), int(nuevo[b - 1]) + 1] for k, (a, b) in RANGOS.items() if (a, b) not in fuera}
-    v = v[vale]; nv = len(v)
+    v, w = v[vale], w[vale]; nv = len(v)
     # (posición, uv) únicos
     par = np.c_[F.ravel(), T.ravel()]; u, inv = np.unique(par, axis=0, return_inverse=True); inv = inv.reshape(-1, 4)
     mats = list(dict.fromkeys(M.tolist())); grupos = {}
@@ -104,6 +119,7 @@ def main(dic, sal):
     os.makedirs(sal, exist_ok=True)
     open(os.path.join(sal, 'cabeza.bin'), 'wb').write(b''.join(bloques))
     json.dump(meta, open(os.path.join(sal, 'cabeza.json'), 'w'), separators=(',', ':'))
+    os.makedirs(os.path.join(sal, 'ella'), exist_ok=True); w.astype('<f4').tofile(os.path.join(sal, 'ella', 'posicion.bin')); json.dump(ojos2, open(os.path.join(sal, 'ella', 'ojos.json'), 'w'), separators=(',', ':'))   # las expresiones son las mismas: solo cambia la cara de partida
     print(nv, 'vértices', len(quads), 'caras', cuenta, 'desplazamientos', round(pos / 1e6, 2), 'MB', {k: (len(o['sup']), len(o['inf']), len(o['tiras'])) for k, o in ojos.items()})
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(AQUI, '..', 'modelo'))

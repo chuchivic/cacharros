@@ -1,9 +1,9 @@
 import { cargarModelo, Deformador } from './cabeza.js'; import { Gesto, FORMAS } from './gesto.js'; import { Carne } from './carne.js'; import { Escena } from './escena.js'; import { uLuz } from './luz.js';
-import { Vida } from './vida.js'; import { Captura } from './captura.js'; import { Calidad } from './calidad.js'; import { Interprete } from './interprete.js';
+import { Vida } from './vida.js'; import { Captura } from './captura.js'; import { Calidad } from './calidad.js'; import { Interprete } from './interprete.js'; import { PERSONAS } from './personas.js';
 
 const $ = id => document.getElementById(id), op = new URLSearchParams(location.search), cuerpo = document.body, fase = f => { cuerpo.dataset.fase = f; }, enFase = (...f) => f.includes(cuerpo.dataset.fase);
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), pide = (u, como) => fetch(new URL('../modelo/' + u, import.meta.url)).then(r => { if (!r.ok) throw Error(u); return r[como](); });
-let m, def, gesto, carne, E, vida, cal, depura, prueba, tAviso;
+let m, def, gesto, carne, E, vida, cal, depura, prueba, tuya, quien, atado, tAviso;
 const cap = new Captura(), demo = new Interprete();
 const avisar = (t, ms = 5000) => { clearTimeout(tAviso); if (!t) { cuerpo.classList.remove('avisa'); return; } $('aviso').textContent = t; cuerpo.classList.add('avisa'); if (ms) tAviso = setTimeout(() => cuerpo.classList.remove('avisa'), ms); };
 
@@ -34,7 +34,7 @@ class Calibracion {
     this.hecho += this.paso.dur; this.t = 0; if (++this.k >= PASOS.length) { this.k--; this.fin(); } else this.pon();
   }
   fin() {
-    if (!this.mu.neutra?.length) return; { const n = this.mu.neutra.sort((a, b) => a.tenso - b.tenso); n.length = Math.max(Math.min(6, n.length), Math.ceil(n.length * .75)); } this.acepta = gesto.calibrar(this.mu); vida.olvidar(); vida.forzado = null; cal = null; fase('espejo'); $('bcamara').disabled = false;
+    if (!this.mu.neutra?.length) return; { const n = this.mu.neutra.sort((a, b) => a.tenso - b.tenso); n.length = Math.max(Math.min(6, n.length), Math.ceil(n.length * .75)); } tuya = this.mu; this.acepta = gesto.calibrar(tuya); vida.olvidar(); vida.forzado = null; cal = null; fase('espejo'); $('bcamara').disabled = false;
     prueba?.empezar();
     if (depura) depura.cal = `neutra ${this.mu.neutra.length} · válidos: ${this.acepta.join(', ') || 'ninguno'}`; const falta = ['sonrisa', 'cejas', 'boca'].filter(g => this.mu[g] && !this.acepta.includes(g)); if (falta.length === 3 && Object.keys(this.mu).length > 1) avisar('No he visto tus gestos. Toca la pantalla para calibrar otra vez.', 7000);
   }
@@ -59,6 +59,18 @@ let t0Demo = 0; async function verDemo() { avisar(''); $('bdemo').disabled = tru
 function salir() { cap.cerrar(); cal = null; vida.forzado = null; vida.olvidar(); vida.modo = 'espera'; gesto.neutro = null; prueba?.parar(); bloqueo?.release?.().catch(() => {}); menu(false); avisar(''); fase('portada'); }
 $('bcamara').onclick = camara; $('bdemo').onclick = verDemo; $('bsalir').onclick = salir; $('bcalibrar').onclick = () => enFase('demo') ? camara() : calibrar();
 
+// ── La otra persona. Hereda tu calibración: es la misma cara tuya, puesta en otra ──
+const traer = async id => { const [mod, ao] = await Promise.all([cargarModelo(id), pide((id && id + '/') + 'oclusion.bin', 'arrayBuffer')]), d = new Deformador(mod), g = new Gesto(d, atado), c = new Carne(d, g); return [mod, d, g, c, new Uint8Array(ao)]; };
+let cambiando = false; async function cambiar() {
+  if (cambiando || cal || enFase('cargando', 'preparando')) return; cambiando = true; menu(false); const id = PERSONAS[(PERSONAS.findIndex(p => p.id === quien) + 1) % PERSONAS.length].id;
+  try {
+    const nueva = traer(id); nueva.catch(() => {}); cuerpo.classList.add('cambia'); await new Promise(r => setTimeout(r, 420)); const n = await nueva; if (!cal) {
+      if (gesto.neutro && tuya) n[2].calibrar(tuya); const modo = vida.modo; [m, def, gesto, carne] = n; E.poner(...n); vida = new Vida(m, carne); vida.modo = modo; if (depura) depura.vida = vida; quien = id; try { localStorage.setItem('nadie.persona', id); } catch {} }
+  } catch (e) { console.warn('Nadie:', e.message); avisar('No se ha podido cargar la otra persona.'); }
+  cuerpo.classList.remove('cambia'); cambiando = false;
+}
+$('bpersona').onclick = $('botra').onclick = cambiar;
+
 // ── Un toque enseña el menú; arrastrar mueve la luz ──
 let tMenu; const menu = v => { clearTimeout(tMenu); if (v) { $('bcalibrar').textContent = enFase('demo') ? 'Encender la cámara' : 'Calibrar otra vez'; $('bsalir').textContent = enFase('demo') ? 'Volver' : 'Apagar la cámara'; tMenu = setTimeout(() => menu(false), 4500); } cuerpo.classList.toggle('menu', v); };
 { const c = $('lienzo'); let p = null; const suelta = () => { if (p && !p.mov && enFase('espejo', 'demo')) menu(!cuerpo.classList.contains('menu')); p = null; };
@@ -71,11 +83,11 @@ addEventListener('keydown', e => { const d = { ArrowLeft: [.08, 0], ArrowRight: 
 // ── Arranque y bucle ──
 async function arrancar() {
   const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) { cuerpo.classList.add('sin3d'); return; } gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const [mod, atado, ao] = await Promise.all([cargarModelo(), pide('puntos.json', 'json'), pide('oclusion.bin', 'arrayBuffer')]);
-  m = mod; def = new Deformador(m); gesto = new Gesto(def, atado); carne = new Carne(def, gesto); E = new Escena($('lienzo'), m, def, gesto, carne, new Uint8Array(ao)); vida = new Vida(m, carne);
+  quien = op.get('persona'); if (quien === null) try { quien = localStorage.getItem('nadie.persona'); } catch {} if (!PERSONAS.some(p => p.id === quien)) quien = '';
+  atado = await pide('puntos.json', 'json'); const n = await traer(quien); [m, def, gesto, carne] = n; E = new Escena($('lienzo'), ...n); vida = new Vida(m, carne);
   const cali = new Calidad(), mide = () => { cali.aplicar(E, innerWidth, innerHeight); E.encuadrar(); }; mide(); addEventListener('resize', mide);
   if (op.has('prueba')) { const { Prueba } = await import('./prueba.js'); prueba = new Prueba(cap, () => cal ? 'cal ' + cal.paso.g + (cal.t > cal.paso.ini ? '' : ' ini') : null); }
-  if (op.has('debug')) { const { Depura } = await import('./depuracion.js'); depura = new Depura(cap, cali, vida); window.nadie = { E, vida, gesto, cap, cali, demo, prueba, get cal() { return cal; }, t: v => { t0Demo = performance.now() - v*1000; } }; }
+  if (op.has('debug')) { const { Depura } = await import('./depuracion.js'); depura = new Depura(cap, cali, vida); window.nadie = { E, get vida() { return vida; }, get gesto() { return gesto; }, get quien() { return quien; }, cap, cali, demo, prueba, get cal() { return cal; }, t: v => { t0Demo = performance.now() - v*1000; } }; }
   let ant = performance.now(); const cuadro = () => {
     requestAnimationFrame(cuadro); const t = performance.now(), ms = t - ant; ant = t; if (document.hidden) return; if (cal) cal.avanza(Math.min(ms, 200)); if (enFase('demo')) vida.dato(demo.en((t - t0Demo) / 1000), t);
     const k = 1 - Math.exp(-ms / 70); E.luz.az += (meta.az - E.luz.az) * k; E.luz.el += (meta.el - E.luz.el) * k;

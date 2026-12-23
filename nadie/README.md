@@ -7,6 +7,7 @@ Una cabeza de una persona que no existe copia tu cara por la cámara. Todo se ca
 - `?debug`: puntos, valores de cada gesto, retardo e imágenes por segundo.
 - `?calidad=0…5`: fija la calidad (0 es la mejor). Sin él, se ajusta sola.
 - `?gpu`, `?cpu`: fuerza el rastreo en la GPU o en dos trabajadores de CPU. Sin ellos, la primera vez se mide cuál va mejor en ese aparato y se recuerda. `?sinworker`: rastreo en el hilo principal.
+- `?persona=ella`: empieza con la otra persona. También se cambia con el botón «Otra persona», que se queda con tu calibración.
 - `?prueba`: minuto y medio de gestos guiados. Graba los puntos de la cara (ni imagen ni voz) en un archivo que solo sale del aparato si lo compartes.
 
 Un toque enseña el menú; arrastrar (o las flechas) mueve la luz.
@@ -51,3 +52,7 @@ Mofletes inflados y nariz arrugada (MediaPipe devuelve siempre 0), la lengua y l
 - Cabeza, expresiones, ojos y dientes: [ICT-FaceKit](https://github.com/ICT-VGL/ICT-FaceKit), MIT (`modelo/LICENSE-ICT-FaceKit`). La identidad sale de una semilla (`herramientas/modelo.py`).
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) 0.10.21, Apache 2.0. [three.js](https://threejs.org), MIT. Bricolage Grotesque, OFL. Copias y licencias en `vendor/`.
 - La interpretación grabada (`modelo/interpretacion.bin`) contiene solo gestos ya resueltos, sin imágenes. Procede de [sample-videos](https://github.com/intel-iot-devkit/sample-videos) de Intel (CC BY 4.0) y de *Tears of Steel*, © Blender Foundation, mango.blender.org (CC BY 3.0), adaptadas aquí. Los vídeos no están en el repo.
+
+## Otra persona
+
+`js/personas.js` guarda lo que distingue a cada cara: tono, labios, iris, cejas y pestañas. La forma está en `modelo/ella/posicion.bin`, que crea `herramientas/modelo.py`: azar otra vez, llevado con la corrección mínima hacia proporciones más femeninas y de persona adulta. Las 53 expresiones son las mismas. `herramientas/oclusion.html?quien=ella` crea su oclusión y `PERSONA=ella node pruebas/tiempo.mjs` la mide: 35 de 37 parpadeos y 171 de 171 cierres de labios, igual que la primera.
