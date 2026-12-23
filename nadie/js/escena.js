@@ -1,5 +1,5 @@
 // Monta la cabeza, la luz y el revelado final. No sabe nada de cámaras ni de gestos: recibe un estado y lo dibuja.
-import * as T from '../vendor/three/three.min.js'; import { uLuz, ponLuz, Sombras } from './luz.js'; import { crearCuerpo } from './piel.js'; import { Ojo } from './ojos.js'; import { Pelo } from './pelo.js';
+import * as T from '../vendor/three/three.min.js'; import { uLuz, ponLuz, Sombras } from './luz.js'; import { crearCuerpo } from './piel.js'; import { Ojo } from './ojos.js'; import { Pelo } from './pelo.js'; import { Difusion } from './difusion.js';
 
 const FINAL = /* glsl */`
 precision highp float; uniform sampler2D t; uniform vec2 uTam; uniform float uT, uExpo, uFundido, uFlip; uniform vec2 uPie; in vec2 v; out vec4 o;
@@ -12,24 +12,41 @@ export class Escena {
     const r = this.r = new T.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.autoClear = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(0x000000, 1);
     this.m = m; this.carne = carne; this.cam = new T.PerspectiveCamera(20, 1, 10, 260); this.s = new T.Scene(); this.centro = new T.Vector3(0, -1.2, 3);
     const fondo = new T.Mesh(new T.PlaneGeometry(400, 300), new T.ShaderMaterial({ depthWrite: false, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; void main(){vec2 q=(u-vec2(.53,.49))*vec2(4.,3.); float d=length(q); gl_FragColor=vec4(mix(vec3(.0155,.0165,.0195),vec3(.0022,.0022,.0028),smoothstep(0.,.85,d)),1.);}' })); fondo.position.z = -75; this.fondo = fondo; this.s.add(fondo);
-    this.poner(m, def, gesto, carne, ao);
+    this.dif = new Difusion(); this.dif.tam(512); this.texturas = this.r.capabilities.maxTextureSize < 4096 || (navigator.deviceMemory || 8) < 4 ? 1024 : 2048; this.poner(m, def, gesto, carne, ao);
     this.sombras = new Sombras(1024); this.sombras2 = new Sombras(512, 1); this.uF = { t: { value: null }, uTam: { value: new T.Vector2() }, uT: uLuz.uT, uExpo: { value: 1.15 }, uFundido: { value: 1 }, uFlip: { value: 1 }, uPie: { value: new T.Vector2(-.03, .3) } };
     this.sf = new T.Scene(); const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); const q = new T.Mesh(tri, new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: this.uF, depthTest: false, depthWrite: false, vertexShader: 'in vec3 position; out vec2 v; void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FINAL })); q.frustumCulled = false; this.sf.add(q); this.cf = new T.Camera();
     this.luz = { az: -.58, el: .40 }; this.escala = 1; this.muestras = 4; this.enc = { x: 0, y: -.6, d: 1.42, zoom: 1, sube: .3 }; this.fov = 20;
   }
   // Cambia de persona sin tocar la luz ni la cámara
   poner(m, def, gesto, carne, ao) {
-    for (const x of this.suyo || []) { this.s.remove(x); x.geometry.dispose(); for (const n of ['uIris', 'uBlanco']) x.material.uniforms[n]?.value.dispose(); x.material.dispose(); }
-    this.m = m; this.carne = carne; this.cuerpo = crearCuerpo(m, def, gesto, ao); this.ojos = { I: new Ojo(m, 'I'), D: new Ojo(m, 'D') }; this.pelo = new Pelo(m, def, gesto); this.suyo = [...this.cuerpo.partes.map(p => p.me), this.ojos.I.malla, this.ojos.D.malla, this.pelo.malla]; this.s.add(...this.suyo);
+    for (const x of this.suyo || []) { this.s.remove(x); x.geometry.dispose(); for (const n of ['uIris', 'uBlanco']) for (const q of [x.material].flat()) q.uniforms[n]?.value.dispose(); for (const q of [x.material].flat()) q.dispose(); }
+    this.m = m; this.carne = carne; this.cuerpo?.dispose(); this.cuerpo = crearCuerpo(this.r, m, def, gesto, ao, this.dif, this.texturas); this.gestoZona = new Zonas(gesto, carne); this.ojos = { I: new Ojo(m, 'I'), D: new Ojo(m, 'D') }; this.pelo = new Pelo(m, def, gesto); this.suyo = [...this.cuerpo.partes.map(p => p.me), this.ojos.I.malla, this.ojos.D.malla, this.pelo.malla]; this.s.add(...this.suyo); if (this.que) this.material(this.que);
   }
+  rehacer(...a) { this.dif.n = 0; this.dif.tam(this.nDif || 512); this.poner(...a); }
+  // piel, porcelana o bronce: cambia la materia; los ojos siguen siendo ojos
+  material(que) { this.que = que; this.cuerpo.vestir(que); this.pelo.tinte(que); }
   ajusteSombra(taps, mapa) { uLuz.uSombraP.value.x = 1/mapa; uLuz.uSombraP.value.w = taps; }
   medir(w, h, dpr, escala = this.escala) { this.escala = escala; const W = Math.max(2, Math.round(w*dpr*escala)), H = Math.max(2, Math.round(h*dpr*escala)); if (this.W === W && this.H === H && this.rt?.samples === this.muestras) return; this.W = W; this.H = H; this.r.setSize(W, H, false); this.rt?.dispose(); this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: this.muestras, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); this.uF.t.value = this.rt.texture; this.uF.uTam.value.set(W, H); this.cam.aspect = W/H; }
   // Encuadre: cabeza y cuello, tanto en vertical como en apaisado
   encuadrar() { const c = this.cam, a = c.aspect, t0 = Math.tan(this.fov*Math.PI/360), d = Math.max(15.6/t0, 10.6/(t0*a)) * this.enc.d, t = t0 * this.enc.zoom; c.fov = Math.atan(t)*360/Math.PI; const y = this.enc.y - (this.enc.sube || 0)*t*d; c.position.set(this.enc.x, y, 5 + d); c.lookAt(this.enc.x, y, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); uLuz.uCam.value.copy(c.position); this.pelo.uPx.value = 2*t / this.H * 1.05; this.fondo.position.y = y; const v = h => .5 + (h - y) / (2*t*d); this.uF.uPie.value.set(v(-16.6), v(-9.6)); }   // el busto se pierde en lo negro antes de acabarse
   // e: estado ya resuelto (ver carne.construir) + pupila
   dibujar(e, t) {
-    const P = this.carne.construir(e); this.encuadrar(); const a = e.abre ?? 0; this.cuerpo.uAbre.value = a; this.cuerpo.actualizar(P); this.pelo.actualizar(P); for (const k of 'ID') this.ojos[k].actualizar(this.carne, e.ojos[k], e.pupila[k]);
-    uLuz.uT.value = t/1000 % 100; ponLuz(this.luz.az, this.luz.el, this.centro); const r = this.r; this.fondo.visible = false; this.pelo.malla.visible = false; this.sombras.dibujar(r, this.s, this.centro); this.sombras2.dibujar(r, this.s, this.centro, uLuz.uRecorte.value); this.fondo.visible = this.pelo.malla.visible = true;
+    const P = this.carne.construir(e); this.encuadrar(); const a = e.abre ?? 0; this.cuerpo.uAbre.value = a; this.gestoZona.leer(this.cuerpo.u); this.cuerpo.actualizar(P); this.pelo.actualizar(P); for (const k of 'ID') this.ojos[k].actualizar(this.carne, e.ojos[k], e.pupila[k]);
+    uLuz.uT.value = t/1000 % 100; ponLuz(this.luz.az, this.luz.el, this.centro); const r = this.r; this.fondo.visible = false; this.pelo.malla.visible = false; this.sombras.dibujar(r, this.s, this.centro); this.sombras2.dibujar(r, this.s, this.centro, uLuz.uRecorte.value); this.fondo.visible = this.pelo.malla.visible = true; this.dif.dibujar(r);
     r.setRenderTarget(this.rt); r.clear(); r.render(this.s, this.cam); r.setRenderTarget(null); r.render(this.sf, this.cf);
+  }
+}
+
+// Qué arrugas tocan ahora y cuánta sangre hay en cada sitio. Se mide en la cara ya movida, no en los coeficientes
+class Zonas {
+  constructor(g, c) { this.g = g; this.c = c; this.R = this.#mide(c.def.base); this.a = new Float32Array(14); this.t = 0; }
+  #mide(P) { const at = this.g.atado, L = (i, e) => at[i][3]*P[at[i][0]*3+e] + at[i][4]*P[at[i][1]*3+e] + at[i][5]*P[at[i][2]*3+e], y = (...l) => l.reduce((s, i) => s + L(i, 1), 0) / l.length, d = (a, b) => Math.hypot(L(a, 0)-L(b, 0), L(a, 1)-L(b, 1), L(a, 2)-L(b, 2)); return [y(336, 285), y(334, 293), y(107, 55), y(105, 63), d(107, 336) + d(55, 285), d(291, 0), d(61, 0), y(291), y(61), d(61, 291), d(358, 291), d(129, 61)]; }
+  leer(u) {
+    const M = this.#mide(this.c.def.pos), R = this.R, w = this.c.w, id = this.c.def.id, W = n => Math.max(0, w[id[n]]), s = (a, b, x) => { x = Math.min(1, Math.max(0, (x-a)/(b-a))); return x*x*(3-2*x); }, sub = i => s(.08, .85, M[i]-R[i]), baj = i => s(.05, .55, R[i]-M[i]), jun = s(.12, .85, R[4]-M[4]), t = performance.now(), dt = Math.min(200, t - this.t) / 1000; this.t = t;
+    const son = [W('mouthSmile_L'), W('mouthSmile_R')], sq = [Math.max(W('eyeSquint_L')*.8, W('cheekSquint_L')), Math.max(W('eyeSquint_R')*.8, W('cheekSquint_R'))], ap = Math.max(W('mouthPress_L'), W('mouthPress_R'), W('mouthRollLower'), W('mouthRollUpper')), mor = W('mouthPucker'), tri = [W('mouthFrown_L'), W('mouthFrown_R')];
+    const v = [sub(0), sub(1), Math.min(1, sq[0]*.75 + son[0]*.45), s(.15, .9, son[0])*.8, sub(2), sub(3), Math.min(1, sq[1]*.75 + son[1]*.45), s(.15, .9, son[1])*.8, Math.min(1, Math.max(jun, .6*(baj(0)+baj(2)))), Math.min(1, .35*(son[0]+son[1])*Math.max(sq[0], sq[1]) + W('noseSneer_L')*.6 + W('noseSneer_R')*.6 + .35*jun), s(.1, .7, tri[0]), s(.1, .7, tri[1]), Math.min(1, s(.2, .8, mor) + .45*ap), 0];
+    u.uAi.value.set(v[0], v[1], v[2], v[3]); u.uAd.value.set(v[4], v[5], v[6], v[7]); u.uBi.value.set(v[8], v[9], v[10], v[12]); u.uBd.value.set(v[8], v[9], v[11], v[12]);
+    // el rubor llega tarde y se va despacio, como la sangre; lo apretado blanquea al momento
+    const so = (son[0]+son[1])/2, sa = u.uSangre.value, meta = .34*s(.15, .9, so); sa.x += (meta - sa.x) * (1 - Math.exp(-dt / (meta > sa.x ? .9 : 3.2))); sa.y += (.4*so - sa.y) * (1 - Math.exp(-dt / 1.2)); sa.z = .5*jun; u.uPrieto.value = s(.12, .75, ap);
   }
 }

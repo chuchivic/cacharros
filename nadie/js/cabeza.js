@@ -62,8 +62,8 @@ export function montarMalla(m, gruposFinos, gruposBastos) {
   const pe = e => e.lisa ? suma([[[[e.a, .25], [e.b, .25]], 1], [pc(e.f[0]), .25], [pc(e.f[1]), .25]]) : [[e.a, .5], [e.b, .5]];
   const V = (p, u) => { const k = p + ':' + Math.round(u[0] * 20000) + ':' + Math.round(u[1] * 20000); let i = visto.get(k); if (i === undefined) { i = pid.length; pid.push(p); uvs.push(u[0], u[1]); visto.set(k, i); } return i; };
   const med = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
-  caras.forEach((c, k) => {
-    const n = c.length, u = c.map(uvde), ed = c.map((r, i) => aristas.get(clave(P(r), P(c[(i+1) % n]))));
+  let corte = -1; caras.forEach((c, k) => {
+    if (corte < 0 && !finas[k]) corte = quad.length; const n = c.length, u = c.map(uvde), ed = c.map((r, i) => aristas.get(clave(P(r), P(c[(i+1) % n]))));
     const iv = c.map((r, i) => V(punto('v' + P(r), () => pv(P(r))), u[i]));
     const ie = ed.map((e, i) => e.fina ? V(punto('e' + clave(e.a, e.b), () => pe(e)), med(u[i], u[(i+1) % n])) : -1);
     if (finas[k]) {
@@ -75,11 +75,11 @@ export function montarMalla(m, gruposFinos, gruposBastos) {
       else { let s = 0; for (let i = 0; i < n; i++) if (ie[i] >= 0) s = pol.indexOf(ie[i]); for (let i = 1; i < pol.length - 1; i++) quad.push(pol[s], pol[(s+i) % pol.length], pol[(s+i+1) % pol.length], pol[(s+i+1) % pol.length]); }
     }
   });
-  for (let q = 0; q < quad.length; q += 4) { tri.push(quad[q], quad[q+1], quad[q+2]); if (quad[q+3] !== quad[q+2]) tri.push(quad[q], quad[q+2], quad[q+3]); }
+  let corteTri = -1; for (let q = 0; q < quad.length; q += 4) { if (q === corte) corteTri = tri.length; tri.push(quad[q], quad[q+1], quad[q+2]); if (quad[q+3] !== quad[q+2]) tri.push(quad[q], quad[q+2], quad[q+3]); }
   // plantillas en formato compacto
   const ini = new Uint32Array(plant.length + 1); let t = 0; plant.forEach((p, i) => { ini[i] = t; t += p.length; }); ini[plant.length] = t;
   const de = new Uint16Array(t), pe_ = new Float32Array(t); t = 0; for (const p of plant) for (const [i, w] of p) { de[t] = i; pe_[t++] = w; }
-  return new Malla({ ini, de, peso: pe_, pid: Uint32Array.from(pid), uv: Float32Array.from(uvs), tri: Uint32Array.from(tri), quad: Uint32Array.from(quad) });
+  return new Malla({ ini, de, peso: pe_, pid: Uint32Array.from(pid), uv: Float32Array.from(uvs), tri: Uint32Array.from(tri), quad: Uint32Array.from(quad), corte: corteTri < 0 ? tri.length : corteTri });
 }
 
 class Malla {
@@ -89,13 +89,14 @@ class Malla {
     this.pos = new Float32Array(this.nv * 3); this.nor = new Float32Array(this.nv * 3);
     this.qp = this.quad.map(r => this.pid[r]); this.identica = this.de.length === this.nf;
   }
+  medirTension() { this.a0 = new Float32Array(this.nv); this.ten = new Float32Array(this.nv).fill(1); }
   // Valor por vértice de la malla de control → vértices de dibujo
   repartir(v, tam = 1, out = new Float32Array(this.nv * tam)) {
     for (let i = 0; i < this.nv; i++) { const f = this.pid[i]; for (let c = 0; c < tam; c++) { let s = 0; for (let j = this.ini[f]; j < this.ini[f+1]; j++) s += this.peso[j] * v[this.de[j] * tam + c]; out[i * tam + c] = s; } }
     return out;
   }
   actualizar(p) {
-    const { ini, de, peso, fino, norF, qp, pid, pos, nor, nf, nv } = this;
+    const { ini, de, peso, fino, norF, qp, pid, pos, nor, nf, nv, ten, a0 } = this;
     for (let i = 0, o = 0; i < nf; i++, o += 3) { let x = 0, y = 0, z = 0; for (let j = ini[i], f = ini[i+1]; j < f; j++) { const w = peso[j], v = de[j] * 3; x += w * p[v]; y += w * p[v+1]; z += w * p[v+2]; } fino[o] = x; fino[o+1] = y; fino[o+2] = z; }
     norF.fill(0);
     for (let q = 0; q < qp.length; q += 4) {
@@ -105,7 +106,7 @@ class Malla {
       norF[a]+=x; norF[a+1]+=y; norF[a+2]+=z; norF[b]+=x; norF[b+1]+=y; norF[b+2]+=z; norF[c]+=x; norF[c+1]+=y; norF[c+2]+=z; if (d !== c) { norF[d]+=x; norF[d+1]+=y; norF[d+2]+=z; }
     }
     for (let i = 0, o = 0; i < nv; i++, o += 3) {
-      const f = pid[i] * 3, x = norF[f], y = norF[f+1], z = norF[f+2], l = 1 / (Math.sqrt(x*x+y*y+z*z) || 1);
+      const f = pid[i] * 3, x = norF[f], y = norF[f+1], z = norF[f+2], a = Math.sqrt(x*x+y*y+z*z) || 1, l = 1 / a; if (ten) ten[i] = a0[i] ? a / a0[i] : (a0[i] = a, 1);   // la normal sin normalizar mide el área: de ahí sale cuánto se estira la piel
       pos[o] = fino[f]; pos[o+1] = fino[f+1]; pos[o+2] = fino[f+2]; nor[o] = x*l; nor[o+1] = y*l; nor[o+2] = z*l;
     }
   }

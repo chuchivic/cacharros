@@ -1,9 +1,9 @@
 import { cargarModelo, Deformador } from './cabeza.js'; import { Gesto, FORMAS } from './gesto.js'; import { Carne } from './carne.js'; import { Escena } from './escena.js'; import { uLuz } from './luz.js';
-import { Vida } from './vida.js'; import { Captura } from './captura.js'; import { Calidad } from './calidad.js'; import { Interprete } from './interprete.js'; import { PERSONAS } from './personas.js';
+import { Vida } from './vida.js'; import { Captura } from './captura.js'; import { Calidad } from './calidad.js'; import { Interprete } from './interprete.js'; import { PERSONAS } from './personas.js'; import { Grabadora, MAXIMO } from './grabar.js';
 
 const $ = id => document.getElementById(id), op = new URLSearchParams(location.search), cuerpo = document.body, fase = f => { cuerpo.dataset.fase = f; }, enFase = (...f) => f.includes(cuerpo.dataset.fase);
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), pide = (u, como) => fetch(new URL('../modelo/' + u, import.meta.url)).then(r => { if (!r.ok) throw Error(u); return r[como](); });
-let m, def, gesto, carne, E, vida, cal, depura, prueba, tuya, quien, atado, tAviso;
+let aoAhora, m, def, gesto, carne, E, vida, cal, depura, prueba, tuya, quien, atado, tAviso;
 const cap = new Captura(), demo = new Interprete();
 const avisar = (t, ms = 5000) => { clearTimeout(tAviso); if (!t) { cuerpo.classList.remove('avisa'); return; } $('aviso').textContent = t; cuerpo.classList.add('avisa'); if (ms) tAviso = setTimeout(() => cuerpo.classList.remove('avisa'), ms); };
 
@@ -34,16 +34,16 @@ class Calibracion {
     this.hecho += this.paso.dur; this.t = 0; if (++this.k >= PASOS.length) { this.k--; this.fin(); } else this.pon();
   }
   fin() {
-    if (!this.mu.neutra?.length) return; { const n = this.mu.neutra.sort((a, b) => a.tenso - b.tenso); n.length = Math.max(Math.min(6, n.length), Math.ceil(n.length * .75)); } tuya = this.mu; this.acepta = gesto.calibrar(tuya); vida.olvidar(); vida.forzado = null; cal = null; fase('espejo'); $('bcamara').disabled = false;
+    if (!this.mu.neutra?.length) return; { const n = this.mu.neutra.sort((a, b) => a.tenso - b.tenso); n.length = Math.max(Math.min(6, n.length), Math.ceil(n.length * .75)); } tuya = this.mu; this.acepta = gesto.calibrar(tuya); vida.olvidar(); vida.giro.empezar(); vida.forzado = null; cal = null; fase('espejo'); $('bcamara').disabled = false;
     prueba?.empezar();
     if (depura) depura.cal = `neutra ${this.mu.neutra.length} · válidos: ${this.acepta.join(', ') || 'ninguno'}`; const falta = ['sonrisa', 'cejas', 'boca'].filter(g => this.mu[g] && !this.acepta.includes(g)); if (falta.length === 3 && Object.keys(this.mu).length > 1) avisar('No he visto tus gestos. Toca la pantalla para calibrar otra vez.', 7000);
   }
 }
-const calibrar = () => { prueba?.parar(); if (prueba) { prueba.f = []; prueba.lista = false; } avisar(''); menu(false); vida.modo = 'espejo'; cal = new Calibracion(); fase('calibrando'); };
+const calibrar = () => { pararGrabacion(false); prueba?.parar(); if (prueba) { prueba.f = []; prueba.lista = false; } avisar(''); menu(false); vida.modo = 'espejo'; cal = new Calibracion(); fase('calibrando'); };
 $('bsaltar').onclick = () => { if (!cal) return; if (cal.mu.neutra?.length > 3) cal.fin(); else avisar('Necesito verte un momento antes de saltar.', 3000); };
 
 cap.addEventListener('cara', ({ detail: x }) => {
-  if (cal) return cal.muestra(x); if (!enFase('espejo') || !gesto.neutro) return; const t0 = performance.now(), s = gesto.procesar(x); vida.dato(s, performance.now()); depura?.dato(x, s, performance.now() - t0);
+  retardo += (performance.now() - x.t - retardo) * (retardo ? .05 : 1); if (cal) return cal.muestra(x); if (!enFase('espejo') || !gesto.neutro) return; const t0 = performance.now(), s = gesto.procesar(x); vida.dato(s, performance.now()); depura?.dato(x, s, performance.now() - t0);
 });
 cap.addEventListener('fin', () => { salir(); avisar('La cámara se ha desconectado.'); });
 
@@ -55,8 +55,8 @@ async function camara() {
   catch (e) { console.warn('Nadie:', e.name, e.message); cap.cerrar(); fase('portada'); avisar({ NotAllowedError: 'No hay permiso para usar la cámara. Puedes darlo en los ajustes del navegador o probar sin cámara.', NotFoundError: 'No encuentro ninguna cámara. Puedes probar sin ella.', NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala y vuelve a intentarlo.' }[e.name] || 'No se ha podido preparar la captura. Recarga la página o prueba sin cámara.', 9000); }
   b.disabled = false; b.textContent = 'Encender la cámara';
 }
-let t0Demo = 0; async function verDemo() { avisar(''); $('bdemo').disabled = true; try { await demo.cargar(); vida.olvidar(); vida.modo = 'espejo'; t0Demo = performance.now(); fase('demo'); avisar('Interpretación grabada. Arrastra para mover la luz.', 5000); } catch { avisar('No se ha podido cargar la interpretación.'); } $('bdemo').disabled = false; }
-function salir() { cap.cerrar(); cal = null; vida.forzado = null; vida.olvidar(); vida.modo = 'espera'; gesto.neutro = null; prueba?.parar(); bloqueo?.release?.().catch(() => {}); menu(false); avisar(''); fase('portada'); }
+let t0Demo = 0; async function verDemo() { avisar(''); $('bdemo').disabled = true; try { await demo.cargar(); vida.olvidar(); vida.modo = 'espejo'; vida.giro.empezar(); t0Demo = performance.now(); fase('demo'); avisar('Interpretación grabada. Arrastra para mover la luz.', 5000); } catch { avisar('No se ha podido cargar la interpretación.'); } $('bdemo').disabled = false; }
+function salir() { pararGrabacion(false); cap.cerrar(); cal = null; vida.forzado = null; vida.olvidar(); vida.modo = 'espera'; gesto.neutro = null; prueba?.parar(); bloqueo?.release?.().catch(() => {}); menu(false); avisar(''); fase('portada'); }
 $('bcamara').onclick = camara; $('bdemo').onclick = verDemo; $('bsalir').onclick = salir; $('bcalibrar').onclick = () => enFase('demo') ? camara() : calibrar();
 
 // ── La otra persona. Hereda tu calibración: es la misma cara tuya, puesta en otra ──
@@ -65,14 +65,35 @@ let cambiando = false; async function cambiar() {
   if (cambiando || cal || enFase('cargando', 'preparando')) return; cambiando = true; menu(false); const id = PERSONAS[(PERSONAS.findIndex(p => p.id === quien) + 1) % PERSONAS.length].id;
   try {
     const nueva = traer(id); nueva.catch(() => {}); cuerpo.classList.add('cambia'); await new Promise(r => setTimeout(r, 420)); const n = await nueva; if (!cal) {
-      if (gesto.neutro && tuya) n[2].calibrar(tuya); const modo = vida.modo; [m, def, gesto, carne] = n; E.poner(...n); vida = new Vida(m, carne); vida.modo = modo; if (depura) depura.vida = vida; quien = id; try { localStorage.setItem('nadie.persona', id); } catch {} }
+      if (gesto.neutro && tuya) n[2].calibrar(tuya); const modo = vida.modo; [m, def, gesto, carne, aoAhora] = n; E.poner(...n); const giro = vida.giro; vida = new Vida(m, carne); vida.modo = modo; vida.giro = giro; if (depura) depura.vida = vida; quien = id; try { localStorage.setItem('nadie.persona', id); } catch {} }
   } catch (e) { console.warn('Nadie:', e.message); avisar('No se ha podido cargar la otra persona.'); }
   cuerpo.classList.remove('cambia'); cambiando = false;
 }
 $('bpersona').onclick = $('botra').onclick = cambiar;
 
+// ── Piel, porcelana o bronce ──
+const MATERIAS = ['piel', 'porcelana', 'bronce'], marca = que => { for (const b of document.querySelectorAll('[data-materia]')) b.setAttribute('aria-pressed', b.dataset.materia === que); };
+async function materia(que) { if (cambiando || E.que === que || (!E.que && que === 'piel')) return; cambiando = true; menu(true); marca(que); cuerpo.classList.add('cambia'); await new Promise(r => setTimeout(r, 420)); E.material(que); try { localStorage.setItem('nadie.materia', que); } catch {} cuerpo.classList.remove('cambia'); cambiando = false; }
+for (const b of document.querySelectorAll('[data-materia]')) b.onclick = () => materia(b.dataset.materia);
+
+// ── El giro se puede quitar ──
+const soloEspejo = v => { vida.giro.activo = !v; $('besp').setAttribute('aria-pressed', v); }; $('besp').onclick = () => { const v = vida.giro.activo; soloEspejo(v); try { localStorage.setItem('nadie.espejo', v ? 1 : 0); } catch {} menu(true); };
+
+// ── Grabar ──
+let grab, toma, retardo = 0; const url = () => { if (toma?.url) URL.revokeObjectURL(toma.url); toma = null; };
+async function grabar() {
+  if (grab?.activa || cal) return; menu(false); avisar(''); grab ||= new Grabadora($('lienzo')); $('bgrabar').disabled = true;
+  try { const voz = await grab.empezar(enFase('espejo') ? retardo + 25 : 0); if (!enFase('espejo', 'demo')) { await grab.parar(); return; } cuerpo.classList.add('graba'); if (!voz) avisar('Sin micrófono: el vídeo saldrá sin voz.', 3500); } catch (e) { console.warn('Nadie:', e.message); avisar('Este navegador no puede grabar el vídeo.'); } finally { $('bgrabar').disabled = false; }
+}
+async function pararGrabacion(ver = true) {
+  if (!grab?.activa) return; cuerpo.classList.remove('graba'); const f = await grab.parar(); if (!ver) return; if (!f) { avisar('No se ha podido guardar el vídeo.'); return; }
+  url(); toma = { f, url: URL.createObjectURL(f) }; const v = $('toma').querySelector('video'); v.src = toma.url; v.play().catch(() => {}); $('bguardar').href = toma.url; $('bguardar').download = f.name; $('bcompartir').hidden = !navigator.canShare?.({ files: [f] }); cuerpo.classList.add('toma'); $($('bcompartir').hidden ? 'bguardar' : 'bcompartir').focus({ preventScroll: true });
+}
+const cierraToma = () => { const v = $('toma').querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); cuerpo.classList.remove('toma'); url(); };
+$('bgrabar').onclick = grabar; $('bparar').onclick = () => pararGrabacion(); $('bborrar').onclick = cierraToma; $('bcompartir').onclick = () => navigator.share({ files: [toma.f] }).catch(e => { if (e.name !== 'AbortError') avisar('No se ha podido compartir. Prueba a guardarlo.'); });
+
 // ── Un toque enseña el menú; arrastrar mueve la luz ──
-let tMenu; const menu = v => { clearTimeout(tMenu); if (v) { $('bcalibrar').textContent = enFase('demo') ? 'Encender la cámara' : 'Calibrar otra vez'; $('bsalir').textContent = enFase('demo') ? 'Volver' : 'Apagar la cámara'; tMenu = setTimeout(() => menu(false), 4500); } cuerpo.classList.toggle('menu', v); };
+let tMenu; const menu = v => { clearTimeout(tMenu); if (v) { cuerpo.classList.remove('avisa'); $('bcalibrar').textContent = enFase('demo') ? 'Encender la cámara' : 'Calibrar otra vez'; $('bsalir').textContent = enFase('demo') ? 'Volver' : 'Apagar la cámara'; $('bgrabar').hidden = !Grabadora.puede(); tMenu = setTimeout(() => menu(false), 7000); } cuerpo.classList.toggle('menu', v); };
 { const c = $('lienzo'); let p = null; const suelta = () => { if (p && !p.mov && enFase('espejo', 'demo')) menu(!cuerpo.classList.contains('menu')); p = null; };
   c.addEventListener('pointerdown', e => { if (p) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, mov: false }; c.setPointerCapture(e.pointerId); });
   c.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!p.mov && Math.hypot(dx, dy) < 7) return; p.mov = true; p.x = e.clientX; p.y = e.clientY; const k = 3.2 / Math.min(innerWidth, innerHeight); mueveLuz(-dx * k, -dy * k); });   // la imagen es un espejo: la x va al revés
@@ -84,15 +105,17 @@ addEventListener('keydown', e => { const d = { ArrowLeft: [.08, 0], ArrowRight: 
 async function arrancar() {
   const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) { cuerpo.classList.add('sin3d'); return; } gl.getExtension('WEBGL_lose_context')?.loseContext();
   quien = op.get('persona'); if (quien === null) try { quien = localStorage.getItem('nadie.persona'); } catch {} if (!PERSONAS.some(p => p.id === quien)) quien = '';
-  atado = await pide('puntos.json', 'json'); const n = await traer(quien); [m, def, gesto, carne] = n; E = new Escena($('lienzo'), ...n); vida = new Vida(m, carne);
+  atado = await pide('puntos.json', 'json'); const n = await traer(quien); [m, def, gesto, carne, aoAhora] = n; E = new Escena($('lienzo'), ...n); vida = new Vida(m, carne);
+  { let q = op.get('materia'), e = op.get('giro'); try { q ??= localStorage.getItem('nadie.materia'); e ??= localStorage.getItem('nadie.espejo') === '1' ? '0' : null; } catch {} if (MATERIAS.includes(q) && q !== 'piel') { E.material(q); marca(q); } if (e === 'ya') { vida.giro.prisa = 8; vida.giro.empezar(); } soloEspejo(e === '0'); }
+  $('lienzo').addEventListener('webglcontextlost', e => e.preventDefault()); $('lienzo').addEventListener('webglcontextrestored', () => { E.rehacer(m, def, gesto, carne, aoAhora); mide(); });   // la piel se hornea en la tarjeta gráfica: si el sistema la vacía, se hornea otra vez
   const cali = new Calidad(), mide = () => { cali.aplicar(E, innerWidth, innerHeight); E.encuadrar(); }; mide(); addEventListener('resize', mide);
   if (op.has('prueba')) { const { Prueba } = await import('./prueba.js'); prueba = new Prueba(cap, () => cal ? 'cal ' + cal.paso.g + (cal.t > cal.paso.ini ? '' : ' ini') : null); }
-  if (op.has('debug')) { const { Depura } = await import('./depuracion.js'); depura = new Depura(cap, cali, vida); window.nadie = { E, get vida() { return vida; }, get gesto() { return gesto; }, get quien() { return quien; }, cap, cali, demo, prueba, get cal() { return cal; }, t: v => { t0Demo = performance.now() - v*1000; } }; }
+  if (op.has('debug')) { const { Depura } = await import('./depuracion.js'); depura = new Depura(cap, cali, vida); window.nadie = { E, get vida() { return vida; }, get gesto() { return gesto; }, get quien() { return quien; }, cap, cali, demo, prueba, get cal() { return cal; }, get grab() { return grab; }, get toma() { return toma; }, get retardo() { return retardo; }, t: v => { t0Demo = performance.now() - v*1000; } }; }
   let ant = performance.now(); const cuadro = () => {
     requestAnimationFrame(cuadro); const t = performance.now(), ms = t - ant; ant = t; if (document.hidden) return; if (cal) cal.avanza(Math.min(ms, 200)); if (enFase('demo')) vida.dato(demo.en((t - t0Demo) / 1000), t);
     const k = 1 - Math.exp(-ms / 70); E.luz.az += (meta.az - E.luz.az) * k; E.luz.el += (meta.el - E.luz.el) * k;
     { const p = enFase('portada', 'preparando', 'cargando'), x = E.enc, q = 1 - Math.exp(-ms / 420), bajo = innerHeight < 520 && innerWidth > innerHeight; x.sube += ((p ? (bajo ? 0 : .3) : cal ? .1 : .02) - x.sube) * q; x.d += ((p && !bajo ? (innerWidth > innerHeight ? 1.42 : 1.16) : 1) - x.d) * q; x.x += ((p && bajo ? -13.5 : 0) - x.x) * q; }   // la portada deja sitio al texto
-    const e = vida.paso(t, ms / 1000, E.cam.position, uLuz); E.dibujar(e, t); depura?.cuadro(e, t); if (cali.anotar(ms, performance.now() - t)) mide();
+    const e = vida.paso(t, ms / 1000, E.cam.position, uLuz); E.dibujar(e, t); if (grab?.activa) { grab.cuadro(); const s = grab.segundos | 0; $('bparar').lastElementChild.textContent = `0:${String(s).padStart(2, '0')}`; if (s >= MAXIMO) pararGrabacion(); } depura?.cuadro(e, t); if (cali.anotar(ms, performance.now() - t)) mide();
     if (!arrancado) { arrancado = true; cuerpo.classList.add('lista'); fase('portada'); }
   }; let arrancado = false; cuadro();
 }

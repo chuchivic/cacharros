@@ -2,7 +2,7 @@
 import { nuevoGesto, traza, modelo } from './util.mjs'; import { Vida } from '../js/vida.js';
 const dir = process.argv[2] + '/', CAL = { m: { neutra: [40,70], sonrisa: [936,944], cejas: [884,888] }, f: { neutra: [20,36], sonrisa: [874,880], cejas: [748,753] }, t: { neutra: [0,12] }, u: { neutra: [209,214] } }, luz = { uCajaN: { value: { z: -.8 } } }, m = modelo();
 for (const [n, a, b] of [['m', 40, 1500], ['f', 40, 1500], ['t', 0, 110], ['u', 209, 314]]) {
-  const c = traza(dir + (n === 'u' ? 't' : n)), G = nuevoGesto(), V = new Vida(m, {}); G.calibrar(Object.fromEntries(Object.entries(CAL[n]).map(([g, [x, y]]) => [g, c.slice(x, y).filter(Boolean)])));
+  const c = traza(dir + (n === 'u' ? 't' : n)), G = nuevoGesto(), V = new Vida(m, {}); V.giro.activo = false; G.calibrar(Object.fromEntries(Object.entries(CAL[n]).map(([g, [x, y]]) => [g, c.slice(x, y).filter(Boolean)])));
   const F = []; let t = 1000; const t0 = c.find(Boolean) && a; let tAnt = null; const paso = 1000 / 60, per = n < 'n' && n !== 't' ? 1000/12 : 1000/24; let sal = [], cie = [], ms = 0;
   for (let i = a; i < b; i++) { const x = c[i]; const tc = 1000 + (i - a) * per; if (x) { const o = G.procesar({ ...x, t: tc }); V.dato(o, tc); F[i] = { bl: (x.bs.eyeBlinkLeft + x.bs.eyeBlinkRight) / 2, h: o.hueco[0] }; } while (t < tc + per) { const e = V.paso(t, paso/1000, { x: 0, y: -1, z: 90 }, luz); sal.push([t, (e.ab.I + e.ab.D)/2, e.abre, i, e.hueco[0]]); t += paso; } }
   // labios: con menos de 0,05 cm Carne ya los junta del todo

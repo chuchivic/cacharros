@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Nadie">
 <meta property="og:description" content="Una persona que no existe copia tu cara.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/nadie.jpg">
 <link rel="preload" href="./vendor/fuente/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./estilo.css">
 <link rel="modulepreload" href="./vendor/three/three.min.js">
@@ -28,12 +29,17 @@
   <p id="lema">No existe. Pero hará todo lo que hagas tú.</p>
   <div class="fila"><button id="bcamara" class="fuerte">Encender la cámara</button><button id="bdemo" class="liso">Sin cámara</button></div>
   <button id="bpersona">Otra persona</button>
-  <p id="privado">Tu imagen se procesa en este aparato: ni se guarda ni sale de él.</p>
+  <p id="privado">Tu imagen se procesa en este aparato: ni se guarda ni sale de él. El micrófono solo se enciende si grabas.</p>
 </main>
 
 <p id="aviso" role="status" aria-live="polite"></p>
 <div id="guia"><p id="orden" aria-live="assertive"></p><i id="linea"><b></b></i><button id="bsaltar" class="liso">Saltar</button></div>
-<nav id="menu" aria-label="Opciones"><button id="bcalibrar">Calibrar otra vez</button><button id="botra">Otra persona</button><button id="bsalir">Apagar la cámara</button></nav>
+<nav id="menu" aria-label="Opciones">
+  <div class="trio" role="group" aria-label="Material"><button data-materia="piel" aria-pressed="true">Piel</button><button data-materia="porcelana" aria-pressed="false">Porcelana</button><button data-materia="bronce" aria-pressed="false">Bronce</button></div>
+  <div class="fila"><button id="bgrabar">Grabar</button><button id="botra">Otra persona</button><button id="besp" aria-pressed="false">Solo espejo</button><button id="bcalibrar">Calibrar otra vez</button><button id="bsalir">Apagar la cámara</button></div>
+</nav>
+<button id="bparar" aria-label="Parar la grabación"><i></i><span>0:00</span></button>
+<section id="toma" aria-label="Tu vídeo"><video playsinline loop controls></video><div class="fila"><button id="bcompartir" class="fuerte">Compartir</button><a id="bguardar" class="boton liso" download>Guardar</a><button id="bborrar">Descartar</button></div></section>
 <div id="fallo"><p>Este navegador no puede dibujar en 3D (WebGL 2). Prueba con una versión reciente de Safari o Chrome.</p></div>
 <noscript><p style="position:fixed;inset:auto 0 0;padding:1em;background:#fff;color:#000">Nadie necesita JavaScript.</p></noscript>
 </body>

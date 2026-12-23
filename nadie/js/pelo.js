@@ -35,8 +35,9 @@ export class Pelo {
       } }
     const n = h.length, g = this.g = new T.InstancedBufferGeometry(), S = 6, vs = [], ix = []; for (let i = 0; i <= S; i++) { vs.push(-1, i/S, 0, 1, i/S, 0); if (i) { const a = i*2; ix.push(a-2, a-1, a, a, a-1, a+1); } } g.setAttribute('position', new T.Float32BufferAttribute(vs, 3)); g.setIndex(ix); g.instanceCount = n;
     this.at = ['p0', 'p1', 'p2'].map(k => { const a = new T.InstancedBufferAttribute(new Float32Array(n*3), 3); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); return a; }); g.setAttribute('aA', new T.InstancedBufferAttribute(Float32Array.from(h.flatMap(p => [p.w, p.f])), 2));
-    this.malla = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...uLuz, uPx: this.uPx = { value: .0005 }, uColor: { value: new T.Vector3(...es.pelo) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide })); this.malla.frustumCulled = false; this.malla.renderOrder = 5;
+    this.malla = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...uLuz, uPx: this.uPx = { value: .0005 }, uColor: this.uColor = { value: new T.Vector3(...es.pelo) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide })); this.malla.frustumCulled = false; this.malla.renderOrder = 5;
   }
+  tinte(que) { this.uColor.value.set(...({ porcelana: [.036, .017, .011], bronce: [.085, .042, .018] }[que] || estiloDe(this.m.quien).pelo)); }
   actualizar(P) {
     const [A, B, C] = this.at.map(a => a.array); this.pelos.forEach((h, i) => { const o = i*3;
       if (h.t === 0) { [A, B, C].forEach((X, j) => { let x = 0, y = 0, z = 0; for (const [v, w] of h.p[j]) { x += P[v*3]*w; y += P[v*3+1]*w; z += P[v*3+2]*w; } X[o] = x; X[o+1] = y; X[o+2] = z; }); if (h.e !== 1) for (const [X, j] of [[B, .5], [C, 1]]) for (let k = 0; k < 3; k++) X[o+k] += (X[o+k] - A[o+k]) * (h.e - 1) * j; return; }
