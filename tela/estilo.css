@@ -1,0 +1,72 @@
+:root{color-scheme:light;--crudo:#f6f1e4;--tinta:#2b2420;--suave:#6d6157;--hilo:#a3172b;--linea:rgba(43,36,32,.16);--izq:max(12px,env(safe-area-inset-left));--der:max(12px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{background:#8a4a2c;color:var(--tinta);font:400 16px/1.35 "Sofia Sans Semi Condensed",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+:focus-visible{outline:3px solid var(--hilo);outline-offset:2px}
+header{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) var(--der) 0 var(--izq);display:grid;grid-template-columns:auto 1fr;gap:10px;pointer-events:none;z-index:3}
+header>*{pointer-events:auto}
+/* etiqueta cosida */
+#marca{border:0;background:var(--crudo) repeating-linear-gradient(0deg,rgba(43,36,32,.035) 0 1px,transparent 1px 3px);padding:3px 16px 5px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border-radius:2px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 3px 8px rgba(30,15,8,.32);position:relative}
+#marca::before,#marca::after{content:"";position:absolute;top:5px;bottom:5px;width:0;border-left:2px dashed var(--hilo)}
+#marca::before{left:6px}#marca::after{right:6px}
+#marca b{font:400 27px/1 "Oleo Script",cursive;color:var(--hilo)}
+#marca span{font-size:13px;line-height:1.1;color:var(--suave);white-space:nowrap}
+.botones{display:flex;gap:6px;justify-self:end}
+.ic{width:44px;height:44px;border-radius:50%;border:0;background:var(--crudo);display:grid;place-items:center;box-shadow:0 2px 7px rgba(30,15,8,.28)}
+.ic[aria-pressed=true]#lupa,.ic.activo{background:var(--hilo);color:#fff}
+nav{grid-column:1/-1;justify-self:stretch;max-width:460px!important;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%;background:var(--crudo);border-radius:22px;padding:3px;box-shadow:0 2px 7px rgba(30,15,8,.24)}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;border:0;background:none;border-radius:20px;min-height:38px;padding:0 clamp(6px,2vw,14px);font-size:clamp(14px,4vw,16px);color:var(--suave)}
+nav button[aria-pressed=true]{background:var(--tinta);color:var(--crudo);font-weight:600}
+/* costurero */
+footer{position:fixed;left:0;right:0;bottom:0;margin:auto;width:min(100%,520px);padding:0 var(--der) max(10px,env(safe-area-inset-bottom)) var(--izq);z-index:3;display:grid;gap:8px;pointer-events:none}
+footer>*{pointer-events:auto}
+#muestras{display:flex;gap:5px;justify-content:space-between;align-items:end}
+#muestras button{flex:1 1 0;max-width:64px;border:0;background:none;padding:0;filter:drop-shadow(0 2px 3px rgba(30,15,8,.4));transition:transform .16s}
+#muestras i{display:block;aspect-ratio:1;background-size:cover;--z:9px;
+  -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x;
+  mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x}
+#muestras span{display:block;font-size:13px;line-height:1;margin:-5px -7px 0;padding:3px 0 4px;background:var(--crudo);border-radius:9px;white-space:nowrap;text-align:center;letter-spacing:-.01em;position:relative}
+#muestras button[aria-pressed=true]{transform:translateY(-7px)}
+#muestras button:not([aria-pressed=true]) span{visibility:hidden}
+#muestras button[aria-pressed=true] span{background:var(--hilo);color:#fff}
+#utiles{display:grid;grid-template-columns:repeat(4,1fr);background:var(--crudo);border-radius:16px;padding:4px;box-shadow:0 3px 12px rgba(30,15,8,.32);outline:1.5px dashed rgba(163,23,43,.38);outline-offset:-4px}
+#utiles button{border:0;background:none;border-radius:12px;min-height:50px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.1;color:var(--suave)}
+#utiles button[aria-pressed=true]{background:var(--tinta);color:var(--crudo)}
+#pista{position:fixed;left:50%;bottom:calc(158px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:max-content;max-width:min(88vw,430px);padding:8px 14px;border-radius:14px;background:rgba(32,22,17,.78);color:#fff;text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .5s;z-index:2}
+#pista.fuera{opacity:0}
+/* la etiqueta de composición */
+#etiqueta{position:fixed;z-index:4;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:var(--izq);width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto;background:var(--crudo) repeating-linear-gradient(0deg,rgba(43,36,32,.03) 0 1px,transparent 1px 3px);padding:14px 18px 16px;box-shadow:0 10px 30px rgba(30,15,8,.4);border-radius:2px;display:grid;gap:8px}
+#etiqueta[hidden]{display:none}
+#lema{margin:0 0 2px;padding-bottom:9px;border-bottom:2px dashed var(--hilo);font-weight:600}
+#etiqueta label{display:grid;grid-template-columns:1fr auto}
+#etiqueta output{color:var(--hilo);font-weight:600}
+#etiqueta input[type=range]{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:var(--hilo)}
+#etiqueta label.si{display:flex;gap:10px;align-items:center;min-height:40px}
+#etiqueta label.si[hidden]{display:none}
+#etiqueta input[type=checkbox]{width:21px;height:21px;margin:0;accent-color:var(--hilo)}
+.fila{display:flex;gap:8px}
+.fila button{flex:1;min-height:44px;border:1.5px solid var(--tinta);background:none;border-radius:10px}
+.fila button:first-child{background:var(--tinta);color:var(--crudo)}
+.teclas{margin:4px 0 0;font-size:14px;line-height:1.75;color:var(--suave)}
+kbd{font:inherit;border:1px solid var(--linea);border-radius:4px;padding:0 5px;margin-left:4px;color:var(--tinta)}
+@media(hover:none){.teclas{display:none}}
+#tijeras{position:fixed;left:0;top:0;z-index:2;pointer-events:none;width:0;height:0}
+#tijeras[hidden]{display:none}
+#tijeras svg{position:absolute;left:-51px;top:-30px;width:90px;height:60px;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+#tijeras path{fill:#dfe4e8;stroke:#7d868d;stroke-width:.6}#tijeras circle{fill:none;stroke:var(--hilo);stroke-width:3.2}#tijeras .eje{fill:#7d868d;stroke:none}
+#tijeras .h1{transform:rotate(calc(var(--abre,12)*1deg))}#tijeras .h2{transform:rotate(calc(var(--abre,12)*-1deg))}
+#fallo{position:fixed;inset:0;display:grid;place-items:center;margin:0;padding:30px;background:var(--crudo);text-align:center;font-size:19px;z-index:9}
+@media(max-height:480px){ /* móvil tumbado: todo a los lados */
+  footer{left:auto;right:0;margin:0;width:auto;padding-left:0;top:0;grid-template-columns:auto 62px;align-content:stretch;align-items:stretch;padding-top:62px}
+  #muestras{flex-direction:column;gap:2px;align-items:stretch;justify-content:center;overflow:auto;padding:0 4px}
+  #muestras button{flex:0 1 auto;width:58px}#muestras i{display:none}#muestras button:not([aria-pressed=true]) span{visibility:visible}#muestras span{margin:0;padding:9px 0;font-size:14px}
+  #muestras button[aria-pressed=true]{transform:none}
+  #utiles{grid-template-columns:1fr}#pista{bottom:12px;left:40%;max-width:50vw}
+  header{grid-template-columns:auto 1fr auto}.botones{order:3}nav{grid-column:auto;align-self:center}
+}
+@media(min-width:900px){#muestras button{transition:transform .16s}#muestras button:hover{transform:translateY(-7px)}nav{grid-column:auto;grid-row:1;justify-self:center;align-self:center}.botones{grid-row:1;grid-column:3}header{grid-template-columns:1fr auto 1fr}#marca{justify-self:start;grid-column:1;grid-row:1}#muestras button:not([aria-pressed=true]) span{visibility:visible}#muestras span{margin:-5px 0 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

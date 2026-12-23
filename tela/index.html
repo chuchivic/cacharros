@@ -2,602 +2,71 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Tela</title>
-<meta name="claude:search" content="Simulador de tela en el navegador: una cortina, una bandera, una hamaca, una sábana tendida o una red que se mueven con el viento y la gravedad. Puedes agarrar la tela, tirar hasta rasgarla, cortarla con tijeras o empujarla, y fijar o soltar puntos. Tela de colores con pliegues y luces sobre un fondo de cielo claro. Parecido a una demo de física de tela con Verlet.">
+<meta name="theme-color" content="#8a4a2c">
+<meta name="description" content="Siete tejidos que puedes coger, arrugar, rasgar y recortar con los dedos.">
+<meta name="claude:search" content="Simulador de tela realista en el navegador: algodón, lino, seda, terciopelo, vaquero, punto y gasa. Una sábana tendida al sol, una cortina con anillas, una bandera, una tela sobre la mesa y un fantasma. Se agarra con uno o varios dedos, se acaricia, se rasga siguiendo el hilo, se corta con tijeras y se sujeta con alfileres. Física de tela XPBD y WebGL 2.">
+<meta property="og:title" content="Tela">
+<meta property="og:description" content="Siete tejidos que puedes coger, arrugar, rasgar y recortar con los dedos.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/tela.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 6h24v18l-3 3-3-3-3 3-3-3-3 3-3-3-3 3-3-3z' fill='%238e1024'/%3E%3Cpath d='M7 9h18' stroke='%23fff' stroke-width='1.6' stroke-dasharray='3 2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:#dfe8ee;--ink:#16202a;--mute:#56677a;--sup:#1f6f8b;--onsup:#ffffff;--acc:#e2463a;--onacc:#ffffff;--line:rgba(22,32,42,.14);--panel:rgba(255,255,255,.84);--btn:rgba(22,32,42,.05);--well:rgba(22,32,42,.07);--font:Fredoka}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
-button,select,input{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
-#stage canvas{display:block;width:100%;height:100%}
-header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
-h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
-#stats{margin-top:6px;color:var(--mute);font-size:14px}
-#stats b{color:var(--sup);font-weight:500}
-#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
-aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
-aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
-.chips button:hover,.row button:hover{filter:brightness(1.15)}
-.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.info{margin:8px 0 0;color:var(--mute);font-size:14px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
-.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
-.row{display:flex;gap:6px}
-.row button{flex:1}
-.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
-label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
-label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
-label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
-label.tg input{width:20px;height:20px;accent-color:var(--acc)}
-select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.note{margin:0;color:var(--mute);font-size:13px}
-kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
-@media (max-width:760px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
-  aside h2,.info{display:none}
-  aside.closed>:not(.keep){display:none}
-  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .chips.keepline button{flex:none}
-  #toggle{display:block}
-  #hint{display:none}
-  header{left:14px;top:10px;max-width:none;right:14px}
-  h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px}
-}
-
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oleo+Script&family=Sofia+Sans+Semi+Condensed:wght@400;600&display=swap">
+<link rel="stylesheet" href="./estilo.css">
+<link rel="modulepreload" href="./js/fisica.js"><link rel="modulepreload" href="./js/dibujo.js">
 </head>
 <body>
-<div id="stage"></div>
+<canvas id="lienzo" aria-label="Tela que puedes tocar"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11m0-1V5a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V12m0-2.5a1.5 1.5 0 0 1 3 0V15c0 4-2.6 6.5-6.3 6.5-3 0-4.7-1.2-6.2-3.7L4.3 13.6c-.9-1.5 1-2.8 2.2-1.5L8 13.7"/></symbol>
+  <symbol id="i-caricia" viewBox="0 0 24 24"><path d="M3 18c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5M10.5 12.5 7 7.8a1.6 1.6 0 0 1 2.5-2l4.3 5m-1.9-7.1a1.6 1.6 0 0 1 2.6-1.9L20 9.5c1 1.4.8 2.8-.2 3.7"/></symbol>
+  <symbol id="i-tijera" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.7"/><circle cx="6" cy="18" r="2.7"/><path d="M8.3 7.5 20 17.5M8.3 16.5 20 6.5"/></symbol>
+  <symbol id="i-alfiler" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="3.7"/><path d="M13.8 10.2 4 20"/></symbol>
+  <symbol id="i-soplo" viewBox="0 0 24 24"><path d="M3 9h11a2.7 2.7 0 1 0-2.6-3.5M3 13h15.5a2.7 2.7 0 1 1-2.6 3.5M3 17h7.5a2 2 0 1 1-1.9 2.6"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.8v5.4M7.8 10.5h5.4"/></symbol>
+  <symbol id="i-suena" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+  <symbol id="i-calla" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4.5h4.5"/></symbol>
+</defs></svg>
+
 <header>
-  <h1>Tela</h1>
-  <div id="stats">&nbsp;</div>
-</header>
-<p id="hint"></p>
-
-<aside id="panel">
-  <section class="keep">
-    <h2>Al arrastrar</h2>
-    <div class="seg" id="modes">
-      <button data-m="grab">Agarrar</button>
-      <button data-m="cut">Cortar</button>
-      <button data-m="push">Empujar</button>
-    </div>
-  </section>
-  <section class="keep">
-    <h2>Escena</h2>
-    <div class="chips keepline" id="scenes">
-      <button data-s="cortina">Cortina</button>
-      <button data-s="bandera">Bandera</button>
-      <button data-s="hamaca">Hamaca</button>
-      <button data-s="sabana">Sábana tendida</button>
-      <button data-s="red">Red</button>
-    </div>
-    <p class="info" id="info"></p>
-  </section>
-  <section class="keep">
-    <h2>Definición de la tela <span id="defO" style="color:var(--sup)"></span></h2>
-    <div class="chips" id="defs">
-      <button data-d="0.6">Baja</button>
-      <button data-d="1">Normal</button>
-      <button data-d="1.4">Alta</button>
-      <button data-d="1.7">Muy alta</button>
-      <button data-d="2">Máxima</button>
-    </div>
-  </section>
-  <div class="row keep">
-    <button id="play" class="main">Pausa</button>
-    <button id="reset">Reiniciar</button>
-    <button id="windBtn">Viento: sí</button>
+  <button id="marca" aria-expanded="false" aria-controls="etiqueta"><b>Tela</b><span id="compo"></span></button>
+  <div class="botones">
+    <button id="soplo" class="ic" aria-label="Soplar" title="Soplar (mantén pulsado)"><svg><use href="#i-soplo"/></svg></button>
+    <button id="lupa" class="ic" aria-label="Acercar" aria-pressed="false" title="Acercar"><svg><use href="#i-lupa"/></svg></button>
+    <button id="sonido" class="ic" aria-label="Sonido" aria-pressed="true" title="Sonido"><svg><use href="#i-suena"/></svg></button>
+    <button id="otra" class="ic" aria-label="Tela nueva" title="Tela nueva"><svg><use href="#i-otra"/></svg></button>
   </div>
-  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, gravedad y resistencia</button></div>
-  <section style="display:grid;gap:8px">
-    <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="2" step="0.05" value="0.35"></label>
-    <label class="rng">Gravedad <output id="gravO"></output><input id="grav" type="range" min="0" max="2" step="0.05" value="1"></label>
-    <label class="rng">Resistencia del tejido <output id="tearO"></output><input id="tear" type="range" min="1.4" max="3.6" step="0.05" value="2.2"></label>
-    <label class="rng">Precisión <output id="itersO"></output><input id="iters" type="range" min="3" max="16" step="1" value="10"></label>
-  </section>
-  <section style="display:grid;gap:2px">
-    <label class="tg"><input type="checkbox" id="mesh"> Mostrar la malla de hilos</label>
-    <label class="tg"><input type="checkbox" id="shadeOn" checked> Luces y sombras</label>
-  </section>
-  <p class="note">Cada punto se mueve por integración de Verlet y cada hilo intenta mantener su longitud. Si un hilo se estira más de lo que aguanta, se rompe. Clic derecho o mantener pulsado fija o suelta un punto.</p>
-  <p class="note">Teclado: <kbd>1</kbd>–<kbd>5</kbd> escenas · <kbd>G</kbd> agarrar · <kbd>C</kbd> cortar · <kbd>E</kbd> empujar · <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia</p>
-</aside>
+  <nav id="escenas" aria-label="Escena"></nav>
+</header>
 
-<script>// ---- utilidades comunes de la interfaz ----
-const $ = id => document.getElementById(id);
-const Shell = {
-  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
-  layout(onResize, opts = {}) {
-    const stage = $('stage'), panel = $('panel');
-    const fit = () => {
-      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
-      const top = mob ? (opts.mobTop ?? 58) : 0;
-      stage.style.top = top + 'px';
-      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
-      onResize(stage.clientWidth, stage.clientHeight);
-    };
-    addEventListener('resize', fit);
-    new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
-    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
-    panel.classList.add('closed');
-    fit();
-    return fit;
-  },
-  // grupo de botones con uno pulsado
-  pick(id, attr, value, onPick) {
-    const box = $(id);
-    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
-    box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
-    set(value);
-    return set;
-  },
-  range(id, fmt, on) {
-    const inp = $(id), out = $(id + 'O');
-    const f = () => { if (out) out.textContent = fmt(+inp.value); on(+inp.value); };
-    inp.addEventListener('input', f); f();
-    return v => { inp.value = v; f(); };
-  },
-  check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
-  fps(text) {
-    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
-    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
-    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
-  },
-  snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
-  start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
-  dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
-};
-</script>
-<script>// ---- Tela 3D por Verlet: puntos, uniones que se estiran y se rompen ----
-class Cloth {
-  constructor() { this.n = 0; this.m = 0; }
-  // cols×rows puntos con separación s; place(i,j) -> [x,y,z]
-  build(cols, rows, s, place) {
-    const n = cols * rows;
-    this.cols = cols; this.rows = rows; this.s = s; this.n = n;
-    this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n);
-    this.px = new Float32Array(n); this.py = new Float32Array(n); this.pz = new Float32Array(n);
-    this.pin = new Uint8Array(n);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const k = j * cols + i, p = place(i, j);
-      this.x[k] = this.px[k] = p[0]; this.y[k] = this.py[k] = p[1]; this.z[k] = this.pz[k] = p[2];
-    }
-    // uniones: horizontales, verticales y diagonales (cizalla)
-    const A = [], B = [], R = [], T = [];
-    const add = (a, b, t) => { A.push(a); B.push(b); T.push(t); R.push(Math.hypot(this.x[a] - this.x[b], this.y[a] - this.y[b], this.z[a] - this.z[b])); return A.length - 1; };
-    this.hIdx = new Int32Array((cols - 1) * rows); this.vIdx = new Int32Array(cols * (rows - 1));
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols - 1; i++) this.hIdx[j * (cols - 1) + i] = add(j * cols + i, j * cols + i + 1, 0);
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols; i++) this.vIdx[j * cols + i] = add(j * cols + i, (j + 1) * cols + i, 1);
-    this.dIdx = new Int32Array((cols - 1) * (rows - 1) * 2);
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-      const q = 2 * (j * (cols - 1) + i);
-      this.dIdx[q] = add(j * cols + i, (j + 1) * cols + i + 1, 2);
-      this.dIdx[q + 1] = add(j * cols + i + 1, (j + 1) * cols + i, 2);
-    }
-    this.m = A.length;
-    this.a = Int32Array.from(A); this.b = Int32Array.from(B); this.rest = Float32Array.from(R); this.type = Uint8Array.from(T);
-    this.alive = new Uint8Array(this.m).fill(1);
-    this.broken = 0; this.strain = new Uint8Array(this.m);
-  }
-  quadOk(i, j) {
-    const c = this.cols, al = this.alive;
-    return al[this.hIdx[j * (c - 1) + i]] && al[this.hIdx[(j + 1) * (c - 1) + i]] && al[this.vIdx[j * c + i]] && al[this.vIdx[j * c + i + 1]];
-  }
-  kill(e) {
-    if (!this.alive[e]) return;
-    this.alive[e] = 0; this.broken++;
-    // al romperse un hilo estructural caen también las diagonales de sus celdas
-    if (this.type[e] < 2) {
-      const c = this.cols, a = this.a[e], i = a % c, j = (a / c) | 0;
-      const cells = this.type[e] == 0 ? [[i, j - 1], [i, j]] : [[i - 1, j], [i, j]];
-      for (const [ci, cj] of cells) if (ci >= 0 && cj >= 0 && ci < c - 1 && cj < this.rows - 1) {
-        const q = 2 * (cj * (c - 1) + ci); this.alive[this.dIdx[q]] = 0; this.alive[this.dIdx[q + 1]] = 0;
-      }
-    }
-  }
-  // f: {dt, gx,gy,gz (aceleración), wind(x,y,z,k)->[ax,ay,az] o null, iters, tear, damp, floor, grab:{k,x,y,z}|null, sphere:{x,y,z,r}|null}
-  step(f) {
-    const { n, x, y, z, px, py, pz, pin } = this;
-    const dt2 = f.dt * f.dt, damp = f.damp;
-    const gk = f.grab ? f.grab.k : -1;
-    for (let k = 0; k < n; k++) {
-      if (pin[k] || k == gk) { px[k] = x[k]; py[k] = y[k]; pz[k] = z[k]; continue; }
-      let ax = f.gx, ay = f.gy, az = f.gz;
-      if (f.wind) { const w = f.wind(x[k], y[k], z[k], k); ax += w[0]; ay += w[1]; az += w[2]; }
-      const vx = (x[k] - px[k]) * damp, vy = (y[k] - py[k]) * damp, vz = (z[k] - pz[k]) * damp;
-      px[k] = x[k]; py[k] = y[k]; pz[k] = z[k];
-      x[k] += vx + ax * dt2; y[k] += vy + ay * dt2; z[k] += vz + az * dt2;
-    }
-    if (f.grab) {
-      // el punto agarrado se acerca al puntero poco a poco (como una mano) y arrastra suavemente a sus vecinos
-      const G = f.grab, lim = this.s * 0.45;
-      let dx = G.x - x[gk], dy = G.y - y[gk], dz = G.z - z[gk];
-      const L = Math.hypot(dx, dy, dz); if (L > lim) { dx *= lim / L; dy *= lim / L; dz *= lim / L; }
-      x[gk] += dx; y[gk] += dy; z[gk] += dz;
-      const c = this.cols, gi = gk % c, gj = (gk / c) | 0;
-      for (let oj = -2; oj <= 2; oj++) for (let oi = -2; oi <= 2; oi++) {
-        if (!oi && !oj) continue;
-        const ii = gi + oi, jj = gj + oj; if (ii < 0 || jj < 0 || ii >= c || jj >= this.rows) continue;
-        const k = jj * c + ii; if (pin[k]) continue;
-        const wgt = 0.35 / (oi * oi + oj * oj);
-        x[k] += dx * wgt; y[k] += dy * wgt; z[k] += dz * wgt;
-      }
-    }
-    const { a, b, rest, alive, m, type } = this;
-    const tear = f.tear;
-    for (let it = 0; it < f.iters; it++) {
-      for (let e = 0; e < m; e++) {
-        if (!alive[e]) continue;
-        const p = a[e], q = b[e];
-        const dx = x[q] - x[p], dy = y[q] - y[p], dz = z[q] - z[p];
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, r = rest[e];
-        // rotura por fatiga: sólo si el hilo sigue demasiado estirado tras relajarse, varios pasos seguidos
-        if (it == f.iters - 1 && type[e] < 2) {
-          if (d > r * tear) { if (++this.strain[e] >= 4) { this.kill(e); continue; } }
-          else if (this.strain[e]) this.strain[e]--;
-        }
-        const wp = pin[p] || p == gk ? 0 : 1, wq = pin[q] || q == gk ? 0 : 1, w = wp + wq;
-        if (!w) continue;
-        const st = type[e] == 2 ? 0.35 : 1;
-        if (type[e] == 2 && d < r) continue; // la cizalla sólo resiste el estirado: deja hacer pliegues
-        const s = st * (d - r) / (d * w);
-        x[p] += dx * s * wp; y[p] += dy * s * wp; z[p] += dz * s * wp;
-        x[q] -= dx * s * wq; y[q] -= dy * s * wq; z[q] -= dz * s * wq;
-      }
-      if (f.sphere) {
-        const S = f.sphere, r2 = S.r * S.r;
-        for (let k = 0; k < n; k++) {
-          if (pin[k]) continue;
-          const dx = x[k] - S.x, dy = y[k] - S.y, dz = z[k] - S.z, d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 < r2 && d2 > 1e-6) { const d = Math.sqrt(d2), s = S.r / d; x[k] = S.x + dx * s; y[k] = S.y + dy * s; z[k] = S.z + dz * s; }
-        }
-      }
-    }
-    // suelo con rozamiento
-    if (f.floor != null) for (let k = 0; k < n; k++) if (y[k] > f.floor) { y[k] = f.floor; px[k] += (x[k] - px[k]) * 0.6; pz[k] += (z[k] - pz[k]) * 0.6; py[k] = y[k]; }
-  }
-  bad() { for (let k = 0; k < this.n; k++) if (!isFinite(this.x[k] + this.y[k] + this.z[k])) return true; return false; }
-}
-</script>
-<script>
-{
-const S = { mode: 'grab', scene: 'cortina', wind: 0.35, windOn: true, grav: 1, tear: 2.2, iters: 10, def: 1, mesh: false, shade: true, paused: false };
-const SC = {
-  cortina: { info: 'Una cortina de terciopelo colgada de anillas. Ábrela agarrando el borde o rásgala tirando fuerte.', wind: 0.35, dir: [0.25, 0, 1] },
-  bandera: { info: 'Una bandera en su mástil ondeando con rachas de viento. Sube el viento para verla restallar.', wind: 1.1, dir: [1, 0, 0.35] },
-  hamaca: { info: 'Una tela colgada sólo por dos esquinas: cae formando una curva. Prueba a soltar una esquina.', wind: 0.2, dir: [0.2, 0, 1] },
-  sabana: { info: 'Una sábana de cuadros sujeta con pinzas a una cuerda de tender, movida por la brisa.', wind: 0.55, dir: [0.35, 0, 1] },
-  red: { info: 'Una red de cuerdas sin rigidez diagonal: se deforma mucho más y se rompe nudo a nudo.', wind: 0.2, dir: [0.3, 0, 1] }
-};
-const MOB = Math.min(innerWidth, innerHeight) <= 700;
-if (MOB) S.iters = 7;
+<section id="etiqueta" hidden aria-label="Ajustes">
+  <p id="lema"></p>
+  <label>Viento <output id="oviento"></output><input id="viento" type="range" min="0" max="2" step=".05"></label>
+  <label>Gravedad <output id="ogravedad"></output><input id="gravedad" type="range" min="0" max="2" step=".05" value="1"></label>
+  <label>Aguante <output id="oaguante"></output><input id="aguante" type="range" min=".4" max="3" step=".1" value="1"></label>
+  <label>Hilos <output id="ohilos"></output><input id="hilos" type="range" min=".5" max="1.8" step=".1" value="1"></label>
+  <label class="si" id="linclina" hidden><input type="checkbox" id="inclina"> Seguir la inclinación del móvil</label>
+  <label class="si"><input type="checkbox" id="malla"> Ver la malla</label>
+  <div class="fila"><button id="pausa">Pausar</button><button id="cierra">Cerrar</button></div>
+  <p class="teclas"><kbd>1</kbd>–<kbd>5</kbd> escena <kbd>G</kbd> coger <kbd>A</kbd> acariciar <kbd>C</kbd> cortar <kbd>P</kbd> alfiler <kbd>V</kbd> soplar <kbd>R</kbd> nueva <kbd>espacio</kbd> pausa. Rueda para acercar, botón derecho para girar.</p>
+</section>
 
-const stage = $('stage'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-stage.appendChild(cv);
-let W = 0, H = 0, DPR = 1, CX = 0, CY = 0, FOC = 1300, PXM = 300, floorY = 0;
-const cloth = new Cloth();
-let props = {}, qr, qg, qb, sky;
-
-// ---------- escenas ----------
-function build() {
-  const sc = S.scene, mob = W < 600;
-  let cols, rows, s, x0, y0, place;
-  const RES = n => Math.max(6, Math.round(n * S.def));
-  if (sc == 'cortina') {
-    cols = RES(mob ? 34 : 58); rows = RES(mob ? 26 : 40);
-    s = Math.min(W * 0.72 / (cols - 1), (H * 0.78) / (rows - 1));
-    x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.1, 30);
-  } else if (sc == 'bandera') {
-    cols = RES(mob ? 30 : 52); rows = RES(mob ? 20 : 32);
-    s = Math.min(W * 0.6 / (cols - 1), (H * 0.48) / (rows - 1));
-    x0 = (W - (cols - 1) * s) / 2 - s * 4; y0 = Math.max(H * 0.12, 34);
-  } else if (sc == 'hamaca') {
-    cols = RES(mob ? 32 : 54); rows = RES(mob ? 22 : 34);
-    s = Math.min(W * 0.62 / (cols - 1), (H * 0.42) / (rows - 1));
-    x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.2, 50);
-  } else if (sc == 'sabana') {
-    cols = RES(mob ? 34 : 56); rows = RES(mob ? 24 : 36);
-    s = Math.min(W * 0.66 / (cols - 1), (H * 0.66) / (rows - 1));
-    x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.16, 40);
-  } else {
-    cols = RES(mob ? 20 : 30); rows = RES(mob ? 15 : 21);
-    s = Math.min(W * 0.72 / (cols - 1), (H * 0.72) / (rows - 1));
-    x0 = (W - (cols - 1) * s) / 2; y0 = Math.max(H * 0.12, 34);
-  }
-  place = (i, j) => [x0 + i * s, y0 + j * s, (Math.random() - 0.5) * s * 0.05];
-  cloth.build(cols, rows, s, place);
-  PXM = (cols - 1) * s / 2.2;
-  const pin = cloth.pin;
-  props = { sc, x0, y0, s, cols, rows };
-  if (sc == 'cortina') { { const st = Math.max(1, Math.round(3 * S.def)); for (let i = 0; i < cols; i++) if (i % st == 0 || i == cols - 1) pin[i] = 1; } }
-  else if (sc == 'bandera') { for (let j = 0; j < rows; j++) pin[j * cols] = 1; }
-  else if (sc == 'hamaca') { for (const k of [0, 1, 2, cols, 2 * cols, cols - 1, cols - 2, cols - 3, 2 * cols - 1, 3 * cols - 1]) pin[k] = 1; }
-  else if (sc == 'sabana') { props.clips = []; const k = mob ? 4 : 6; for (let c = 0; c < k; c++) { const i = Math.round(c * (cols - 1) / (k - 1)); pin[i] = 1; props.clips.push(i); } }
-  else { for (let i = 0; i < cols; i++) pin[i] = 1; for (const d of cloth.dIdx) cloth.alive[d] = 0; }
-  cloth.broken = 0;
-  // estampado por celda
-  const nq = (cols - 1) * (rows - 1);
-  qr = new Float32Array(nq); qg = new Float32Array(nq); qb = new Float32Array(nq);
-  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  const RAIN = ['#e2463a', '#f29d38', '#f4d35e', '#4fb286', '#2f8fce', '#7b5cc4'].map(hex);
-  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-    let c;
-    const u = i / (cols - 1), v = j / (rows - 1);
-    if (sc == 'cortina') { c = hex('#b8202c'); if (Math.floor(u * 57 + 0.5) % 6 < 1) c = hex('#9c1824'); if (v > 1 - 3.5 / 39) c = hex('#e0b44a'); else if (v > 1 - 4.5 / 39) c = hex('#7d1219'); }
-    else if (sc == 'bandera') { c = v < 1 / 3 ? hex('#1f8a8a') : v < 2 / 3 ? hex('#f6f0df') : hex('#e2463a'); const dx = (u - 0.32) * (cols - 1), dy = (v - 0.5) * (rows - 1); if (dx * dx + dy * dy < (rows * 0.16) ** 2) c = hex('#f4b41a'); }
-    else if (sc == 'hamaca') { c = RAIN[Math.floor(u * RAIN.length * 2) % RAIN.length]; if (v < 2 / 33 || v > 1 - 3 / 33) c = hex('#f6f0df'); }
-    else if (sc == 'sabana') { const a = ((u * 55 / 3) | 0) % 2, b = ((v * 35 / 3) | 0) % 2; c = a && b ? hex('#3b6fd8') : a || b ? hex('#9fb9ef') : hex('#fbfbf7'); }
-    else c = hex('#c9a46a');
-    const q = j * (cols - 1) + i; qr[q] = c[0]; qg[q] = c[1]; qb[q] = c[2];
-  }
-  setWindDefault();
-  $('info').textContent = SC[sc].info;
-}
-let lastW = 0, lastH = 0;
-function onResize(w, h) {
-  DPR = Shell.dpr(2); cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
-  W = w; H = h; CX = W / 2; CY = H / 2; floorY = H - 8;
-  sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#c4dbe8'); sky.addColorStop(1, '#eef3f5');
-  if (!lastW || Math.abs(w - lastW) / lastW > 0.18 || Math.abs(h - lastH) / lastH > 0.25) { lastW = w; lastH = h; if (started) build(); }
-}
-
-// ---------- proyección ----------
-const proj = (x, y, z) => { const k = FOC / (FOC + z); return [CX + (x - CX) * k, CY + (y - CY) * k]; };
-const unproj = (sx, sy, z) => { const k = FOC / (FOC + z); return [CX + (sx - CX) / k, CY + (sy - CY) / k]; };
-
-// ---------- viento ----------
-let T = 0;
-function windFn() {
-  if (!S.windOn || S.wind <= 0) return null;
-  const d = SC[S.scene].dir, A = S.wind * 8 * PXM, t = T;
-  return (x, y, z) => {
-    const n = Math.sin(0.012 * x / (PXM / 250) + 1.7 * t) * Math.sin(0.01 * y / (PXM / 250) - 1.1 * t) + 0.5 * Math.sin(0.02 * (x + y) / (PXM / 250) + 2.3 * t) + 0.35 * Math.sin(0.6 * t);
-    const k = A * (0.7 + 0.45 * n);
-    return [d[0] * k, d[1] * k + (S.scene == 'bandera' ? 0 : 0), d[2] * k * (0.6 + 0.6 * Math.sin(1.3 * t + y * 0.004))];
-  };
-}
-function setWindDefault() { setWind(SC[S.scene].wind); }
-
-// ---------- entrada ----------
-let grab = null, sphere = null, cutPrev = null, cutTrail = [], press = null;
-const ptrPos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-function nearest(sx, sy, maxD) {
-  let best = -1, bd = maxD * maxD;
-  for (let k = 0; k < cloth.n; k++) {
-    const p = proj(cloth.x[k], cloth.y[k], cloth.z[k]), dx = p[0] - sx, dy = p[1] - sy, d = dx * dx + dy * dy;
-    if (d < bd) { bd = d; best = k; }
-  }
-  return best;
-}
-function togglePin(sx, sy) { const k = nearest(sx, sy, Math.max(30, cloth.s * 2.5)); if (k >= 0) cloth.pin[k] ^= 1; }
-function segX(ax, ay, bx, by, cx, cy, dx, dy) {
-  const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false;
-  const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
-  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
-}
-function cut(a, b) {
-  const { x, y, z } = cloth;
-  for (let e = 0; e < cloth.m; e++) {
-    if (!cloth.alive[e]) continue;
-    const p = cloth.a[e], q = cloth.b[e], P = proj(x[p], y[p], z[p]), Q = proj(x[q], y[q], z[q]);
-    if (segX(a[0], a[1], b[0], b[1], P[0], P[1], Q[0], Q[1])) cloth.kill(e);
-  }
-}
-cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('pointerdown', ev => {
-  cv.setPointerCapture(ev.pointerId);
-  const p = ptrPos(ev);
-  if (ev.button == 2) { togglePin(p[0], p[1]); return; }
-  press = { x: p[0], y: p[1], t: setTimeout(() => { togglePin(press.x, press.y); grab = null; press.fired = true; }, 550) };
-  if (S.mode == 'grab') {
-    const k = nearest(p[0], p[1], Math.max(36, cloth.s * 3));
-    if (k >= 0) { const z = cloth.z[k], w = unproj(p[0], p[1], z); grab = { k, x: w[0], y: w[1], z, hist: [[w[0], w[1]]] }; }
-  } else if (S.mode == 'cut') { cutPrev = p; cutTrail = [[p[0], p[1], performance.now()]]; }
-  else { const r = Math.max(40, cloth.s * 5), w = unproj(p[0], p[1], -r * 0.45); sphere = { x: w[0], y: w[1], z: -r * 0.45, r }; }
-});
-cv.addEventListener('pointermove', ev => {
-  const p = ptrPos(ev);
-  if (press && Math.hypot(p[0] - press.x, p[1] - press.y) > 8) { clearTimeout(press.t); }
-  if (grab) { const w = unproj(p[0], p[1], grab.z); grab.x = w[0]; grab.y = w[1]; grab.hist.push([w[0], w[1]]); if (grab.hist.length > 4) grab.hist.shift(); }
-  else if (cutPrev) { cut(cutPrev, p); cutPrev = p; cutTrail.push([p[0], p[1], performance.now()]); }
-  else if (sphere) { const w = unproj(p[0], p[1], sphere.z); sphere.x = w[0]; sphere.y = w[1]; }
-});
-const up = () => {
-  if (press) clearTimeout(press.t);
-  if (grab && !press?.fired) { // soltar con impulso
-    const k = grab.k, h = grab.hist, a = h[0], b = h[h.length - 1], n = Math.max(1, h.length - 1);
-    cloth.px[k] = cloth.x[k] - (b[0] - a[0]) / n * 0.5; cloth.py[k] = cloth.y[k] - (b[1] - a[1]) / n * 0.5;
-  }
-  press = null; grab = null; cutPrev = null; sphere = null;
-};
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-
-// ---------- dibujo ----------
-const L = (() => { const l = [-0.35, -0.55, -0.76], n = Math.hypot(...l); return l.map(v => v / n); })();
-let order = new Int32Array(0), depth = new Float32Array(0), qcol = [];
-function draw() {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#c3cfd6'; ctx.fillRect(0, floorY, W, H - floorY);
-  const { x, y, z, cols, rows, alive } = cloth, P = props;
-  const n = cloth.n, sx = new Float32Array(n), sy = new Float32Array(n);
-  for (let k = 0; k < n; k++) { const kk = FOC / (FOC + z[k]); sx[k] = CX + (x[k] - CX) * kk; sy[k] = CY + (y[k] - CY) * kk; }
-  // sombra en el suelo
-  ctx.fillStyle = 'rgba(40,60,75,.10)';
-  ctx.beginPath(); ctx.ellipse(CX, floorY + 2, (cols - 1) * P.s * 0.42, 7, 0, 0, 6.283); ctx.fill();
-  // accesorios detrás
-  ctx.lineCap = 'round';
-  if (P.sc == 'cortina' || P.sc == 'red') {
-    ctx.strokeStyle = '#5b4a3a'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(P.x0 - 18, P.y0 - 4); ctx.lineTo(P.x0 + (cols - 1) * P.s + 18, P.y0 - 4); ctx.stroke();
-  } else if (P.sc == 'bandera') {
-    ctx.strokeStyle = '#8b97a1'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(P.x0 - 3, P.y0 - 24); ctx.lineTo(P.x0 - 3, floorY); ctx.stroke();
-    ctx.fillStyle = '#d9b44a'; ctx.beginPath(); ctx.arc(P.x0 - 3, P.y0 - 28, 7, 0, 6.283); ctx.fill();
-  } else if (P.sc == 'sabana') {
-    ctx.strokeStyle = '#6c6458'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, P.y0 - 10);
-    const cl = P.clips.map(i => [sx[i], sy[i]]);
-    cl.forEach(c => ctx.lineTo(c[0], c[1] - 2)); ctx.lineTo(W, P.y0 - 10); ctx.stroke();
-  } else if (P.sc == 'hamaca') {
-    ctx.strokeStyle = '#6c6458'; ctx.lineWidth = 2.5;
-    for (const k of [0, cols - 1]) { const hx = k ? Math.min(W - 10, sx[k] + P.s * 4) : Math.max(10, sx[k] - P.s * 4); ctx.beginPath(); ctx.moveTo(hx, 8); ctx.lineTo(sx[k], sy[k]); ctx.stroke(); }
-  }
-  // celdas de tela, de atrás hacia delante
-  const isNet = P.sc == 'red';
-  if (!isNet) {
-    const nq = (cols - 1) * (rows - 1);
-    if (order.length != nq) { order = new Int32Array(nq); depth = new Float32Array(nq); }
-    let m = 0;
-    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-      if (!cloth.quadOk(i, j)) continue;
-      const q = j * (cols - 1) + i, a = j * cols + i;
-      depth[q] = z[a] + z[a + 1] + z[a + cols] + z[a + cols + 1];
-      order[m++] = q;
-    }
-    const ord = Array.from(order.subarray(0, m)).sort((p, q) => depth[q] - depth[p]);
-    ctx.lineJoin = 'round'; ctx.lineWidth = 0.9;
-    for (const q of ord) {
-      const i = q % (cols - 1), j = (q / (cols - 1)) | 0, a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
-      let r = qr[q], g = qg[q], bl = qb[q];
-      if (S.shade) {
-        const ux = x[d] - x[a], uy = y[d] - y[a], uz = z[d] - z[a], vx = x[c] - x[b], vy = y[c] - y[b], vz = z[c] - z[b];
-        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-        let back = 1; if (nz > 0) { nx = -nx; ny = -ny; nz = -nz; back = 0.82; }
-        const lam = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-        const sh = (0.42 + 0.7 * lam) * back, sp = 70 * Math.pow(lam, 14);
-        r = r * sh + sp; g = g * sh + sp; bl = bl * sh + sp;
-      }
-      const col = `rgb(${r | 0},${g | 0},${bl | 0})`;
-      ctx.fillStyle = col; ctx.strokeStyle = col;
-      ctx.beginPath(); ctx.moveTo(sx[a], sy[a]); ctx.lineTo(sx[b], sy[b]); ctx.lineTo(sx[d], sy[d]); ctx.lineTo(sx[c], sy[c]); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-    }
-  }
-  // hilos sueltos (bordes deshilachados) o cuerdas de la red
-  ctx.lineWidth = isNet ? Math.max(1.6, P.s * 0.09) : 1.1;
-  ctx.strokeStyle = isNet ? '#9b7a45' : 'rgba(60,40,40,.55)';
-  ctx.beginPath();
-  for (let e = 0; e < cloth.m; e++) {
-    if (!alive[e] || cloth.type[e] == 2) continue;
-    const p = cloth.a[e], q = cloth.b[e];
-    if (!isNet && !S.mesh) {
-      const i = p % cols, j = (p / cols) | 0;
-      let any = false;
-      if (cloth.type[e] == 0) { if (j > 0 && cloth.quadOk(i, j - 1)) any = true; if (j < rows - 1 && cloth.quadOk(i, j)) any = true; }
-      else { if (i > 0 && cloth.quadOk(i - 1, j)) any = true; if (i < cols - 1 && cloth.quadOk(i, j)) any = true; }
-      if (any) continue;
-    }
-    ctx.moveTo(sx[p], sy[p]); ctx.lineTo(sx[q], sy[q]);
-  }
-  ctx.stroke();
-  if (isNet) { ctx.fillStyle = '#7d5f33'; for (let k = 0; k < n; k++) { ctx.fillRect(sx[k] - 1.5, sy[k] - 1.5, 3, 3); } }
-  if (S.mesh && !isNet) {
-    ctx.strokeStyle = 'rgba(22,32,42,.25)'; ctx.lineWidth = 0.6; ctx.beginPath();
-    for (let e = 0; e < cloth.m; e++) if (alive[e] && cloth.type[e] < 2) { const p = cloth.a[e], q = cloth.b[e]; ctx.moveTo(sx[p], sy[p]); ctx.lineTo(sx[q], sy[q]); }
-    ctx.stroke();
-  }
-  // pinzas y anillas
-  for (let k = 0; k < n; k++) if (cloth.pin[k]) {
-    if (P.sc == 'sabana') { ctx.fillStyle = '#d9a441'; ctx.fillRect(sx[k] - 3, sy[k] - 9, 6, 14); }
-    else { ctx.fillStyle = '#16202a'; ctx.beginPath(); ctx.arc(sx[k], sy[k], P.sc == 'cortina' ? 3.2 : 2.6, 0, 6.283); ctx.fill(); }
-  }
-  if (grab) { const k = grab.k; ctx.strokeStyle = '#e2463a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx[k], sy[k], 9, 0, 6.283); ctx.stroke(); }
-  if (sphere) { const c = proj(sphere.x, sphere.y, sphere.z), r = sphere.r * FOC / (FOC + sphere.z); ctx.strokeStyle = 'rgba(22,32,42,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.stroke(); }
-  // rastro de las tijeras
-  const now = performance.now();
-  cutTrail = cutTrail.filter(p => now - p[2] < 350);
-  if (cutTrail.length > 1) {
-    ctx.strokeStyle = '#e2463a'; ctx.lineWidth = 3; ctx.beginPath();
-    cutTrail.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
-  }
-}
-
-// ---------- panel ----------
-const HINT = {
-  grab: 'Arrastra para coger la tela; si tiras fuerte, se rasga. Clic derecho o mantener pulsado fija o suelta un punto.',
-  cut: 'Pasa el ratón o el dedo por la tela para cortarla con tijeras.',
-  push: 'Arrastra para empujar la tela con una bola invisible.'
-};
-const setMode = Shell.pick('modes', 'm', S.mode, m => { S.mode = m; $('hint').textContent = HINT[m]; cv.style.cursor = m == 'cut' ? 'crosshair' : m == 'grab' ? 'grab' : 'pointer'; snap(); });
-$('hint').textContent = HINT[S.mode];
-const setScene = Shell.pick('scenes', 's', S.scene, s => { S.scene = s; build(); snap(); });
-function togglePause() { S.paused = !S.paused; $('play').textContent = S.paused ? 'Seguir' : 'Pausa'; }
-$('play').addEventListener('click', togglePause);
-$('reset').addEventListener('click', () => build());
-function setWindOn(v) { S.windOn = v; $('windBtn').textContent = 'Viento: ' + (v ? 'sí' : 'no'); }
-$('windBtn').addEventListener('click', () => { setWindOn(!S.windOn); snap(); });
-const setWind = Shell.range('wind', v => v == 0 ? 'calma' : v < 0.6 ? 'brisa' : v < 1.3 ? 'fuerte' : 'temporal', v => { S.wind = v; snap(); });
-Shell.range('grav', v => Math.round(v * 100) + '%', v => { S.grav = v; snap(); });
-Shell.range('tear', v => v < 1.8 ? 'frágil' : v < 2.6 ? 'normal' : v < 3.2 ? 'fuerte' : 'muy fuerte', v => { S.tear = v; snap(); });
-const setIters = Shell.range('iters', v => v + ' pasadas', v => { S.iters = v; snap(); });
-let defT = 0;
-const defText = v => { const b = innerWidth < 600 ? [34, 26] : [58, 40]; return '· ' + Math.round(b[0] * v) + '×' + Math.round(b[1] * v) + ' hilos'; };
-const setDefBtn = Shell.pick('defs', 'd', String(S.def), v => setDef(+v));
-function setDef(v, quiet) { S.def = v; setDefBtn(String(v)); $('defO').textContent = defText(v); snap(); if (!quiet && started) build(); }
-setDef(S.def, true);
-Shell.check('mesh', v => { S.mesh = v; snap(); });
-Shell.check('shadeOn', v => { S.shade = v; snap(); });
-addEventListener('keydown', ev => {
-  if (ev.target.closest && ev.target.closest('select,input')) return;
-  const k = ev.key.toLowerCase(), names = ['cortina', 'bandera', 'hamaca', 'sabana', 'red'];
-  if (k == ' ') togglePause(); else if (k == 'r') build();
-  else if (k == 'g' || k == 'c' || k == 'e') { const m = { g: 'grab', c: 'cut', e: 'push' }[k]; setMode(m); S.mode = m; $('hint').textContent = HINT[m]; }
-  else if ('12345'.includes(k) && k) { S.scene = names[+k - 1]; setScene(S.scene); build(); }
-  else return;
-  ev.preventDefault();
-});
-function snap() { Shell.snap(() => ({ mode: S.mode, scene: S.scene, grav: S.grav, tear: S.tear, iters: S.iters, def: S.def, mesh: S.mesh, shade: S.shade, windOn: S.windOn })); }
-
-// ---------- bucle ----------
-let started = false, last = 0, acc = 0;
-const DT = 1 / 120;
-function frame(now) {
-  requestAnimationFrame(frame);
-  let real = (now - last) / 1000; last = now; if (real > 0.05) real = 0.05;
-  if (!S.paused) {
-    acc += real; let n = 0;
-    while (acc >= DT && n < 3) {
-      T += DT;
-      cloth.step({ dt: DT, gx: 0, gy: 9.8 * S.grav * PXM, gz: 0, wind: windFn(), iters: Math.round(S.iters * Math.max(1, S.def)), tear: S.tear, damp: 0.994, floor: floorY, grab, sphere });
-      acc -= DT; n++;
-    }
-    if (acc > DT * 3) acc = 0;
-    if (cloth.bad()) build();
-  }
-  draw();
-  Shell.fps(f => `<b>${cloth.n.toLocaleString('es-ES')}</b> puntos · ${cloth.broken.toLocaleString('es-ES')} hilos rotos · ${f} fps`);
-}
-Shell.start(d => {
-  if (d.scene && SC[d.scene]) S.scene = d.scene;
-  if (d.mode && HINT[d.mode]) S.mode = d.mode;
-  setScene(S.scene); setMode(S.mode); $('hint').textContent = HINT[S.mode];
-  if (typeof d.iters == 'number') setIters(d.iters); else setIters(S.iters);
-  if (typeof d.windOn == 'boolean') setWindOn(d.windOn);
-  if (typeof d.def == 'number') setDef([0.6, 1, 1.4, 1.7, 2].reduce((a, b) => Math.abs(b - d.def) < Math.abs(a - d.def) ? b : a), true);
-  Shell.layout(onResize);
-  started = true; build();
-  requestAnimationFrame(t => { last = t; frame(t); });
-});
-}
-</script>
+<p id="pista" role="status"></p>
+<footer>
+  <div id="muestras" role="group" aria-label="Tejido"></div>
+  <div id="utiles" role="group" aria-label="Herramienta">
+    <button data-u="mano"><svg><use href="#i-mano"/></svg>Coger</button>
+    <button data-u="caricia"><svg><use href="#i-caricia"/></svg>Acariciar</button>
+    <button data-u="tijera"><svg><use href="#i-tijera"/></svg>Cortar</button>
+    <button data-u="alfiler"><svg><use href="#i-alfiler"/></svg>Alfiler</button>
+  </div>
+</footer>
+<div id="tijeras" hidden><svg viewBox="-34 -20 60 40"><g class="h1"><path d="M-2 0 24-3.5 22 .8-2 3z"/><circle cx="-14" cy="7" r="6"/></g><g class="h2"><path d="M-2 0 24 3.5 22-.8-2-3z"/><circle cx="-14" cy="-7" r="6"/></g><circle class="eje" r="1.7"/></svg></div>
+<noscript><p id="fallo">Esta demo necesita JavaScript.</p></noscript>
+<script type="module" src="./js/main.js"></script>
 </body>
 </html>

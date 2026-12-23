@@ -31,7 +31,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
 | [Piscina de voxels](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)) | Agua hecha de cubitos: agítala, inclínala o mete la mano. |
 | [Oleaje realista](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)) | Agua que rompe, vuelca y salpica. Necesita Chrome o Edge recientes. |
-| [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Agárrala, córtala o tira hasta que se rasgue. |
+| [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Chapas 3D](https://chuchivic.github.io/cacharros/juego-chapas-3d/) ([código](juego-chapas-3d/)) | Apunta, suelta y cuela la chapa en el agujero. |
 | [NOVA](https://chuchivic.github.io/cacharros/nova-particles/) ([código](nova-particles/)) | Hasta 150.000 partículas que siguen al cursor. |
 | [Bola Negra Night](https://chuchivic.github.io/cacharros/bola-negra-night/) ([código](bola-negra-night/)) | Trivia de Lorca y pintxos para una noche de cine. |
