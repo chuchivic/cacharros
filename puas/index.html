@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Púas</title>
+<meta name="description" content="Un charco de ferrofluido que se eriza cuando le acercas el dedo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c4140a">
+<meta property="og:title" content="Púas">
+<meta property="og:description" content="Un charco de ferrofluido. El imán es tu dedo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/puas.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23cf1a0e'/%3E%3Cpath d='M3 25c3 0 4-4 5-11 1 6 2 8 3.5 8S14 15 16 5c2 10 3 17 4.5 17S23 20 24 14c1 7 2 11 5 11z' fill='%23090506'/%3E%3C/svg%3E">
+<link rel="preload" href="./fuentes/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-variante="negro">
+<canvas id="lienzo" tabindex="0" aria-label="Charco de ferrofluido. Arrastra el dedo o el ratón para acercarle un imán. Con el teclado: flechas para mover el imán."></canvas>
+<div id="marcas" aria-hidden="true"></div>
+
+<header>
+  <h1>Púas</h1>
+  <nav id="escenas" aria-label="Escena">
+    <button data-escena="plato" aria-pressed="true">Plato</button>
+    <button data-escena="columna">Columna</button>
+    <button data-escena="botella">Botella</button>
+    <button data-escena="duo">Dos charcos</button>
+  </nav>
+</header>
+
+<div id="utiles">
+  <button id="b-sonido" aria-pressed="false">Sonido</button>
+  <button id="b-musica" aria-expanded="false" aria-controls="p-musica">Música</button>
+  <button id="b-foto">Foto</button>
+  <button id="b-bucle">Vídeo</button>
+</div>
+
+<section id="p-musica" hidden aria-label="Música">
+  <button id="b-archivo">Elegir una canción</button>
+  <button id="b-micro">Escuchar por el micrófono</button>
+  <p>El audio se analiza aquí mismo. No se graba ni sale de tu dispositivo.</p>
+  <input id="archivo" type="file" accept="audio/*,video/mp4" hidden>
+</section>
+
+<p id="pista">Acerca el dedo</p>
+<p id="aviso" role="status" aria-live="polite"></p>
+
+<footer>
+  <div id="imanes" role="group" aria-label="Imán">
+    <button data-iman="punta" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/></svg><span>Punta</span></button>
+    <button data-iman="barra"><svg viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="1"/><path d="M12 8.5v7"/></svg><span>Barra</span></button>
+    <button data-iman="anillo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg><span>Anillo</span></button>
+    <button data-iman="electro"><svg viewBox="0 0 24 24"><path d="M1.5 12h5l2-7 4 14 3-10 1.5 3h5.5"/></svg><span>Late</span></button>
+    <button id="b-polos" aria-pressed="true" title="Cómo se tratan dos imanes entre sí"><svg viewBox="0 0 24 24"><path d="M2 12h7M6 8.5 9.5 12 6 15.5M22 12h-7M18 8.5 14.5 12l3.5 3.5"/></svg><span>Se atraen</span></button>
+  </div>
+  <label id="fuerza"><span>Fuerza</span><canvas id="f-dibujo" aria-hidden="true"></canvas><input id="f" type="range" min="0" max="100" value="55" aria-label="Fuerza del imán"></label>
+  <div id="variantes" role="group" aria-label="Acabado">
+    <button data-variante="negro" aria-pressed="true" aria-label="Negro clásico" title="Negro clásico"></button>
+    <button data-variante="oro" aria-label="Dorado" title="Dorado"></button>
+    <button data-variante="cromo" aria-label="Cromo" title="Cromo"></button>
+    <button data-variante="aceite" aria-label="Negro con aceite" title="Negro con aceite"></button>
+    <button id="b-cerca" aria-pressed="false"><span>Cerca</span></button>
+  </div>
+</footer>
+<noscript><p id="aviso" class="ver">Púas necesita JavaScript.</p></noscript>
+<script type="module" src="./js/principal.js"></script>
+</body>
+</html>
