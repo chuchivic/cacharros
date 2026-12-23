@@ -305,27 +305,38 @@ fn paso(P: vec3f, L: vec3f) -> vec3f {
   if (hay && c2.op.y > 0.5) {      // la piel: sombra y cáusticas del agua, y brillo donde está mojada
     let P = rayo(p) * dm;
     col *= paso(P, L0);
-    let w0 = textureSampleLevel(pel, smp, p / c2.prm.zw, 0.0).rg;
     let l0 = dot(col, vec3f(0.25, 0.65, 0.10));
     let r = max(1.5, c2.pr.y * c2.prm.w * 0.5 / dm);      // píxeles por celda
-    let gx = dot(foto(p + vec2f(r * 0.14, 0.0)) - foto(p - vec2f(r * 0.14, 0.0)), vec3f(0.25, 0.65, 0.10));
-    let gy = dot(foto(p + vec2f(0.0, r * 0.14)) - foto(p - vec2f(0.0, r * 0.14)), vec3f(0.25, 0.65, 0.10));
+    // lo mojado se lee promediado: así acaba en un borde difuso, como en la piel, y no en un corte
+    var w0 = textureSampleLevel(pel, smp, p / c2.prm.zw, 0.0).rg * 0.2;
+    for (var i = 0; i < 8; i++) { let a = f32(i) * 2.399 + 0.4; w0 += textureSampleLevel(pel, smp, (p + vec2f(cos(a), sin(a)) * r * (0.25 + 0.09 * f32(i))) / c2.prm.zw, 0.0).rg * 0.1; }
     let w = smoothstep(0.10, 0.62, w0.x / max(w0.y, 0.01)) * smoothstep(0.02, 0.2, w0.y);
     if (w > 0.01) {
+      // relieve de la piel, sacado del vídeo: con ocho muestras, para que cuenten las rayas y no el ruido de la cámara
+      var gx = 0.0; var gy = 0.0; let k3 = vec3f(0.25, 0.65, 0.10); let e = r * 0.17;
+      for (var i = -1; i <= 1; i += 2) { let j = f32(i) * e * 0.7;
+        gx += 0.5 * dot(foto(p + vec2f(e, j)) - foto(p + vec2f(-e, j)), k3); gy += 0.5 * dot(foto(p + vec2f(j, e)) - foto(p + vec2f(j, -e)), k3); }
+      var riz = vec2f(gx, -gy) * 1.3 / max(l0, 0.05); riz *= 0.6 / (0.6 + length(riz));
       var n2 = vec2f(0.0); var k2 = 0.0;
-      for (var i = 0; i < 12; i++) { let a = f32(i) * 2.399; let q = mascara(p + vec2f(cos(a), sin(a)) * r * sqrt((f32(i) + 0.5) / 12.0) * 1.9); if (q.w > 0.5) { let k = exp(-abs(q.z - m.z) * 0.8); n2 += q.xy * k; k2 += k; } }
-      n2 = select(m.xy, n2 / k2, k2 > 0.0) - vec2f(gx, -gy) * 2.6 / max(l0, 0.04);      // las rayas de la piel rizan la película
-      n2 *= min(1.0, 0.97 / max(length(n2), 1e-3));
+      for (var i = 0; i < 16; i++) { let a = f32(i) * 2.399; let q = mascara(p + vec2f(cos(a), sin(a)) * r * sqrt((f32(i) + 0.5) / 16.0) * 3.4); if (q.w > 0.5) { let k = exp(-abs(q.z - m.z) * 0.6); n2 += q.xy * k; k2 += k; } }
+      n2 = select(m.xy, n2 / k2, k2 > 0.0) * 0.72;      // aplanada: las cápsulas del volumen no deben notarse en la piel
+      // dos capas: un velo suave que sigue la forma de la mano y, solo dentro de él, destellos finos en las rayas.
+      // Si cada raya refleja por su cuenta en toda la mano, la piel parece papel de aluminio
+      let ns = vec3f(n2, sqrt(max(1.0 - dot(n2, n2), 0.02)));
+      n2 -= riz; n2 *= min(1.0, 0.97 / max(length(n2), 1e-3));
       let n = vec3f(n2, sqrt(max(1.0 - dot(n2, n2), 0.02)));
       let V = normalize(-P);
-      let ndv = max(dot(n, V), 0.0);
-      let R = reflect(-V, n);
+      let Rs = reflect(-V, normalize(ns)); let R = reflect(-V, n);
       let med = max(dot(in.med, vec3f(0.25, 0.65, 0.10)), 0.02);
-      var piel = mix(vec3f(l0), col, 1.18) * 0.80;                                   // mojada: más oscura y más viva
+      var piel = mix(vec3f(l0), col, 1.22) * 0.80;                                   // mojada: más oscura y más viva
       piel += col * smoothstep(1.0, 2.6, l0 / med) * 0.35;                            // y lo que ya brillaba, brilla más
-      piel += entorno(R, L0, luz) * (0.05 + 0.6 * pow(1.0 - ndv, 3.0)) + luz * (pow(max(dot(R, L0), 0.0), 26.0) * 0.55 + pow(max(dot(R, L0), 0.0), 140.0) * 0.8);
-      let L1 = normalize(L0 * 0.75 + V);      // y el reflejo de la habitación, que al mirar la palma de frente es el que hace brillar la piel
-      let h1 = max(dot(R, L1), 0.0); piel += luz * (pow(h1, 18.0) * 0.10 + pow(h1, 90.0) * 0.42);
+      let L1 = normalize(L0 * 0.75 + V);      // el reflejo de la habitación, que al mirar la palma de frente es el que hace brillar la piel
+      let a0 = max(dot(Rs, L0), 0.0); let a1 = max(dot(Rs, L1), 0.0);
+      var br = entorno(Rs, L0, luz) * (0.015 + 0.20 * pow(1.0 - max(ns.z, 0.0), 3.0)) + luz * (pow(a0, 14.0) * 0.08 + pow(a1, 22.0) * 0.03);
+      br += luz * (pow(max(dot(R, L0), 0.0), 70.0) * smoothstep(0.55, 0.97, a0) * 0.60 + pow(max(dot(R, L1), 0.0), 90.0) * smoothstep(0.60, 0.98, a1) * 0.16);
+      br *= smoothstep(0.35, 1.25, l0 / med) * mix(vec3f(1.0), col / max(l0, 0.01), 0.45);      // solo donde el vídeo dice que llega luz, y algo teñido de piel
+      let tope = 1.7 * l0 + 1.2 * med;      // el brillo no puede deslumbrar en una habitación en penumbra
+      piel += br * tope / (tope + dot(br, k3));
       col = mix(col, max(piel, vec3f(0.0)), w);
     }
   }
@@ -361,14 +372,14 @@ fn paso(P: vec3f, L: vec3f) -> vec3f {
       let th = textureSampleLevel(tT, smp, p / c2.prm.zw, 0.0).r;
       // refracción: el rayo se dobla y sigue hasta la piel que hay debajo (o un par de cm si no hay mano detrás)
       let T = refract(-V, n, 0.752);
-      let L = select(clamp(th, 1.0, 6.0), clamp(dm - s.x, 0.15, 9.0), hay && dm > s.x);
+      let L = select(clamp(th, 1.0, 2.6), 2.6 * (1.0 - exp(-max(dm - s.x, 0.15) / 2.6)), hay && dm > s.x);      // con tope: un chorro que pasa lejos de la mano no debe traer la imagen de la otra punta
       let q = P0 + T * (L / max(-T.z, 0.3));
       let pq = aPix(q);
       var fondo = foto(pq);
       if (hay && dm > s.x) { fondo *= paso(rayo(p) * dm, L0) * 1.04; }
       // grosor: hasta la piel si hay mano debajo; el agua de verdad casi no tiñe, solo enfría un poco
       let cm = min(select(th * 0.35, L, hay && dm > s.x), 9.0 / c2.vid.w) * c2.vid.w;
-      let tr = exp(-cm * vec3f(0.050, 0.016, 0.011));
+      let tr = exp(-cm * vec3f(0.034, 0.013, 0.010));
       var agua = fondo * tr * 0.97 + vec3f(0.012, 0.030, 0.034) * (1.0 - tr.r);
       agua = mix(agua, entorno(reflect(-V, n), L0, luz), F);
       agua += luz * pow(max(dot(reflect(-V, n), L0), 0.0), 220.0) * 4.0 * smoothstep(0.9, 1.0, s.y) * smoothstep(0.12, 0.45, ndv);

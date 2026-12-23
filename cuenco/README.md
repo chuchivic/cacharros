@@ -22,7 +22,7 @@ Todo se procesa en el aparato y ninguna imagen sale de él. Solo se guarda un v�
 - `js/cinta.js`: guarda los últimos fotogramas y enseña siempre uno cuya mano ya se conoce. Hay algo más de retardo, a cambio de que agua, volumen e imagen vayan juntos.
 - `js/dibujo.js` y `js/dibujo.wgsl.js`: la superficie del agua en espacio de pantalla. Refracta el vídeo hasta la piel que hay debajo y la mano la tapa.
 - `js/gotas.js`: las gotas que cuelgan de las yemas. Son más pequeñas que una celda, así que se llevan aparte: la yema mojada las alimenta y, al caer, vuelven a la simulación.
-- **La piel mojada** es otra pasada de `dibujo.wgsl.js` (`fs_pelicula`): recuerda dónde ha tocado el agua, pegado a cada hueso de la mano, la deja resbalar y la seca en unos segundos. La mojada se ve más oscura y brilla en las rayas de la piel, que salen del propio vídeo.
+- **La piel mojada** es otra pasada de `dibujo.wgsl.js` (`fs_pelicula`): recuerda dónde ha tocado el agua, pegado a cada hueso de la mano, la deja resbalar y la seca en unos segundos. La mojada se ve más oscura y brilla en dos capas: un velo que sigue la forma de la mano y, solo dentro de él, destellos en las rayas de la piel, que salen del propio vídeo. En una versión anterior cada raya reflejaba por su cuenta y, en un móvil real, la mano parecía envuelta en papel de aluminio.
 - **La luz** también sale del vídeo: de qué lado viene, de qué color y cuánta. Con ella se calculan los brillos, la sombra y las cáusticas sobre la palma.
 - **Los cubitos** son uno por partícula, sobre la misma simulación, con los colores de [Piscina de voxels](../piscina-voxels/).
 - `js/sonido.js`: todo se genera a partir del caudal, los goteos y las sacudidas. No hay grabaciones.
