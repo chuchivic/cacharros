@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 |---|---|
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
+| [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
 | [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |

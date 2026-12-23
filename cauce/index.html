@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cauce: mil años en un minuto</title>
+<meta name="description" content="Un trozo de mundo del tamaño de una mesa donde llueve y el agua va esculpiendo el paisaje. Mil años en un minuto.">
+<meta property="og:title" content="Cauce">
+<meta property="og:description" content="Un trozo de mundo del tamaño de una mesa. Llueve, el río excava, el pueblo se moja. Mil años en un minuto.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/cauce.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1a110c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 9 16 4l13 5v13l-13 6L3 22z' fill='%23b9804d'/%3E%3Cpath d='M3 9l13 6 13-6-13-5z' fill='%238c9a4e'/%3E%3Cpath d='M13 5c4 3-3 4 1 6 3 1 1 3 2 4v13' fill='none' stroke='%233f9aa6' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preload" href="fuentes/ysabeau-office-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="lienzo" tabindex="0" aria-label="Maqueta de un valle. Arrastra para girarla, usa la rueda o dos dedos para acercarte."></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+
+<header id="titulo">
+  <h1>Cauce</h1>
+  <button id="abreMundos" aria-haspopup="dialog"><span id="nombreValle">…</span></button>
+</header>
+
+<div id="aviso" role="status" aria-live="polite"><button id="avisoB"><i id="avisoA"></i><span id="avisoT"></span></button></div>
+
+<nav id="esquina" aria-label="Ver">
+  <button id="bMapa" title="Mapa (M)"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Mapa</span></button>
+  <button id="bCorte" title="Cortar como una tarta (C)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 11 4 7.5C5.5 5.5 8.5 4 12 4c5 0 9 2.5 9 6s-4 6-9 6-9-2.5-9-6v5c0 3.5 4 5.5 9 5.5s9-2 9-5.5v-5M12 11v9.5"/></svg><span>Cortar</span></button>
+  <button id="bSonido" title="Sonido (S)" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sonido</span></button>
+  <button id="bCronica" title="Crónica del valle"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8.5 9h7M8.5 12.5h7M8.5 16h4.5"/></svg><span>Crónica</span></button>
+</nav>
+
+<nav id="manos" aria-label="Herramientas">
+  <button data-h="mira" class="act"><svg viewBox="0 0 24 24"><path d="M12 4.5a7.5 7.5 0 1 0 7.5 7.5M12 4.5l3.5-2.5M12 4.5l3 3"/><circle cx="12" cy="12" r="1.5"/></svg><span>Girar</span></button>
+  <button data-h="sube"><svg viewBox="0 0 24 24"><path d="M2.5 19c5 0 6-8 9.5-8s4.5 8 9.5 8M12 7.5v-5M9.5 5 12 2.5 14.5 5"/></svg><span>Levantar</span></button>
+  <button data-h="baja"><svg viewBox="0 0 24 24"><path d="M2.5 11c5 0 6 8 9.5 8s4.5-8 9.5-8M12 3.5v8M9.5 9l2.5 2.5L14.5 9"/></svg><span>Hundir</span></button>
+  <button data-h="roca"><svg viewBox="0 0 24 24"><path d="M4 18.5 6.5 10l6-4.5 6 4 1.5 9zM6.5 10l5 3 7-3.5M11.5 13l-1 5.5"/></svg><span>Roca dura</span></button>
+  <button data-h="manantial"><svg viewBox="0 0 24 24"><path d="M12 3c3 4 4.5 6 4.5 8.5a4.5 4.5 0 0 1-9 0C7.5 9 9 7 12 3zM3 20c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg><span>Manantial</span></button>
+  <button data-h="presa"><svg viewBox="0 0 24 24"><path d="M9 4h4l3 16H9zM2.5 8.5c2-1 4.5-1 6.5 0M2.5 12.5c2-1 4.5-1 6.5 0M2.5 16.5c2-1 4.5-1 6.5 0M16 19.5h5.5"/></svg><span>Presa</span></button>
+  <button data-h="revienta" hidden><svg viewBox="0 0 24 24"><path d="M12 2.5l1.5 5 4.5-2.5-2 5 5.5 1.5-5.5 2 2.5 5-5-2.5-1.5 5.5-1.5-5.5-5 2.5 2.5-5-5.5-2L8 10 6 5l4.5 2.5z"/></svg><span>Reventar</span></button>
+  <button data-h="planta"><svg viewBox="0 0 24 24"><path d="M12 21v-7M12 15c-5 0-6.5-3-6.5-5.5S8 3 12 3s6.5 4 6.5 6.5S17 15 12 15z"/></svg><span>Plantar</span></button>
+  <button data-h="tala"><svg viewBox="0 0 24 24"><path d="M8 21v-6h8v6M5 21h14M8 15l8-3M4 5l9 5M4 5l2.5-2L14 8"/></svg><span>Talar</span></button>
+  <hr>
+  <button data-c="lluvia"><svg viewBox="0 0 24 24"><path d="M7 13a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 13zM8.5 16.5l-1 3M12.5 16.5l-1 3M16.5 16.5l-1 3"/></svg><span>Lluvia</span></button>
+  <button data-c="tormenta"><svg viewBox="0 0 24 24"><path d="M7 12a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 12M13 9.5 9.5 15h4L11 21"/></svg><span>Tormenta</span></button>
+  <button data-c="sequia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Sequía</span></button>
+  <button data-c="deshielo"><svg viewBox="0 0 24 24"><path d="M12 2.5v10M8 4.5l4 2.5 4-2.5M7.5 11.5l9-5M16.5 11.5l-9-5M5 16.5c0 1.5-2 1.5-2 3M12 16.5c0 1.5-2 1.5-2 3M19 16.5c0 1.5-2 1.5-2 3"/></svg><span>Deshielo</span></button>
+</nav>
+
+<div id="pista" aria-live="polite"></div>
+
+<footer id="tiempo">
+  <button id="pausa" aria-label="Pausar" title="Pausa (espacio)"><svg viewBox="0 0 24 24"><path class="pa" d="M8 5v14M16 5v14"/><path class="pl" d="M7 4.5 19 12 7 19.5z"/></svg></button>
+  <div id="fecha"><b id="anio">0</b><span id="unidad">años</span></div>
+  <div id="historia">
+    <canvas id="hitos"></canvas>
+    <input id="linea" type="range" min="0" max="1000" value="1000" step="1" aria-label="Historia del valle: arrastra para rebobinar">
+  </div>
+  <div id="ritmo" role="radiogroup" aria-label="Velocidad del tiempo"><div id="ritmos"></div><span id="ritmoT"></span></div>
+  <div id="pasado" hidden>
+    <button id="repite">Verlo desde el principio</button>
+    <button id="sigue">Seguir desde aquí</button>
+    <button id="vuelve">Volver al presente</button>
+  </div>
+</footer>
+
+<dialog tabindex="-1" id="mundos" aria-label="Elegir mundo">
+  <form method="dialog"><button class="cierra" aria-label="Cerrar">Cerrar</button></form>
+  <ul id="listaMundos"></ul>
+  <div class="semilla"><label for="semilla">Semilla</label><input id="semilla" inputmode="numeric" maxlength="7" autocomplete="off"><button id="otra">Otra</button><button id="comparte">Copiar enlace</button></div>
+</dialog>
+
+<dialog tabindex="-1" id="cronica" aria-label="Crónica del valle">
+  <form method="dialog"><button class="cierra">Cerrar</button></form>
+  <h2>Crónica</h2>
+  <ol id="listaCronica"></ol>
+  <h2>Las cuentas</h2>
+  <dl id="cuentas"></dl>
+  <p class="nota">Todo ocurre en tu navegador. No se envía nada a ningún sitio y no se usa el micrófono.</p>
+</dialog>
+
+<div id="telon"><p><b>Cauce</b><span id="telonT">Levantando montañas</span></p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

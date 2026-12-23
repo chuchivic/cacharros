@@ -1,0 +1,122 @@
+@font-face{font-family:Brygada;src:url(fuentes/brygada-1918-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Brygada;src:url(fuentes/brygada-1918-latin-wght-italic.woff2) format("woff2");font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:Ysabeau;src:url(fuentes/ysabeau-office-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--papel:#f3e8d3;--tenue:#cbb798;--laton:#e6ad4f;--nogal:#1a110c;--agua:#7cc3c4;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--nogal);color:var(--papel);font:500 15px/1.35 Ysabeau,"Gill Sans",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--laton);outline-offset:3px;border-radius:3px}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;cursor:grab}
+#lienzo.agarra{cursor:grabbing}#lienzo.obra{cursor:crosshair}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+
+/* Sombra suave detrás de los textos, sin cajas */
+body::before,body::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:1}
+body::before{top:0;height:130px;background:linear-gradient(#150d08a8,#150d0800)}
+body::after{bottom:0;height:132px;background:linear-gradient(#150d0800,#150d08b8 70%)}
+#titulo,#esquina,#manos,#tiempo,#aviso,#pista{position:fixed;z-index:2}
+
+#titulo{left:max(26px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));text-shadow:0 1px 10px #150d08}
+h1{font:600 38px/1 Brygada,Georgia,serif;letter-spacing:-.015em}
+#abreMundos{margin-top:5px;min-height:28px;color:var(--tenue);font-size:16px;text-align:left}
+#abreMundos::after{content:"";display:inline-block;width:6px;height:6px;border:solid;border-width:0 1.5px 1.5px 0;transform:translate(7px,-3px) rotate(45deg)}
+#abreMundos:hover{color:var(--papel)}
+
+#esquina{right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;gap:4px}
+#esquina button,#manos button{display:grid;justify-items:center;gap:2px;color:#e9dabf;min-width:54px;min-height:48px;padding:5px 4px 4px;position:relative;font-size:12.5px;font-weight:550;transition:color .15s;text-shadow:0 1px 6px #150d08,0 0 2px #150d08}
+#esquina svg,#manos svg{filter:drop-shadow(0 0 1px #150d08d0) drop-shadow(0 1px 4px #150d08)}
+#esquina button:hover,#manos button:hover{color:#fff}
+#esquina [aria-pressed=true]:not(#bSonido),#manos .act,#manos [aria-pressed=true]{color:var(--laton)}
+#bSonido .off{display:none}#bSonido[aria-pressed=false] .on{display:none}#bSonido[aria-pressed=false] .off{display:block}
+
+#manos{left:max(14px,env(safe-area-inset-left));top:max(104px,calc(50% - 290px));display:grid;gap:1px}
+#manos button{grid-template-columns:28px auto;justify-items:start;align-items:center;gap:9px;min-height:38px;padding:4px 10px 4px 6px;font-size:14.5px}
+#manos button span{opacity:0;transform:translateX(-5px);transition:.16s}
+#manos:hover button span,#manos .act span,#manos [aria-pressed=true] span,#manos button:focus-visible span{opacity:1;transform:none}
+#manos hr{border:0;height:1px;width:24px;background:#cbb79855;margin:7px 8px}
+
+#aviso{left:50%;top:max(26px,env(safe-area-inset-top));transform:translate(-50%,-14px);max-width:min(560px,48vw);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;text-align:center}
+#aviso.ve{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#aviso span{display:block;font:italic 500 21px/1.28 Brygada,Georgia,serif;text-wrap:balance;text-shadow:0 1px 14px #150d08,0 0 8px #150d08,0 0 3px #150d08}
+#aviso i{font:600 13.5px Ysabeau;color:var(--laton);text-shadow:0 1px 6px #150d08}
+#pista{left:50%;bottom:118px;transform:translateX(-50%);font-size:16px;color:var(--papel);opacity:0;transition:opacity .4s;pointer-events:none;text-align:center;width:min(480px,86vw);text-wrap:balance;text-shadow:0 1px 10px #150d08,0 0 3px #150d08}
+#pista.ve{opacity:1}
+
+#tiempo{left:max(26px,env(safe-area-inset-left));right:max(26px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:44px auto minmax(0,1fr) auto;align-items:center;column-gap:18px}
+#pausa{width:44px;height:44px;display:grid;place-items:center;color:var(--laton)}
+#pausa svg{width:30px;height:30px;stroke-width:2.2}
+#pausa .pl{display:none;fill:currentColor}.quieto #pausa .pl{display:block}.quieto #pausa .pa{display:none}
+#fecha{display:flex;align-items:baseline;gap:8px;min-width:148px}
+#anio{font:600 40px/1 Ysabeau;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em}
+#unidad{color:var(--tenue);font-size:15px}
+#historia{position:relative;height:44px}
+#hitos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#linea{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:ew-resize;touch-action:none}
+#linea::-webkit-slider-runnable-track{height:44px}
+#linea::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:44px;background:radial-gradient(circle at 50% 50%,var(--laton) 0 6.5px,#0000 7.2px)}
+#linea::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:var(--laton)}
+#linea::-moz-range-track{background:none}
+#ritmo{width:232px}
+#ritmos{display:grid;grid-template-columns:repeat(5,1fr);height:30px;align-items:end}
+#ritmos button{height:30px;display:grid;place-items:end center;padding-bottom:3px}
+#ritmos button::before{content:"";width:calc(100% - 5px);background:#cbb79859;height:calc(4px + var(--k)*4.5px);transition:background .15s}
+#ritmos button:hover::before{background:#cbb798a0}#ritmos button.on::before{background:var(--laton)}
+#ritmoT{display:block;font-size:14px;color:var(--tenue);text-align:right;font-variant-numeric:tabular-nums}
+#pasado{grid-column:2/-1;display:flex;gap:22px;padding-top:3px;order:9}
+#pasado button{color:var(--laton);min-height:36px;font-weight:600;font-size:15.5px;border-bottom:1.5px solid #e6ad4f55}
+#pasado button:hover{border-color:var(--laton)}
+
+#rotulos{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1;opacity:0;transition:opacity .4s}
+#rotulos span{position:absolute;left:0;top:0;white-space:nowrap;color:#4a2a16;font:600 15px/1.1 Brygada,Georgia,serif;text-shadow:0 0 3px #f6ecd6,0 0 3px #f6ecd6,0 0 6px #f6ecd6;will-change:transform}
+#rotulos .agua{font-style:italic;color:#1f5268;font-weight:500}
+#rotulos .cumbre{font:600 12.5px Ysabeau}#rotulos .cumbre::before{content:"";display:inline-block;border:4px solid #0000;border-bottom:7px solid #5b331b;border-top:0;margin-right:4px}
+#rotulos .pueblo{font-size:18px}
+
+dialog{outline:0!important;border:0;color:var(--papel);background:#1c120d;padding:26px 30px 28px;margin:auto;max-height:88dvh;overflow:auto;box-shadow:0 24px 80px #000a;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:#0d0805a8}
+.cierra{float:right;color:var(--tenue);min-height:32px;border-bottom:1.5px solid #cbb79855}
+#mundos{width:min(520px,94vw)}
+#listaMundos{list-style:none;padding:0;clear:both}
+#listaMundos button{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:16px;width:100%;text-align:left;padding:7px 0;color:var(--papel)}
+#listaMundos b{font:500 36px/1.1 Brygada,Georgia,serif;letter-spacing:-.01em}
+#listaMundos span{color:var(--tenue);font-size:15.5px}
+#listaMundos button:hover b,#listaMundos .es b{color:var(--laton)}
+.semilla{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:18px;color:var(--tenue)}
+.semilla input{width:108px;font:600 22px Ysabeau;color:var(--papel);border-bottom:1.5px solid var(--tenue);padding:3px 0;font-variant-numeric:tabular-nums}
+.semilla button{color:var(--laton);min-height:40px;font-weight:600}
+#cronica{width:min(600px,94vw)}
+h2{font:600 26px/1.2 Brygada,Georgia,serif;margin:0 0 10px}
+ol{list-style:none;padding:0;margin:0 0 26px;max-height:36dvh;overflow:auto}
+ol li{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:5px 0;font-size:16px;line-height:1.35}
+ol li b{color:var(--laton);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 20px;font-size:15.5px;font-variant-numeric:tabular-nums}
+dt{color:var(--tenue)}dd{margin:0;text-align:right}
+.nota{margin-top:18px;color:var(--tenue);font-size:14.5px}
+
+#telon{position:fixed;inset:0;z-index:9;background:var(--nogal);display:grid;place-items:center;transition:opacity .9s;text-align:center}
+#telon b{display:block;font:600 clamp(64px,15vw,132px)/1 Brygada,Georgia,serif;letter-spacing:-.03em}
+#telon span{font-size:18px;color:var(--tenue)}
+#telon.fuera{opacity:0;pointer-events:none}
+.foto #titulo,.foto #esquina,.foto #manos,.foto #tiempo,.foto #aviso,.foto #pista,.foto::before,.foto::after{display:none!important}
+
+@media(max-width:900px),(max-height:620px){
+  #manos{left:0;right:0;top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 92px);transform:none;display:flex;gap:0;overflow-x:auto;padding:0 12px;scrollbar-width:none;overscroll-behavior-x:contain}
+  #manos::-webkit-scrollbar{display:none}
+  #manos button{grid-template-columns:auto;justify-items:center;gap:1px;min-width:66px;min-height:52px;font-size:12.5px;padding:4px 2px;flex:none}
+  #manos button span{opacity:1;transform:none}
+  #manos hr{width:1px;height:30px;margin:9px 5px;flex:none}
+  #tiempo{left:14px;right:14px;bottom:max(8px,env(safe-area-inset-bottom));grid-template-columns:44px auto minmax(0,1fr);column-gap:8px}
+  #historia{grid-column:1/-1;grid-row:2;height:34px;margin:0 6px}#linea::-webkit-slider-runnable-track{height:34px}#linea::-webkit-slider-thumb{height:34px}
+  #ritmo{width:auto;justify-self:end;width:min(172px,44vw)}#ritmos button{height:26px}#ritmos{height:26px}
+  #ritmoT{font-size:13px}#anio{font-size:31px}#fecha{min-width:0;gap:6px}
+  #pasado{grid-column:1/-1;grid-row:3;justify-content:space-between;gap:10px}#pasado button{font-size:14.5px}
+  body::after{height:240px}
+  #aviso{top:calc(max(14px,env(safe-area-inset-top)) + 74px);max-width:88vw;width:88vw}#aviso span{font-size:19px}
+  #pista{bottom:176px}
+  #titulo{left:16px;top:max(12px,env(safe-area-inset-top))}h1{font-size:31px}
+  #esquina{right:6px;gap:0}#esquina button{min-width:48px}#esquina span{display:none}#esquina button{place-content:center;min-height:46px}
+}
+@media(max-height:480px){#manos{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 48px)}#historia{grid-column:auto;grid-row:auto}#tiempo{grid-template-columns:44px auto minmax(0,1fr) auto}#manos button span{display:none}#manos button{min-height:40px;min-width:48px}#pista{bottom:104px}body::after{height:130px}#aviso{top:14px;max-width:44vw;width:auto}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
