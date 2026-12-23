@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nadie</title>
+<meta name="description" content="Una persona que no existe copia tu cara. Cada gesto, hasta el más pequeño.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060607">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nadie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Nadie">
+<meta property="og:description" content="Una persona que no existe copia tu cara.">
+<link rel="preload" href="./vendor/fuente/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./estilo.css">
+<link rel="modulepreload" href="./vendor/three/three.min.js">
+<script type="module" src="./js/main.js"></script>
+</head>
+<body data-fase="cargando">
+<canvas id="lienzo" aria-label="El retrato de una persona que no existe"></canvas>
+
+<main id="portada">
+  <h1>Nadie</h1>
+  <p id="lema">No existe. Pero hará todo lo que hagas tú.</p>
+  <div class="fila"><button id="bcamara" class="fuerte">Encender la cámara</button><button id="bdemo" class="liso">Sin cámara</button></div>
+  <p id="privado">Tu imagen se procesa en este aparato y no sale de él. No se guarda nada.</p>
+</main>
+
+<p id="aviso" role="status" aria-live="polite"></p>
+<div id="guia"><p id="orden" aria-live="assertive"></p><i id="linea"><b></b></i><button id="bsaltar" class="liso">Saltar</button></div>
+<nav id="menu" aria-label="Opciones"><button id="bcalibrar">Calibrar otra vez</button><button id="bsalir">Apagar la cámara</button></nav>
+<div id="fallo"><p>Este navegador no puede dibujar en 3D (WebGL 2). Prueba con una versión reciente de Safari o Chrome.</p></div>
+<noscript><p style="position:fixed;inset:auto 0 0;padding:1em;background:#fff;color:#000">Nadie necesita JavaScript.</p></noscript>
+</body>
+</html>

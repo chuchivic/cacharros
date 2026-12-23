@@ -1,0 +1,50 @@
+<!DOCTYPE html><meta charset=utf-8><title>…</title>
+<!-- Ata los 478 puntos de MediaPipe a la malla: el propio modelo mira la cabeza en gris desde varios ángulos.
+     Servir la raíz del repositorio y abrir /nadie/herramientas/puntos.html. Descarga (o envía por POST) puntos.json → modelo/puntos.json -->
+<style>canvas{width:300px}</style><script>var exports={}</script><script src="../vendor/mediapipe/vision_bundle.js"></script><pre id=o></pre>
+<script type=module>
+import * as T from '../vendor/three/three.min.js'; import { cargarModelo, montarMalla, Deformador } from '../js/cabeza.js';
+const R = new URL('../vendor/mediapipe/', location.href).href, m = await cargarModelo(), D = new Deformador(m);
+const L = await exports.FaceLandmarker.createFromOptions({ wasmLoaderPath: R+'vision_wasm_internal.js', wasmBinaryPath: R+'vision_wasm_internal.wasm' }, { baseOptions: { modelAssetPath: R+'face_landmarker.task', delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1 });
+const N = 900, s = new T.Scene(); s.background = new T.Color(0x30343a);
+const luz = new T.DirectionalLight(0xffffff, 2.2); luz.position.set(-.5, .8, 1); s.add(luz, new T.HemisphereLight(0xffffff, 0x777777, 1.6));
+// tris de la malla de control (solo cara), con su cara de origen
+const [ci, cn] = m.grupos.Face, tris = []; for (let q = ci; q < ci + cn; q++) { const [a,b,c,d] = [...m.quads.subarray(q*4, q*4+4)].map(r => m.vertice[r]); tris.push(a,b,c); if (d !== c) tris.push(a,c,d); }
+const gp = new T.BufferGeometry(), pp = new Float32Array(m.vertices*3); gp.setAttribute('position', new T.BufferAttribute(pp, 3)); gp.setIndex(tris); const objetivo = new T.Mesh(gp, new T.MeshBasicMaterial({ side: T.FrontSide }));
+const M = montarMalla(m, ['Face'], ['BackHead']), g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(M.tri, 1)); g.setAttribute('position', new T.BufferAttribute(M.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(M.nor, 3));
+// labios algo más oscuros y cejas pintadas: sin ellos el modelo de puntos duda
+const col = new Float32Array(M.nv * 3).fill(.62), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }); M.actualizar(m.posicion);
+for (let i = 0; i < M.nv; i++) { const x = M.pos[i*3], y = M.pos[i*3+1], z = M.pos[i*3+2], ax = Math.abs(x), c = m.ojos.I.c, yy = y - (c[1] + 1.75 + .35*Math.sin((ax-1)/5*3)); if (z > 6 && ax > 1.1 && ax < 5.6 && Math.abs(yy) < .38) { col[i*3] = .3; col[i*3+1] = .25; col[i*3+2] = .22; } else { col[i*3] = .68; col[i*3+1] = .56; col[i*3+2] = .5; } }
+g.setAttribute('color', new T.BufferAttribute(col, 3)); const malla = new T.Mesh(g, mat); malla.frustumCulled = false; s.add(malla);
+for (const k of 'ID') { const o = m.ojos[k]; for (const [r, c, z] of [[o.r, 0xe8e4e0, 0], [.62, 0x4a3a2c, o.r - .115], [.27, 0x080808, o.r - .015]]) { const e = new T.Mesh(z ? new T.SphereGeometry(r, 32, 24) : new T.SphereGeometry(r, 48, 48), new T.MeshStandardMaterial({ color: c, roughness: .4 })); if (z) e.scale.z = .2; e.position.set(o.c[0], o.c[1], o.c[2] + z); s.add(e); } }
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); document.body.append(r.domElement);
+const cam = new T.PerspectiveCamera(32, 1, 5, 300), rc = new T.Raycaster(), v = new T.Vector3(), nrm = new T.Vector3();
+const LABIO_SUP = [13,82,81,80,191,312,311,310,415,78,308], LABIO_INF = [14,87,178,88,95,317,402,318,324];
+const acum = Array.from({ length: 478 }, () => []);
+for (const boca of [.0, .3]) for (const yaw of [0, -.3, .3, -.65, .65]) {
+  D.w.fill(0); D.w[D.id.jawOpen] = boca; D.w[D.id.mouthClose] = 0; D.aplicar(); M.actualizar(D.pos); pp.set(D.pos); for (const a of [g.attributes.position, g.attributes.normal, gp.attributes.position]) a.needsUpdate = true; gp.computeBoundingSphere(); objetivo.updateMatrixWorld();
+  cam.position.set(Math.sin(yaw)*62, -1, 4 + Math.cos(yaw)*62); cam.lookAt(0, -1, 4); cam.updateMatrixWorld(); r.render(s, cam);
+  const f = L.detect(await createImageBitmap(r.domElement)).faceLandmarks[0]; if (!f) { o.textContent += 'sin cara ' + yaw + '\n'; continue; }
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const x2 = cv.getContext('2d'); x2.drawImage(r.domElement, 0, 0); x2.fillStyle = '#0f0'; f.forEach(p => x2.fillRect(p.x*N-1.5, p.y*N-1.5, 3, 3)); if (boca === .3 || !yaw) document.body.append(cv);
+  // proyección de los vértices de labios y párpados, por si el rayo cae en el hueco
+  const pro = new Float32Array(9409*2); for (let i = 0; i < 9409; i++) { v.set(pp[i*3], pp[i*3+1], pp[i*3+2]).project(cam); pro[i*2] = v.x; pro[i*2+1] = v.y; }
+  f.forEach((p, i) => {
+    if (i >= 468) return; const interior = LABIO_SUP.includes(i) || LABIO_INF.includes(i); if (interior && !boca) return; if (!interior && boca && (Math.abs(p.x-.5) < .3 && p.y > .5)) return;   // con la boca abierta solo interesan los labios por dentro
+    const nx = p.x*2-1, ny = 1-p.y*2; rc.setFromCamera({ x: nx, y: ny }, cam); const h = rc.intersectObject(objetivo)[0];
+    let ok = h && h.point.z > -2; if (ok) { nrm.copy(h.face.normal); const c = -nrm.dot(rc.ray.direction); if (c > .15 && !(interior && h.distance > 56 + 4)) { const t = h.faceIndex*3, tr = [tris[t],tris[t+1],tris[t+2]], b = h.barycoord; acum[i].push({ w: c*c*c, tr, b: [b.x,b.y,b.z] }); return; } }
+    if (boca === .3 && Math.abs(yaw) > .5) return; let mj = 1e9, mi = 0; for (let k = 0; k < 9409; k++) { const q = (pro[k*2]-nx)**2 + (pro[k*2+1]-ny)**2 + (pp[k*3+2] < 3 ? 1 : 0); if (q < mj) { mj = q; mi = k; } } if (mj < .0006) acum[i].push({ w: .02, tr: [mi,mi,mi], b: [1,0,0] });
+  });
+}
+// media ponderada en 3D (cara neutra) y proyección al punto más cercano de la malla
+const B = m.posicion, P = k => [B[k*3],B[k*3+1],B[k*3+2]], tri = new T.Triangle(), q = new T.Vector3(), c = new T.Vector3(), bc = new T.Vector3(), puntos = []; let fallos = [];
+for (let i = 0; i < 468; i++) {
+  const A = acum[i]; if (!A.length) { fallos.push(i); puntos.push([0,0,0,1,0,0]); continue; }
+  let W = 0; q.set(0,0,0); for (const a of A) { const p = [0,1,2].reduce((s, j) => { const u = P(a.tr[j]); return [s[0]+u[0]*a.b[j], s[1]+u[1]*a.b[j], s[2]+u[2]*a.b[j]]; }, [0,0,0]); q.x += p[0]*a.w; q.y += p[1]*a.w; q.z += p[2]*a.w; W += a.w; } q.multiplyScalar(1/W);
+  // labios: no saltar de uno a otro → buscar solo entre triángulos vecinos de los aciertos
+  const cerca = new Set(A.flatMap(a => a.tr)); let mj = 1e9, me = null;
+  for (let t = 0; t < tris.length; t += 3) { if (![tris[t],tris[t+1],tris[t+2]].some(k => cerca.has(k)) && A.length < 3) continue; tri.a.set(...P(tris[t])); tri.b.set(...P(tris[t+1])); tri.c.set(...P(tris[t+2])); tri.closestPointToPoint(q, c); const d = c.distanceToSquared(q); if (d < mj) { mj = d; tri.getBarycoord(c, bc); me = [tris[t],tris[t+1],tris[t+2],+bc.x.toFixed(4),+bc.y.toFixed(4),+bc.z.toFixed(4)]; } }
+  puntos.push(me);
+}
+o.textContent += 'sin atar: ' + fallos.join(' ') + '\n'; const js = JSON.stringify(puntos); console.log('sin atar', fallos.join(' '), js.length);
+await fetch('/puntos.json', { method: 'POST', body: js }).catch(() => {}); document.title = 'ok';
+</script>

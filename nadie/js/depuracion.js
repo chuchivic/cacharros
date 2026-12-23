@@ -1,0 +1,13 @@
+// ?debug: tus puntos, lo que vale cada gesto, el retardo y las imágenes por segundo.
+import { FORMAS } from './gesto.js';
+const med = (l, q = .5) => { const s = [...l].sort((a, b) => a - b); return s[Math.floor((s.length - 1) * q)] || 0; }, n = (x, d = 0) => (x ?? 0).toFixed(d);
+export class Depura {
+  constructor(cap, cali, vida) { Object.assign(this, { cap, cali, vida }); const d = document.createElement('div'); d.id = 'debug'; d.innerHTML = '<canvas width="400" height="300"></canvas><pre></pre>'; document.body.append(d); this.c = d.firstChild.getContext('2d'); this.p = d.lastChild; this.total = []; this.sol = []; this.parp = 0; this.cierres = 0; }
+  dato(x, s, ms) { this.x = x; this.s = s; this.pend = x.t; this.sol.push(ms); if (this.sol.length > 60) this.sol.shift(); if (s.ojos.I.ab < .1 && !this._c) this.parp++; this._c = s.ojos.I.ab < .1; const c = s.hueco[0] < .05; if (c && !this._b) this.cierres++; this._b = c; }
+  cuadro(e, t) {
+    if (this.pend) { this.total.push(performance.now() - this.pend); if (this.total.length > 90) this.total.shift(); this.pend = 0; } if (t - (this.u || 0) < 90) return; this.u = t; const g = this.c; g.fillStyle = '#000'; g.fillRect(0, 0, 400, 300);
+    const x = this.x; if (x && this.cap.puntos) { const L = x.L, k = Math.min(400 / x.w, 300 / x.h); let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (let i = 0; i < 478; i++) { x0 = Math.min(x0, L[i*3]); x1 = Math.max(x1, L[i*3]); y0 = Math.min(y0, L[i*3+1]); y1 = Math.max(y1, L[i*3+1]); } const z = Math.min(380 / ((x1-x0)*x.w), 280 / ((y1-y0)*x.h)); for (let i = 0; i < 478; i++) { g.fillStyle = i > 467 ? '#6ff' : '#9d9'; g.fillRect(400 - (200 + (L[i*3] - (x0+x1)/2) * x.w * z), 150 + (L[i*3+1] - (y0+y1)/2) * x.h * z, 3, 3); } }
+    const r = this.cap.resumen(), G = 180/Math.PI, w = Array.from(e.w, (v, i) => [FORMAS[i], v]).filter(v => v[1] > .03).sort((a, b) => b[1] - a[1]).slice(0, 18);
+    this.p.textContent = [`dibujo   ${n(this.cali.fps)} fps · cpu ${n(this.cali.cpu, 1)} ms · nivel ${this.cali.i}`, `cámara   ${n(r.fps)} fps · ${r.modo || '—'}`, `puntos   ${n(r.proceso)} ms · gesto ${n(med(this.sol), 1)} ms`, `retardo  ${n(med(this.total))} ms (p95 ${n(med(this.total, .95))}) + pantalla`, this.cap.fallo ? 'fallo    ' + this.cap.fallo : null, this.cal ? 'calib.   ' + this.cal : null, '', `párpado  I ${n(e.ab.I, 2)}  D ${n(e.ab.D, 2)}   parpadeos ${this.parp}`, `mirada   ${n((this.s?.ojos.mirada[0] || 0)*G, 1)}°  ${n((this.s?.ojos.mirada[1] || 0)*G, 1)}°`, `labios   ${n(e.hueco?.[0], 2)} cm   cierres ${this.cierres}`, `pupila   ${n(e.pupila.I, 2)}   perdida ${n(this.vida.perdida, 2)}`, '', ...w.map(([k, v]) => k.padEnd(18) + n(v, 2) + ' ' + '█'.repeat(Math.round(v*12)))].filter(x => x !== null).join('\n');
+  }
+}

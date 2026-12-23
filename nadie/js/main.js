@@ -1,0 +1,86 @@
+import { cargarModelo, Deformador } from './cabeza.js'; import { Gesto, FORMAS } from './gesto.js'; import { Carne } from './carne.js'; import { Escena } from './escena.js'; import { uLuz } from './luz.js';
+import { Vida } from './vida.js'; import { Captura } from './captura.js'; import { Calidad } from './calidad.js'; import { Interprete } from './interprete.js';
+
+const $ = id => document.getElementById(id), op = new URLSearchParams(location.search), cuerpo = document.body, fase = f => { cuerpo.dataset.fase = f; }, enFase = (...f) => f.includes(cuerpo.dataset.fase);
+const lim = (x, a, b) => Math.min(b, Math.max(a, x)), pide = (u, como) => fetch(new URL('../modelo/' + u, import.meta.url)).then(r => { if (!r.ok) throw Error(u); return r[como](); });
+let m, def, gesto, carne, E, vida, cal, depura, tAviso;
+const cap = new Captura(), demo = new Interprete();
+const avisar = (t, ms = 5000) => { clearTimeout(tAviso); if (!t) { cuerpo.classList.remove('avisa'); return; } $('aviso').textContent = t; cuerpo.classList.add('avisa'); if (ms) tAviso = setTimeout(() => cuerpo.classList.remove('avisa'), ms); };
+
+// ── Calibración: diez segundos. Nadie hace el gesto y tú lo copias; después, al revés ──
+const forma = (o, h = 0, ab = 1) => { const w = new Float64Array(FORMAS.length); for (const k in o) for (const n of [k, k + '_L', k + '_R']) { const i = FORMAS.indexOf(n); if (i >= 0) w[i] = o[k]; } return { w, ab, abre: h, h: [1, .97, .97, .8, .8, .5, .5].map(x => x * h) }; };
+const PASOS = [
+  { g: 'neutra', orden: 'Mírame, con la cara tranquila.', dur: 2600, ini: 700 },
+  { g: 'sonrisa', orden: 'Sonríe como sonríes tú.', dur: 1950, ini: 550, f: forma({ mouthSmile: .72, cheekSquint: .4, mouthUpperUp: .12 }, .28) },
+  { g: 'cejas', orden: 'Sube las cejas.', dur: 1750, ini: 450, f: forma({ browInnerUp: .8, browOuterUp: .85 }) },
+  { g: 'ojos', orden: 'Cierra los ojos un segundo.', dur: 1950, ini: 450, f: forma({}, 0, 0) },
+  { g: 'boca', orden: 'Abre la boca.', dur: 1750, ini: 450, f: forma({ jawOpen: .62 }, 1.9) },
+];
+const TOTAL = PASOS.reduce((s, p) => s + p.dur, 0);
+class Calibracion {
+  constructor() { this.k = 0; this.t = 0; this.hecho = 0; this.mu = {}; this.ver = 0; this.sinCara = 0; this.quieto = 0; this.pon(); }
+  get paso() { return PASOS[this.k]; }
+  pon() { $('orden').textContent = this.paso.orden; vida.forzado = this.paso.f || forma({}); }
+  muestra(x) {
+    this.ver = performance.now(); if (this.paso.g === 'neutra') { const b = x.bs || {}; x.tenso = Math.max(((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2 - .06, (b.jawOpen || 0) * 1.6 - .05, (b.browInnerUp || 0) * .6 - .1, (b.mouthPucker || 0) * .5 - .2); this.tenso = x.tenso > .22; }
+    if (this.t > this.paso.ini && !(this.paso.g === 'neutra' && this.tenso && this.quieto < 6000)) (this.mu[this.paso.g] ||= []).push(x);
+  }
+  avanza(dt) {
+    if (performance.now() - this.ver > 400) { this.sinCara += dt; if (this.sinCara > 1500) $('orden').textContent = 'No te veo. Ponte de frente, con luz en la cara.'; return; }   // sin cara, el tiempo no corre
+    if (this.sinCara > 1500) $('orden').textContent = this.paso.orden; this.sinCara = 0;
+    // a mucha gente se le escapa la risa: con la cara movida la neutra no vale y el tiempo espera
+    if (this.paso.g === 'neutra' && this.tenso && this.quieto < 6000) { this.quieto += dt; if (this.quieto > 700) $('orden').textContent = 'Sin sonreír. La boca cerrada, la cara tranquila.'; return; } this.t += dt; $('linea').firstElementChild.style.transform = `scaleX(${Math.min(1, (this.hecho + this.t) / TOTAL)})`;
+    if (this.t < this.paso.dur) return; if (this.k === 0 && (this.mu.neutra?.length || 0) < 6) { this.t = this.paso.ini; return; }
+    this.hecho += this.paso.dur; this.t = 0; if (++this.k >= PASOS.length) { this.k--; this.fin(); } else this.pon();
+  }
+  fin() {
+    if (!this.mu.neutra?.length) return; { const n = this.mu.neutra.sort((a, b) => a.tenso - b.tenso); n.length = Math.max(Math.min(6, n.length), Math.ceil(n.length * .75)); } this.acepta = gesto.calibrar(this.mu); vida.olvidar(); vida.forzado = null; cal = null; fase('espejo'); $('bcamara').disabled = false;
+    if (depura) depura.cal = `neutra ${this.mu.neutra.length} · válidos: ${this.acepta.join(', ') || 'ninguno'}`; const falta = ['sonrisa', 'cejas', 'boca'].filter(g => this.mu[g] && !this.acepta.includes(g)); if (falta.length === 3 && Object.keys(this.mu).length > 1) avisar('No he visto tus gestos. Toca la pantalla para calibrar otra vez.', 7000);
+  }
+}
+const calibrar = () => { avisar(''); menu(false); vida.modo = 'espejo'; cal = new Calibracion(); fase('calibrando'); };
+$('bsaltar').onclick = () => { if (!cal) return; if (cal.mu.neutra?.length > 3) cal.fin(); else avisar('Necesito verte un momento antes de saltar.', 3000); };
+
+cap.addEventListener('cara', ({ detail: x }) => {
+  if (cal) return cal.muestra(x); if (!enFase('espejo') || !gesto.neutro) return; const t0 = performance.now(), s = gesto.procesar(x); vida.dato(s, performance.now()); depura?.dato(x, s, performance.now() - t0);
+});
+cap.addEventListener('fin', () => { salir(); avisar('La cámara se ha desconectado.'); });
+
+// ── Entrar y salir ──
+let bloqueo; const despierta = async () => { try { bloqueo = await navigator.wakeLock?.request('screen'); } catch {} };
+async function camara() {
+  const b = $('bcamara'); b.disabled = true; fase('preparando'); b.textContent = 'Preparando…'; avisar('');
+  try { const listo = cap.preparar(); listo.catch(() => {}); await cap.abrir(); await listo; await cap.empezar(); despierta(); calibrar(); }
+  catch (e) { console.warn('Nadie:', e.name, e.message); cap.cerrar(); fase('portada'); avisar({ NotAllowedError: 'No hay permiso para usar la cámara. Puedes darlo en los ajustes del navegador o probar sin cámara.', NotFoundError: 'No encuentro ninguna cámara. Puedes probar sin ella.', NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala y vuelve a intentarlo.' }[e.name] || 'No se ha podido preparar la captura. Recarga la página o prueba sin cámara.', 9000); }
+  b.disabled = false; b.textContent = 'Encender la cámara';
+}
+let t0Demo = 0; async function verDemo() { avisar(''); $('bdemo').disabled = true; try { await demo.cargar(); vida.olvidar(); vida.modo = 'espejo'; t0Demo = performance.now(); fase('demo'); avisar('Interpretación grabada. Arrastra para mover la luz.', 5000); } catch { avisar('No se ha podido cargar la interpretación.'); } $('bdemo').disabled = false; }
+function salir() { cap.cerrar(); cal = null; vida.forzado = null; vida.olvidar(); vida.modo = 'espera'; gesto.neutro = null; bloqueo?.release?.().catch(() => {}); menu(false); avisar(''); fase('portada'); }
+$('bcamara').onclick = camara; $('bdemo').onclick = verDemo; $('bsalir').onclick = salir; $('bcalibrar').onclick = () => enFase('demo') ? camara() : calibrar();
+
+// ── Un toque enseña el menú; arrastrar mueve la luz ──
+let tMenu; const menu = v => { clearTimeout(tMenu); if (v) { $('bcalibrar').textContent = enFase('demo') ? 'Encender la cámara' : 'Calibrar otra vez'; $('bsalir').textContent = enFase('demo') ? 'Volver' : 'Apagar la cámara'; tMenu = setTimeout(() => menu(false), 4500); } cuerpo.classList.toggle('menu', v); };
+{ const c = $('lienzo'); let p = null; const suelta = () => { if (p && !p.mov && enFase('espejo', 'demo')) menu(!cuerpo.classList.contains('menu')); p = null; };
+  c.addEventListener('pointerdown', e => { if (p) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY, mov: false }; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (!p.mov && Math.hypot(dx, dy) < 7) return; p.mov = true; p.x = e.clientX; p.y = e.clientY; const k = 3.2 / Math.min(innerWidth, innerHeight); mueveLuz(-dx * k, -dy * k); });   // la imagen es un espejo: la x va al revés
+  c.addEventListener('pointerup', suelta); c.addEventListener('pointercancel', () => { p = null; }); }
+const meta = { az: -.58, el: .40 }, mueveLuz = (a, b) => { meta.az = lim(meta.az + a, -1.75, 1.75); meta.el = lim(meta.el + b, -.55, 1.25); };
+addEventListener('keydown', e => { const d = { ArrowLeft: [.08, 0], ArrowRight: [-.08, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (d) { mueveLuz(...d); e.preventDefault(); } });
+
+// ── Arranque y bucle ──
+async function arrancar() {
+  const prueba = document.createElement('canvas').getContext('webgl2'); if (!prueba) { cuerpo.classList.add('sin3d'); return; } prueba.getExtension('WEBGL_lose_context')?.loseContext();
+  const [mod, atado, ao] = await Promise.all([cargarModelo(), pide('puntos.json', 'json'), pide('oclusion.bin', 'arrayBuffer')]);
+  m = mod; def = new Deformador(m); gesto = new Gesto(def, atado); carne = new Carne(def, gesto); E = new Escena($('lienzo'), m, def, gesto, carne, new Uint8Array(ao)); vida = new Vida(m, carne);
+  const cali = new Calidad(), mide = () => { cali.aplicar(E, innerWidth, innerHeight); E.encuadrar(); }; mide(); addEventListener('resize', mide);
+  if (op.has('debug')) { const { Depura } = await import('./depuracion.js'); depura = new Depura(cap, cali, vida); window.nadie = { E, vida, gesto, cap, cali, demo, get cal() { return cal; }, t: v => { t0Demo = performance.now() - v*1000; } }; }
+  let ant = performance.now(); const cuadro = () => {
+    requestAnimationFrame(cuadro); const t = performance.now(), ms = t - ant; ant = t; if (document.hidden) return; if (cal) cal.avanza(Math.min(ms, 200)); if (enFase('demo')) vida.dato(demo.en((t - t0Demo) / 1000), t);
+    const k = 1 - Math.exp(-ms / 70); E.luz.az += (meta.az - E.luz.az) * k; E.luz.el += (meta.el - E.luz.el) * k;
+    { const p = enFase('portada', 'preparando', 'cargando'), x = E.enc, q = 1 - Math.exp(-ms / 420), bajo = innerHeight < 520 && innerWidth > innerHeight; x.sube += ((p ? (bajo ? 0 : .3) : cal ? .1 : .02) - x.sube) * q; x.d += ((p && !bajo ? (innerWidth > innerHeight ? 1.42 : 1.16) : 1) - x.d) * q; x.x += ((p && bajo ? -13.5 : 0) - x.x) * q; }   // la portada deja sitio al texto
+    const e = vida.paso(t, ms / 1000, E.cam.position, uLuz); E.dibujar(e, t); depura?.cuadro(e, t); if (cali.anotar(ms, performance.now() - t)) mide();
+    if (!arrancado) { arrancado = true; cuerpo.classList.add('lista'); fase('portada'); }
+  }; let arrancado = false; cuadro();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && enFase('espejo')) despierta(); });
+arrancar().catch(e => { console.error(e); fase('portada'); avisar('No se ha podido cargar la cabeza. Recarga la página.', 0); $('bcamara').disabled = $('bdemo').disabled = true; });

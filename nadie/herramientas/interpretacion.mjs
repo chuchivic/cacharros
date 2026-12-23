@@ -1,0 +1,15 @@
+// Trazas de puntos → modelo/interpretacion.{json,bin}. Uso: node herramientas/interpretacion.mjs carpeta-con-trazas
+// Las trazas (478 puntos por imagen) salen de los vídeos CC BY citados en el README; los vídeos no están en el repo.
+import fs from 'fs'; import { nuevoGesto, traza } from '../pruebas/util.mjs'; import { FORMAS, CONTROL } from '../js/gesto.js';
+const dir = process.argv[2] + '/', FPS = 30, CRUCE = .4, raiz = new URL('../modelo/', import.meta.url).pathname, R = (a, b) => [a, b];
+const CAL = { m: { neutra: R(40,70), sonrisa: R(936,944), cejas: R(884,888) }, f: { neutra: R(20,36), sonrisa: R(874,880), cejas: R(748,753) }, t1: { neutra: R(0,12) }, t2: { neutra: R(209,214) } };
+const TRAMOS = JSON.parse(process.argv[3] || '[["m",40,66],["t1",0,108],["m",872,948],["t2",210,312],["f",738,762],["f",862,890],["m",1012,1040]]');
+const G = {}, C = {}; for (const k in CAL) { C[k] = traza(dir + k[0]); G[k] = nuevoGesto(); G[k].calibrar(Object.fromEntries(Object.entries(CAL[k]).map(([g, [a, b]]) => [g, C[k].slice(a, b).filter(Boolean)]))); }
+const partes = {}; let tam = 0; for (const [k, n] of [['w', FORMAS.length], ['retoque', CONTROL.length*3], ['hueco', 7], ['q', 4], ['pos', 3], ['ojos', 6]]) { partes[k] = [tam, n]; tam += n; }
+const lim = (x, a, b) => Math.min(b, Math.max(a, x)), plano = o => Float64Array.from([...o.w, ...o.retoque, ...o.hueco, ...(o.q[0] < 0 ? o.q.map(x => -x) : o.q), lim(o.pos[0], -7, 7), lim(o.pos[1], -7, 7), o.pos[2], o.ojos.I.ab, o.ojos.I.bajo, o.ojos.D.ab, o.ojos.D.bajo, ...o.ojos.mirada]);
+let sal = []; const cruza = (A, B) => { const n = Math.round(CRUCE * FPS); if (!A.length) return B; const c = []; for (let i = 0; i < n; i++) { const u = (i + 1) / (n + 1), s = u*u*(3-2*u); c.push(A[A.length-n+i].map((x, k) => x*(1-s) + B[i][k]*s)); } return [...A.slice(0, -n), ...c, ...B.slice(n)]; };
+for (const [k, a, b] of TRAMOS) { const g = G[k]; g.reiniciar(); const f = []; for (let i = Math.max(0, a-3); i < b; i++) { const x = C[k][i]; if (!x) continue; const o = plano(g.procesar(x)); if (i >= a) f.push([x.t, o]); }
+  const t0 = f[0][0], T = f.at(-1)[0] - t0, out = []; let j = 0; for (let s = 0; s*1000/FPS < T; s++) { const t = t0 + s*1000/FPS; while (f[j+1][0] < t) j++; const u = (t - f[j][0]) / (f[j+1][0] - f[j][0]); out.push(f[j][1].map((x, q) => x*(1-u) + f[j+1][1][q]*u)); } sal = cruza(sal, out); console.log(k, a, b, (T/1000).toFixed(1) + ' s'); }
+{ const n = Math.round(CRUCE*FPS), fin = sal.splice(-n); fin.forEach((x, i) => { const u = (i+1)/(n+1); sal[i] = x.map((v, k) => v*(1-u) + sal[i][k]*u); }); }   // y el final enlaza con el principio
+const E = 4096, d = new Int16Array(sal.length * tam); sal.forEach((f, i) => f.forEach((x, k) => d[i*tam+k] = lim(Math.round(x*E), -32768, 32767)));
+fs.writeFileSync(raiz + 'interpretacion.bin', Buffer.from(d.buffer)); fs.writeFileSync(raiz + 'interpretacion.json', JSON.stringify({ fps: FPS, n: sal.length, tam, escala: 1/E, partes })); console.log(sal.length, 'cuadros', (sal.length/FPS).toFixed(1) + ' s', d.byteLength);

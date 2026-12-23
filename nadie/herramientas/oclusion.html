@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf-8><title>…</title>
+<!-- Cuánta luz de ambiente llega a cada vértice con la cara en reposo → modelo/oclusion.bin (un byte por vértice) -->
+<script type=module>
+import * as T from '../vendor/three/three.min.js'; import { cargarModelo, montarMalla } from '../js/cabeza.js';
+const m = await cargarModelo(), M = montarMalla(m, [], ['Face', 'BackHead']), V = m.vertices, N = 768, r = new T.WebGLRenderer(); M.actualizar(m.posicion);
+const s = new T.Scene(), g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(M.tri, 1)); g.setAttribute('position', new T.BufferAttribute(M.pos, 3));
+const mat = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: 'varying float z;void main(){vec4 p=modelViewMatrix*vec4(position,1.);z=-p.z;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float z;void main(){gl_FragColor=vec4(z);}' });
+const e = new T.Mesh(g, mat); e.frustumCulled = false; s.add(e); for (const k of 'ID') { const o = new T.Mesh(new T.SphereGeometry(m.ojos[k].r, 32, 32), mat); o.position.set(...m.ojos[k].c); s.add(o); }
+const rt = new T.WebGLRenderTarget(N, N, { type: T.FloatType }), buf = new Float32Array(N*N*4), cam = new T.OrthographicCamera(-20, 20, 20, -20, 1, 100); r.setClearColor(0xffffff, 1);
+const nor = new Float32Array(V*3), nb = new Uint8Array(V); for (let i = 0; i < M.nv; i++) { let v = M.pid[i]; v = M.de[M.ini[v]]; nor.set(M.nor.subarray(i*3, i*3+3), v*3); nb[v] = 1; }
+const ac = new Float32Array(V), w = new Float32Array(V), P = m.posicion, q = new T.Vector3(), ND = 320;
+for (let d = 0; d < ND; d++) {
+  const y = 1 - 2*(d+.5)/ND, a = d*2.399963, h = Math.sqrt(1-y*y), D = [Math.cos(a)*h, y, Math.sin(a)*h]; cam.position.set(D[0]*50, D[1]*50-2, D[2]*50); cam.up.set(0, Math.abs(y) > .9 ? 0 : 1, Math.abs(y) > .9 ? 1 : 0); cam.lookAt(0, -2, 0); cam.updateMatrixWorld();
+  r.setRenderTarget(rt); r.clear(); r.render(s, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, buf);
+  for (let v = 0; v < V; v++) { const nl = nb[v] ? nor[v*3]*D[0]+nor[v*3+1]*D[1]+nor[v*3+2]*D[2] : 1; if (nl <= 0.02) continue; const k = nb[v] ? .09 : 0; q.set(P[v*3]+nor[v*3]*k, P[v*3+1]+nor[v*3+1]*k, P[v*3+2]+nor[v*3+2]*k).applyMatrix4(cam.matrixWorldInverse); const z = -q.z, x = Math.round((q.x/40+.5)*N-.5), yy = Math.round((q.y/40+.5)*N-.5); w[v] += nl; if (x < 0 || yy < 0 || x >= N || yy >= N) { ac[v] += nl; continue; } const zb = buf[(yy*N+x)*4]; if (zb === 1 || zb > z - .06) ac[v] += nl; }
+}
+const o = new Uint8Array(V); for (let v = 0; v < V; v++) o[v] = Math.round(255*ac[v]/(w[v]||1)); await fetch('/oclusion.bin', { method: 'POST', body: o }); console.log('ok', o.reduce((a, b) => a+b)/V); document.title = 'ok';
+</script>
