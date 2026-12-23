@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), Q = new URLSearchParams(location.se
 const CAUDAL = [['Cerrado', 0], ['Hilo', 14], ['Chorro', 42], ['A tope', 95]];
 const M = { fase: 'portada', errores: [], fps: 60, ms: 0, msSim: 0, msDib: 0, caudal: 2, t: 0, nivel: 0, est: null, cam: { espejo: false, f: 1 }, captura: 0, pasos: 0, lento: 0 };
 let dev, fl, mundo, dib, ras = null, cargando = null, flujo = null, cara = tactil ? 'environment' : 'user', ocupado = false, ultimo = 0, vez = 0, prof = null;
-const video = $('cam'), sensor = new Sensor(), cinta = new Cinta(), volumen = [new Mano(), new Mano()], depura = DEBUG ? new Depura() : null;
+const video = $('cam'), sensor = new Sensor(), cinta = new Cinta(), volumen = [new Mano(), new Mano()], volVista = [new Mano(), new Mano()], depura = DEBUG ? new Depura() : null;
 const error = m => { m = String(m); if (M.errores.length < 20) M.errores.push(m); console.error(m); };
 
 function falla(titulo, texto) { $('tfallo').textContent = titulo; $('mfallo').textContent = texto; $('fallo').hidden = false; $('portada').hidden = true; $('barra').hidden = true; }
@@ -41,7 +41,7 @@ async function pon(nivel) { const f = await Fluido.crea(dev, nivel, { cpu: Q.has
 async function abreCamara() {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('sin cámara'), { name: 'NotFoundError' }); flujo?.getTracks().forEach(t => t.stop());
   flujo = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: cara, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 60 } } }); const a = flujo.getVideoTracks()[0].getSettings?.() || {};
-  M.cam.espejo = a.facingMode ? a.facingMode === 'user' : cara === 'user'; video.srcObject = flujo; await video.play().catch(() => {}); if (!video.videoWidth) await new Promise(r => video.addEventListener('loadeddata', r, { once: true }));
+  M.cam.espejo = a.facingMode ? a.facingMode === 'user' : cara === 'user'; ras?.cuantas(M.cam.espejo ? 2 : 1); video.srcObject = flujo; await video.play().catch(() => {}); if (!video.videoWidth) await new Promise(r => video.addEventListener('loadeddata', r, { once: true }));
   cinta.vacia(); mundo.ant = [null, null]; mundo.c = null; fl.vacia(); bombea(++vez); flujo.getVideoTracks()[0].addEventListener('ended', () => { if (!document.hidden) pista('La cámara se ha parado. Vuelve a cargar la página.', 60); });
 }
 function bombea(id) { const pide = f => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(f) : requestAnimationFrame(t => f(t)); let ant = -1; const cb = (t, m) => { if (id !== vez) return; pide(cb); if (!m && video.currentTime === ant) return; ant = video.currentTime; fotograma(m); }; pide(cb); }
@@ -57,40 +57,44 @@ function alVer(r) {
   if (!envio || r.id !== envio.id) return; const { ts } = envio, ahora = performance.now(); cinta.latencia(ahora - ts); if (M.fase !== 'camara') return; const cam = { aspecto: dib.vw / dib.vh, f: M.cam.f, espejo: M.cam.espejo, arriba: sensor.arriba(M.cam.espejo) };
   const m = ras.manos(r, ts, cam); cinta.pon(ts, m); if (m.length) M.vista = ahora;
 }
-const precarga = f => { ras ||= new Rastreador(); ras.alver = alVer; ras.prog = f || ras.prog; f?.(ras.p || 0); return cargando ||= ras.carga(p => { if (ras) { ras.p = p; ras.prog?.(p); } }); };
+const precarga = f => { if (!ras) { ras = new Rastreador(); ras.quiere = cara === 'user' ? 2 : 1; } ras.alver = alVer; ras.prog = f || ras.prog; f?.(ras.p || 0); return cargando ||= ras.carga(p => { if (ras) { ras.p = p; ras.prog?.(p); } }); };
 
 async function conCamara() {
   if (ocupado) return; ocupado = true; $('bcam').disabled = true; const s = sensor.empezar();      // el permiso del sensor, dentro del toque
   try { await s; await abreCamara(); } catch (e) { console.warn(e); ocupado = false; $('bcam').disabled = false; sinCamara(); return pista(e.name === 'NotAllowedError' ? 'Sin permiso para la cámara no puedo ver tu mano. Aquí tienes una de mentira.' : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No encuentro ninguna cámara. Aquí tienes una mano de mentira.' : 'La cámara no arranca. Aquí tienes una mano de mentira.', 7); }
   M.fase = document.body.dataset.fase = 'camara'; $('bvolver').hidden = true; try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
   if (!ras?.listo) { pista('Cargando el seguimiento de la mano…', 99); try { await precarga(p => M.fase === 'camara' && pista(p < 1 ? `Cargando el seguimiento de la mano… ${Math.round(p * 100)} %` : 'Preparando el seguimiento…', 99)); } catch (e) { error(e.message); cargando = null; ras = null; ocupado = false; $('bcam').disabled = false; sinCamara(); return pista('Este navegador no puede seguir la mano. Aquí tienes una de mentira.', 7); } }
-  ocupado = false; $('bcam').disabled = false; M.vista = 0; pista('Enséñame la palma, como para coger agua', 6); $('bgira').hidden = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput').length < 2;
+  ocupado = false; $('bcam').disabled = false; M.vista = 0; pista('Enséñame la palma, como para coger agua', 6); sensor.mano = null;
+  if (tactil) setTimeout(() => { if (M.fase === 'camara' && !sensor.vivo) pista('El navegador no me deja usar el sensor de inclinación. Arrastra el dedo hacia donde quieras que caiga el agua.', 8); }, 3500); $('bgira').hidden = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'videoinput').length < 2;
 }
 function sinCamara() { vez++; flujo?.getTracks().forEach(t => t.stop()); flujo = null; cinta.vacia(); mundo.ant = [null, null]; M.fase = document.body.dataset.fase = 'demo'; $('bvolver').hidden = false; $('bgira').hidden = true; dib.video(M.ds[0], M.ds[1]); }
 $('bcam').onclick = $('bvolver').onclick = conCamara; $('bsin').onclick = () => sinCamara();
 $('bgira').onclick = async () => { if (ocupado) return; ocupado = true; const antes = cara; cara = cara === 'user' ? 'environment' : 'user'; try { await abreCamara(); } catch { cara = antes; try { await abreCamara(); } catch { sinCamara(); } } ocupado = false; };
 function caudal(i) { M.caudal = i; $('bcaudal').textContent = CAUDAL[i][0]; pista(i ? CAUDAL[i][0] : 'Grifo cerrado', 1.2); }
-$('bcaudal').onclick = () => caudal((M.caudal + 1) % 4); $('lienzo').addEventListener('pointerdown', () => M.fase !== 'portada' && caudal((M.caudal + 1) % 4));
+$('bcaudal').onclick = () => caudal((M.caudal + 1) % 4); { let P = null; const L = $('lienzo'); L.addEventListener('pointerdown', e => { if (M.fase !== 'portada' && e.isPrimary) { P = { x: e.clientX, y: e.clientY, mueve: false }; L.setPointerCapture(e.pointerId); } });
+  L.addEventListener('pointermove', e => { if (!P || !e.isPrimary) return; const dx = e.clientX - P.x, dy = e.clientY - P.y; if (!P.mueve && Math.hypot(dx, dy) < 14) return; P.mueve = true; P.x = e.clientX; P.y = e.clientY; if (M.fase === 'camara' && !sensor.vivo) sensor.arrastra(dx, dy, M.cam.espejo); });
+  L.addEventListener('pointerup', e => { if (P && e.isPrimary && !P.mueve) caudal((M.caudal + 1) % 4); P = null; }); L.addEventListener('pointercancel', () => P = null); }
 
 // ---------- bucle ----------
 function avanza(dt, ahora) {
-  M.t += dt; const falsa = M.fase !== 'camara'; let manos, q, espejo = false, focal = M.cam.f;
+  M.t += dt; const falsa = M.fase !== 'camara'; let manos, vistas = null, q, espejo = false, focal = M.cam.f;
   if (falsa) {
     const D = demo(M.t, M.guion), up = M.up || unit([0, .80, .60]); mundo.R = ejes(up); focal = 1.15; const ap = M.fase === 'portada', J = D.J.map(p => { const c = rotaT(mundo.R, p); return [c[0] + (ap && dib.W > dib.H ? 8 : M.dx || 0), c[1] + (ap && dib.W < dib.H ? 5 : -1), c[2] - (M.dist || 38)]; });
-    manos = [{ id: 0, J, chir: 1, vida: 1 }]; volumen[0].brazo = 30; volumen[0].pon(J, 1); q = null;
-  } else { mundo.R = ejes(sensor.arriba(M.cam.espejo)); const r = cinta.lee(ahora); manos = r.manos; q = dib.elige(r.ts); espejo = M.cam.espejo; }
-  const vol = manos.map(m => { const V = volumen[m.id]; if (m.nueva) V.lado = 0; if (!falsa) V.brazo = 7; if (!falsa) V.pon(m.J, m.chir, 1, m.vida); return { id: m.id, caps: V.caps, grupo: V.grupo, c: V.c }; });
+    manos = [{ id: 0, J, chir: 1, vida: 1 }]; volumen[0].brazo = 30; volumen[0].tumba = 1; volumen[0].pon(J, 1); q = null;
+  } else { mundo.R = ejes(sensor.arriba(M.cam.espejo)); const t = cinta.toca(ahora); manos = cinta.en(t); q = dib.elige(t); vistas = q ? cinta.en(q.ts) : manos; espejo = M.cam.espejo; }
+  const solido = (L, Vs) => L.map(m => { const V = Vs[m.id]; if (m.nueva) V.lado = 0; if (!falsa) { V.brazo = 5; V.tumba = .35; V.pon(m.J, m.chir, 1, m.vida, m.sep); } return { id: m.id, caps: V.caps, grupo: V.grupo, c: V.c, p: V.p }; });
+  const vol = solido(manos, volumen), dvol = vistas ? solido(vistas, volVista) : vol, a = vol[0], b = a && dvol.find(v => v.id === a.id), des = b ? b.c.map((v, i) => v - a.c[i]) : [0, 0, 0];      // la simulación avanza seguida; la imagen, a los saltos de la cámara
   if (falsa) q = dib.falsa(vol, focal, ahora);
   if (!q) return;      // aún no ha llegado ninguna imagen
   // el chorro nace justo por encima de lo que se ve
   const E = dib.encuadre(focal), c = vol[0]?.c; if (c) { const U = mundo.R[1]; let s = 7; for (; s < 24; s += 1) { const z = -(c[2] + U[2] * s); if (z < 9 || (c[1] + U[1] * s) / z * E.fy > 1.12) break; } mundo.alto += (s - mundo.alto) * .05; const alcance = clamp(-c[2] / E.fy * 1.6 + 6, 18, 50); mundo.lim = { ymin: -alcance, ymax: 40, ancho: 45 }; }
   mundo.caudal = vol.length ? CAUDAL[M.caudal][1] * (M.fase === 'portada' ? D0(M.t) : 1) : 0;
   const c0 = performance.now(), n = mundo.prepara(vol, dt, M.maxPasos || 6); M.pasos = n; const e = dev.createCommandEncoder(), tq = prof?.libre && n ? prof : null; if (n) fl.codifica(e, n, tq?.q);
-  dib.pinta(e, { fl, mundo, manos: vol, q, focal, espejo, tw: tq?.q }); if (tq) { tq.libre = false; e.resolveQuerySet(tq.q, 0, 4, tq.r, 0); e.copyBufferToBuffer(tq.r, 0, tq.l, 0, 32); }
+  dib.pinta(e, { fl, mundo, manos: dvol, des, q, focal, espejo, tw: tq?.q }); if (tq) { tq.libre = false; e.resolveQuerySet(tq.q, 0, 4, tq.r, 0); e.copyBufferToBuffer(tq.r, 0, tq.l, 0, 32); }
   dev.queue.submit([e.finish()]); if (n) fl.recoge(); M.cpu = (M.cpu || 0) * .9 + (performance.now() - c0) * .1;
   if (tq) tq.l.mapAsync(GPUMapMode.READ).then(() => { const v = new BigUint64Array(tq.l.getMappedRange()), a = Number(v[1] - v[0]) / 1e6, b = Number(v[3] - v[1]) / 1e6; tq.l.unmap(); tq.libre = true; if (a > 0 && a < 1e4) M.msSim += (a / n - M.msSim) * .1; if (b > 0 && b < 1e4) M.msDib += (b - M.msDib) * .1; }).catch(() => {});
   if (!falsa && !ocupado) { if (!manos.length && performance.now() - (M.vista || 0) > 2500 && !pistaT && ras?.listo) pista('Enséñame la palma, como para coger agua', 3); }
-  depura?.pinta({ M, fl, mundo, dib, manos, vol, cinta, ras, sensor, falsa });
+  depura?.pinta({ M, fl, mundo, dib, manos: vistas || manos, vol: dvol, cinta, ras, sensor, falsa });
 }
 const D0 = t => t % 9 < 6 ? 1 : 0;
 function tic(t) {

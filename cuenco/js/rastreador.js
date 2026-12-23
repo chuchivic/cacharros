@@ -1,6 +1,6 @@
 // Del modelo de MediaPipe a una mano en centímetros, con la profundidad estimada por su tamaño y suavizada. Viene de Brasa.
 import { UnEuro, clamp, mix, suave, mas, menos, por, dot, largo, unit } from './util.js';
-import { normalPalma } from './mano.js';
+import { normalPalma, juntos } from './mano.js';
 import { plano } from './plano.js';
 import { ahueca } from './ayuda.js';
 
@@ -17,19 +17,21 @@ function huesos(J) {      // un dedo no puede estirarse más que sus falanges: e
 }
 
 export class Rastreador {
-  constructor() { this.ocupado = false; this.listo = false; this.cada = 40; this.est = { ms: 0, modo: '—' }; this.f = [0, 1].map(() => ({ p: new UnEuro(42, 1.6, .035, 1.6), z: new UnEuro(21, 1, .05), d: new UnEuro(1, .7, .045), t: -1e9, voto: 0, on: false })); this.alver = null; }
+  constructor() { this.ocupado = false; this.listo = false; this.cada = 40; this.quiere = 2; this.est = { ms: 0, modo: '—' }; this.f = [0, 1].map(() => ({ p: new UnEuro(42, 1.6, .035, 1.6), z: new UnEuro(21, 1, .05), d: new UnEuro(1, .7, .045), t: -1e9, voto: 0, on: false })); this.alver = null; }
   async muestra() { const i = new Image(); i.src = new URL('./mano.jpg', import.meta.url).href; await i.decode(); return createImageBitmap(i); }
   llega(m, progreso, ok, ko) {
-    if (m.type === 'progress') progreso(m.p); else if (m.type === 'ready') { this.listo = true; Object.assign(this.est, { modo: m.delegate, ms: m.ms, donde: this.w ? 'hilo' : 'página' }); ok(m); }
+    if (m.type === 'progress') progreso(m.p); else if (m.type === 'ready') { this.listo = true; this.cuantas(this.quiere); Object.assign(this.est, { modo: m.delegate, ms: m.ms, donde: this.w ? 'hilo' : 'página' }); ok(m); }
     else if (m.type === 'error') ko(new Error(m.error)); else if (m.type === 'result') { this.ocupado = false; this.est.ms += (m.ms - this.est.ms) * .1; this.alver?.(m); }
   }
   async carga(progreso) {
     const url = new URL('./rastreador.worker.js', import.meta.url).href;
-    try { const s = await this.muestra(); await new Promise((ok, ko) => { this.w = new Worker(url); this.w.onerror = e => ko(new Error(e.message || 'no arranca el hilo de seguimiento')); this.w.onmessage = e => this.llega(e.data, progreso, ok, ko); this.w.postMessage({ type: 'init', sample: s }, [s]); }); }
+    try { const s = await this.muestra(); await new Promise((ok, ko) => { this.w = new Worker(url); this.w.onerror = e => ko(new Error(e.message || 'no arranca el hilo de seguimiento')); this.w.onmessage = e => this.llega(e.data, progreso, ok, ko); this.n = this.quiere; this.w.postMessage({ type: 'init', sample: s, n: this.n }, [s]); }); }
     catch (e) { console.warn('Seguimiento en la página:', e.message); this.w?.terminate(); this.w = null;
       await new Promise((ok, ko) => { const t = document.createElement('script'); t.src = url; t.onload = ok; t.onerror = () => ko(new Error('No se pudo cargar el seguimiento')); document.head.append(t); });
-      const sample = await this.muestra(); await new Promise((ok, ko) => self.cuencoRastreo.init({ sample }, m => this.llega(m, progreso, ok, ko)).catch(ko)); }
+      const sample = await this.muestra(); await new Promise((ok, ko) => self.cuencoRastreo.init({ sample, n: this.n = this.quiere }, m => this.llega(m, progreso, ok, ko)).catch(ko)); }
   }
+  // Buscar una segunda mano que no está cuesta tanto como seguir la primera: con la trasera, una basta
+  cuantas(n) { this.quiere = n; if (!this.listo || this.n === n) return; this.n = n; if (this.w) this.w.postMessage({ type: 'manos', n }); else self.cuencoRastreo.manos(n); }
   envia(bmp, ts, id) { this.ocupado = true; const m = { type: 'frame', bmp, ts, id }; if (this.w) this.w.postMessage(m, [bmp]); else setTimeout(() => self.cuencoRastreo.run(m, r => this.llega(r)), 0); }
   // cam: {aspecto, f: focal en alturas de vídeo, espejo, arriba}. Devuelve [{id, J, chir, fiable}]
   manos(res, ts, cam) {
@@ -61,6 +63,7 @@ export class Rastreador {
     const v = new Float64Array(42); for (let k = 0; k < 21; k++) { v[k * 2] = d.A[k] * 1000; v[k * 2 + 1] = d.B[k] * 1000; }
     const p = F.p.pasa(v, dt, 2), z = F.z.pasa(Z, dt), D = F.d.pasa([Math.log(d.D) * 40], dt), dist = Math.exp(D[0] / 40); F.u = d.u; F.v = d.v; F.dist = dist; F.crudo = v;
     const J = []; for (let k = 0; k < 21; k++) { const q = dist + z[k]; J.push([p[k * 2] * q / 1000, p[k * 2 + 1] * q / 1000, -q]); } huesos(J);
-    return { id: i, J: up && this.ayuda !== false ? ahueca(J, chir, up, this.est, F.ay, dt) : J, crudo: J, chir, nueva, dist, nota: d.nota };
+    const sep = juntos(J, normalPalma(J, chir));
+    return { id: i, sep, J: up && this.ayuda !== false ? ahueca(J, chir, up, this.est, F.ay, dt) : J, crudo: J, chir, nueva, dist, nota: d.nota };
   }
 }

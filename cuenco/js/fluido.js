@@ -3,7 +3,7 @@ import { FLUIDO } from './fluido.wgsl.js';
 import { NCAP } from './mano.js';
 export const G = 981;
 export const PASO_B = 128 + NCAP * 2 * 64, MAXPASOS = 8;
-const CAJA = [24, 24, 22];      // cm
+const CAJA = [21, 15.5, 21];      // cm: la mano justa. Lo que sale sigue cayendo sin rejilla
 // Niveles de detalle: tamaño de celda, agua máxima viva (ml) y tandas de presión
 export const NIVELES = [{ h: .50, ml: 170, td: 5 }, { h: .43, ml: 180, td: 5 }, { h: .37, ml: 190, td: 6 }, { h: .32, ml: 200, td: 7 }, { h: .28, ml: 210, td: 8 }];
 export const PPC = 8;

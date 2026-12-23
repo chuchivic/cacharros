@@ -30,11 +30,11 @@ export class Dibujo {
   video(w, h, n = 14) { if (w === this.vw && h === this.vh) return; this.anillo.forEach(q => q.t.destroy()); this.vw = w; this.vh = h; this.sig = 0; this.anillo = Array.from({ length: n }, () => { const t = this.dev.createTexture({ size: [w, h], format: FMT, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); return { t, v: t.createView(), ts: -1e9, bg: null }; }); }
   hueco(ts) { const q = this.anillo[this.sig]; this.sig = (this.sig + 1) % this.anillo.length; q.ts = ts; q.nuevo = true; return q; }
   sube(fuente, ts) { const q = this.hueco(ts); this.dev.queue.copyExternalImageToTexture({ source: fuente }, { texture: q.t }, [this.vw, this.vh]); return q; }
-  elige(ts) { let r = null; for (const q of this.anillo) if (q.ts <= ts + 1 && (!r || q.ts > r.ts)) r = q; if (!r) for (const q of this.anillo) if (q.ts > -1e8 && (!r || q.ts < r.ts)) r = q; return r; }
+  elige(ts) { let r = null; for (const q of this.anillo) if (q.ts > -1e8 && (!r || Math.abs(q.ts - ts) < Math.abs(r.ts - ts))) r = q; return r; }
   // focal en alturas de vídeo; vídeo recortado para llenar la pantalla
   encuadre(focal, W = this.W, H = this.H) { const k = Math.max(W / this.vw, H / this.vh), dw = this.vw * k, dh = this.vh * k; return { dw, dh, fx: 2 * focal * dh / W, fy: 2 * focal * dh / H }; }
-  camara(buf, { fx, fy, dw, dh }, { h, R, o, espejo, W, H, esc, zMano, hayMano, t = 0, op = [0, 1, 0, 0] }) {
-    const f = new Float32Array(40), T = rotaT(R, o); // cámara = Rᵀ·(rejilla·h + o), y todo entre h
+  camara(buf, { fx, fy, dw, dh }, { h, R, o, espejo, W, H, esc, zMano, hayMano, des = [0, 0, 0], op = [0, 1, 0, 0] }) {
+    const f = new Float32Array(40), T = rotaT(R, o).map((v, i) => v + des[i]); // cámara = Rᵀ·(rejilla·h + o), y todo entre h
     f.set([R[0][0], R[0][1], R[0][2], 0, R[1][0], R[1][1], R[1][2], 0, R[2][0], R[2][1], R[2][2], 0, T[0] / h, T[1] / h, T[2] / h, 1, fx, fy, 6 / h, 260 / h, .74, esc, W, H, dw, dh, espejo ? 1 : 0, h, ...this.luz, ...op, zMano / h, hayMano ? 1 : 0, 0, 0]); this.dev.queue.writeBuffer(buf, 0, f);
   }
   capsulas(buf, manos, h) { const f = new Float32Array(NCAP * 16); manos.forEach((M, m) => { for (let i = 0; i < NCAP * 8; i++) f[m * NCAP * 8 + i] = M.caps[i] / h; }); this.dev.queue.writeBuffer(buf, 0, f); }
@@ -45,9 +45,10 @@ export class Dibujo {
     const q = this.hueco(ts), F = this.falsoRT, h = .5, z = manos[0] ? -manos[0].c[2] : 40; this.camara(this.bCamF, { fx: 2 * focal * this.vh / this.vw, fy: 2 * focal, dw: this.vw, dh: this.vh }, { h, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o: [0, 0, 0], espejo: false, W: this.vw, H: this.vh, esc: 1, zMano: z, hayMano: 1 }); this.capsulas(this.bCapsF, manos, h);
     const e = this.dev.createCommandEncoder(); this.pasaMano(e, F.a, F.z, F.bg, manos.length); const p = e.beginRenderPass({ colorAttachments: [{ view: q.v, loadOp: 'clear', storeOp: 'store' }] }); p.setPipeline(this.pFalsa); p.setBindGroup(0, F.bf); p.draw(3); p.end(); this.dev.queue.submit([e.finish()]); return q;
   }
-  pinta(enc, { fl, mundo, manos, q, focal, espejo, tw }) {
+  // des: cuánto se ha movido la mano entre el instante simulado y el del fotograma que se enseña; el agua se corre con ella
+  pinta(enc, { fl, mundo, manos, q, focal, espejo, tw, des }) {
     const h = fl.h, E = this.encuadre(focal), z = manos[0] ? -manos[0].c[2] : mundo.c ? -rotaT(mundo.R, mundo.c)[2] : 40; this.E = E;
-    this.camara(this.bCam, E, { h, R: mundo.R, o: mundo.o, espejo, W: this.W, H: this.H, esc: this.esc, zMano: z, hayMano: manos.length, op: [this.verVol, this.verAgua ? 1 : 0, 0, 4] }); this.capsulas(this.bCaps, manos, h);
+    this.camara(this.bCam, E, { h, R: mundo.R, o: mundo.o, espejo, W: this.W, H: this.H, esc: this.esc, zMano: z, hayMano: manos.length, des, op: [this.verVol, this.verAgua ? 1 : 0, 0, 4] }); this.capsulas(this.bCaps, manos, h);
     const rp = .74 / h * h / (z / h) * E.fy * this.h / 2, R = Math.max(2, Math.min(14, Math.round(rp * 1.15))); this.rFiltro = R; this.dev.queue.writeBuffer(this.bH, 0, new Float32Array([1, 0, R, 1.6])); this.dev.queue.writeBuffer(this.bV, 0, new Float32Array([0, 1, R, 1.6]));
     this.pasaMano(enc, this.vMano, this.vManoZ, this.bgMano, manos.length);
     let g = this.bgP.get(fl); if (!g) { this.bgP.clear(); g = this.dev.createBindGroup({ layout: this.lPart, entries: [{ binding: 0, resource: { buffer: this.bCam } }, { binding: 1, resource: { buffer: fl.B.parts } }, { binding: 2, resource: { buffer: fl.B.surf } }, { binding: 4, resource: this.vMano }] }); this.bgP.set(fl, g); }

@@ -19,16 +19,16 @@ export class Mundo {
       const W = new Float32Array(NCAP * 8); let mx = 0; for (let i = 0; i < NCAP * 8; i += 4) { const p = giro(M.caps, i); W[i] = p[0]; W[i + 1] = p[1]; W[i + 2] = p[2]; W[i + 3] = M.caps[i + 3]; }
       let A = this.ant[m]; if (A) { for (let i = 0; i < 15 * 8; i += 4) mx = Math.max(mx, Math.hypot(W[i] - A[i], W[i + 1] - A[i + 1], W[i + 2] - A[i + 2])); if (mx > SALTO) { A = null; this.saltos++; } }
       if (!A) A = W; const k = Math.min(1, VMAX * n * dt / (mx || 1)), F = k < 1 && A !== W ? W.map((v, i) => A[i] + (v - A[i]) * k) : W; this.vmano = Math.max(this.vmano, Math.min(mx, VMAX * n * dt) / (n * dt)); if (A === W) this.vmano = 0;
-      act.push({ caps: F, grupo: M.grupo, id: m, cc: giro(M.c, 0) }); desde.push(A); this.ant[m] = F;
+      act.push({ caps: F, grupo: M.grupo, id: m, cc: giro(M.c, 0), pc: giro(M.p || M.c, 0) }); desde.push(A); this.ant[m] = F;
     }
     // centro: la media de las manos si están juntas; si no, la primera
-    if (act.length) { let c = act[0].cc; if (act.length > 1 && Math.hypot(...act[1].cc.map((v, i) => v - c[i])) < 17) c = c.map((v, i) => (v + act[1].cc[i]) / 2); c = [c[0], c[1] + 1.5, c[2]]; this.meta = c; if (!this.c) { this.c = [...c]; this.sx = [c[0], c[2]]; } }
+    if (act.length) { let c = act[0].cc, b = act[0].pc; if (act.length > 1 && Math.hypot(...act[1].cc.map((v, i) => v - c[i])) < 17) { c = c.map((v, i) => (v + act[1].cc[i]) / 2); b = b.map((v, i) => (v + act[1].pc[i]) / 2); } c = [c[0], c[1] + 1.2, c[2]]; this.meta = c; this.blanco = b; if (!this.c) { this.c = [...c]; this.sx = [b[0], b[2]]; } }
     if (!this.c) return n = 0;
     const L = fl.g.map(v => v * fl.h), T = n * dt; this.yMano = this.meta[1] - 5;
     const kc = 1 - Math.exp(-dt * 14), ks = 1 - Math.exp(-dt * 3.2);
     for (let i = 0; i < n; i++) {
       const o = this.c.map((v, j) => v - L[j] / 2), d = this.meta.map((v, j) => (v - this.c[j]) * kc); this.c = this.c.map((v, j) => v + d[j]); this.o = this.c.map((v, j) => v - L[j] / 2);
-      this.sx[0] += (this.meta[0] - this.sx[0]) * ks; this.sx[1] += (this.meta[2] - this.sx[1]) * ks;
+      this.sx[0] += (this.blanco[0] - this.sx[0]) * ks; this.sx[1] += (this.blanco[2] - this.sx[1]) * ks;
       const f = (i + 1) / n, ms = act.map((M, j) => { const A = desde[j], caps = new Float32Array(NCAP * 8), vel = new Float32Array(NCAP * 8); for (let q = 0; q < NCAP * 8; q++) { const D = M.caps[q] - A[q]; caps[q] = A[q] + D * f; vel[q] = D / T; } return { caps, vel, grupo: M.grupo }; });
       const op = { o, despl: d, manos: ms, ...this.lim, ymin: this.meta[1] + this.lim.ymin, ymax: this.meta[1] + this.lim.ymax, yMano: this.yMano, src: [this.sx[0], this.meta[1] + this.alto, this.sx[1]] };
       if (this.gota > 0) { op.nacen = Math.round(this.gota / fl.mlParte); op.tipo = 3; op.rad = Math.cbrt(this.gota * .75 / Math.PI); op.vsrc = [0, -20, 0]; op.src[1] = this.meta[1] + 8; this.gota = 0; }

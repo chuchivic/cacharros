@@ -12,7 +12,7 @@ async function grab(url, total, tick){
   for(;;){ const {done,value} = await rd.read(); if(done) break; parts.push(value); n += value.length; tick(value.length); }
   const out = new Uint8Array(n); let q = 0; for(const p of parts){ out.set(p,q); q += p.length; } return out;
 }
-async function init({sample}, post){
+async function init({sample, n = 2}, post){
   self.exports = {};
   if(HILO) importScripts(BASE+'vision_bundle.js'); else await new Promise((ok,ko)=>{ const e=document.createElement('script'); e.src=BASE+'vision_bundle.js'; e.onload=ok; e.onerror=()=>ko(new Error('No carga la librería')); document.head.append(e); });
   const { HandLandmarker } = self.exports, total = 17393137; let got = 0;
@@ -21,7 +21,7 @@ async function init({sample}, post){
   const files = { wasmLoaderPath:BASE+'vision_wasm_internal.js', wasmBinaryPath:URL.createObjectURL(new Blob([wasm],{type:'application/wasm'})) };
   const make = async delegate => {
     const canvas = HILO ? new OffscreenCanvas(1,1) : document.createElement('canvas');
-    const h = await HandLandmarker.createFromOptions(files,{ baseOptions:{modelAssetBuffer:model.slice(),delegate}, canvas, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
+    const h = await HandLandmarker.createFromOptions(files,{ baseOptions:{modelAssetBuffer:model.slice(),delegate}, canvas, runningMode:'VIDEO', numHands:n, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
     // Prueba con una mano conocida: comprueba que ve de verdad y mide lo que tarda
     let seen = 0, ms = 1e9; for(let i=0;i<6;i++){ const t = performance.now(); const r = h.detectForVideo(sample, last += 33); const d = performance.now()-t; if(i>1) ms = Math.min(ms,d); if(r.landmarks.length) seen++; }
     return { h, ms, seen, delegate };
@@ -40,5 +40,5 @@ const run = (m, post) => {
   m.bmp.close && m.bmp.close();
   post({type:'result', id:m.id, ms:performance.now()-t, error, hands: r ? r.landmarks.map((l,i)=>({ l:l.map(p=>[p.x,p.y,p.z]), w:r.worldLandmarks[i].map(p=>[p.x,p.y,p.z]), left:r.handedness[i][0].categoryName==='Left', score:r.handedness[i][0].score })) : []});
 };
-if(!HILO) self.cuencoRastreo = {init,run}; else self.onmessage = async e => { const m = e.data, post = o => self.postMessage(o);
-  try { if(m.type==='init') await init(m,post); else if(m.type==='frame') run(m,post); } catch(x){ post({type:'error', error:String(x&&x.message||x)}); } };
+if(!HILO) self.cuencoRastreo = {init,run,manos:n=>hl.setOptions({numHands:n})}; else self.onmessage = async e => { const m = e.data, post = o => self.postMessage(o);
+  try { if(m.type==='init') await init(m,post); else if(m.type==='manos') await hl.setOptions({numHands:m.n}); else if(m.type==='frame') run(m,post); } catch(x){ post({type:'error', error:String(x&&x.message||x)}); } };

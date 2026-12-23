@@ -184,7 +184,15 @@ fn entorno(R: vec3f) -> vec3f {      // lo que se refleja: la propia escena, bor
   }
   if (c2.op.y > 0.5) {
     let s = dsmp(p);
-    let a = smoothstep(0.25, 0.75, s.y) * select(1.0, 1.0 - smoothstep(-0.25, 0.35, s.x - dm), hay);
+    // cuánto asoma el agua por delante de la mano: con varias muestras alrededor y desvaneciéndose al tocar la piel, para que el borde no salga recortado
+    var asoma = 0.0;
+    let ro = max(1.0, c2.prm.w / 700.0);
+    for (var i = 0; i < 9; i++) {
+      let o = vec2f(f32(i % 3 - 1), f32(i / 3 - 1)) * ro;
+      let k = textureLoad(mM, clamp(vec2i(p + o), vec2i(0), vec2i(c2.prm.zw) - vec2i(1)), 0);
+      asoma += select(1.0, 1.0 - smoothstep(-0.75, 0.15, s.x - k.z - c2.md.x), k.w > 0.5) / 9.0;
+    }
+    let a = smoothstep(0.15, 0.85, s.y) * asoma;
     if (a > 0.003 && s.x > 0.0) {
       let P0 = rayo(p) * s.x;
       let e = max(1.0, 0.5 / c2.prm.y);
