@@ -15,7 +15,7 @@ Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El mode
 - **Con cámara:** enseña la palma abierta unos 3 s para que la mida. Después, la mano se transforma de la muñeca a las yemas. Si no puedes abrirla, a los 14 s sigue con proporciones medias.
 - **Cambiar de mano:** cierra el puño y ábrelo. Relojería, hueso, madera y vuelta a empezar; cada mano cambia por su cuenta.
 - **Huesos:** toca uno, en la pantalla o con el índice de la otra mano, y dice su nombre.
-- **Fondo:** si la mano no está en la imagen durante el primer segundo, o si la mueves un poco, aprende lo que hay detrás y el borrado queda limpio. Si no, copia trozos parecidos de alrededor y ajusta su luz.
+- **Fondo:** deja la mano fuera de la imagen alrededor de un segundo y aprenderá lo que hay detrás, también tu cara. Si no lo ha visto nunca, copia trozos parecidos de alrededor.
 - **Sin cámara:** la mano hace gestos; se gira arrastrando y se acerca con la rueda o dos dedos.
 - **Barra de abajo:** aparece al mover el ratón o tocar. Cambia de cámara, vuelve a medir, quita el sonido o sale.
 
@@ -24,7 +24,8 @@ Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El mode
 - `js/rastreador.js` y `js/rastreador.worker.js`: los 21 puntos con MediaPipe, en su propio hilo. Sigue una sola mano, que cuesta la mitad, y mira de vez en cuando si hay otra. Se dibuja siempre el mismo fotograma que se ha medido, así que mano e imagen no se separan.
 - `js/esqueleto.js` y `js/ajuste.js`: la mano como mecanismo de 28 giros y posiciones, con huesos de longitud fija y topes humanos. En cada medida se busca la postura que mejor cae sobre los puntos (Levenberg–Marquardt). También decide si es la derecha o la izquierda: gana la que mejor explica la imagen.
 - `js/filtro.js`: filtro de Kalman por punto. Quieto, promedia; en un gesto, sigue a la medida. Viene de [Hilos](../hilos/).
-- `js/observador.js`: lo que el modelo no dice. Movimiento del aparato, luz, color de piel, ruido de la cámara y los dos cantos del antebrazo, para centrar el puño.
+- `js/flujo.js` y `js/flujo.worker.js`: cuánto se mueve cada zona de la imagen, en otro hilo y a la vez que se busca la mano. Así el fondo aprendido sigue por separado a la pared y a la cabeza.
+- `js/observador.js`: lo que el modelo no dice. Luz, color de piel, ruido de la cámara y los dos cantos del antebrazo, para centrar el puño.
 - `js/silueta.js` y `js/sombreado.js`: el recorte de la mano, el fondo aprendido, el relleno y el dibujo del metal, en WebGL 2 y sin librerías 3D.
 - `js/clon.js` y `js/clon.worker.js`: de dónde copiar el fondo que tapa la mano, por zonas y en otro hilo.
 - `js/piezas.js` y `js/relojeria.js`: las 263 piezas de la mano de relojería, hechas por código en otro hilo con tus proporciones.
@@ -70,12 +71,21 @@ El desfase fijo existe porque el modelo no llama nudillo al mismo punto que la m
 | Ajuste de la postura | de 0,2 a 0,8 ms |
 | Analizar la imagen (luz, fondo, brazo) | de 1,4 a 3,3 ms |
 
-En un móvil Android (Brave, cámara trasera), con la versión anterior: 54–60 fotogramas dibujados por segundo, 12–14 medidas por segundo, 93–113 ms de retardo y un error del 1,2 al 2,8 % de la palma. Esta versión busca la segunda mano solo de vez en cuando y debería medir más deprisa, **pero aún no se ha medido en un móvil**.
+El borrado se mide con dos vídeos sintéticos en los que se conoce lo que tapa la mano. La diferencia media va de 0 a 255; «se nota» es la parte borrada que se aparta más de 30.
+
+| Vídeo | Versión anterior | Esta |
+|---|---|---|
+| Mano delante de una cara, con cámara y cabeza en movimiento | 48,6 · se nota el 52 % | 20,5 · se nota el 23 % |
+| Mano sobre un suelo de madera | 3,7 · 0 % | 3,8 · 0 % |
+
+En un móvil Android (Brave), **con la versión anterior** y la cámara frontal: 11–19 medidas por segundo, 22–41 fotogramas dibujados, 111–133 ms de retardo y un error del 2,5 al 4,4 % de la palma. En el ordenador de pruebas, sin tarjeta gráfica, esta versión da entre 1,3 y 1,6 veces más medidas por segundo. **Aún no se ha medido en un móvil.**
 
 ## Límites
 
 - Si sujetas algo o te tapas la mano con un objeto, el objeto se borra en parte con ella.
 - En los puños cerrados muy deprisa el modelo tarda uno o dos fotogramas en ver el cierre, y la mano dibujada también.
+- Si la mano ya tapa la cara al encender la cámara, no hay forma de saber lo que hay detrás hasta que la apartes.
+- Si la cabeza se mueve mucho mientras la tapas, lo que hay detrás se deforma un poco, sobre todo pelo y gafas. Y si cambias de gesto o hablas, detrás sigue el anterior.
 - Sin fondo aprendido, el relleno sigue bien paredes, suelos y vetas, y peor los objetos sueltos: junto a un color fuerte puede quedar una mancha. Con la mano de hueso se ve más, porque deja huecos.
 - Los huesos tienen la forma y el sitio de los de verdad, pero simplificados: no es un atlas.
 - La segunda mano tarda alrededor de un segundo en transformarse, o hasta 3,5 s si la primera no para de moverse.
@@ -90,6 +100,8 @@ Necesitan Node y Playwright. Desde esta carpeta:
 - `node pruebas/graba.cjs datos [guion…]`: pasa la mano 3D (o `--real carpeta fps`, imágenes de verdad) por el modelo y guarda lo que ve junto a la verdad.
 - `node pruebas/mide.mjs datos`: las tablas de arriba.
 - `node pruebas/replay.cjs salida.jpg datos '[["puno",0,60,2]]' 10,20`: pasa lo grabado por la página, fotograma a fotograma, y hace capturas. Con `limpia` en la consulta solo se ve el borrado; con `sinmedir`, se salta la calibración.
+- `node pruebas/borrado.cjs salida.jpg datos cara`: la tabla del borrado. El vídeo se graba con `Q='w=720&h=1280&selfi' node pruebas/graba.cjs datos cara`.
+- `node pruebas/ritmo.cjs video.webm 4`: medidas por segundo y retardo, con el procesador cuatro veces más lento.
 - `node pruebas/estudio.cjs salida.jpg '[{"pose":"garra","gui":75}]'`: la mano en un plató. Con `Q=mano=hueso` delante, otra mano.
 - `node pruebas/app.cjs carpeta video.webm`: la página entera con una cámara fingida.
 - `node pruebas/placas.mjs` y `node pruebas/tallas.mjs`: que ninguna talla de mano rompa las piezas.
