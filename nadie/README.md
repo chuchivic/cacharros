@@ -11,7 +11,7 @@ Un bicho de plastilina copia tu cara por la cámara. También hay dos personas q
 - `?giro=0`: solo el espejo, como el botón «Sin sorpresas». `?giro=ya`: el giro empieza a los pocos segundos y se repite mucho, para probarlo.
 - `?prueba`: minuto y medio de gestos guiados. Graba los puntos de la cara (ni imagen ni voz) en un archivo que solo sale del aparato si lo compartes.
 
-Un toque enseña el menú. Arrastrar (o las flechas) mueve la luz; si arrastras sobre el bicho, lo estiras, y si lo tocas, se queda tu huella.
+Un toque enseña el menú. Arrastrar (o las flechas) mueve la luz; si arrastras sobre el bicho, lo estiras, y si lo tocas, se queda tu huella. Las primeras veces lo enseña él: la luz se mueve sola y algo le tira de la nariz, hasta que lo haces tú.
 
 ## Cómo funciona
 
