@@ -8,7 +8,7 @@ Un bicho de plastilina copia tu cara por la cámara. También hay dos personas q
 - `?persona=bicho`, `?persona=`, `?persona=ella`: con quién empieza. También se cambia con el botón «Otra cara», que se queda con tu calibración.
 - `?color=mostaza`, `chicle` o `menta`: color de la plastilina.
 - `?materia=porcelana`, `?materia=bronce`: material de las personas.
-- `?giro=0`: solo el espejo, como el botón «Solo espejo». `?giro=ya`: el giro empieza a los pocos segundos y se repite mucho, para probarlo.
+- `?giro=0`: solo el espejo, como el botón «Sin sorpresas». `?giro=ya`: el giro empieza a los pocos segundos y se repite mucho, para probarlo.
 - `?prueba`: minuto y medio de gestos guiados. Graba los puntos de la cara (ni imagen ni voz) en un archivo que solo sale del aparato si lo compartes.
 
 Un toque enseña el menú. Arrastrar (o las flechas) mueve la luz; si arrastras sobre el bicho, lo estiras, y si lo tocas, se queda tu huella.
