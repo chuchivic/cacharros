@@ -58,10 +58,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
-| [Trazo](https://chuchivic.github.io/cacharros/trazo/) ([código](trazo/)) | Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus materiales, calca sus hojas y mira cómo es tu línea. |
-| [¿De qué color es lo blanco?](https://chuchivic.github.io/cacharros/blanco/) ([código](blanco/)) | Un bodegón de la llama al mediodía. Pintas al óleo en el navegador, al lado de Savoldo, Velázquez, Monet, Zorn, Sargent y Sorolla. |
-| [El color inocente](https://chuchivic.github.io/cacharros/color/) ([código](color/)) | Por qué ningún color está solo, del telar al óleo. Con Chevreul, Emilio Sala, Josef Albers y cuatro cuadros que se dejan tocar. |
-| [Pensar a mano](https://chuchivic.github.io/cacharros/pensar-a-mano/) ([código](pensar-a-mano/)) | Una sola hoja y seis ejercicios para averiguar qué piensas dibujando. Al final, la hoja se redibuja sola. |
+| [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Cuatro experiencias de dibujo y pintura, en su propio repositorio: Trazo, Pensar a mano, El color inocente y ¿De qué color es lo blanco? Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
 
 ## Versiones de Oleaje
