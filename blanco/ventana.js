@@ -117,7 +117,9 @@ const toca=e=>{const r=cv.getBoundingClientRect();oculta();compara(vista[0]+(e.c
 $('.chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';oculta();if(!on){compara(...F.puntos[b.dataset.i].slice(1));b.setAttribute('aria-pressed',true)}};
 
 motor();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();listo=false});cv.addEventListener('webglcontextrestored',()=>{motor();sube();listo=true;pide()});
-new ResizeObserver(()=>{oculta();elige().catch(()=>{});mide()}).observe(esc);
+/* las texturas se piden al acercarse */
+let cercana=false;new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){cercana=true;o.disconnect();elige().catch(()=>{})}},{rootMargin:'1800px 0px'}).observe(esc);
+new ResizeObserver(()=>{oculta();if(cercana)elige().catch(()=>{});mide()}).observe(esc);
 new IntersectionObserver(e=>{viva=e[0].isIntersecting;pide()}).observe(esc);
 window.prueba={pon,fija:v=>{tocada=true;meta=a=v;brillo=0;pagina();pide()},get a(){return a},get listo(){return listo}};
 }

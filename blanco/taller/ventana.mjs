@@ -39,19 +39,19 @@ const mul=(a,b)=>[a[0]*b[0],a[1]*b[1],a[2]*b[2]];
 const ALB=[[.60,.57,.53],[.90,.88,.84],[.93,.70,.05],[.62,.25,.12]];
 
 /* objetivo a mitad de tamaño: noche, día, umbral de luz, identidad y dirección del trazo */
-const w=W/2,h=H/2,NO=new Float32Array(w*h*3),DI=new Float32Array(w*h*3),TT=new Float32Array(w*h),ID=new Uint8Array(w*h),AN=new Float32Array(w*h);
+const w=W/2,h=H/2,NO=new Float32Array(w*h*3),DI=new Float32Array(w*h*3),TT=new Float32Array(w*h),ID=new Uint8Array(w*h),AN=new Float32Array(w*h),AL=new Float32Array(w*h*3),PZ=new Float32Array(w*h),NM=new Float32Array(w*h*3),OC=new Float32Array(w*h).fill(1),QX=new Uint16Array(w*h),QY=new Uint16Array(w*h);
 const adel=v3.n(v3.s(E.mira,E.cam)),der=v3.n(v3.x(adel,[0,1,0])),arr=v3.x(der,adel),asp=W/H,zz=E.f*2;
 const pant=p=>{const q=v3.s(p,E.cam),z=v3.d(q,adel);return[(v3.d(q,der)/z*zz/2*(asp>1?1:asp*1.6)/asp+.5)*W,(.5-v3.d(q,arr)/z*zz/2*(asp>1?1:asp*1.6))*H]};
 const rayo=(X,Y)=>{const c=asp>1?1:asp*1.6;return v3.n(v3.a(adel,v3.a(v3.m(der,(X/W-.5)*2*asp/zz/c),v3.m(arr,(.5-Y/H)*2/zz/c))))};
 const MARCO=.13;
-for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i,d=rayo(i*2+1,j*2+1),g=marcha(E.cam,d,30);if(!g)continue;let[t,id,p]=g,N=normal(p,id),no,di,T=2,an=0;
+for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i,d=rayo(i*2+1,j*2+1),g=marcha(E.cam,d,30);if(!g)continue;let[t,id,p]=g,N=normal(p,id),no,di,T=2,an=0;PZ[n]=t;NM.set(N,n*3);AL.set([.55,.52,.47],n*3);
   const enV=id===0&&p[0]>vx0&&p[0]<vx1&&p[1]>vy0&&p[1]<vy1,enM=id===0&&!enV&&p[0]>vx0-MARCO&&p[0]<vx1+MARCO&&p[1]>vy0-MARCO*1.25&&p[1]<vy1+MARCO;
   if(enV){di=fuera(p[0],p[1]);di=di.map(c=>c*c);no=di;id=4;an=p[1]>vy0+(vy1-vy0)*.47?-.35+Math.sin(p[0]*3)*.4:.03}
   else{
     const al=enM?[.72,.74,.74]:[...ALB[id]],a=oc(p,N);if(id===3&&p[1]/K>.78&&N[2]>-2){const e=.5+.5*Math.sin(p[1]*9);al[0]*=1+.1*e;}
     if(id===2){const q=v3.s(p,LM),u=(q[0]*lg[0]+q[2]*lg[1])/LA;if(u<-.93){al[0]=.45;al[1]=.5;al[2]=.12}}
     /* noche: una vela fuera de cuadro, a la derecha */
-    const lv=v3.s(VELA,p),dv=Math.hypot(...lv),Lv=v3.m(lv,1/dv);let k=Math.max(0,v3.d(N,Lv))*5/Math.pow(dv,2.25);if(k>.01&&marcha(v3.a(p,v3.m(N,.01)),Lv,dv,1))k*=.04;
+    AL.set(al,n*3);OC[n]=a;const lv=v3.s(VELA,p),dv=Math.hypot(...lv),Lv=v3.m(lv,1/dv);let k=Math.max(0,v3.d(N,Lv))*5/Math.pow(dv,2.25);if(k>.01&&marcha(v3.a(p,v3.m(N,.01)),Lv,dv,1))k*=.04;
     const hv=v3.n(v3.s(Lv,d)),bv=Math.pow(Math.max(0,v3.d(N,hv)),id===3?60:26)*(id===2?.28:id===3?.4:0)*Math.min(1,k*2);
     no=al.map((c,b)=>c*(k*[1.05,.66,.30][b]+[.017,.012,.009][b]*a)+bv*[1,.72,.38][b]);
     if(enM)no=no.map(c=>c*.45);
@@ -95,13 +95,13 @@ if(process.env.BOCETO){for(const[n,A]of[['noche',NO],['dia',DI]]){ppm(TMP+'/o.pp
 /* ---- paletas: de noche negro y tierra; de día, ninguno de los dos ---- */
 const lab=c=>{const q=[c[0]*.4124+c[1]*.3576+c[2]*.1805,c[0]*.2126+c[1]*.7152+c[2]*.0722,c[0]*.0193+c[1]*.1192+c[2]*.9505].map((v,i)=>{v/=[.9505,1,1.089][i];return v>.008856?Math.cbrt(v):7.787*v+16/116});return[116*q[1]-16,500*(q[0]-q[1]),200*(q[1]-q[2])]};
 const galeria=(P,n,sem)=>{const r=azar(sem),L=[];for(let i=0;i<n;i++){const o={},k=1+(r()*3|0);for(let j=0;j<k;j++)o[P[r()*P.length|0]]=Math.pow(r(),2.2)+.004;if(r()<.75)o.blanco=(o.blanco||0)+Math.pow(r(),1.3)*3;const q=mezcla(o);L.push([lab(lineal(q)),q])}return L};
-const GN=galeria(['negro','sombra','sombra','ocre','bermellon','blanco','amarillo'],16000,3),GD=galeria(['amarillo','ocre','bermellon','laca','ultramar','cobalto','viridiana','blanco'],26000,4);
+const GN=galeria(['negro','sombra','sombra','ocre','bermellon','blanco','amarillo'],16000,3),GD=galeria(['amarillo','ocre','bermellon','laca','ultramar','cobalto','viridiana','blanco'],26000,4),GT=galeria(['amarillo','ocre','ocre','bermellon','sombra','blanco','blanco'],14000,6);
 const cache=new Map,busca=(G,c,s)=>{const l=lab(c),k=s+l.map(v=>Math.round(v/1.5)).join();let m=cache.get(k);if(m)return m;let b=1e9;for(const g of G){const d=(g[0][0]-l[0])**2+(g[0][1]-l[1])**2+(g[0][2]-l[2])**2;if(d<b){b=d;m=g[1]}}cache.set(k,m);return m};
 
 /* ---- pinceladas ---- */
 const falso={getContext:()=>null,addEventListener(){}};falso.getContext=t=>t==='2d'?{}:null;
 const lienzo=f=>new Superficie(falso,W,H,{fondo:mezcla(f)});
-const SN=lienzo({sombra:5,negro:3}),SD=lienzo({blanco:6,laca:.12,cobalto:.35,ocre:.25});
+const SN=lienzo({sombra:5,negro:3}),SD=lienzo({blanco:6,laca:.12,cobalto:.35,ocre:.25}),SA=lienzo({ocre:3,blanco:5,sombra:1});
 const tinta=(A,x,y,R)=>{const o=[0,0,0];let s=0;const r=Math.max(0,Math.round(R/2*.45)),X=lim(x/2|0,0,w-1),Y=lim(y/2|0,0,h-1),id=ID[Y*w+X],e=Math.max(1,r/3|0);for(let j=-r;j<=r;j+=e)for(let i=-r;i<=r;i+=e){const a=X+i,b=Y+j;if(a<0||b<0||a>=w||b>=h||ID[b*w+a]!==id)continue;const n=(b*w+a)*3;o[0]+=A[n];o[1]+=A[n+1];o[2]+=A[n+2];s++}return o.map(v=>v/s)};
 const visto=(S,x,y)=>{const n=((y|0)*W+(x|0))*4;return[0,1,2].map(b=>Math.pow(S.rgb[n+b]/255,2.2))};
 const de=(a,b)=>{a=lab(a);b=lab(b);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])};
@@ -110,26 +110,35 @@ const capa=(R,paso,umbral,largo,carga)=>{for(const S of[SN,SD])S.colorea(0,0,W,H
   const P=[];for(let y=-paso/2;y<H+paso;y+=paso)for(let x=-paso/2;x<W+paso;x+=paso)P.push([x+J(paso*.5),y+J(paso*.5),r()]);P.sort((a,b)=>a[2]-b[2]);
   for(const[x,y]of P){let X=lim(x,1,W-2),Y=lim(y,1,H-2),n=(Y/2|0)*w+(X/2|0);const id=ID[n];
     if(umbral&&BD[n]<R*.8){const e=R*.8-BD[n],a=X+BX[n]*e,b=Y+BY[n]*e;if(a>1&&b>1&&a<W-2&&b<H-2&&ID[(b/2|0)*w+(a/2|0)]===id){X=a;Y=b;n=(Y/2|0)*w+(X/2|0)}else if(R>9)continue}
-    let cn=tinta(NO,X,Y,R),cd=tinta(DI,X,Y,R);
+    let cn=tinta(NO,X,Y,R),cd=tinta(DI,X,Y,R),ca=tinta(AL,X,Y,R);
     if(umbral&&de(cn,visto(SN,X,Y))*1.2+de(cd,visto(SD,X,Y))<umbral)continue;
     /* camino: sigue la forma mientras el color aguante */
     const lado=[[],[]];for(const s of[0,1]){let px=X,py=Y,an=AN[n]+J(id===0?.35:.14)+(s?Math.PI:0);for(let l=0;l<largo*R*(.6+r()*.5);l+=R*.5){px+=Math.cos(an)*R*.5;py+=Math.sin(an)*R*.5;if(px<-R||py<-R||px>W+R||py>H+R)break;
         const m=(lim(py/2|0,0,h-1))*w+lim(px/2|0,0,w-1);if(ID[m]!==id||umbral&&BD[m]<R*.55)break;const q=m*3;if(l>R*.4&&de(cd,[DI[q],DI[q+1],DI[q+2]])>(R>30?26:14))break;lado[s].push([px,py]);let k=AN[m]+(s?Math.PI:0)-an;k=Math.atan2(Math.sin(k),Math.cos(k));if(Math.abs(k)>1.6)k-=Math.sign(k)*Math.PI;an+=k*.5}}
     const cam=[...lado[1].reverse(),[X,Y],...lado[0]];if(cam.length<2)cam.push([X+Math.cos(AN[n])*R*.8,Y+Math.sin(AN[n])*R*.8]);
     /* color roto: de día cada toque se desvía hacia un vecino */
-    const v=J(1),z=J(1),cl=1+J(.07);cd=[cd[0]*cl*(1+.10*v),cd[1]*cl*(1-.045*v+.05*z),cd[2]*cl*(1+.07*v-.09*z)].map(c=>lim(c,.01,1));cn=cn.map(c=>lim(c*(1+J(.1)),.01,1));
+    const v=J(1),z=J(1),cl=1+J(.07);cd=[cd[0]*cl*(1+.10*v),cd[1]*cl*(1-.045*v+.05*z),cd[2]*cl*(1+.07*v-.09*z)].map(c=>lim(c,.01,1));cn=cn.map(c=>lim(c*(1+J(.1)),.01,1));ca=[ca[0]*cl*(1+.05*v),ca[1]*cl*(1+.04*z),ca[2]*cl*(1-.10*v)].map(c=>lim(c,.01,1));
     const qn=busca(GN,cn,'n'),qd=busca(GD,cd,'d'),luz=lab(cd)[0]/100,g=carga*(.72+.45*luz);
-    for(const[S,q]of[[SN,qn],[SD,qd]]){pin.moja(q,g,0);pin.baja(S,...cam[0],.55,R);for(let i=1;i<cam.length;i++)pin.mueve(...cam[i],.55+.25*Math.sin(i/cam.length*3.14));pin.sube()}
+    const qa=busca(GT,ca,'a');
+    for(let i=0;i<cam.length;i++){const[ax,ay]=cam[Math.max(0,i-1)],[bx,by]=cam[i],Q=R/2*.8;for(let t=0;t<=1;t+=.25){const cx=(ax+(bx-ax)*t)/2,cy=(ay+(by-ay)*t)/2;for(let j=Math.max(0,cy-Q|0);j<=Math.min(h-1,cy+Q);j++)for(let i2=Math.max(0,cx-Q|0);i2<=Math.min(w-1,cx+Q);i2++)if((i2-cx)**2+(j-cy)**2<Q*Q&&ID[j*w+i2]===id){QX[j*w+i2]=n%w;QY[j*w+i2]=n/w|0}}}
+    for(const[S,q]of[[SN,qn],[SD,qd],[SA,qa]]){pin.moja(q,g,0);pin.baja(S,...cam[0],.55,R);for(let i=1;i<cam.length;i++)pin.mueve(...cam[i],.55+.25*Math.sin(i/cam.length*3.14));pin.sube()}
     total++}};
 capa(44,38,0,3.2,.8);capa(24,23,13,3,.85);capa(13,12,13,3.2,.95);capa(7.5,7.5,15,3,1.05);capa(4.6,5,19,2.6,1.1);
-for(const S of[SN,SD])S.colorea(0,0,W,H);
+for(const S of[SN,SD,SA])S.colorea(0,0,W,H);
 /* ---- salida ---- */
-for(const[n,S]of[['noche',SN],['dia',SD]]){const b=Buffer.alloc(W*H*3);for(let i=0;i<W*H;i++){b[i*3]=S.rgb[i*4];b[i*3+1]=S.rgb[i*4+1];b[i*3+2]=S.rgb[i*4+2]}ppm(TMP+'/o.ppm',W,H,b,3);execFileSync('convert',[TMP+'/o.ppm','-quality','88',`${SAL}/${modo}-${n}.webp`])}
+for(const[n,S]of[['noche',SN],['dia',SD],['color',SA]]){const b=Buffer.alloc(W*H*3);for(let i=0;i<W*H;i++){b[i*3]=S.rgb[i*4];b[i*3+1]=S.rgb[i*4+1];b[i*3+2]=S.rgb[i*4+2]}ppm(TMP+'/o.ppm',W,H,b,3);execFileSync('convert',[TMP+'/o.ppm','-quality','88',`${SAL}/${modo}-${n}.webp`])}
 ppm(TMP+'/o.pgm',W,H,Buffer.from(Uint8Array.from(SD.h,v=>lim(v/1.4,0,1)*255)),1);execFileSync('convert',[TMP+'/o.pgm','-quality','84',`${SAL}/${modo}-relieve.webp`]);
 /* umbral: con cuánta ventana abierta le da el sol a cada punto (blanco: nunca) */
 /* rojo: el umbral, extendido un poco fuera de la zona de sol para que el filtrado no invente bordes; verde: zona de sol */
 const V=Float32Array.from(TT),sig=()=>{const o=Float32Array.from(V);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const n=j*w+i;if(V[n]<=1)continue;let s=0,c=0;for(const d of[-1,1,-w,w,-w-1,-w+1,w-1,w+1])if(V[n+d]<=1){s+=V[n+d];c++}if(c)o[n]=s/c}V.set(o)};for(let i=0;i<14;i++)sig();
 const bs=Buffer.alloc(w*h*3);for(let n=0;n<w*h;n++){bs[n*3]=V[n]>1?255:V[n]*255;bs[n*3+1]=TT[n]<=1?255:0}
 ppm(TMP+'/o.ppm',w,h,bs,3);execFileSync('convert',[TMP+'/o.ppm','-channel','G','-blur','0x0.8','+channel',`${SAL}/${modo}-sol.png`]);
+/* para iluminar en directo (cuarto.js): distancia y oclusión, normales, centro de la pincelada de cada punto y volumen de la jarra y el limón */
+const sin=(n,b,W,H)=>{ppm(TMP+'/o.ppm',W,H,b,3);execFileSync('convert',[TMP+'/o.ppm','-define','webp:lossless=true','-define','webp:exact=true',`${SAL}/${modo}-${n}.webp`])};
+const bz=Buffer.alloc(w*h*3),bn=Buffer.alloc(w*h*3),bq=Buffer.alloc(w*h*3);for(let n=0;n<w*h;n++){const d=Math.round(lim((PZ[n]-3)/12,0,1)*65535);bz[n*3]=d>>8;bz[n*3+1]=d&255;bz[n*3+2]=(OC[n]*31|0)*8+Math.min(ID[n],5);for(let b=0;b<3;b++)bn[n*3+b]=Math.round(NM[n*3+b]*127+128);bq[n*3]=QX[n]&255;bq[n*3+1]=QY[n]&255;bq[n*3+2]=(QX[n]>>8)|(QY[n]>>8)<<4}
+sin('fondo',bz,w,h);sin('normal',bn,w,h);sin('trazo',bq,w,h);
+const G=[80,40,50],O=[JP[0]-1.95,-.02,.35],T3=[3.0,1.5*K,2.1],bv=Buffer.alloc(800*200*3);for(let k=0;k<50;k++)for(let j=0;j<40;j++)for(let i=0;i<80;i++){const p=[O[0]+(i+.5)/80*T3[0],O[1]+(j+.5)/40*T3[1],O[2]+(k+.5)/50*T3[2]],d=Math.min(dLimon(p),dJarra(p)),q=((k/10|0)*40+j)*800+(k%10)*80+i;bv.fill(Math.round(lim((d+.1)/.6,0,1)*255),q*3,q*3+3)}
+sin('volumen',bv,800,200);
+const cc=asp>1?1:asp*1.6;fs.writeFileSync(`${SAL}/${modo}-camara.json`,JSON.stringify({cam:E.cam,adel,der:der.map(v=>v/zz/cc*2*asp),arr:arr.map(v=>v/zz/cc*2),caja:[O,T3],limon:LM,jarra:JP}));
 const a=pant([vx0,vy1,0]),b=pant([vx1,vy0,0]);fs.writeFileSync(`${SAL}/${modo}.json`,JSON.stringify({w:W,h:H,hueco:[a[0]/W,a[1]/H,b[0]/W,b[1]/H].map(v=>+v.toFixed(4))}));
 fs.rmSync(TMP,{recursive:true});console.log(modo,total,'pinceladas');

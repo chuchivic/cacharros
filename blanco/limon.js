@@ -57,5 +57,7 @@ function limon(sem=3){
   return S}
 const contorno=()=>{const a=[],b=[];for(let u=-1.069;u<=1.169;u+=.012){a.push(mundo(u,-radio(u)));b.push(mundo(u,radio(u)))}return a.concat(b.reverse())};
 const dentro=(x,y)=>{const X=(x-C[0])/A,Y=(y-C[1])/A,u=X*Math.cos(G)+Y*Math.sin(G),v=-X*Math.sin(G)+Y*Math.cos(G);return u<1.02&&Math.abs(v)<radio(u)*.95};
-window.Limon={limon,contorno,reserva:S=>S.reserva(dentro,C[0]-A*1.3,C[1]-A,C[0]+A*1.3,C[1]+A)};
+/* hacia dónde mira la piel en un punto; null si es fuera */
+const normal=(x,y)=>{if(!dentro(x,y))return null;const X=(x-C[0])/A,Y=(y-C[1])/A,u=X*Math.cos(G)+Y*Math.sin(G),v=-X*Math.sin(G)+Y*Math.cos(G),s=lim(v/radio(u),-1,1),d=(radio(u+.03)-radio(u-.03))/.06;const a=-d*.8,z=Math.sqrt(1-s*s),m=Math.hypot(a,s,z);return[(a*Math.cos(G)-s*Math.sin(G))/m,(a*Math.sin(G)+s*Math.cos(G))/m,z/m]};
+window.Limon={limon,contorno,dentro,normal,mundo,radio,reserva:S=>S.reserva(dentro,C[0]-A*1.3,C[1]-A,C[0]+A*1.3,C[1]+A)};
 }
