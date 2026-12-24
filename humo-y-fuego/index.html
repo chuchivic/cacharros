@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0807">
 <title>Humo y fuego</title>
 <meta name="claude:search" content="Simulador de fuego y humo en el navegador con dinámica de fluidos 2D: llamas que suben por flotabilidad, remolinos de humo, viento y obstáculos. Escenas de hoguera, vela, chimenea, explosión con hongo, dos fuegos y cerilla. Puedes soplar, encender fuego o dibujar paredes con el dedo o el ratón. Aspecto nocturno con brasas rojas y humo gris.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,18 +45,40 @@ select{width:100%;background:var(--well);border:1px solid var(--line);border-rad
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .note{margin:0;color:var(--mute);font-size:13px}
 kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
-@media (max-width:760px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
-  aside h2,.info{display:none}
-  aside.closed>:not(.keep){display:none}
-  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .chips.keepline button{flex:none}
-  #toggle{display:block}
-  #hint{display:none}
-  header{left:14px;top:10px;max-width:none;right:14px}
+.row .toggle,.short{display:none}
+button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* móvil: vertical (hoja inferior) y horizontal (columna lateral estrecha) */
+@media (max-width:760px),(max-height:500px){
+  aside{padding:10px;gap:8px;overscroll-behavior:contain}
+  aside h2,.info,#info,.long,.keys{display:none}
+  aside.closed>:not(.keep){display:none!important}
+  aside>section:not(.keep) h2{display:block}
+  .row .toggle{display:block}
+  .short{display:inline}
+  .row button,.chips button,.seg button{min-height:44px;padding:4px 8px;font-size:14px}
+  .row button{flex:1 1 auto;white-space:nowrap}
+  .chips button{flex:1 0 auto;padding:4px 11px}
+  label.rng input{height:34px}
+  label.tg{min-height:44px}
+  header{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:none}
   h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px}
+  #stats{font-size:13px;margin-top:2px;white-space:nowrap}
+  #hint{top:calc(66px + env(safe-area-inset-top));bottom:auto;left:calc(14px + env(safe-area-inset-left));right:14px;max-width:none;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;transition:opacity .4s}
+  #hint.used{opacity:0}
+}
+@media (max-width:760px) and (min-height:501px),(max-width:559px){
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;max-height:58dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  #scenes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 22px 0 10px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  #scenes::-webkit-scrollbar{display:none}
+}
+@media (max-height:500px) and (min-width:560px){
+  aside{top:8px;bottom:8px;right:calc(8px + env(safe-area-inset-right));width:232px}
+  .row{display:grid;grid-template-columns:1fr 1fr}
+  .row button,.chips button,.seg button{min-height:40px}
+  .seg button{font-size:13px;padding:4px 2px}
+  .chips button{padding:4px 8px}
+  #hint{right:calc(256px + env(safe-area-inset-right));font-size:13px;line-height:1.3}
 }
 
 </style>
@@ -84,9 +107,9 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
   <div class="row keep">
     <button id="pause" class="main">Pausa</button>
     <button id="reset">Reiniciar</button>
-    <button id="erase">Borrar paredes</button>
+    <button id="erase" aria-label="Borrar paredes">Borrar<span class="long"> paredes</span></button>
+    <button id="toggle" class="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
   </div>
-  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, remolinos y calidad</button></div>
   <section style="display:grid;gap:8px">
     <label class="rng">Viento lateral <output id="windO"></output><input id="wind" type="range" min="-1" max="1" step="0.05" value="0"></label>
     <label class="rng">Flotabilidad <output id="buoyO"></output><input id="buoy" type="range" min="0" max="2" step="0.05" value="1"></label>
@@ -106,29 +129,36 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     </select>
   </section>
   <p class="note">El aire se simula como un fluido incompresible (método de fluidos estables de Jos Stam). El aire caliente sube, el humo pesa un poco, y al enfriarse la llama se convierte en humo. Los remolinos se refuerzan con confinamiento de vorticidad.</p>
-  <p class="note">Teclado: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia · <kbd>1</kbd>–<kbd>6</kbd> escenas · en modo Obstáculo, clic derecho borra.</p>
+  <p class="note keys">Teclado: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia · <kbd>1</kbd>–<kbd>6</kbd> escenas · en modo Obstáculo, clic derecho borra.</p>
 </aside>
 
 <script>// ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
 const Shell = {
+  sheet: matchMedia('(max-width:760px) and (min-height:501px),(max-width:559px)'), // mismo corte que en el CSS
   // coloca el lienzo en la zona libre (sin panel) y avisa a la app
   layout(onResize, opts = {}) {
     const stage = $('stage'), panel = $('panel');
     const fit = () => {
-      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
-      const top = mob ? (opts.mobTop ?? 58) : 0;
-      stage.style.top = top + 'px';
-      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      const W = innerWidth, H = innerHeight, sheet = Shell.sheet.matches, open = !panel.classList.contains('closed');
+      let r = panel.getBoundingClientRect(), shift = 0;
+      if (sheet && open) { // el lienzo conserva su tamaño al abrir los ajustes: así la simulación no se reinicia
+        const top = r.top, sc = panel.scrollTop;
+        panel.classList.add('closed'); r = panel.getBoundingClientRect(); panel.classList.remove('closed'); panel.scrollTop = sc;
+        if (opts.shift) shift = r.top - top;
+      }
+      stage.style.right = sheet ? '0px' : Math.max(0, W - r.left + 10) + 'px';
+      stage.style.bottom = sheet ? Math.max(0, H - r.top - 18) + 'px' : '0px'; // asoma bajo las esquinas redondeadas
+      stage.style.transform = shift ? `translateY(${-shift}px)` : '';
       onResize(stage.clientWidth, stage.clientHeight);
     };
     addEventListener('resize', fit);
     new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
+    const tg = $('toggle'), texts = [tg.textContent, 'Cerrar'];
     tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
     panel.classList.add('closed');
     fit();
+    setTimeout(() => document.querySelector('#scenes [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), 50);
     return fit;
   },
   // grupo de botones con uno pulsado
@@ -137,6 +167,7 @@ const Shell = {
     const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
     set(value);
+    box.addEventListener('click', e => e.target.closest('button')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
     return set;
   },
   range(id, fmt, on) {
@@ -334,7 +365,7 @@ const S = { mode: 'blow', scene: 'hoguera', wind: 0, buoy: 1, vort: 1, cool: 1, 
 const HINT = {
   blow: 'Arrastra para soplar: el aire empuja las llamas y el humo en la dirección del gesto.',
   fire: 'Arrastra para prender fuego donde pases el dedo o el ratón.',
-  wall: 'Arrastra para dibujar paredes y obstáculos; clic derecho (o Mayús) borra.'
+  wall: 'Arrastra para dibujar paredes y obstáculos; ' + (matchMedia('(pointer:coarse)').matches ? '«Borrar» las quita todas.' : 'clic derecho (o Mayús) borra.')
 };
 let f, W = 1, H = 1, scale = 1;
 const stage = $('stage');
@@ -411,7 +442,7 @@ function render() {
 }
 
 // ---------- entrada ----------
-let drag = null;
+const drags = new Map(); // un trazo por dedo
 function cell(ev) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * nx, (ev.clientY - r.top) / r.height * ny]; }
 function apply(x, y, px, py, erase) {
   const rad = Math.max(2.5, nx * (MOB ? 0.04 : 0.028));
@@ -431,20 +462,21 @@ function apply(x, y, px, py, erase) {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', ev => {
   cv.setPointerCapture(ev.pointerId);
-  const [x, y] = cell(ev); drag = { x, y, erase: ev.button == 2 || ev.shiftKey };
-  apply(x, y, x, y, drag.erase);
+  const [x, y] = cell(ev), g = { x, y, erase: ev.button == 2 || ev.shiftKey };
+  drags.set(ev.pointerId, g); $('hint').classList.add('used');
+  apply(x, y, x, y, g.erase);
 });
 cv.addEventListener('pointermove', ev => {
-  if (!drag) return;
-  const [x, y] = cell(ev); apply(x, y, drag.x, drag.y, drag.erase); drag.x = x; drag.y = y;
+  const g = drags.get(ev.pointerId); if (!g) return;
+  const [x, y] = cell(ev); apply(x, y, g.x, g.y, g.erase); g.x = x; g.y = y;
 });
-const up = () => drag = null;
+const up = ev => drags.delete(ev.pointerId);
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 // ---------- panel ----------
 $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}">${s.name}</button>`).join('');
 const setScene = Shell.pick('scenes', 's', S.scene, k => loadScene(k));
-const setMode = Shell.pick('modes', 'm', S.mode, m => { S.mode = m; $('hint').textContent = HINT[m]; cv.style.cursor = m == 'wall' ? 'cell' : 'crosshair'; snap(); });
+const setMode = Shell.pick('modes', 'm', S.mode, m => { S.mode = m; $('hint').textContent = HINT[m]; $('hint').classList.remove('used'); cv.style.cursor = m == 'wall' ? 'cell' : 'crosshair'; snap(); });
 const fmt = { wind: v => v == 0 ? 'sin viento' : (v < 0 ? '← ' : '→ ') + Math.round(Math.abs(v) * 100) + '%', buoy: v => Math.round(v * 100) + '%', vort: v => Math.round(v * 100) + '%', cool: v => '×' + v.toFixed(2) };
 const setters = {};
 for (const k of ['wind', 'buoy', 'vort', 'cool']) setters[k] = Shell.range(k, fmt[k], v => { S[k] = v; if (f) f.P[k] = v; snap(); });
@@ -483,7 +515,7 @@ Shell.start(d => {
   if (typeof d.glow == 'boolean') { S.glow = d.glow; $('glow').checked = d.glow; }
   $('quality').value = S.quality;
   setMode(S.mode); $('hint').textContent = HINT[S.mode]; cv.style.cursor = S.mode == 'wall' ? 'cell' : 'crosshair';
-  Shell.layout(onResize);
+  Shell.layout(onResize, { shift: true });
   if (!d.scene) loadScene(S.scene);
   requestAnimationFrame(t => { last = t; frame(t); });
 });
