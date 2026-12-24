@@ -22,7 +22,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Arenero](https://chuchivic.github.io/cacharros/arenero/) ([código](arenero/)) | Arena, sal, agua, aceite y miel que se comportan como los de verdad. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
-| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. |
+| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)). |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 
@@ -61,6 +61,41 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
 | [Trazo](https://chuchivic.github.io/cacharros/trazo/) ([código](trazo/)) | Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus materiales, calca sus hojas y mira cómo es tu línea. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
+
+## Versiones de Oleaje
+
+La misma experiencia dibujada de varias maneras, cada una en su carpeta: las mismas escenas (mar abierto, piscina y rocas) y el mismo menú. [`oleaje/`](oleaje/) es la referencia.
+
+| Versión | Carpeta | En el selector |
+|---|---|---|
+| Malla | [`oleaje/`](oleaje/) | Sí |
+| Voxels | [`piscina-voxels/`](piscina-voxels/) | Sí |
+| Realista | [`oleaje-realista/`](oleaje-realista/) | Todavía no |
+
+El selector «Malla · Voxels» pasa de una a otra sin perder la escena ni los ajustes, que viajan en la dirección. También sirve para compartir un enlace: `oleaje/?scene=rocas&light=tormenta&wind=1.2`.
+
+| Parámetro | Valores | Qué es |
+|---|---|---|
+| `scene` | `mar`, `piscina`, `rocas` | Escena |
+| `light` | `dia`, `tarde`, `ocaso`, `tormenta` | Luz |
+| `mode` | `cam`, `touch`, `move` | Qué hace arrastrar: girar la cámara, tocar el agua o mover la piscina |
+| `wind` | 0 a 1.6 | Viento |
+| `swell` | 0 a 2 | Mar de fondo |
+| `foam` | 0 a 2 | Espuma |
+| `dir` | 0 a 360 | Dirección del viento, en grados |
+| `rain` | `0`, `1` | Lluvia. Si falta, llueve sólo con tormenta |
+| `sound` | `0`, `1` | Sonido. Si falta, sí (suena desde el primer toque) |
+| `q` | `0`, `1`, `2` | Calidad ligera, normal o alta. Si falta, la elige cada versión según el aparato |
+| `cam` | `giro,altura,distancia` | Cámara. Giro y altura en radianes, distancia en metros. Si falta, la de la escena |
+
+- Los números que se pasan se recortan al límite y lo que no se entiende se ignora.
+- La dirección se actualiza sola al tocar el menú o la cámara, sin llenar el historial. `rain`, `sound`, `q` y `cam` sólo se escriben cuando no valen lo de siempre.
+- Las acciones (ola gigante, agitar) y los controles que sólo tiene una versión no se guardan.
+
+Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas las versiones. Para sumar «Realista»:
+
+1. En `oleaje-realista/index.html`, carga `../versiones-oleaje.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('realista', ajustes)` al terminar de cargar y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
+2. Quita las barras de comentario de su línea en `LISTA`. El botón aparece en las tres.
 
 ## Añadir otra demo
 
