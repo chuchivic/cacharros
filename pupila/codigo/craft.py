@@ -15,9 +15,13 @@ piv.parent=root
 print('dims',hi-lo,len(ms))
 # cámara en el origen mirando a +Y; trayectoria (pos, giro) por nave
 N=144
-P={'iss':(lambda t:Vector((-1.75+1.55*t, 10*(1-t)**1.55+.12-.6*max(0,t-.85), .62-.02*t)),lambda t:(.35+.25*t,.5-.35*t,.55+.45*t)),
-   'hubble':(lambda t:Vector((1.45-.85*t, 9*(1-t)**1.55+.1-.6*max(0,t-.85), -.50+.12*t)),lambda t:(1.0+.35*t,.35,-.7+.8*t)),
-   'voy':(lambda t:Vector((1.15-1.75*t, 7.5*(1-t)**1.5+.15-.6*max(0,t-.85), -.12+.45*t)),lambda t:(1.15,.2+.2*t,2.3+.7*t))}
+def Z(t,A,p):
+    if t<.6: return A*(1-t)**p
+    z,v,u=A*.4**p,A*p*.4**(p-1),t-.6; m=min(u,.3); return z-v*(m-.75*m*m)-.55*v*max(0,u-.3)     # frena un poco al cruzarse y pasa de largo
+fuera=lambda t,k: k*max(0,t-.60)**1.7
+P={'iss':(lambda t:Vector((-1.75+1.55*t-fuera(t,1.6), Z(t,10,1.55), .62-.02*t+fuera(t,2.2))),lambda t:(.35+.25*t,.5-.35*t,.55+.45*t)),
+   'hubble':(lambda t:Vector((1.45-.85*t+fuera(t,5.5), Z(t,9,1.55), -.50+.12*t-fuera(t,1.0))),lambda t:(1.0+.35*t,.35,-.7+.8*t)),
+   'voy':(lambda t:Vector((1.15-1.75*t-fuera(t,3.0), Z(t,7.5,1.5), -.12+.45*t+fuera(t,2.5))),lambda t:(1.15,.2+.2*t,2.3+.7*t))}
 key='iss' if name.startswith('iss') else 'voy' if name.startswith('voy') else 'hubble'; pos,rt=P[key]
 for m in bpy.data.materials:
     if m.node_tree:

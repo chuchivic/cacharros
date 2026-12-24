@@ -18,15 +18,31 @@ def warp(a,s,seed,t,per,amp):
     h,w=a.shape[:2]; X,Y=_grid(h,w); return cv2.remap(a,X+flow(h,w,s,seed,t,per)*np.float32(amp),Y+flow(h,w,s,seed+1,t,per)*np.float32(amp),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
 @nb.njit(fastmath=True,cache=True)
 def nearest(A,P,out):
-    H,W,_=A.shape; K=P.shape[0]
+    """color más cercano; P va ordenada por luminosidad, así que se busca desde la más parecida hacia fuera"""
+    H,W,_=A.shape; K=P.shape[0]; j0=0
     for y in range(H):
         for x in range(W):
-            b=1e9;j=0;l,a,c=A[y,x,0],A[y,x,1],A[y,x,2]
-            for k in range(K):
-                d=(l-P[k,0])**2
-                if d<b:
-                    d+=(a-P[k,1])**2+(c-P[k,2])**2
-                    if d<b: b=d;j=k
+            l,a,c=A[y,x,0],A[y,x,1],A[y,x,2]
+            while j0<K-1 and P[j0,0]<l: j0+=1
+            while j0>0 and P[j0-1,0]>=l: j0-=1
+            b=1e9;j=j0;u=j0;d=j0-1
+            while u<K or d>=0:
+                go=False
+                if u<K:
+                    e=(l-P[u,0])**2
+                    if e<b:
+                        go=True; e+=(a-P[u,1])**2+(c-P[u,2])**2
+                        if e<b: b=e;j=u
+                        u+=1
+                    else: u=K
+                if d>=0:
+                    e=(l-P[d,0])**2
+                    if e<b:
+                        go=True; e+=(a-P[d,1])**2+(c-P[d,2])**2
+                        if e<b: b=e;j=d
+                        d-=1
+                    else: d=-1
+                if not go: break
             out[y,x]=j
 def guided(I,r,eps):
     g=cv2.cvtColor(I,cv2.COLOR_BGR2GRAY)[...,None]; B=lambda a: cv2.blur(a,(r,r)).reshape(a.shape)
