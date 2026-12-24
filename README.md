@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 |---|---|
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
+| [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
 | [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
 | [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Una persona que no existe copia tu cara por la cámara, hasta el gesto más pequeño. Tu imagen no sale del aparato. |
 | [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
