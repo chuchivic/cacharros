@@ -59,6 +59,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 |---|---|
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
 | [Trazo](https://chuchivic.github.io/cacharros/trazo/) ([código](trazo/)) | Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus materiales, calca sus hojas y mira cómo es tu línea. |
+| [Pensar a mano](https://chuchivic.github.io/cacharros/pensar-a-mano/) ([código](pensar-a-mano/)) | Una sola hoja y seis ejercicios para averiguar qué piensas dibujando. Al final, la hoja se redibuja sola. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
 
 ## Versiones de Oleaje
