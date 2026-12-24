@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Abrir la ventana</title>
+<meta name="claude:search" content="Escena pintada al óleo que se ilumina al arrastrar una contraventana, parte de la experiencia «¿De qué color es lo blanco?». Un limón, una jarra y un paño blanco pasan de la penumbra de una vela al sol de la mañana, y sus sombras cambian del negro al violeta. Después se toca el cuadro para comparar cada color de noche y de día.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
+<style>
+:root{--f:#15100b;--t:#efe0c6;--g:max(5vw,20px);--h:"IM Fell Double Pica","EB Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--f);scroll-behavior:smooth}
+body{margin:0;background:var(--f);color:var(--t);font:19px/1.5 "EB Garamond",Garamond,Georgia,serif;overflow-x:clip}
+h2,p,figure{margin:0}h2{font:400 clamp(36px,5vw,64px)/1.04 var(--h);text-wrap:balance}
+p{max-width:33em;text-wrap:pretty}p+p{margin-top:14px}h2+p{margin-top:20px}
+a{color:inherit;text-underline-offset:3px}img{display:block;width:100%;height:auto}
+button{font:500 18px/1.2 "EB Garamond",Georgia,serif;color:inherit;background:none;border:1.4px solid currentColor;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;min-height:46px;padding:9px 18px 11px;cursor:pointer}
+:focus-visible{outline:3px solid #e3b93c;outline-offset:3px}
+
+#escena{position:relative;height:100vh;height:100svh;min-height:460px;overflow:clip;user-select:none;-webkit-user-select:none;background:#15100b}
+#cuadro{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#hoja{position:absolute;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#hoja:active{cursor:grabbing}
+#antes{position:absolute;left:0;right:0;bottom:0;padding:0 var(--g) clamp(22px,5vh,48px);display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;color:#efe0c6;pointer-events:none;transition:opacity .5s}
+#antes p{font:400 clamp(28px,3.4vw,44px)/1.1 var(--h);text-shadow:0 1px 14px #000}#antes button{pointer-events:auto;background:#15100b99}
+.mudo{opacity:0!important;visibility:hidden;transition:opacity .5s,visibility 0s .5s!important}
+#luego{position:absolute;left:0;right:0;bottom:0;padding:0 var(--g) clamp(16px,3vh,30px);color:#24224a;transition:opacity 1s;pointer-events:none}
+#luego p{font:400 clamp(24px,2.6vw,34px)/1.1 var(--h);margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--g)*-1);padding:3px var(--g);scrollbar-width:none}.chips button{flex:none;pointer-events:auto;background:#eeecf8d9;min-height:44px;padding:7px 14px 9px;font-size:17px}.chips button[aria-pressed=true]{background:#24224a;color:#f1effb;border-color:#24224a}
+#par{position:absolute;z-index:3;pointer-events:none;width:252px;translate:-50% 0;color:#24224a;transition:opacity .25s}
+#par i{position:absolute;left:50%;top:-34px;width:20px;height:20px;margin-left:-10px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px #24224a}
+#par div{display:grid;grid-template-columns:1fr 1fr;border-radius:20px 14px 18px 13px/14px 20px 13px 18px;overflow:hidden;box-shadow:0 14px 30px -10px #1a183a99}
+#par span{padding:34px 10px 10px;font-size:16px;line-height:1.15;min-height:92px;display:flex;flex-direction:column;justify-content:flex-end}#par b{font-weight:600;font-size:18px}
+
+section{padding:clamp(64px,9vw,130px) var(--g)}.caja{max-width:1200px;margin:auto}
+#negro .caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,6vw,90px)}#negro h2+div{padding-top:6px}
+#nieve{background:#a2a2c5;color:#1f1d40}
+#nieve .caja{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(28px,4vw,60px);align-items:end}
+#nieve figure img{box-shadow:0 24px 44px -22px #1f1d40b0}figcaption{margin-top:12px;font-size:17px;line-height:1.4}
+#nieve .ancho{grid-column:1/-1;margin-inline:calc((100vw - 100%)/-2);width:100vw;height:clamp(180px,34vh,340px);object-fit:cover}
+@media(max-width:800px){#negro .caja,#nieve .caja{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="escena">
+  <canvas id="cuadro" role="img" aria-label="Bodegón pintado al óleo: un limón, una jarra de barro y un paño blanco junto a una ventana cerrada, a la luz de una vela."></canvas>
+  <div id="hoja" role="slider" tabindex="0" aria-label="Contraventana. Flechas para abrir y cerrar." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Cerrada"></div>
+  <div id="antes"><p>Fuera ya es de día.</p><button id="abrir">Abrir</button></div>
+  <div id="luego" class="mudo"><p>Toca una sombra.</p><div class="chips" role="group" aria-label="Comparar un color de noche y de día"></div></div>
+  <div id="par" class="mudo" aria-live="polite"><i></i><div><span id="pn"></span><span id="pd"></span></div></div>
+</div>
+<section id="negro"><div class="caja"><h2>¿Dónde está el negro?</h2><div>
+  <p>El limón, el paño y la jarra no se han movido. Tampoco las pinceladas: son las mismas, una por una. Solo ha entrado el día.</p>
+  <p>La noche está pintada con negro y tierra. En el día no hay ni una gota de ninguno de los dos. La sombra del paño blanco es azul y violeta, y al lado del limón se vuelve amarilla.</p></div>
+</div></section>
+<section id="nieve"><div class="caja">
+  <figure><a href="https://www.metmuseum.org/art/collection/search/437122"><img src="obras/monet-almiares.webp" width="1600" height="1118" loading="lazy" alt="Dos almiares cubiertos de nieve al sol. Sus sombras, sobre la nieve, son azules y violetas."></a><figcaption><cite>Almiares (efecto de nieve y sol)</cite>. Claude Monet, 1891. Óleo sobre lienzo. The Metropolitan Museum of Art.</figcaption></figure>
+  <div><h2>La sombra de la nieve</h2><p>El color de esta página es el de esa sombra. Monet la puso sobre una nieve que todos diríamos blanca.</p><p>No fue una ley. Él mismo usó algo de negro en <cite>La estación de Saint-Lazare</cite>. Y tampoco fue de golpe: ya se pintaba al aire libre antes de que en 1841 se patentara el tubo de metal, que lo hizo más fácil.</p></div>
+  <img class="ancho" src="obras/monet-sombra.webp" width="1000" height="440" loading="lazy" alt="La sombra de un almiar ampliada: pinceladas azules, violetas y rosadas.">
+</div></section>
+<script src="ventana.js"></script>
+</body>
+</html>
