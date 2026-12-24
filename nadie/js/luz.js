@@ -18,7 +18,7 @@ float az(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
 float ruido3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(az(i), az(i+vec3(1,0,0)), f.x), mix(az(i+vec3(0,1,0)), az(i+vec3(1,1,0)), f.x), f.y), mix(mix(az(i+vec3(0,0,1)), az(i+vec3(1,0,1)), f.x), mix(az(i+vec3(0,1,1)), az(i+vec3(1,1,1)), f.x), f.y), f.z); }
 // Sombra de la caja: penumbra que crece con la distancia a lo que tapa
 float sombra(vec3 P, vec3 N) {
-  vec4 q = uSombraM * vec4(P + N * .09, 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.;
+  vec4 q = uSombraM * vec4(P + N * .09, 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.z > .9999 || s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.;
   float a = ruidoP(gl_FragCoord.xy + fract(uT * 7.13) * 61.) * 6.2831853, zr = 1. - s.z, cerca = 0., n = 0.; int K = int(uSombraP.w); vec2 c = vec2(cos(a), sin(a)); mat2 R = mat2(c.x, c.y, -c.y, c.x);
   for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + .5) / 8.), t = float(i) * 2.39996; float z = texture(uSombra, s.xy + R * vec2(cos(t), sin(t)) * r * .028).r; if (z < s.z - .0009) { cerca += z; n += 1.; } }
   if (n < .5) return 1.; float pen = clamp((s.z - cerca / n) * 1.25, .0014, .03), l = 0.;
@@ -26,7 +26,7 @@ float sombra(vec3 P, vec3 N) {
   return l / float(K);
 }
 float sombraRecorte(vec3 P, vec3 N) {
-  vec4 q = uSombraM2 * vec4(P + N * .16, 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.; float a = ruidoP(gl_FragCoord.yx + 17.) * 6.2831853, l = 0.;
+  vec4 q = uSombraM2 * vec4(P + N * .16, 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.z > .9999 || s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.; float a = ruidoP(gl_FragCoord.yx + 17.) * 6.2831853, l = 0.;
   for (int i = 0; i < 6; i++) { float r = sqrt((float(i) + .5) / 6.) * .012, t = float(i) * 2.39996 + a; l += step(s.z - .0012, texture(uSombra2, s.xy + vec2(cos(t), sin(t)) * r).r); } return l / 6.;
 }
 // Ambiente del estudio: negro cálido abajo, frío arriba

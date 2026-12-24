@@ -8,7 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
-| [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Una persona que no existe copia tu cara por la cámara, hasta el gesto más pequeño. Tu imagen no sale del aparato. |
+| [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Un bicho de plastilina copia tu cara por la cámara, toma a toma. Tu imagen no sale del aparato. |
 | [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
 | [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
 | [Cuenco](https://chuchivic.github.io/cacharros/cuenco/) ([código](cuenco/)) | Pones la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta. |

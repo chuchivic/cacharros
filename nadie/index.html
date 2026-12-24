@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nadie</title>
-<meta name="description" content="Una persona que no existe copia tu cara. Cada gesto, hasta el más pequeño.">
+<meta name="description" content="Un bicho de plastilina copia tu cara por la cámara, a lo grande y toma a toma.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Nadie">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Nadie">
-<meta property="og:description" content="Una persona que no existe copia tu cara.">
+<meta property="og:description" content="Un bicho de plastilina copia tu cara por la cámara.">
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/nadie.jpg">
 <link rel="preload" href="./vendor/fuente/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./estilo.css">
@@ -23,21 +23,22 @@
 <link rel="stylesheet" href="../volver.css">
 </head>
 <body data-fase="cargando">
-<canvas id="lienzo" aria-label="El retrato de una persona que no existe"></canvas>
+<canvas id="lienzo" aria-label="Un bicho de plastilina que copia tu cara"></canvas>
 
 <main id="portada"><a class="volver suelto" href="../">Cacharros</a>
   <h1>Nadie</h1>
   <p id="lema">No existe. Pero hará todo lo que hagas tú.</p>
   <div class="fila"><button id="bcamara" class="fuerte">Encender la cámara</button><button id="bdemo" class="liso">Sin cámara</button></div>
-  <button id="bpersona">Otra persona</button>
+  <button id="bpersona">Otra cara</button>
   <p id="privado">Tu imagen se procesa en este aparato: ni se guarda ni sale de él. El micrófono solo se enciende si grabas.</p>
 </main>
 
 <p id="aviso" role="status" aria-live="polite"></p>
 <div id="guia"><p id="orden" aria-live="assertive"></p><i id="linea"><b></b></i><button id="bsaltar" class="liso">Saltar</button></div>
 <nav id="menu" aria-label="Opciones">
-  <div class="trio" role="group" aria-label="Material"><button data-materia="piel" aria-pressed="true">Piel</button><button data-materia="porcelana" aria-pressed="false">Porcelana</button><button data-materia="bronce" aria-pressed="false">Bronce</button></div>
-  <div class="fila"><button id="bgrabar">Grabar</button><button id="botra">Otra persona</button><button id="besp" aria-pressed="false">Solo espejo</button><button id="bcalibrar">Calibrar otra vez</button><button id="bsalir">Apagar la cámara</button></div>
+  <div class="trio colores" role="group" aria-label="Color de la plastilina"><button data-color="mostaza" aria-pressed="true">Mostaza</button><button data-color="chicle" aria-pressed="false">Chicle</button><button data-color="menta" aria-pressed="false">Menta</button></div>
+  <div class="trio materias" role="group" aria-label="Material"><button data-materia="piel" aria-pressed="true">Piel</button><button data-materia="porcelana" aria-pressed="false">Porcelana</button><button data-materia="bronce" aria-pressed="false">Bronce</button></div>
+  <div class="fila"><button id="bgrabar">Grabar</button><button id="botra">Otra cara</button><button id="besp" aria-pressed="false">Solo espejo</button><button id="bcalibrar">Calibrar otra vez</button><button id="bsalir">Apagar la cámara</button></div>
 </nav>
 <button id="bparar" aria-label="Parar la grabación"><i></i><span>0:00</span></button>
 <section id="toma" aria-label="Tu vídeo"><video playsinline loop controls></video><div class="fila"><button id="bcompartir" class="fuerte">Compartir</button><a id="bguardar" class="boton liso" download>Guardar</a><button id="bborrar">Descartar</button></div></section>

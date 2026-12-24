@@ -1,0 +1,11 @@
+// El bicho se dibuja unas doce veces por segundo. ¿Se pierde por eso algún parpadeo o algún cierre de labios? ¿Y lo tocan solo cuando no miras?
+import fs from 'fs'; import { nuevoGesto } from './util.mjs'; import { Carne } from '../js/carne.js'; import { Vida } from '../js/vida.js'; import { Interprete } from '../js/interprete.js'; import { ESPEJO } from '../js/giro.js'; import { Bicho } from '../js/bicho.js';
+const raiz = new URL('../modelo/', import.meta.url), D = new Interprete(); { const b = fs.readFileSync(new URL('interpretacion.bin', raiz)); D.j = JSON.parse(fs.readFileSync(new URL('interpretacion.json', raiz))); D.d = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
+{ let s = 7; Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const SEG = +(process.argv[2] || 240), cam = { x: 0, y: 0, z: 90 }, luz = { uCajaN: { value: { z: -.75 } } }, g = nuevoGesto(), c = new Carne(g.def, g), v = new Vida(g.def.m, c), B = new Bicho({ cam: { position: cam } }, g.def.m, g.def, g, c);
+v.modo = 'espejo'; v.giro = new v.giro.constructor(5); v.giro.barro = true; let tomas = 0, primero = 0, mal = 0, antes = 0, ms = 0; const cuenta = { parpadeos: [0, 0, false, false], labios: [0, 0, false, false] }, sigue = (k, si, dibujado) => { const q = cuenta[k]; if (si && !q[2]) { q[0]++; q[3] = false; } if (si && dibujado) q[3] = true; if (!si && q[2] && q[3]) q[1]++; q[2] = si; };
+for (let i = 0; i < SEG*60; i++) {
+  const t = 1000 + i*1000/60; if (i % 2 === 0) v.dato(D.en(i/60), t); const e = v.paso(t, 1/60, cam, luz), d = B.toca(e, t); if (d) { const q = performance.now(); B.posar(e, t); ms += performance.now() - q; tomas++; }
+  sigue('parpadeos', Math.min(e.ab.I, e.ab.D) < .1, d); sigue('labios', e.hueco[0] < .04, d); if (e.toques !== antes) { if (i < ESPEJO*60) primero++; if (!v.fuera && Math.min(e.ab.I, e.ab.D) > .25) mal++; antes = e.toques; }
+}
+console.log(`${(tomas/SEG).toFixed(1)} tomas por segundo · ${(ms/tomas).toFixed(1)} ms cada una\nparpadeos que se ven cerrados: ${cuenta.parpadeos[1]} de ${cuenta.parpadeos[0]} · cierres de labios: ${cuenta.labios[1]} de ${cuenta.labios[0]}\ntoques: ${antes} (en el primer minuto ${primero}, mientras mirabas ${mal}) · ${(B.cambios || []).join(', ')}\npiezas con números rotos: ${B.pos.some(x => !Number.isFinite(x)) ? 'sí' : 'ninguna'}`);
