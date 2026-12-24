@@ -96,13 +96,14 @@ kbd{font:600 12px/1 inherit;border:1px solid var(--line);border-radius:5px;paddi
 @media (min-width:821px) and (max-height:520px){#panel{gap:6px;padding:8px;right:10px;width:272px;border-radius:18px}#power{min-height:44px}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.grid button{padding:0;font-size:12.5px}.fin .lab{display:none}.sw button{min-height:44px}.lab{margin:0}input[type=range]{height:24px}header{left:20px;top:14px}header p,.note{display:none}h1{font-size:26px}#state{margin-top:8px}header.near h1{display:none}header.near #state{margin:0}header.near{left:10px;top:10px;padding:6px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body>
 <div class="bg original"></div><div class="bg negro"></div><div class="bg blanco"></div>
 <canvas id="gl" tabindex="0" role="img" aria-label="Modelo 3D del disipador. Arrastra o usa las flechas para girarlo."></canvas>
 <div id="labels" aria-hidden="true"><svg></svg></div>
 <header>
- <h1>NH-L12</h1>
+ <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>NH-L12</h1>
  <p>Disipador de perfil bajo con dos ventiladores y cuatro tubos de calor</p>
  <div id="state" role="status" data-s="off"><i></i><span>Apagado</span></div>
 </header>

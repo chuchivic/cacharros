@@ -16,6 +16,7 @@ header{left:max(var(--m),env(safe-area-inset-left));top:max(calc(var(--m)*.5),en
 h1{font:640 clamp(64px,8.5vw,124px)/.8 "Grenze Gotisch",Grenze,serif;margin:.08em 0 .1em -.04em;letter-spacing:-.015em}
 #escenas{display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto;width:max-content}
 #escenas button{min-height:34px;padding:0 10px 0 0;font-size:21px;opacity:.62;text-align:left}
+#escenas .volver{font-size:17px;padding:9px 10px 9px 0;opacity:.8}
 #escenas button[aria-pressed=true]{opacity:1;font-weight:700}
 button:hover{opacity:1!important}
 #utiles{right:max(var(--m),env(safe-area-inset-right));top:max(calc(var(--m)*.7),env(safe-area-inset-top));display:flex;gap:clamp(12px,1.8vw,26px)}

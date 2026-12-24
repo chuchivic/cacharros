@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Cacharros</title>
-<meta name="description" content="Treinta y tres demos interactivas para el navegador: física, 3D, agua, fuego, dibujo y un agujero negro.">
+<meta name="description" content="Veintiocho demos interactivas para el navegador: física, 3D, agua, fuego, dibujo y un agujero negro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Cacharros">
-<meta property="og:description" content="Treinta y tres demos para tocar, romper y mirar.">
+<meta property="og:description" content="Veintiocho demos para tocar, romper y mirar.">
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/caida.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 9h18v14a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5z' fill='%23fff' stroke='%231d3fae' stroke-width='3'/%3E%3Cpath d='M23 13h2a4 4 0 0 1 0 9h-2' fill='none' stroke='%231d3fae' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600&display=swap">
@@ -14,71 +14,111 @@
 :root{color-scheme:light dark;--blue:#1d3fae;--bg:light-dark(#fbfcf9,#0d1738);--tile:light-dark(#fff,#15235a);--ink:light-dark(#14245f,#eef1ff);--soft:light-dark(#44507a,#b9c3ec);--rim:light-dark(#1d3fae,#f4f6ff);--red:#e0352b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif}
-header{background:var(--blue);color:#fff;padding:clamp(28px,5vw,64px) max(4vw,16px) clamp(76px,9vw,128px)}
-header>div,main{max-width:1320px;margin:auto}
+header{background:var(--blue);color:#fff;padding:clamp(28px,5vw,64px) max(4vw,16px) clamp(24px,3vw,40px)}
+header>div,header>nav,section{max-width:1320px;margin:auto}
 header>div{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
 h1{font:400 clamp(60px,13vw,168px)/.86 "Lilita One",Impact,sans-serif;margin:0;letter-spacing:-.01em}
 header p{font-size:clamp(17px,1.6vw,21px);margin:0 0 18px;max-width:21em}
 button{font:600 17px Figtree,system-ui,sans-serif;color:#fff;background:var(--red);border:3px solid #fff;border-radius:99px;min-height:50px;padding:0 24px;cursor:pointer}
 button:hover{background:#fff;color:var(--red)}
-main{padding:0 max(4vw,16px) 56px;margin-top:clamp(-84px,-5.6vw,-48px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(250px,23vw,310px);grid-auto-flow:dense;gap:clamp(12px,1.4vw,20px)}
-@media(min-width:1500px){main{max-width:1440px}header>div{max-width:1320px}}
-a{display:flex;flex-direction:column;background:var(--tile);border:5px solid var(--rim);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .18s}
-a:hover{transform:translateY(-5px) rotate(-.5deg)}
-a:nth-child(even):hover{transform:translateY(-5px) rotate(.5deg)}
+nav{display:flex;flex-wrap:wrap;gap:10px;padding-top:clamp(20px,3vw,36px)}
+nav a{color:#fff;font-weight:600;text-decoration:none;border:2px solid #ffffff80;border-radius:99px;padding:9px 17px}
+nav a:hover{background:#fff;color:var(--blue)}
+main{padding:0 max(4vw,16px) clamp(48px,6vw,88px)}
+section{padding-top:clamp(40px,5vw,72px)}
+h2{font:400 clamp(34px,4.6vw,60px)/1 "Lilita One",Impact,sans-serif;margin:0;text-wrap:balance}
+section>p{margin:8px 0 22px;font-size:clamp(16px,1.4vw,19px);color:var(--soft);max-width:38em}
+.rejilla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(250px,23vw,310px);gap:clamp(12px,1.4vw,20px)}
+.rejilla a{position:relative;display:flex;flex-direction:column;background:var(--tile);border:5px solid var(--rim);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .18s}
+.rejilla a:hover{transform:translateY(-5px) rotate(-.5deg)}
+.rejilla a:nth-child(even):hover{transform:translateY(-5px) rotate(.5deg)}
 :focus-visible{outline:4px solid var(--red);outline-offset:3px}
 img{display:block;width:100%;flex:1;min-height:0;object-fit:cover}
 span{display:block;padding:10px 14px 13px;font-size:15px;line-height:1.35;color:var(--soft);border-top:5px solid var(--rim)}
+i{position:absolute;top:10px;left:10px;font:600 13px/1 Figtree,system-ui,sans-serif;color:#14245f;background:#fff;border-radius:99px;padding:7px 11px}
 b{display:block;font:400 22px/1.15 "Lilita One",Impact,sans-serif;color:var(--ink);margin-bottom:3px}
 .big{grid-area:span 2/span 2}.wide{grid-column:span 2}.tall{grid-row:span 2}
 .big b{font-size:clamp(28px,3vw,40px)}.big span{font-size:17px}
 footer{background:var(--blue);color:#fff;padding:26px max(4vw,16px);text-align:center}
-footer a{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:4px}footer a:hover{transform:none}
-@media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(270px,40vw,330px)}}
-@media(max-width:520px){main{grid-template-columns:1fr;grid-auto-rows:auto}main a{grid-area:auto!important}img{flex:none;aspect-ratio:4/3}.tall img{aspect-ratio:1}}
-@media(prefers-reduced-motion:reduce){a{transition:none}a:hover{transform:none!important}}
+footer a{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1000px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(270px,40vw,330px)}}
+@media(max-width:600px){.rejilla{grid-auto-rows:auto}.rejilla .tall{grid-row:auto}.big{grid-row:auto}img{flex:none;aspect-ratio:1}.big img,.wide img{aspect-ratio:4/3}.rejilla a:not(.big,.wide) b{font-size:19px}.rejilla a:not(.big,.wide) span{font-size:14px;padding:9px 11px 11px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){.rejilla a{transition:none}.rejilla a:hover{transform:none!important}}
 </style>
 </head>
 <body>
-<header><div><h1>Cacharros</h1><div><p>Treinta y tres demos para tocar, romper y mirar. Se abren en el navegador, sin instalar nada.</p><button id="azar">Abrir una al azar</button></div></div></header>
+<header><div><h1>Cacharros</h1><div><p>Veintiocho demos para tocar, romper y mirar. Se abren en el navegador, sin instalar nada.</p><button id="azar">Abrir una al azar</button></div></div>
+<nav aria-label="Secciones"><a href="#camara">Ponte delante</a><a href="#materia">Toca la materia</a><a href="#mundos">Mundos en marcha</a><a href="#dentro">Míralo por dentro</a><a href="#mira">Siéntate y mira</a><a href="#papel">Lápiz y papel</a></nav></header>
 <main>
-  <a href="caida/" class="big"><img src="portada/caida.jpg" alt=""><span><b>Caída</b>Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás.</span></a>
-  <a href="telescopio/" class="big"><img src="portada/telescopio.jpg" alt=""><span><b>El niño del telescopio</b>Un corto de minuto y medio. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. Ponle sonido.</span></a>
-  <a href="pupila/" class="big"><img src="portada/pupila.jpg" alt=""><span><b>Pupila</b>Otro niño, otro telescopio. Entras por su ojo, cruzas el universo entero y vuelves a salir. Dos minutos y medio, con sonido.</span></a>
-  <a href="hueco/" class="wide"><img src="portada/hueco.jpg" alt=""><span><b>Hueco</b>La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.</span></a>
-  <a href="nadie/" class="big"><img src="portada/nadie.jpg" alt=""><span><b>Nadie</b>Una persona que no existe copia tu cara por la cámara. Cada gesto, hasta el más pequeño.</span></a>
-  <a href="ajena/" class="big"><img src="portada/ajena.jpg" alt=""><span><b>Ajena</b>Miras tu mano por la cámara y ya no es la tuya. Cierra el puño y ábrelo: relojería, hueso, madera, porcelana, raíces.</span></a>
-  <a href="cauce/" class="big"><img src="portada/cauce.jpg" alt=""><span><b>Cauce</b>Un trozo de mundo sobre la mesa. Llueve, el río excava, el pueblo se moja. Mil años en un minuto.</span></a>
-  <a href="cuenco/" class="big"><img src="portada/cuenco.jpg" alt=""><span><b>Cuenco</b>Pon la mano delante de la cámara y te cae agua encima. Junta los dedos o se te escapa.</span></a>
-  <a href="puas/" class="big"><img src="portada/puas.jpg" alt=""><span><b>Púas</b>Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo.</span></a>
-  <a href="garabato/" class="big"><img src="portada/garabato.jpg" alt=""><span><b>Garabato</b>Dibuja un bicho en un papel, hazle una foto y mira cómo se despega de la hoja y echa a andar.</span></a>
-  <a href="trazo/" class="big"><img src="portada/trazo.jpg" alt=""><span><b>Trazo</b>Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus tizas y plumas, calca sus hojas y mira cómo es tu línea.</span></a>
-  <a href="arenero/" class="tall"><img src="portada/arenero.jpg" alt=""><span><b>Arenero</b>Arena, sal, agua, aceite y miel que se comportan como los de verdad.</span></a>
-  <a href="trago/" class="tall"><img src="portada/trago.jpg" alt=""><span><b>Trago</b>Tu móvil es un vaso lleno. Inclínalo, agítalo, bébetelo. Y no lo tires.</span></a>
-  <a href="brasa/" class="big"><img src="portada/brasa.jpg" alt=""><span><b>Brasa</b>Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. Baja la voz.</span></a>
-  <a href="mecanismo-maleta/"><img src="portada/mecanismo-maleta.jpg" alt=""><span><b>Cierre TSA007</b>Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7.</span></a>
-  <a href="demolicion/"><img src="portada/demolicion.jpg" alt=""><span><b>Demolición</b>Grúa, cañón y explosivos contra torres, puentes y castillos.</span></a>
-  <a href="tictac/" class="big"><img src="portada/tictac.jpg" alt="" loading="lazy"><span><b>Tictac</b>Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es.</span></a>
-  <a href="reloj-edu/" class="big"><img src="portada/reloj-edu.jpg" alt="" loading="lazy"><span><b>Reloj Edu</b>Un Viceroy de pila por dentro. Un cristal vibra 32.768 veces y la aguja da un paso: míralo despacio.</span></a>
-  <a href="jardin-tortuga/" class="big"><img src="portada/jardin-tortuga.jpg" alt="" loading="lazy"><span><b>Jardín de la tortuga</b>Una tortuga gigante nada entre nubes con un jardín japonés a cuestas. Quédate hasta que enciendan las linternas.</span></a>
-  <a href="oleaje/" class="wide"><img src="portada/oleaje.jpg" alt="" loading="lazy"><span><b>Oleaje</b>Mar abierto, una costa con rocas y una piscina que puedes volcar.</span></a>
-  <a href="humo-y-fuego/" class="tall"><img src="portada/humo-y-fuego.jpg" alt="" loading="lazy"><span><b>Humo y fuego</b>Enciende hogueras, sopla las llamas y pinta obstáculos.</span></a>
-  <a href="barrio/" class="wide"><img src="portada/barrio.jpg" alt="" loading="lazy"><span><b>Barrio</b>San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera.</span></a>
-  <a href="eolipila/" class="big"><img src="portada/eolipila.jpg" alt="" loading="lazy"><span><b>Eolípila</b>Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz.</span></a>
-  <a href="vida-artificial/"><img src="portada/vida-artificial.jpg" alt="" loading="lazy"><span><b>Vida artificial</b>Puntos con reglas sencillas que acaban pareciendo bichos.</span></a>
-  <a href="galaxias/"><img src="portada/galaxias.jpg" alt="" loading="lazy"><span><b>Choque de galaxias</b>Lanza una galaxia contra otra y mira cómo se despedazan.</span></a>
-  <a href="gioconda-ascii/" class="tall"><img src="portada/gioconda-ascii.jpg" alt="" loading="lazy"><span><b>La Gioconda en ASCII</b>Pintada con letras. Guiña un ojo y a veces pierde las formas.</span></a>
-  <a href="disipador-noctua/"><img src="portada/disipador-noctua.jpg" alt="" loading="lazy"><span><b>Disipador NH-L12</b>Desmóntalo pieza a pieza y enciende los ventiladores.</span></a>
-  <a href="piscina-voxels/"><img src="portada/piscina-voxels.jpg" alt="" loading="lazy"><span><b>Piscina de voxels</b>Agua hecha de cubitos: agítala, inclínala o mete la mano.</span></a>
-  <a href="oleaje-realista/" class="wide"><img src="portada/oleaje-realista.jpg" alt="" loading="lazy"><span><b>Oleaje realista</b>Agua que rompe, vuelca y salpica. Necesita Chrome o Edge recientes.</span></a>
-  <a href="tela/"><img src="portada/tela.jpg" alt="" loading="lazy"><span><b>Tela</b>Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. Tócalos.</span></a>
-  <a href="juego-chapas-3d/"><img src="portada/juego-chapas-3d.jpg" alt="" loading="lazy"><span><b>Chapas 3D</b>Apunta, suelta y cuela la chapa en el agujero.</span></a>
-  <a href="nova-particles/"><img src="portada/nova-particles.jpg" alt="" loading="lazy"><span><b>NOVA</b>Hasta 150.000 partículas que siguen al cursor.</span></a>
-  <a href="bola-negra-night/"><img src="portada/bola-negra-night.jpg" alt="" loading="lazy"><span><b>Bola Negra Night</b>Trivia de Lorca y pintxos para una noche de cine.</span></a>
+<section id="camara">
+  <h2>Ponte delante</h2>
+  <p>Tu cara, tu mano o tu móvil son el mando. La cámara se procesa en tu aparato, y todos se pueden probar sin ella.</p>
+  <div class="rejilla">
+    <a href="nadie/" class="big"><img src="portada/nadie.jpg" alt=""><i>Cámara</i><span><b>Nadie</b>Una persona que no existe copia tu cara por la cámara. Cada gesto, hasta el más pequeño.</span></a>
+    <a href="ajena/" class="big"><img src="portada/ajena.jpg" alt=""><i>Cámara</i><span><b>Ajena</b>Miras tu mano por la cámara y ya no es la tuya. Cierra el puño y ábrelo: relojería, hueso, madera, porcelana, raíces.</span></a>
+    <a href="brasa/"><img src="portada/brasa.jpg" alt=""><i>Cámara</i><span><b>Brasa</b>Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. Baja la voz.</span></a>
+    <a href="cuenco/"><img src="portada/cuenco.jpg" alt=""><i>Cámara</i><span><b>Cuenco</b>Pon la mano delante de la cámara y te cae agua encima. Junta los dedos o se te escapa.</span></a>
+    <a href="hueco/"><img src="portada/hueco.jpg" alt=""><i>Cámara</i><span><b>Hueco</b>La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.</span></a>
+    <a href="trago/"><img src="portada/trago.jpg" alt=""><i>Mejor en móvil</i><span><b>Trago</b>Tu móvil es un vaso lleno. Inclínalo, agítalo, bébetelo. Y no lo tires.</span></a>
+  </div>
+</section>
+<section id="materia">
+  <h2>Toca la materia</h2>
+  <p>Arena, agua, tela, fuego y hormigón que responden cuando los tocas.</p>
+  <div class="rejilla">
+    <a href="puas/" class="big"><img src="portada/puas.jpg" alt="" loading="lazy"><span><b>Púas</b>Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo.</span></a>
+    <a href="arenero/" class="tall"><img src="portada/arenero.jpg" alt="" loading="lazy"><span><b>Arenero</b>Arena, sal, agua, aceite y miel que se comportan como los de verdad.</span></a>
+    <a href="humo-y-fuego/" class="tall"><img src="portada/humo-y-fuego.jpg" alt="" loading="lazy"><span><b>Humo y fuego</b>Enciende hogueras, sopla las llamas y pinta obstáculos.</span></a>
+    <a href="oleaje/" class="wide"><img src="portada/oleaje.jpg" alt="" loading="lazy"><span><b>Oleaje</b>Mar abierto, una costa con rocas y una piscina que puedes volcar.</span></a>
+    <a href="tela/"><img src="portada/tela.jpg" alt="" loading="lazy"><span><b>Tela</b>Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. Tócalos.</span></a>
+    <a href="demolicion/"><img src="portada/demolicion.jpg" alt="" loading="lazy"><span><b>Demolición</b>Grúa, cañón y explosivos contra torres, puentes y castillos.</span></a>
+  </div>
+</section>
+<section id="mundos">
+  <h2>Mundos en marcha</h2>
+  <p>Funcionan solos. Puedes mirar o meter mano.</p>
+  <div class="rejilla">
+    <a href="cauce/" class="big"><img src="portada/cauce.jpg" alt="" loading="lazy"><span><b>Cauce</b>Un trozo de mundo sobre la mesa. Llueve, el río excava, el pueblo se moja. Mil años en un minuto.</span></a>
+    <a href="barrio/" class="wide"><img src="portada/barrio.jpg" alt="" loading="lazy"><span><b>Barrio</b>San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera.</span></a>
+    <a href="galaxias/"><img src="portada/galaxias.jpg" alt="" loading="lazy"><span><b>Choque de galaxias</b>Lanza una galaxia contra otra y mira cómo se despedazan.</span></a>
+    <a href="vida-artificial/"><img src="portada/vida-artificial.jpg" alt="" loading="lazy"><span><b>Vida artificial</b>Puntos con reglas sencillas que acaban pareciendo bichos.</span></a>
+  </div>
+</section>
+<section id="dentro">
+  <h2>Míralo por dentro</h2>
+  <p>Desmóntalos y entiende por qué funcionan.</p>
+  <div class="rejilla">
+    <a href="tictac/" class="big"><img src="portada/tictac.jpg" alt="" loading="lazy"><span><b>Tictac</b>Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es.</span></a>
+    <a href="reloj-edu/"><img src="portada/reloj-edu.jpg" alt="" loading="lazy"><span><b>Reloj Edu</b>Un Viceroy de pila por dentro. Un cristal vibra 32.768 veces y la aguja da un paso: míralo despacio.</span></a>
+    <a href="mecanismo-maleta/"><img src="portada/mecanismo-maleta.jpg" alt="" loading="lazy"><span><b>Cierre TSA007</b>Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7.</span></a>
+    <a href="eolipila/"><img src="portada/eolipila.jpg" alt="" loading="lazy"><span><b>Eolípila</b>Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz.</span></a>
+    <a href="disipador-noctua/"><img src="portada/disipador-noctua.jpg" alt="" loading="lazy"><span><b>Disipador NH-L12</b>Desmóntalo pieza a pieza y enciende los ventiladores.</span></a>
+  </div>
+</section>
+<section id="mira">
+  <h2>Siéntate y mira</h2>
+  <p>Viajes, dos cortos y un jardín entre nubes. Mejor con tiempo.</p>
+  <div class="rejilla">
+    <a href="caida/" class="big"><img src="portada/caida.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Caída</b>Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás.</span></a>
+    <a href="pupila/" class="wide"><img src="portada/pupila.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Pupila</b>Otro niño, otro telescopio. Entras por su ojo, cruzas el universo entero y vuelves a salir. Dos minutos y medio, con sonido.</span></a>
+    <a href="telescopio/"><img src="portada/telescopio.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>El niño del telescopio</b>Un corto de minuto y medio. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. Ponle sonido.</span></a>
+    <a href="jardin-tortuga/"><img src="portada/jardin-tortuga.jpg" alt="" loading="lazy"><span><b>Jardín de la tortuga</b>Una tortuga gigante nada entre nubes con un jardín japonés a cuestas. Quédate hasta que enciendan las linternas.</span></a>
+  </div>
+</section>
+<section id="papel">
+  <h2>Lápiz y papel</h2>
+  <p>Dibujos que andan, maestros antiguos y un cuadro hecho de letras.</p>
+  <div class="rejilla">
+    <a href="garabato/" class="big"><img src="portada/garabato.jpg" alt="" loading="lazy"><i>Cámara o dedo</i><span><b>Garabato</b>Dibuja un bicho en un papel, hazle una foto y mira cómo se despega de la hoja y echa a andar.</span></a>
+    <a href="trazo/" class="tall"><img src="portada/trazo.jpg" alt="" loading="lazy"><span><b>Trazo</b>Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus tizas y plumas, calca sus hojas y mira cómo es tu línea.</span></a>
+    <a href="gioconda-ascii/" class="tall"><img src="portada/gioconda-ascii.jpg" alt="" loading="lazy"><span><b>La Gioconda en ASCII</b>Pintada con letras. Guiña un ojo y a veces pierde las formas.</span></a>
+  </div>
+</section>
 </main>
 <footer>El código está en <a href="https://github.com/chuchivic/cacharros">GitHub</a>.</footer>
 <script>
-document.getElementById('azar').onclick = () => { const d = document.querySelectorAll('main a'); location.href = d[Math.floor(Math.random()*d.length)].href; };
+document.getElementById('azar').onclick = () => { const d = document.querySelectorAll('.rejilla a'); location.href = d[Math.floor(Math.random()*d.length)].href; };
 </script>
 </body>
 </html>

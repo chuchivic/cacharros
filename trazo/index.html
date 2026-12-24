@@ -112,7 +112,7 @@ footer .caja{display:flex;flex-wrap:wrap;gap:16px 60px;justify-content:space-bet
 footer p{max-width:42em;font-size:17px}
 @media(max-width:900px){.anos{display:flex;overflow-x:auto;border:0;padding-top:8px;gap:0}.anos a{flex:0 0 132px;border-top:1.4px solid var(--tinta)}}
 @media(max-width:800px){
-nav{display:none}header{justify-content:flex-end}
+nav{display:none}
 #sarto{width:108vw;right:-6vw;top:66px}
 .lema{top:calc(66px + 78vw)}h1{font-size:clamp(84px,25vw,150px)}#cred{left:var(--g);right:auto}
 .dos,#mancha .dos,.ben,.era .caja,.era.ancha .caja,.era.ancha.inv .caja{grid-template-columns:minmax(0,1fr)}
@@ -121,11 +121,12 @@ nav{display:none}header{justify-content:flex-end}
 #hojaL{max-height:none}#hojaM{aspect-ratio:1/1}.r{min-height:215px}#aviso{min-height:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body>
 <div id="inicio">
   <header>
-    <nav aria-label="Secciones"><a href="#maestros">Los maestros</a><a href="#linea">Tu línea</a><a href="#beneficios">Lo que te da</a><a href="#mancha">La mancha</a><a href="#papel">En papel</a></nav>
+    <a class="volver" href="../">Cacharros</a><nav aria-label="Secciones"><a href="#maestros">Los maestros</a><a href="#linea">Tu línea</a><a href="#beneficios">Lo que te da</a><a href="#mancha">La mancha</a><a href="#papel">En papel</a></nav>
     <button id="sonido" aria-pressed="false">Oír el roce</button>
   </header>
   <img id="sarto" src="img/sarto.webp" width="1900" height="1310" alt="Cabeza de niño de perfil y mano que sostiene una vara, dibujo a sanguina de Andrea del Sarto" fetchpriority="high">

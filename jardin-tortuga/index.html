@@ -39,10 +39,11 @@ button,select{font:inherit;color:var(--ink);background:none;border:1px solid var
 @media(max-width:600px){#panel.open{left:16px;width:auto;top:auto;bottom:16px;max-height:46%}#panel:not(.open){top:auto;bottom:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Escena 3D: jardín japonés de vóxeles sobre una tortuga gigante entre nubes. Arrastra para girar, rueda o pellizco para acercar."></canvas>
-<section id="panel" aria-label="Ajustes de la escena">
+<a class="volver suelto" href="../">Cacharros</a><section id="panel" aria-label="Ajustes de la escena">
   <button id="tog" type="button" aria-expanded="false" aria-controls="body" title="Abrir o cerrar los ajustes"><output id="o-hour">06:42</output><span>Ajustes</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l5 5 5-5"/></svg></button>
   <div id="body">
     <input type="range" id="s-hour" min="4.4" max="20.6" step="0.01" aria-label="Hora del día">
