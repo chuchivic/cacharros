@@ -4,10 +4,13 @@ import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))
 import numpy as np,cv2; cv2.setNumThreads(1)
 import space; from space import ss,G; from roto2 import *
 S=RAIZ+'/'; FPS=24; OW,OH=1920,1080
-TL=[('nino',0,10),('ojoIn',10,16),('tubo',16,20),('orbita',20,30),('luna',30,40),('marte',40,46),('asteroides',46,52),('jupiter',52,62),('saturno',62,72),('neptuno',72,78),('cometa',78,82),('nebulosa',82,92),('agujero',92,100),('viaLactea',100,106),('galaxias',106,122),('ultimo',122,126),('negro',126,130),('ojoOut',130,138),('final',138,150)]
+TL=[('nino',0,10),('ojoIn',10,16),('viaje',16,126),('negro',126,130),('ojoOut',130,138),('final',138,150)]
 B=dict(K=40,mix=.26,ink=.9,thr=1.15,det=1.3,boil=1.7,med=9)
 O=dict(nino=dict(K=52,med=7),final=dict(K=52,med=7),ojoIn=dict(K=44,med=11,thr=1.0,det=1.5),ojoOut=dict(K=44,med=11,thr=1.0,det=1.5),tubo=dict(K=44,thr=1.2,mix=.45),orbita=dict(K=52,thr=1.7,med=7),luna=dict(K=30,thr=2.0,med=7),marte=dict(K=44,thr=1.5),asteroides=dict(K=36,thr=1.5,med=7),jupiter=dict(K=48,thr=1.7),saturno=dict(K=48,thr=1.7,med=7),neptuno=dict(K=44,thr=1.6,med=7),cometa=dict(K=36,ink=0),nebulosa=dict(K=48,ink=.55,thr=1.6,det=2.2,med=11,boil=2.4,mix=.2),agujero=dict(K=44,thr=2.0,ink=.7,med=7),viaLactea=dict(K=46,ink=0,boil=2.2),galaxias=dict(K=40,ink=0,med=5,boil=1.3,lab_med=5),ultimo=dict(K=26,ink=0,med=5,boil=1.0,lab_med=5))
-LK=dict(luna=(.92,1.),agujero=(.88,1.08),nebulosa=(.80,1.30),viaLactea=(.74,1.25),galaxias=(.74,1.2),orbita=(.88,1.1),ultimo=(.85,1.),saturno=(.86,1.05))
+# parámetros del filtro durante el viaje: cambian poco a poco, sin saltos
+from rumbo import key; import rumbo
+KG=key((16,.84),(20,.88),(32,.92),(41,.86),(78,.85),(83,.80),(90,.80),(94,.88),(98,.86),(102,.74),(121,.74),(125,.85)); KS=key((16,1.12),(32,1.02),(44,1.12),(80,1.12),(84,1.28),(90,1.28),(94,1.08),(102,1.22),(121,1.2),(125,1.0))
+KP=dict(ink=key((16,.9),(79,.9),(84,.5),(90,.5),(94,.45),(99,.35),(101,0)),thr=key((16,1.2),(20,1.7),(32,2.0),(42,1.55),(56,1.7),(98,2.0)),det=key((16,1.3),(80,1.3),(84,2.1),(90,2.1),(94,1.3)),mix=key((16,.45),(20,.28),(126,.26)),boil=key((16,1.7),(81,1.7),(85,2.4),(90,2.3),(95,1.7),(102,2.0),(108,1.3),(126,1.0)))
 # ---------- niño
 @lru_cache(8)
 def plate(p,w=None):
@@ -61,18 +64,21 @@ def ojoOut(t,T):
 _q=np.random.default_rng(99); NS=1500; SX,SY,SZ=_q.uniform(-1.9,1.9,NS),_q.uniform(-1.15,1.15,NS),_q.random(NS); SB=_q.uniform(.35,1,NS)**1.3; SCi=_q.integers(0,4,NS); far=np.hypot(SX,SY)>.03
 KT=[16,20,30,46,62,78,82,92,100,106,116,122,126]; KV=[.01,.012,.022,.035,.045,.07,.34,.10,.10,.16,.75,2.2,.25]
 _tt=np.arange(0,151,1/FPS); _vv=np.exp(np.interp(_tt,KT,np.log(KV))); _dd=np.cumsum(_vv)/FPS
-DEN=dict(tubo=.35,agujero=0,viaLactea=.5,galaxias=.62,ultimo=.25,nebulosa=.35)
+DEN=key((16,.3),(20,1),(80,1),(84,.35),(90,.4),(94,.9),(99,.9),(103,.5),(108,.6),(121,.65),(125,.25))
+_u=_q.normal(size=(3200,3)); _u/=np.linalg.norm(_u,axis=1,keepdims=True); FB=(1-_q.random(3200))**-.42; FB=np.clip((FB-1)/2.2,.10,1); FC=_q.integers(0,4,3200)
 def starlayer(im,mask,T_,name,dim=1.):
-    n=int(NS*DEN.get(name,1)); 
-    if n==0: return im
-    d=np.interp(T_,_tt,_dd); v=np.interp(T_,_tt,_vv); z=(SZ-d)%1.0; z2=z+v/FPS*1.15; a=.035*(T_-16)+.0009*(T_-16)**2; c,s=np.cos(a),np.sin(a); X=SX*c-SY*s; Y=SX*s+SY*c; f=OW/2/space.F; L=np.zeros((OH,OW,3),np.float32); fl=8
-    zz=np.maximum(z,.012); x1,y1,x2,y2=X/zz*f*.5+OW/2,-Y/zz*f*.5+OH/2,X/z2*f*.5+OW/2,-Y/z2*f*.5+OH/2; br=SB*np.clip((1-z)/.18,0,1)*np.clip(z/.02,0,1)*dim
-    for i in range(n):
-        if not(-50<x2[i]<OW+50 and -50<y2[i]<OH+50) or not far[i]: continue
-        ln=np.hypot(x1[i]-x2[i],y1[i]-y2[i]); r=1.05+1.3*(1-z[i])**3+.8*SB[i]; col=np.array(SC[SCi[i]])*min(1,.25+1.1*br[i])*min(1,br[i]*6)*(1 if ln<6 else max(.45,(6/ln)**.35)); 
-        if ln<1.6: cv2.circle(L,(int(x2[i]*fl),int(y2[i]*fl)),int(r*fl),col.tolist(),-1,cv2.LINE_AA,3)
-        else: cv2.line(L,(int(np.clip(x2[i],-3e3,5e3)*fl),int(np.clip(y2[i],-3e3,5e3)*fl)),(int(np.clip(x1[i],-3e3,5e3)*fl),int(np.clip(y1[i],-3e3,5e3)*fl)),col.tolist(),max(1,int(round(r*1.25))),cv2.LINE_AA,3)
-    if name=='tubo': pass
+    V=rumbo.V(T_); V2=rumbo.V(T_-1/FPS); n=NS*DEN(T_); d=np.interp(T_,_tt,_dd); v=np.interp(T_,_tt,_vv); z=(SZ-d)%1.0; z2=z+v/FPS*1.15; f=OW/2/space.F; L=np.zeros((OH,OW,3),np.float32); fl=8
+    fij=dim*(1-.72*float(ss(101,105,T_)))*float(ss(17,19.5,T_)); P=(_u@(V@rumbo.cielo(T_).T).T)                  # estrellas fijas en la esfera del cielo
+    for i in np.flatnonzero(P[:,2]>.5):
+        x,y=P[i,0]/P[i,2]*f+OW/2,-P[i,1]/P[i,2]*f+OH/2
+        if -4<x<OW+4 and -4<y<OH+4: b=FB[i]; cv2.circle(L,(int(x*fl),int(y*fl)),int((.75+1.25*b)*fl),(np.array(SC[FC[i]])*min(1,.30+b)*fij).tolist(),-1,cv2.LINE_AA,3)
+    zz=np.maximum(z,.012); W1=np.stack([SX*.5,SY*.5,zz],1)@V.T; W2=np.stack([SX*.5,SY*.5,z2],1)@V2.T; br=SB*np.clip((1-z)/.25,0,1)*np.clip(z/.02,0,1)*dim*np.clip(n-np.arange(NS),0,1)    # y las que pasan a nuestro lado
+    for i in np.flatnonzero((br>.02)&(W1[:,2]>.004)&(W2[:,2]>.004)&far):
+        x1,y1,x2,y2=W1[i,0]/W1[i,2]*f+OW/2,-W1[i,1]/W1[i,2]*f+OH/2,W2[i,0]/W2[i,2]*f+OW/2,-W2[i,1]/W2[i,2]*f+OH/2
+        if not(-50<x2<OW+50 and -50<y2<OH+50): continue
+        ln=np.hypot(x1-x2,y1-y2); r=1.05+1.3*(1-z[i])**3+.8*SB[i]; col=np.array(SC[SCi[i]])*min(1,.25+1.1*br[i])*min(1,br[i]*6)*(1 if ln<6 else max(.45,(6/ln)**.35))
+        if ln<1.6: cv2.circle(L,(int(x2*fl),int(y2*fl)),int(r*fl),col.tolist(),-1,cv2.LINE_AA,3)
+        else: cv2.line(L,(int(np.clip(x2,-3e3,5e3)*fl),int(np.clip(y2,-3e3,5e3)*fl)),(int(np.clip(x1,-3e3,5e3)*fl),int(np.clip(y1,-3e3,5e3)*fl)),col.tolist(),max(1,int(round(r*1.25))),cv2.LINE_AA,3)
     return 255-(255-im)*(1-L/255*(1-mask[...,None]))
 def skystars(im,A,o,t):
     M=o['skM']; L=np.zeros((OH,OW,3),np.float32)
@@ -87,10 +93,17 @@ def skystars(im,A,o,t):
     return 255-(255-im)*(1-L/255*(1-A[...,None]))
 def source(name,t,T):
     if name in('nino','final','ojoIn','ojoOut'): return globals()[name](t,T)
-    im,m=getattr(space,name)(t,T); g_,s_=LK.get(name,(.84,1.12)); im=np.clip(im,0,255)/255; im=im**g_; y_=im.mean(-1,keepdims=True); im=(y_+(im-y_)*s_)*255; return cv2.resize(np.clip(im,0,255).astype(np.float32),(OW,OH),interpolation=cv2.INTER_CUBIC),cv2.resize(m.astype(np.float32),(OW,OH)),{}
+    import viaje
+    im,m=viaje.cuadro(T_viaje(t)); im=np.clip(im,0,255)/255; im=im**KG(t+16); y_=im.mean(-1,keepdims=True); im=(y_+(im-y_)*KS(t+16))*255; return cv2.resize(np.clip(im,0,255).astype(np.float32),(OW,OH),interpolation=cv2.INTER_CUBIC),cv2.resize(m.astype(np.float32),(OW,OH)),{}
+T_viaje=lambda t: t+16
+MU=[16.8,18.6,19.6,21,23,25,27,28,30,33,36,38.5,41,43.5,45,48,51,55,58,60,63,66,69,70.5,73,75.5,77.5,79.5,81.5,83.5,85.5,87.5,89.5,91.5,93.5,95.5,97,98.5,100.5,102.5,104.5,106.5,110,114,118,121,123,124.5]
+def muestra(T_): return simplify(np.clip(source('viaje',T_-16,110)[0],0,255).astype(np.uint8))
+@lru_cache(8)
 def pal(name):
     p=S+f'pal/{name}.npy'
     if os.path.exists(p): return np.load(p)
+    if name=='viaje':
+        q=np.concatenate([np.load(S+f'pal/m_{T_}.npy') for T_ in MU]).astype(np.float32); cv2.setRNGSeed(4); c=cv2.kmeans(q,190,None,(3,60,.1),4,cv2.KMEANS_PP_CENTERS)[2]; c=c[np.argsort(c[:,0])]; np.save(p,c); return c
     T=dict((a,c-b) for a,b,c in TL)[name]; ims=[cv2.resize(simplify(np.clip(source(name,T*u,T)[0],0,255).astype(np.uint8)),(960,540),interpolation=cv2.INTER_AREA).clip(0,255).astype(np.uint8) for u in(.06,.25,.45,.62,.78,.93)]
     P=make_palette(ims,O[name].get('K',40)); os.makedirs(S+'pal',exist_ok=True); np.save(p,P); return P
 def where(T_):
@@ -108,22 +121,24 @@ def nebstars(im):
 def render(f):
     T_=f/FPS; name,t,T=where(T_)
     if name=='negro': return np.zeros((OH,OW,3),np.uint8)
-    im,m,o=source(name,t,T); k={**B,**O[name]}; k.pop('K'); r=rotoscope(np.clip(im,0,255).astype(np.uint8),f,pal(name),**k)
+    im,m,o=source(name,t,T); k={**B,**O.get(name,dict(med=7,lab_med=5))}; k.pop('K'); k.update({a:b(T_) for a,b in KP.items()} if name=='viaje' else {}); r=rotoscope(np.clip(im,0,255).astype(np.uint8),f,pal(name),**k)
+    if name=='viaje' and T_>98:                                               # lo casi negro se funde sin escalones de paleta
+        w=(ss(98,99,T_)*(1-ss(22,52,im.max(-1))))[...,None]; r=r*(1-w)+im*w
     if 'skM' in o: r=skystars(r,m,o,t)
     elif m is not None: r=starlayer(r,m,T_,name,dim=1-ss(123,125.4,T_))
-    if name=='nebulosa': r=nebstars(r)
+    if name=='viaje' and 70<T_<95: r=nebstars(r)
     fd=1.
     if name=='nino': fd=ss(.6,2.6,T_)
     if name=='final': fd=1-ss(147.0,149.4,T_)
     if name=='ojoIn': fd=1-ss(15.55,15.95,T_)
-    if name=='tubo': fd=ss(16,16.45,T_)
+    if T_<17 and name=='viaje': fd=ss(16,16.45,T_)
     if name=='ojoOut': fd=ss(130,131.4,T_)
-    if name=='nebulosa': r=r+(1-ss(82,82.5,T_))*np.array([190,175,165.])*1.0     # fogonazo al entrar
-    if name=='cometa': r=r+ss(81.55,82,T_)**2*np.array([190,175,165.])
     v=1-.16*((_vx**2+_vy**2)); return np.clip(r*fd*v[...,None],0,255).astype(np.uint8)
 _vx,_vy=np.meshgrid(np.linspace(-1,1,OW,dtype=np.float32),np.linspace(-.8,.8,OH,dtype=np.float32))
 if __name__=='__main__':
-    if sys.argv[1]=='s':
+    if sys.argv[1]=='m':
+        for T_ in MU[int(sys.argv[2])::int(sys.argv[3])]: cv2.setRNGSeed(3); np.save(S+f'pal/m_{T_}.npy',make_palette([muestra(T_)],26))
+    elif sys.argv[1]=='s':
         for T_ in map(float,sys.argv[2:]): cv2.imwrite(S+f'out/k_{T_:06.2f}.jpg',render(int(T_*FPS)),[1,92])
     else:
         f0,f1,st=map(int,sys.argv[1:4]); os.makedirs(S+'film',exist_ok=True)

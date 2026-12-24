@@ -115,8 +115,8 @@ while t<126:
 # efectos
 add(wet,13.2,riser(2.8,100,4000),.30); add(dry,15.95,boom(1.6,70,30),.35)
 add(wet,16,riser(4,200,9000),.20); add(dry,20,boom(3.5,80,28),.45)
-for tt in(24.4,29.6,50.6,77.0): add(wet,tt-1.2,(lp(rng.normal(size=(int(2*SR),2)),700)*(np.exp(-((np.linspace(-1.2,.8,2*SR))/.28)**2))[:,None]).astype(np.float32),.30)
-for tt in(39,60.5,70.5): add(dry,tt-1.5,(lp(rng.normal(size=(int(3*SR),2)),260,2)*(np.exp(-((np.linspace(-1.5,1.5,3*SR))/.5)**2))[:,None]).astype(np.float32),.8)
+for tt in(24.0,27.5,45.7,50.6,76.3): add(wet,tt-1.2,(lp(rng.normal(size=(int(2*SR),2)),700)*(np.exp(-((np.linspace(-1.2,.8,2*SR))/.28)**2))[:,None]).astype(np.float32),.30)
+for tt in(39,60.7,70.7,78.4,99.2): add(dry,tt-1.5,(lp(rng.normal(size=(int(3*SR),2)),260,2)*(np.exp(-((np.linspace(-1.5,1.5,3*SR))/.5)**2))[:,None]).astype(np.float32),.8)
 for i,tt in enumerate((21.2,21.42,21.64,73.2,73.6,74.0,74.4)): n=int(.12*SR); add(wet,tt,(np.sin(2*np.pi*(1320 if i<3 else 1040)*np.arange(n)/SR)*np.hanning(n)).astype(np.float32),.035,pan=-.5)
 add(wet,78,riser(4,150,9000,2.6),.55); add(dry,82,boom(4,90,26),.6); add(wet,90,riser(2,90,2500),.35); add(dry,92,boom(5,75,22,3),.75); add(dry,96,boom(4,75,24,3),.5); add(wet,97.5,riser(2.5,150,8000),.5); add(dry,100,boom(4,95,28),.7); add(wet,112,riser(4,200,9000),.45); add(dry,116,boom(4,95,28),.7); add(wet,117,riser(9,110,11000,2.0),.95)
 n=int(26*SR); t=np.arange(n)/SR; sh=np.zeros(n)                       # ascenso infinito tipo Shepard

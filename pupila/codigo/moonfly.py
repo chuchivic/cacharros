@@ -38,9 +38,8 @@ w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Bac
 c=bpy.data.cameras.new('c'); c.lens=24; c.clip_start=.01; c.clip_end=1000; co=bpy.data.objects.new('c',c); sc.collection.objects.link(co); sc.camera=co
 r=sc.render; r.engine='CYCLES'; r.resolution_x=int(1920*res); r.resolution_y=int(1080*res); r.film_transparent=True; r.use_persistent_data=True; sc.cycles.samples=spp; sc.cycles.max_bounces=2; sc.cycles.use_denoising=True; sc.view_settings.view_transform='Standard'
 r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; r.image_settings.compression=30
+sys.path.insert(0,S+'work'); import rumbo; from mathutils import Matrix
 for f in range(f0,f1,step):
-    t=f/239; y=-62*(1-t)**1.32+2.0*t; z=11.05+3.2*(1-t)**1.2; x=3.4*(1-t)
-    p=Vector((x,y,z)); look=Vector((-.30*(1-t)**.7,1,-.16-.20*math.exp(-((t-.72)/.2)**2)))
-    hz=-(math.acos(min(1,10/math.hypot(y,z)))+math.atan2(y,z)); a_=math.atan2(look.z,math.hypot(look.x,look.y)); b_=hz+rad(9); k_=.06; a2=-k_*math.log(math.exp(-a_/k_)+math.exp(-b_/k_)); look.z=math.tan(a2)*math.hypot(look.x,look.y)
-    co.location=p; q=look.to_track_quat('-Z','Y'); e=q.to_euler(); co.rotation_euler=e; co.rotation_euler.rotate_axis('Z',.10-.42*t*t*(3-2*t))
+    t=f/239; p=rumbo.moonpos(t); M=rumbo.look(*rumbo.moonlook(t)); w=lambda q: Vector((q[0],q[2],q[1]))      # marco de viaje -> Blender
+    a,b,c_=w(M[0]),w(M[1]),-w(M[2]); co.matrix_world=Matrix.Translation(w(p))@Matrix((a,b,c_)).transposed().to_4x4()
     r.filepath=S+f'seq/moon/{f:03d}.png'; bpy.ops.render.render(write_still=True)

@@ -2,6 +2,8 @@
 
 Corto de animación de dos minutos y medio. Un niño mira por un telescopio, entramos por su pupila y cruzamos el universo cada vez más deprisa, hasta el negro total. El negro es su pupila.
 
+Todo el viaje, del tubo del telescopio a la oscuridad, es un solo plano: una única cámara recorre un único universo, y cada cosa asoma a lo lejos antes de que la anterior haya pasado.
+
 El aspecto imita la rotoscopia de *A Scanner Darkly*: manchas planas de color que se mueven solas y una línea de tinta que tiembla. Las imágenes de partida se calculan en 3D y después pasan, una a una, por un filtro propio. La música es original y también es código.
 
 Es primo de [El niño del telescopio](../telescopio/): la misma idea, hecha de otra manera.
@@ -15,6 +17,8 @@ Es primo de [El niño del telescopio](../telescopio/): la misma idea, hecha de o
 |---|---|
 | `codigo/film.py` | La línea de tiempo: qué se ve en cada segundo, cortes y fundidos. |
 | `codigo/roto2.py` | El filtro de dibujo. |
+| `codigo/rumbo.py` | La cámara del viaje: por dónde va y hacia dónde mira. |
+| `codigo/viaje.py` | El viaje en un solo plano: coloca cada cosa en la ruta y la pinta. |
 | `codigo/space.py` | Planetas, anillos, cometa, nebulosa, agujero negro y galaxias. |
 | `codigo/human.py`, `boy.py` | El niño y su ojo, en Blender. |
 | `codigo/moonfly.py`, `craft.py`, `rock.py` | La Luna, las naves y los asteroides, en Blender. |

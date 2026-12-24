@@ -12,13 +12,14 @@ for i in 1 2; do boy wide .8 10 seq/boy/up_$i.png "{\"lift\":1,\"blink\":$(pytho
 for i in 0 1 2 3 4 5; do boy eye 1 14 seq/eye/bl_$i.png "{\"blink\":$(python3 -c "print($i/5)")}"; done
 boy eye 1.25 10 seq/eye/z4b.png '{"zoom":4}'
 # La Luna, las naves y las rocas
-python3 "$C/moonfly.py" 0 240 1 .667 6 2000 1300
-python3 "$C/craft.py" iss_d iss 0 144 1 .667 8
-python3 "$C/craft.py" hubble_d hubble 0 144 1 .667 8
-python3 "$C/craft.py" voyb_d voy 0 144 1 .667 8
+python3 "$C/moonfly.py" 0 262 1 .667 6 2000 1300
+python3 "$C/craft.py" iss_d iss 0 146 1 .667 8
+python3 "$C/craft.py" hubble_d hubble 0 126 1 .667 8
+python3 "$C/craft.py" voyb_d voy 0 142 1 .667 8
 python3 "$C/rock.py"
 # Los 3.600 fotogramas, en cuatro procesos
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+for k in 0 1 2 3; do python3 "$C/film.py" m $k 4 & done; wait   # muestras para la paleta única del viaje
 (cd "$C"; python3 -c "import film; [film.pal(n) for n,a,b in film.TL if n!='negro']")
 for k in 0 1 2 3; do python3 "$C/film.py" $k 3600 4 & done; wait
 # Música, limitador y montaje

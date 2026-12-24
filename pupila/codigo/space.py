@@ -70,8 +70,9 @@ def _neb2d(seed):
     return out
 SUN=nrm((-.62,.42,-.55))
 # ================= escenas
+CAM=lambda t: 17.5-17.5*np.exp(-(.30*t+.127*t*t))   # la boca del tubo se abre a ritmo creciente, sin tirón
 def tubo(t,T):
-    u=t/T; img,mask=bg((10,6,4)); rh=np.hypot(_x,_y)+1e-4; th=np.arctan2(_y,_x); z=.36/rh; cam=17.35*u**1.7; dep=z+cam; end=17.5
+    u=t/T; img,mask=bg((10,6,4)); rh=np.hypot(_x,_y)+1e-4; th=np.arctan2(_y,_x); z=.36/rh; cam=CAM(t); dep=z+cam; end=17.5
     band=(np.sin(dep*2*np.pi/1.0)>.82).astype(np.float32); step=np.floor(dep); al=.5+.5*np.cos(th*1-.9)
     warm=np.array([38,92,170.]); cold=np.array([120,84,52.]); L=np.exp(-z*.20)
     c=1.5*(warm*(.18+.55*al**3)[...,None]+cold*(.10+.55*(.5+.5*np.cos(th+2.2))**4)[...,None])*L[...,None]*(1.0+.25*np.sin(step*2.4))[...,None]; c=c*(1-.8*band[...,None])+warm*(band*al**6*1.6*L)[...,None]; ribs=(np.sin(dep*2*np.pi*4)>.55); c=c*(1-.16*ribs[...,None])
@@ -108,6 +109,14 @@ def rock(img,mask,P,r,k,i,ang=0.):
     if x1<=x0 or y1<=y0: return
     M=np.float32([[c,-n,x-x0-(c-n)*m/2],[n,c,y-y0-(n+c)*m/2]]); g=cv2.warpAffine(f,M,(x1-x0,y1-y0),flags=cv2.INTER_LINEAR).astype(np.float32); a=g[...,3:]/255; fog=np.clip(1.25-P[2]/16,.25,1)
     R_=img[y0:y1,x0:x1]; R_[:]=R_*(1-a)+(g[...,:3]*fog+img[2,2]*(1-fog))*a; mask[y0:y1,x0:x1]=np.maximum(mask[y0:y1,x0:x1],a[...,0])
+def rock2(img,mask,P,r,k,i,ang=0.,fo=1.):
+    if P[2]<.12: return
+    s=r*2.9/P[2]*(W/2)/F; x=P[0]/P[2]*(W/2)/F+W/2; y=-P[1]/P[2]*(W/2)/F+H/2
+    if s<2 or x<-s or x>W+s or y<-s or y>H+s or s>2600: return
+    m=640 if s>320 else 320 if s>160 else 160 if s>80 else 80; f=_rk(k,i,m); q=s/m; c,n=np.cos(ang)*q,np.sin(ang)*q; x0,y0=max(0,int(x-s*.75)),max(0,int(y-s*.75)); x1,y1=min(W,int(x+s*.75)+1),min(H,int(y+s*.75)+1)
+    if x1<=x0 or y1<=y0: return
+    M=np.float32([[c,-n,x-x0-(c-n)*m/2],[n,c,y-y0-(n+c)*m/2]]); g=cv2.warpAffine(f,M,(x1-x0,y1-y0),flags=cv2.INTER_LINEAR).astype(np.float32); a=g[...,3:]/255*fo
+    R_=img[y0:y1,x0:x1]; R_[:]=R_*(1-a)+g[...,:3]*a; mask[y0:y1,x0:x1]=np.maximum(mask[y0:y1,x0:x1],a[...,0])
 def asteroides(t,T):
     img,mask=bg((30,15,11)); milky(img,.2,.1,1,7); r=np.random.default_rng(5); n=230; X=r.uniform(-7,7,n); Y=r.uniform(-4,4,n); X+=np.sign(X)*.32; Y+=np.sign(Y)*.12; Z=r.uniform(0,16,n); sz=.05*(1-r.random(n))**(-.62); sz=np.minimum(sz,.62); sp=r.uniform(2,9,n); d=5.2*t+.62*t*t
     z=(Z-d)%16; o=np.argsort(-z); roll=rz(.10*t)
@@ -165,6 +174,29 @@ def march(V,D,cam,lights,lc,steps,far,out,tr,jit):
                     if T<.02: break
                 s+=ds*(1+i*.018)
             out[y,x,0]=b;out[y,x,1]=g;out[y,x,2]=r;tr[y,x]=T
+@nb.njit(fastmath=True,cache=True)
+def march2(V,D,cam,lights,lc,steps,far,out,tr,jit):
+    h,w,_=D.shape
+    for y in range(h):
+        for x in range(w):
+            dx,dy,dz=D[y,x,0],D[y,x,1],D[y,x,2]; T=1.0; r=g=b=0.0; ds=far/steps; s0=max(.15,(-1.6-cam[2])/max(dz,.05)) if cam[2]<-1.7 else .15; s=s0+ds*jit[y&63,x&63]
+            if dz<=.05 and cam[2]<-1.7: tr[y,x]=1.; continue
+            if cam[2]<-1.7 and np.hypot(cam[0]+dx*s0,cam[1]+dy*s0)>9: tr[y,x]=1.; continue
+            for i in range(steps):
+                px,py,pz=cam[0]+dx*s,cam[1]+dy*s,cam[2]+dz*s
+                n=smp(V,px*3.1,py*3.1,pz*3.1)*.9+smp(V,px*7.3+9,py*7.3,pz*7.3)*.42+smp(V,px*16.1,py*16.1+5,pz*16.1)*.21+smp(V,px*34.,py*34.,pz*34.)*.10
+                tun=((px-.25*np.sin(pz*.8))**2+(py-.2*np.cos(pz*.6))**2)            # túnel libre por donde volamos
+                d=n*.80-.42+min(tun*.40,.9)-.45*np.exp(-tun*3.0)
+                ez=max(0.,.9-pz)/1.7+max(0.,pz-10.6)/1.5; er=max(0.,np.sqrt(px*px+py*py)-2.6)/2.2; d-=(ez*ez*1.5+ez*.4+er*er*1.4+er*.3); d-=max(0.,(s-s0)-3.6)*.5
+                if d>0:
+                    d=min(d,1.6); a=1-np.exp(-d*ds*7.5); lr=lg=lb=.0
+                    for l in range(lights.shape[0]):
+                        q=(px-lights[l,0])**2+(py-lights[l,1])**2+(pz-lights[l,2])**2; f=1/(.07+q*1.5); lr+=lc[l,2]*f; lg+=lc[l,1]*f; lb+=lc[l,0]*f
+                    e=.05+1.15*np.exp(-d*3.2); hy=.5+.5*np.sin(n*1.3+pz*.9)
+                    r+=T*a*e*(lr*1.7+.26*hy+.04); g+=T*a*e*(lg*1.7+.06+.10*(1-hy)); b+=T*a*e*(lb*1.7+.10+.26*(1-hy)); T*=1-a
+                    if T<.02: break
+                s+=ds*(1+i*.018)
+            out[y,x,0]=b;out[y,x,1]=g;out[y,x,2]=r;tr[y,x]=T
 _NL=np.array([[-.9,.55,3.0],[1.05,-.35,5.2],[-.7,-.6,7.6],[.8,.7,10.2],[-.2,.1,13.5]],np.float32); _NC=np.array([[.62,.42,.16],[.16,.36,.85],[.70,.46,.12],[.36,.16,.80],[.55,.60,.75]],np.float32)*.62
 _J=np.random.default_rng(0).random((64,64)).astype(np.float32)
 NEB=[]
@@ -202,6 +234,32 @@ def hole(D,cam,tm,NS,out,dirs,al):
                         ph=np.arctan2(qz,qx)+tm*5.2/rr**1.5; n=smp(NS,rr*5.5,np.cos(ph)*3.2+20,np.sin(ph)*3.2+20)*.55+smp(NS,rr*15.,np.cos(ph)*5.+20,np.sin(ph)*5.+20)*.35
                         e=min(1.,(rr-2.6)/.7)*max(0.,1-(rr-2.6)/9.9)**1.25; I=e*(1.0+.42*n); vk=np.sqrt(.5/rr); sp=np.sqrt(vx*vx+vy*vy+vz*vz); cs=(-(-qz)*vx-(qx)*vz)/(rr*sp); dop=1/(1-vk*cs*.95)**2.6; I=max(I,0)*dop
                         k=min(1.,(rr-2.6)/8); al_=min(.93,1.25*e*(1.+.3*n)); al_=max(al_,0)
+                        r_+=T*al_*I*1.75; g_+=T*al_*I*(1.22-.62*k); b_+=T*al_*I*(.78-.66*k); T*=1-al_
+                        if T<.03: break
+            out[y,x,0]=b_;out[y,x,1]=g_;out[y,x,2]=r_; al[y,x]=0. if cap else T; dirs[y,x,0]=vx;dirs[y,x,1]=vy;dirs[y,x,2]=vz
+@nb.njit(fastmath=True,cache=True)
+def hole2(D,ini,hit,tm,NS,out,dirs,al):
+    h,w,_=D.shape
+    for y in range(h):
+        for x in range(w):
+            if not hit[y,x]: al[y,x]=1.; continue
+            px,py,pz=float(ini[y,x,0]),float(ini[y,x,1]),float(ini[y,x,2]); vx,vy,vz=D[y,x,0],D[y,x,1],D[y,x,2]; hx,hy,hz=py*vz-pz*vy,pz*vx-px*vz,px*vy-py*vx; h2=hx*hx+hy*hy+hz*hz; T=1.0; r_=g_=b_=0.0; cap=False
+            for i in range(260):
+                r2=px*px+py*py+pz*pz; r=np.sqrt(r2)
+                if r<1.0: cap=True; break
+                if r>34.05 and px*vx+py*vy+pz*vz>0: break
+                dt=min(max(.045*r,.03),1.0)*(1.0 if r>4 else .8); a=-1.5*h2/(r2*r2*r); ox,oy,oz=px,py,pz; ux,uy,uz=vx,vy,vz
+                vx+=a*px*dt*.5; vy+=a*py*dt*.5; vz+=a*pz*dt*.5; px+=vx*dt; py+=vy*dt; pz+=vz*dt; r2=px*px+py*py+pz*pz; a=-1.5*h2/(r2*r2*np.sqrt(r2)); vx+=a*px*dt*.5; vy+=a*py*dt*.5; vz+=a*pz*dt*.5
+                if oy*py<0:
+                    f=oy/(oy-py)
+                    for _ in range(3):
+                        f2=f*f; f3=f2*f; h0,h1,h_2,h3=2*f3-3*f2+1,f3-2*f2+f,-2*f3+3*f2,f3-f2; g=h0*oy+h1*uy*dt+h_2*py+h3*vy*dt; dg=(6*f2-6*f)*(oy-py)+(3*f2-4*f+1)*uy*dt+(3*f2-2*f)*vy*dt
+                        if abs(dg)>1e-9: f=min(1.,max(0.,f-g/dg))
+                    f2=f*f; f3=f2*f; h0,h1,h_2,h3=2*f3-3*f2+1,f3-2*f2+f,-2*f3+3*f2,f3-f2; qx=h0*ox+h1*ux*dt+h_2*px+h3*vx*dt; qz=h0*oz+h1*uz*dt+h_2*pz+h3*vz*dt; rr=np.sqrt(qx*qx+qz*qz)
+                    if 2.6<rr<12.5:
+                        ph=np.arctan2(qz,qx)+tm*5.2/rr**1.5; n=smp(NS,rr*4.5,np.cos(ph)*3.2+20,np.sin(ph)*3.2+20)*.55+smp(NS,rr*11.,np.cos(ph)*5.+20,np.sin(ph)*5.+20)*.28
+                        e=min(1.,(rr-2.6)/.7)*max(0.,1-(rr-2.6)/9.9)**1.25; I=e*(1.0+.42*n); vk=np.sqrt(.5/rr); sp=np.sqrt(vx*vx+vy*vy+vz*vz); cs=(-(-qz)*vx-(qx)*vz)/(rr*sp); dop=1/(1-vk*cs*.95)**2.6; I=max(I,0)*dop
+                        k=min(1.,(rr-2.6)/8); al_=min(.93,1.25*e*(1.+.3*n)); al_=max(al_,0); nf=min(1.,max(0.,(np.sqrt((qx-ini[y,x,0])**2+ini[y,x,1]**2+(qz-ini[y,x,2])**2)-.6)/6.4)); al_*=nf*nf*(3-2*nf)   # el disco se aclara al atravesarlo
                         r_+=T*al_*I*1.75; g_+=T*al_*I*(1.22-.62*k); b_+=T*al_*I*(.78-.66*k); T*=1-al_
                         if T<.03: break
             out[y,x,0]=b_;out[y,x,1]=g_;out[y,x,2]=r_; al[y,x]=0. if cap else T; dirs[y,x,0]=vx;dirs[y,x,1]=vy;dirs[y,x,2]=vz
