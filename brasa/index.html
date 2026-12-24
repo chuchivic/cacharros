@@ -71,11 +71,12 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #debug button{background:rgba(255,255,255,.18);padding:0 12px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body>
 <canvas id="gl" aria-label="Brasa, un dragón diminuto, sobre la palma de una mano"></canvas>
 <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
-<div id="info">
+<div id="info"><a class="volver suelto" href="../">Cacharros</a>
   <h1>Brasa</h1>
   <p id="lead">Un dragón del tamaño de una nuez que vive en la palma de tu mano. Se asusta con facilidad: muévete despacio y baja la voz.</p>
   <p class="priv">La cámara sirve para ver tu mano y posarse en ella. Todo se procesa en tu aparato y ninguna imagen sale de él.<span id="iosn" hidden> También pide el sensor de movimiento, para saber hacia dónde se inclina.</span></p>

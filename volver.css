@@ -1,0 +1,8 @@
+/* Enlace a la portada, común a todas las demos.
+   .volver: flecha delante del título. .volver.suelto: arriba a la izquierda, con texto. */
+.volver{color:inherit;text-decoration:none;pointer-events:auto;cursor:pointer}
+h1 .volver{display:inline-block;padding:0 .35em 0 0;font-size:min(1em,28px);font-family:system-ui,sans-serif;font-weight:400;opacity:.75}
+.volver:hover{opacity:1}
+.volver:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.volver.suelto{position:fixed;z-index:5;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));margin:0;padding:10px 4px;font:600 16px/1.3 system-ui,sans-serif;letter-spacing:0;text-decoration:underline;text-underline-offset:4px}
+.volver.suelto.alto{top:env(safe-area-inset-top);padding-top:4px}

@@ -16,11 +16,12 @@
 <link rel="preload" href="./vendor/fuente/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./estilo.css">
 <script type="module" src="./js/main.js"></script>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Agua que cae sobre una mano"></canvas>
 <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
-<main id="portada">
+<main id="portada"><a class="volver suelto" href="../">Cacharros</a>
   <h1>Cuenco</h1>
   <p id="lema">Pon la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta.</p>
   <p class="fila"><button id="bcam" class="fuerte">Usar la cámara</button><button id="bsin">Ver sin cámara</button></p>
@@ -39,7 +40,7 @@
   <div id="fuentes" role="group" aria-label="De dónde viene el agua"><button aria-pressed="true">Grifo</button><button aria-pressed="false">Lluvia</button><button aria-pressed="false">Jarra</button><button aria-pressed="false">Gota</button></div>
 </nav>
 <dialog id="visor"><video id="vpeli" playsinline loop muted autoplay></video><p>El vídeo está solo en tu aparato.</p><p class="fila"><button id="bguarda" class="fuerte">Guardar</button><button id="bcierra">Cerrar</button></p></dialog>
-<section id="fallo" hidden><h2 id="tfallo"></h2><p id="mfallo"></p><video id="muestra" playsinline muted loop controls hidden></video></section>
+<section id="fallo" hidden><a class="volver suelto" href="../">Cacharros</a><h2 id="tfallo"></h2><p id="mfallo"></p><video id="muestra" playsinline muted loop controls hidden></video></section>
 <div id="depura" hidden><canvas id="dlienzo"></canvas><pre id="dtexto"></pre><p id="dmandos"><label><input type="checkbox" id="dvol" checked> volumen</label><label><input type="checkbox" id="dagua" checked> agua</label><label><input type="checkbox" id="dpuntos" checked> puntos</label></p></div>
 <noscript><p>Cuenco necesita JavaScript.</p></noscript>
 </body>

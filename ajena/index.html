@@ -16,12 +16,13 @@
 <link rel="preload" href="./vendor/fuentes/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./estilo.css">
 <script type="module" src="./js/main.js"></script>
+<link rel="stylesheet" href="../volver.css">
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Una mano articulada en 3D"></canvas>
 <canvas id="marcas" aria-hidden="true"></canvas>
 <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
-<main id="portada">
+<main id="portada"><a class="volver suelto" href="../">Cacharros</a>
   <h1>Ajena</h1>
   <p id="lema">Mira tu mano por la cámara. Se mueve como tú, pero ya no es la tuya.</p>
   <p class="fila"><button id="bfront" class="fuerte">Usar la cámara</button><button id="btras">Cámara trasera</button><button id="bsin">Ver sin cámara</button></p>
