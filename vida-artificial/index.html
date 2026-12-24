@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080f">
 <title>Vida artificial</title>
 <meta name="claude:search" content="Simulador de vida artificial con partículas: miles de puntos de colores que se atraen o se repelen según unas reglas sencillas entre especies y forman células, serpientes, remolinos y criaturas que parecen vivas. Puedes editar la matriz de reglas, mutarla, remover las partículas con el dedo o el ratón y elegir escenas. Estilo luminoso sobre fondo casi negro. También conocido como particle life o vida de partículas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,18 +45,40 @@ select{width:100%;background:var(--well);border:1px solid var(--line);border-rad
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .note{margin:0;color:var(--mute);font-size:13px}
 kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-#toggle{display:none;border:0;background:var(--btn);border-radius:10px;min-height:40px;padding:0 14px;cursor:pointer;font-size:14px;width:100%}
-@media (max-width:760px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:10px}
-  aside h2,.info{display:none}
-  aside.closed>:not(.keep){display:none}
-  .chips.keepline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .chips.keepline button{flex:none}
-  #toggle{display:block}
-  #hint{display:none}
-  header{left:14px;top:10px;max-width:none;right:14px}
+.row .toggle,.short{display:none}
+button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* móvil: vertical (hoja inferior) y horizontal (columna lateral estrecha) */
+@media (max-width:760px),(max-height:500px){
+  aside{padding:10px;gap:8px;overscroll-behavior:contain}
+  aside h2,.info,#info,.long,.keys{display:none}
+  aside.closed>:not(.keep){display:none!important}
+  aside>section:not(.keep) h2{display:block}
+  .row .toggle{display:block}
+  .short{display:inline}
+  .row button,.chips button,.seg button{min-height:44px;padding:4px 8px;font-size:14px}
+  .row button{flex:1 1 auto;white-space:nowrap}
+  .chips button{flex:1 0 auto;padding:4px 11px}
+  label.rng input{height:34px}
+  label.tg{min-height:44px}
+  header{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:none}
   h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px}
+  #stats{font-size:13px;margin-top:2px;white-space:nowrap}
+  #hint{top:calc(66px + env(safe-area-inset-top));bottom:auto;left:calc(14px + env(safe-area-inset-left));right:14px;max-width:none;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;transition:opacity .4s}
+  #hint.used{opacity:0}
+}
+@media (max-width:760px) and (min-height:501px),(max-width:559px){
+  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;max-height:58dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  #scenes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 22px 0 10px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  #scenes::-webkit-scrollbar{display:none}
+}
+@media (max-height:500px) and (min-width:560px){
+  aside{top:8px;bottom:8px;right:calc(8px + env(safe-area-inset-right));width:232px}
+  .row{display:grid;grid-template-columns:1fr 1fr}
+  .row button,.chips button,.seg button{min-height:40px}
+  .seg button{font-size:13px;padding:4px 2px}
+  .chips button{padding:4px 8px}
+  #hint{right:calc(256px + env(safe-area-inset-right));font-size:13px;line-height:1.3}
 }
 
 </style>
@@ -65,6 +88,12 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
 <style>
 #mx{display:grid;gap:3px;user-select:none;-webkit-user-select:none;touch-action:none}
 #mx div{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-size:11px;font-variant-numeric:tabular-nums;cursor:ns-resize;color:rgba(255,255,255,.85)}
+@media (max-width:760px),(max-height:500px){#mx{max-width:270px}#mx div{font-size:12px}}
+@media (max-width:760px),(max-height:500px){
+  header,#hint{background:rgba(7,8,15,.72);border-radius:10px;padding:5px 10px;margin:-5px 0 0 -6px}
+  #hint{right:auto;max-width:min(330px,calc(100vw - 20px));margin-top:4px}
+}
+@media (max-height:500px) and (min-width:560px){#hint{max-width:calc(100vw - 290px - env(safe-area-inset-right))}}
 #mx .dot{cursor:default;background:none!important}
 #mx .dot i{width:14px;height:14px;border-radius:50%;display:block}
 .legend{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
@@ -73,7 +102,7 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
 </style>
 <div id="stage"></div>
 <header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Vida artificial</h1><div id="stats">&nbsp;</div></header>
-<p id="hint">Arrastra para remover las partículas. Toca o arrastra una casilla de la matriz para cambiar una regla.</p>
+<p id="hint">Arrastra para remover las partículas. <span class="long">Toca o arrastra una casilla de la matriz para cambiar una regla.</span><span class="short">En Ajustes puedes cambiar las reglas.</span></p>
 <aside id="panel">
   <section class="keep">
     <h2>Escena</h2>
@@ -84,6 +113,7 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     <button id="play" class="main">Pausa</button>
     <button id="mutate">Mutar</button>
     <button id="reset">Reiniciar</button>
+    <button id="toggle" class="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
   </div>
   <section class="keep">
     <h2>Al arrastrar</h2>
@@ -92,7 +122,6 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
       <button data-m="repel">Repeler</button>
     </div>
   </section>
-  <div class="keep"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: reglas y ajustes</button></div>
   <section>
     <h2>Reglas: cuánto atrae cada fila a cada columna</h2>
     <div id="mx"></div>
@@ -117,7 +146,7 @@ kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:
     </select>
   </section>
   <p class="note">Cada partícula solo mira a sus vecinas: muy cerca se repelen siempre, y algo más lejos se atraen o se repelen según la casilla de la matriz (fila: quién siente la fuerza; columna: quién la provoca). Las reglas no tienen por qué ser recíprocas, y de ahí salen las persecuciones y los giros. Los bordes dan la vuelta.</p>
-  <p class="note">Teclado: <kbd>Espacio</kbd> pausa · <kbd>M</kbd> mutar · <kbd>R</kbd> reiniciar · <kbd>1</kbd>–<kbd>6</kbd> escenas</p>
+  <p class="note keys">Teclado: <kbd>Espacio</kbd> pausa · <kbd>M</kbd> mutar · <kbd>R</kbd> reiniciar · <kbd>1</kbd>–<kbd>6</kbd> escenas</p>
 </aside>
 
 <script>
@@ -242,23 +271,30 @@ function resizeMatrix(A, K) { return M(K, (i, j) => (A[i] && A[i][j] !== undefin
 <script>// ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
 const Shell = {
+  sheet: matchMedia('(max-width:760px) and (min-height:501px),(max-width:559px)'), // mismo corte que en el CSS
   // coloca el lienzo en la zona libre (sin panel) y avisa a la app
   layout(onResize, opts = {}) {
     const stage = $('stage'), panel = $('panel');
     const fit = () => {
-      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
-      const top = mob ? (opts.mobTop ?? 58) : 0;
-      stage.style.top = top + 'px';
-      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = mob ? Math.max(0, H - r.top) + 'px' : '0px';
+      const W = innerWidth, H = innerHeight, sheet = Shell.sheet.matches, open = !panel.classList.contains('closed');
+      let r = panel.getBoundingClientRect(), shift = 0;
+      if (sheet && open) { // el lienzo conserva su tamaño al abrir los ajustes: así la simulación no se reinicia
+        const top = r.top, sc = panel.scrollTop;
+        panel.classList.add('closed'); r = panel.getBoundingClientRect(); panel.classList.remove('closed'); panel.scrollTop = sc;
+        if (opts.shift) shift = r.top - top;
+      }
+      stage.style.right = sheet ? '0px' : Math.max(0, W - r.left + 10) + 'px';
+      stage.style.bottom = sheet ? Math.max(0, H - r.top - 18) + 'px' : '0px'; // asoma bajo las esquinas redondeadas
+      stage.style.transform = shift ? `translateY(${-shift}px)` : '';
       onResize(stage.clientWidth, stage.clientHeight);
     };
     addEventListener('resize', fit);
     new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
+    const tg = $('toggle'), texts = [tg.textContent, 'Cerrar'];
     tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
     panel.classList.add('closed');
     fit();
+    setTimeout(() => document.querySelector('#scenes [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), 50);
     return fit;
   },
   // grupo de botones con uno pulsado
@@ -267,6 +303,7 @@ const Shell = {
     const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
     set(value);
+    box.addEventListener('click', e => e.target.closest('button')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
     return set;
   },
   range(id, fmt, on) {
@@ -389,19 +426,21 @@ mx.addEventListener('keydown', e => {
 // ---------- puntero en el lienzo ----------
 const ptr = { on: false, x: 0, y: 0, vx: 0, vy: 0, r: 0.18, mode: 'stir', t: 0, px: 0, py: 0 };
 cv.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return;
+  $('hint').classList.add('used');
   cv.setPointerCapture(e.pointerId);
   const r = cv.getBoundingClientRect();
   ptr.on = true; ptr.x = ptr.px = (e.clientX - r.left) / scale; ptr.y = ptr.py = (e.clientY - r.top) / scale; ptr.vx = ptr.vy = 0; ptr.t = performance.now();
 });
 cv.addEventListener('pointermove', e => {
-  if (!ptr.on) return;
+  if (!ptr.on || !e.isPrimary) return;
   const r = cv.getBoundingClientRect(), now = performance.now();
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale, dt = Math.max(0.008, (now - ptr.t) / 1000);
   ptr.vx = ptr.vx * 0.5 + 0.5 * (x - ptr.x) / dt; ptr.vy = ptr.vy * 0.5 + 0.5 * (y - ptr.y) / dt;
   const L = Math.hypot(ptr.vx, ptr.vy); if (L > 3) { ptr.vx *= 3 / L; ptr.vy *= 3 / L; }
   ptr.x = x; ptr.y = y; ptr.t = now;
 });
-const up = () => { ptr.on = false; };
+const up = e => { if (e.isPrimary) ptr.on = false; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 // ---------- controles ----------
