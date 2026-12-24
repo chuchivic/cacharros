@@ -35,9 +35,11 @@ async function init({sample}, post){
   // Buscar una segunda mano en cada fotograma cuesta tanto como seguir la primera. Por eso hay dos: uno sigue una mano, y otro mira de vez en cuando si hay dos
   hl = ok.h; try { h2 = (await make(ok.delegate, 2)).h; } catch(e){} post({type:'ready', delegate:ok.delegate, ms:ok.ms, seen:ok.seen});
 }
+// el buscador a veces da dos veces la misma mano: eso no son dos, y seguirlas cuesta el doble
+const cuantas = r => { const L = r.landmarks; if(L.length<2) return L.length; const c = l => [0,5,9,17].reduce((s,i)=>[s[0]+l[i].x/4,s[1]+l[i].y/4],[0,0]), t = l => Math.hypot(l[9].x-l[0].x,l[9].y-l[0].y)+Math.hypot(l[5].x-l[17].x,l[5].y-l[17].y), a = c(L[0]), b = c(L[1]); return Math.hypot(a[0]-b[0],a[1]-b[1]) < .3*Math.max(t(L[0]),t(L[1])) ? 1 : 2; };
 const run = (m, post) => {
   const t = performance.now(); last = Math.max(last+1, Math.round(m.ts)); let r = null, error;
-  const con = h => { last++; return h.detectForVideo(m.bmp, last); }, n = () => r ? r.landmarks.length : 0;
+  const con = h => { last++; return h.detectForVideo(m.bmp, last); }, n = () => r ? cuantas(r) : 0;
   try { if(dos){ r = con(h2); mirado = m.ts; if(n()>1) solo = 0; else { if(++solo>9) con(hl); if(solo>12) dos = false; } } else { r = con(hl); if(!n() && ant && h2){ r = con(h2); mirado = m.ts; } } } catch(e){ error = String(e&&e.message||e); }
   // cuánto se ha movido la mano desde la medida anterior, en palmas
   const l0 = n() ? r.landmarks[0] : null; paso = l0 && ant ? [0,5,8,12,17,20].reduce((s,i)=>s+Math.hypot(l0[i].x-ant[i].x,l0[i].y-ant[i].y),0)/6/(Math.hypot(l0[9].x-l0[0].x,l0[9].y-l0[0].y)+1e-6) : 0; ant = l0;
@@ -45,7 +47,7 @@ const run = (m, post) => {
   const hands = r ? r.landmarks.map((l,i)=>({ l:l.map(p=>[p.x,p.y,p.z]), w:r.worldLandmarks[i].map(p=>[p.x,p.y,p.z]), left:r.handedness[i][0].categoryName==='Left', score:r.handedness[i][0].score })) : [];
   post({type:'result', id:m.id, ts:m.ts, ms, dos, error, hands});
   // ¿hay otra mano? Se mira con la medida ya entregada y, si se puede, con la mano tranquila. Lo que diga de la primera no se usa: parte de un sitio viejo y daría un tirón
-  if(h2 && !dos && m.ts-mirado>(paso<.04 ? 1000 : 3500)) try { mirado = m.ts; if(con(h2).landmarks.length>1){ dos = true; solo = 0; } } catch(e){}
+  if(h2 && !dos && m.ts-mirado>(paso<.04 ? 1000 : 3500)) try { mirado = m.ts; if(cuantas(con(h2))>1){ dos = true; solo = 0; } } catch(e){}
   m.bmp.close && m.bmp.close();
 };
 if(!HILO) self.ajenaRastreo = {init,run}; else self.onmessage = async e => { const m = e.data, post = (o,tr) => self.postMessage(o,tr||[]);

@@ -103,7 +103,14 @@ El borrado se mide con dos vídeos sintéticos en los que se conoce lo que tapa 
 
 Al repetir la medida con las cinco manos, el de la cara ha dado 23,5 y el 25 %, lo mismo que la versión publicada justo antes.
 
-En un móvil Android (Brave), **con la versión anterior** y la cámara frontal: 11–19 medidas por segundo, 22–41 fotogramas dibujados, 111–133 ms de retardo y un error del 2,5 al 4,4 % de la palma. En el ordenador de pruebas, sin tarjeta gráfica, esta versión da entre 1,3 y 1,6 veces más medidas por segundo. **Aún no se ha medido en un móvil.**
+Con la mano ya delante al encender la cámara no hay forma de saber qué tapa. Ahí se compara lo publicado antes con el relleno actual, que elige el color que manda a cada lado en vez de promediarlos:
+
+| Vídeo | Antes | Ahora |
+|---|---|---|
+| Mano al borde de la cara | 35,6 · se nota el 48 % | 34,4 · se nota el 41 % |
+| Mano tapando la cara entera | 39,5 · se nota el 43 % | 41,4 · se nota el 44 % |
+
+En un móvil Android (Brave), cámara frontal, 720×1280 y con la batería al 2 %, **con la versión anterior a la actual**: de 5 a 17 medidas por segundo, 109–213 ms de retardo y un error del 2,7 al 3,6 % de la palma. Las peores cifras salían al cambiar de mano. Desde entonces se dibuja menos entre medida y medida cuando el modelo va lento; **falta medirlo en el móvil**.
 
 ## Límites
 
@@ -130,6 +137,7 @@ Necesitan Node y Playwright. Desde esta carpeta:
 - `node pruebas/mide.mjs datos`: las tablas de arriba.
 - `node pruebas/replay.cjs salida.jpg datos '[["puno",0,60,2]]' 10,20`: pasa lo grabado por la página, fotograma a fotograma, y hace capturas. Con `limpia` en la consulta solo se ve el borrado; con `sinmedir`, se salta la calibración.
 - `node pruebas/borrado.cjs salida.jpg datos cara`: la tabla del borrado. El vídeo se graba con `Q='w=720&h=1280&selfi' node pruebas/graba.cjs datos cara`.
+  Con `lado` en lugar de `cara`, la mano al borde de la cara y ya puesta desde el principio.
 - `node pruebas/ritmo.cjs video.webm 4`: medidas por segundo y retardo, con el procesador cuatro veces más lento.
 - `node pruebas/estudio.cjs salida.jpg '[{"pose":"garra","gui":75}]'`: la mano en un plató. Con `Q=mano=hueso` delante, otra mano.
 - `node pruebas/app.cjs carpeta video.webm`: la página entera con una cámara fingida.

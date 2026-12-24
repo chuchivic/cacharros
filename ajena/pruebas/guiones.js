@@ -23,6 +23,8 @@ export const GUION = {
   // desde arriba, con el suelo detrás y el brazo cerca de la cámara (graba.cjs con Q='w=720&h=1280&suelo')
   suelo: [6, t => ({ c: todos(pulso(t, 2, .5, .5, .5) + .4 * pulso(t, 4, .4, .5, .4)), abre: 1.1, gui: 180 + 35 * Math.sin(t * .9), pos: [1.5, -7, -52], brazo: [9, 14] })],
   // delante de la propia cara, con la cámara en la otra mano: entra, tapa, abre y cierra, gira y se va (graba.cjs con Q='w=720&h=1280&selfi')
+  // al lado de la cara y ya puesta al encender: medio tapa la mejilla y medio lo de detrás. Abre, cierra y se mueve poco
+  lado: [5, t => ({ c: todos(.08 + .9 * pulso(t, 2.4, .4, .4, .4)), abre: 1.1, gui: 180 + 20 * Math.sin(t * 1.1), pos: [-5.5 + 2.2 * Math.sin(t * 1.4), -6 + 1.5 * Math.sin(t * 2), -56], brazo: [-8, -4], ali: 180 + 12 * Math.sin(t * .8) })],
   cara: [6, t => ({ c: todos(.08 + .9 * pulso(t, 2.6, .4, .4, .4)), abre: 1.1, gui: 180 + 25 * Math.sin(t * 1.1), pos: [22 * (1 - sua((t - .5) / .9)) + 24 * sua((t - 5.2) / .7) + 3 * Math.sin(t * 1.4), -5 + 1.5 * Math.sin(t * 2), -56], brazo: [10, -4], ali: 180 + 12 * Math.sin(t * .8) })],
   // yema con yema, del índice al meñique (toca: [dedo, cuánto])
   toques: [6.6, t => ({ c: todos(.06), gui: 200, toca: [0, 1, 2, 3].map(f => [f, pulso(t, .7 + f * 1.4, .28, .42, .28)]) })],
