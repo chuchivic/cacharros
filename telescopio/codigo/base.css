@@ -1,0 +1,5 @@
+#stage { --ground:#0E1A3A; --main:#E07A3F; --second:#F6E7C8; --accent:#5FC6C0; --dusk:#2A3C78; --haze:#6A5488; --city:#1C2856; --wall:#8E5E66; --floor:#74506A; --lamp:#FFC46B; --skin:#EDB78F; --hair:#E8BC62; --jean:#38609A; --rim:#8E3F2C; --sweater:#C8433A; --ink:#0B0E22; color:var(--second); font-family:var(--sans, system-ui, sans-serif) }
+.ground { position:absolute; inset:0; background:var(--ground) }
+.words { position:absolute; margin:0; display:flex; flex-direction:column; gap:24px } .words > * { margin:0 }
+@layer film-reset { #stage * { box-sizing:border-box } :is(p,h1,h2,h3,h4,h5,h6):is([class],[style*="position:absolute"],[style*="position: absolute"]) { margin:0 } }
+.line { font-size:84px; line-height:1.05; font-weight:700 } .sub { font-size:36px }

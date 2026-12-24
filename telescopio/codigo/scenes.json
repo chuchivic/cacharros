@@ -1,0 +1,107 @@
+{
+ "v": 1,
+ "stage": "final",
+ "prompt": "2",
+ "lang": "es",
+ "look": "Rotoscopia pintada muy marcada: planos de sombra recortados, tinta doble y corrida que tiembla y capas que flotan, en una noche de verano",
+ "palettes": [
+  [
+   "#0E1A3A",
+   "#E07A3F",
+   "#F6E7C8",
+   "#5FC6C0"
+  ],
+  [
+   "#FFD9A8",
+   "#C2477A",
+   "#2A1840",
+   "#2E8C9A"
+  ],
+  [
+   "#0F3B33",
+   "#B7E25B",
+   "#F4F1DE",
+   "#FF7A59"
+  ]
+ ],
+ "theirs": 0,
+ "brand": "none",
+ "width": 1920,
+ "height": 1080,
+ "fps": 60,
+ "background": "#0E1A3A",
+ "fonts": {
+  "sans": {
+   "family": "Jost",
+   "or": "manrope"
+  }
+ },
+ "scenes": [
+  {
+   "id": "azotea",
+   "name": "La azotea",
+   "dur": 6,
+   "desc": "De noche, un niño rubio con gafas corre por una azotea hasta su telescopio, que apunta a la Luna, y se asoma."
+  },
+  {
+   "id": "mira",
+   "name": "El niño mira",
+   "dur": 6,
+   "desc": "Plano medio de perfil: el niño ajusta el enfoque y da saltitos de puntillas."
+  },
+  {
+   "id": "sube",
+   "name": "Subimos",
+   "dur": 6,
+   "desc": "La vista se aleja del niño y de su azotea, cruza las nubes y deja la Tierra debajo."
+  },
+  {
+   "id": "satelites",
+   "name": "Satélites",
+   "dur": 9,
+   "desc": "La Tierra se encoge entre una estación espacial y varios satélites."
+  },
+  {
+   "id": "luna",
+   "name": "La Luna",
+   "dur": 6,
+   "desc": "La Luna pasa enorme junto a la cámara y se queda atrás."
+  },
+  {
+   "id": "planetas",
+   "name": "Los planetas",
+   "dur": 12,
+   "desc": "Marte, asteroides, un cometa, Júpiter, los anillos de Saturno, Urano y Neptuno, cada vez más deprisa."
+  },
+  {
+   "id": "nebulosa",
+   "name": "La nebulosa",
+   "dur": 9,
+   "desc": "Nubes de color con estrellas recién nacidas envuelven la cámara."
+  },
+  {
+   "id": "agujero",
+   "name": "El agujero negro",
+   "dur": 9,
+   "desc": "Un agujero negro con su disco de fuego gira mientras se aleja."
+  },
+  {
+   "id": "galaxias",
+   "name": "Galaxias",
+   "dur": 9,
+   "desc": "Nuestra galaxia, dos galaxias que chocan y después decenas más."
+  },
+  {
+   "id": "red",
+   "name": "La red cósmica",
+   "dur": 6,
+   "desc": "Hilos de galaxias se encogen a toda velocidad hasta el negro total."
+  },
+  {
+   "id": "ojo",
+   "name": "El ojo",
+   "dur": 12,
+   "desc": "El negro es la pupila del niño: aparece el iris, parpadea, una estrella fugaz le cruza la mirada y el ojo sonríe tras las gafas."
+  }
+ ]
+}
