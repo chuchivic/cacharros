@@ -3,6 +3,7 @@
 import { M3, clamp, mix, suave, mas, menos, por, dot, cruz, largo, unit, mediana, hacia } from './util.js';
 import { directa, copia, MEDIA, NP, PUL, DED, MIN, MAX, REPOSO, HOLG, HUECO, G, DEDOS, pivoteMeta } from './esqueleto.js';
 import { Eje } from './filtro.js';
+import { yemas, contacto } from './gestos.js';
 const HUESOS = [[0, 5], [0, 9], [0, 17], [5, 17], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [9, 10], [10, 11], [11, 12], [13, 14], [14, 15], [15, 16], [17, 18], [18, 19], [19, 20]];
 const S2 = .022, SZ = .26, NR = 42 + HUESOS.length + NP * 2 + 8;
 const J = new Float64Array(NR * NP), R = new Float64Array(NR), A = new Float64Array(NP * NP), gr = new Float64Array(NP), L = new Float64Array(NP * NP), tmp = {}, tmp2 = {};
@@ -31,6 +32,8 @@ function evalua(q, prop, O, f, ref, der) {
   for (let k = 6; k < NP; k++) { const w = 1 / HOLG[k]; let r = (q.th[k] - REPOSO[k]) * w; R[n] = r; c += r * r; if (der) J[n * NP + k] = w; n++; if (ref) { const v = ref.w[k]; r = (q.th[k] - ref.th[k]) * v; R[n] = r; c += r * r; if (der) J[n * NP + k] = v; n++; } }
   for (let g = 0; g < 4; g++) { const k = DED(g), w = 1 / (14 * G), r = (q.th[k + 3] - .62 * q.th[k + 2]) * w; R[n] = r; c += r * r; if (der) { J[n * NP + k + 3] = w; J[n * NP + k + 2] = -.62 * w; } n++;      // la punta no se dobla sola: sigue a la media
     { const m = q.th[k], w2 = 1 / (42 * G), a = m > 0 ? 1.05 : 0, r2 = (q.th[k + 2] - a * m) * w2; R[n] = r2; c += r2 * r2; if (der) { J[n * NP + k + 2] = w2; J[n * NP + k] = -a * w2; } n++; } }      // al empezar a cerrar no se ve cuál de las dos dobla: van juntas
+  if (O.toca) {      // el pulgar toca una yema: en la mano dibujada también, aunque la profundidad del modelo diga otra cosa
+    const i = O.toca.i, d = menos(C[4], C[i]), l = largo(d) || 1e-6, w = O.toca.w / .035, r = (l - .175) * w, m = Math.abs(r), k2 = m > 6 ? Math.sqrt(6 / m) : 1; R[n] = r * k2; c += m > 6 ? 12 * m - 36 : r * r; if (der) for (let k = 0; k < NP; k++) J[n * NP + k] = (d[0] * (dP[4][k] - dP[i][k]) + d[1] * (dP[4][NP + k] - dP[i][NP + k]) + d[2] * (dP[4][2 * NP + k] - dP[i][2 * NP + k])) / l * w * k2; n++; }
   return { c, n };
 }
 function chol(N, idx, lam, x) {
@@ -94,12 +97,12 @@ export class Mano {
   mide(h, ts, asp, filtra = true, f = focal(asp)) {
     this.f = f; const dt = clamp((ts - this.t) / 1000, .004, .25); this.crudo = h; this.asp = asp;
     if (filtra) { const l = h.l.map((p, i) => { this.fx[i].mide(p[0] * asp, ts); this.fy[i].mide(p[1], ts); this.fz[i].mide(p[2] * asp, ts); return [this.fx[i].x / asp, this.fy[i].x, this.fz[i].x / asp]; }); h = { ...h, l }; }
-    const conf = this.confia(h, asp), O = observa(h, asp, conf); O.asp = asp; O.h = h; this.O = O; this.esc = O.esc;
+    const conf = this.confia(h, asp), O = observa(h, asp, conf); O.asp = asp; O.h = h; this.O = O; this.esc = O.esc; const ye = yemas(h, asp, O.esc), kt = contacto(ye); O.toca = kt > .02 ? { i: 8 + 4 * ye.k, w: kt } : null;
     // ¿izquierda o derecha? Votan la etiqueta y, sobre todo, qué mano explica mejor lo que se ve sin salirse de los topes
     const duda = this.n < 4 || (this.n % 9 === 0 && Math.abs(this.voto) < 14); if (duda) { const a = arranca(h, this.prop, O, f, 1), b = arranca(h, this.prop, O, f, -1), r = Math.log(b.c / a.c); this.voto = clamp(this.voto + clamp(r * 3, -3, 3) + (h.left ? -1 : 1) * clamp((h.score - .5) * 2) * 1.2, -16, 16); const gana = this.voto >= 0 ? a : b; if (!this.q || (this.q.s > 0) !== this.voto >= 0) { if (!this.q || Math.abs(this.voto) > 3) { this.q = gana.q; this.salto = true; } } }
     const q = this.q; let ref = null; if (this.n && !this.salto) { ref = this.ref; ref.th.set(q.th); const s = mix(5, 45, this.act) * G * Math.sqrt(dt / .033); for (let k = 6; k < NP; k++) ref.w[k] = 1 / s; ref.w[6] = 1 / mix(.05, .4, this.act); }
     let r = ajusta(q, this.prop, O, f, ref, 7); const e = this.error();
-    if (e > .06 || (this.n % 5 === 0 && e > .035)) { const o = arranca(h, this.prop, O, f, q.s); let sal = 0; if (ref) for (let k = 7; k < NP; k++) sal += ((o.q.th[k] - ref.th[k]) / (40 * G)) ** 2; if (this.error(o.q) < e * .75 && o.c + sal < r.c * .8) { this.q = o.q; r = ajusta(this.q, this.prop, O, f, ref, 3); } }      // atascado en una postura mala: se vuelve a empezar
+    if (e > .06 || (this.n % 5 === 0 && e > .035) || (O.toca?.w > .8 && this.sepa(O.toca.i) > .34)) { const o = arranca(h, this.prop, O, f, q.s); let sal = 0; if (ref) for (let k = 7; k < NP; k++) sal += ((o.q.th[k] - ref.th[k]) / (40 * G)) ** 2; if ((this.error(o.q) < e * .75 || O.toca?.w > .8) && o.c + sal < r.c * .8) { this.q = o.q; r = ajusta(this.q, this.prop, O, f, ref, 3); } }      // atascado en una postura mala: se vuelve a empezar
     // actividad: 0 en reposo, 1 en un gesto rápido
     if (this.ant) { let v = 0; for (let i = 0; i < 21; i++) v = Math.max(v, Math.hypot(O.x[i] - this.ant[0][i], O.y[i] - this.ant[1][i])); v /= O.esc * dt; const a = suave(.35, 2.2, v); this.act = a > this.act ? a : hacia(this.act, a, dt, .12); } this.ant = [O.x, O.y];
     this.salto = false; this.t = ts; this.n++; this.c = r.c;
@@ -108,6 +111,7 @@ export class Mano {
     this.J = puntosCam(this.vis, this.prop); return this;
   }
   confia(h, asp) { const w = new Array(21); for (let i = 0; i < 21; i++) { const p = h.l[i], m = Math.min(p[0], 1 - p[0], p[1], 1 - p[1]); w[i] = mix(.12, 1, suave(-.03, .012, m)); } return w; }
+  sepa(i) { const C = puntosCam(this.q, this.prop, {}).C; return largo(menos(C[4], C[i])); }
   // distancia media entre lo dibujado y lo medido, en largos de palma
   error(q = this.q) { const C = puntosCam(q, this.prop, {}).C, O = this.O; let s = 0, n = 0; for (let i = 0; i < 21; i++) { const [u, v] = proyecta(C[i], this.f, 1); s += O.w[i] * Math.hypot(u - .5 - O.x[i], .5 - v - O.y[i]); n += O.w[i]; } return s / n / O.esc; }
 }

@@ -2,13 +2,13 @@
 // cada vértice sabe a qué pieza pertenece y de qué está hecho.
 import earcut from '../vendor/earcut/earcut.js';
 import { unit, cruz, mas, menos, por, dot, largo } from './util.js';
-export const MAT = { laton: 0, acero: 1, azul: 2, pavon: 3, rubi: 4, cuero: 5, oro: 6, cable: 7, geneva: 8, perla: 9, hueso: 11, tendon: 12, venda: 13, madera: 14, nogal: 15, sombra: 16 };
+export const MAT = { laton: 0, acero: 1, azul: 2, pavon: 3, rubi: 4, cuero: 5, oro: 6, cable: 7, geneva: 8, perla: 9, hueso: 11, tendon: 12, venda: 13, madera: 14, nogal: 15, sombra: 16, porcelana: 17, pintada: 18, corteza: 20, hoja: 21, petalo: 22, polen: 23 };
 const T2 = Math.PI * 2;
 export const PASO = 11;      // pos3 nor3 uv2 pieza mat hueco(0 = metido, 1 = a la vista; +2 = canto pulido)
 export class Taller {
   constructor(calidad = 1) { this.v = []; this.i = []; this.piezas = []; this.q = calidad; this.M = null; this.pieza = -1; this.mat = 0; this.ao = 1; }
   // nueva pieza rígida. hueso: a qué va sujeta. orden 0..1: de la muñeca a las yemas. gira: {o, w, ley} eje propio y de qué articulación toma el giro
-  nueva(hueso, o = {}) { this.piezas.push({ hueso, orden: o.orden ?? 0, gira: o.gira || null, c: null }); this.pieza = this.piezas.length - 1; this.en(); return this.pieza; }
+  nueva(hueso, o = {}) { this.piezas.push({ hueso, orden: o.orden ?? 0, gira: o.gira || null, c: null, ...(o.brote && { brote: o.brote }) }); this.pieza = this.piezas.length - 1; this.en(); return this.pieza; }
   // dónde se trabaja: origen, eje z local, eje x local
   en(o = [0, 0, 0], z = [0, 0, 1], x = null) { z = unit(z); x ||= Math.abs(z[0]) < .9 ? [1, 0, 0] : [0, 1, 0]; x = unit(mas(x, z, -dot(x, z))); this.M = { o, x, y: cruz(z, x), z }; return this; }
   de(mat, ao = 1) { if (mat === 10) this.piezas[this.pieza].sombra = true; this.mat = mat; this.ao = ao; return this; }

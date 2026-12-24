@@ -1,23 +1,27 @@
 # Ajena
 
-Mira tu mano por la cámara: ya no es la tuya. Es de relojería, de hueso o de madera, y se mueve como tú, falange a falange.
+Mira tu mano por la cámara: ya no es la tuya. Es de relojería, de hueso, de madera, de porcelana o de raíces, y se mueve como tú, falange a falange.
 
 https://chuchivic.github.io/cacharros/ajena/
 
-**Versión de prueba.** Hay seguimiento, calibración, tres manos (relojería, hueso y madera), cambio de una a otra con el puño, nombres de los huesos, sonido, borrado de la mano real, dos manos a la vez y modo sin cámara. Faltan porcelana y raíces, los gestos (separarla en piezas, notas, chasquido), la cámara lenta y la foto o el vídeo.
-
 ## Privacidad
 
-Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores.
+Todo se procesa en el aparato y ninguna imagen sale de él, salvo la foto o el vídeo que decidas enviar o guardar. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores.
 
 ## Cómo se maneja
 
 - **Con cámara:** enseña la palma abierta unos 3 s para que la mida. Después, la mano se transforma de la muñeca a las yemas. Si no puedes abrirla, a los 14 s sigue con proporciones medias.
-- **Cambiar de mano:** cierra el puño y ábrelo. Relojería, hueso, madera y vuelta a empezar; cada mano cambia por su cuenta.
+- **Cambiar de mano:** cierra el puño y ábrelo. Relojería, hueso, madera, porcelana, raíces y vuelta a empezar; cada mano cambia por su cuenta.
+- **Porcelana:** se agrieta donde más la doblas y deja ver una luz dentro. Al soltar se cierra, y las roturas grandes quedan cosidas con oro alrededor de un minuto.
+- **Raíces:** quieta, echa hojas y luego flores; al moverla se caen.
+- **Notas:** toca cada yema con el pulgar. Suenan distinto según el material, y la mano izquierda, más grave.
+- **En piezas:** junta pulgar e índice y tira. Al soltar se vuelve a montar. Si pellizcas encima de la otra mano, se abre la otra.
+- **Chasquido o palmada:** chispas, polvo, astillas, esquirlas u hojas.
+- **Foto, vídeo y cámara lenta:** en la barra de abajo. El vídeo dura 10 s como mucho. La cámara lenta graba 3 s, los repite a la cuarta parte y te da el vídeo.
 - **Huesos:** toca uno, en la pantalla o con el índice de la otra mano, y dice su nombre.
 - **Fondo:** deja la mano fuera de la imagen alrededor de un segundo y aprenderá lo que hay detrás, también tu cara. Si no lo ha visto nunca, copia trozos parecidos de alrededor.
-- **Sin cámara:** la mano hace gestos; se gira arrastrando y se acerca con la rueda o dos dedos.
-- **Barra de abajo:** aparece al mover el ratón o tocar. Cambia de cámara, vuelve a medir, quita el sonido o sale.
+- **Sin cámara:** la mano hace gestos; se gira arrastrando, se acerca con la rueda o dos dedos, se abre en piezas al mantener pulsado y suelta chispas con un toque.
+- **Barra de abajo:** aparece al mover el ratón o tocar. En «Más» se cambia de cámara, se vuelve a medir, se quita el sonido o se sale.
 
 ## Cómo funciona
 
@@ -29,7 +33,12 @@ Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El mode
 - `js/silueta.js` y `js/sombreado.js`: el recorte de la mano, el fondo aprendido, el relleno y el dibujo del metal, en WebGL 2 y sin librerías 3D.
 - `js/clon.js` y `js/clon.worker.js`: de dónde copiar el fondo que tapa la mano, por zonas y en otro hilo.
 - `js/piezas.js` y `js/relojeria.js`: las 263 piezas de la mano de relojería, hechas por código en otro hilo con tus proporciones.
-- `js/bulto.js`, `js/hueso.js` y `js/madera.js`: las otras dos, esculpidas como volúmenes y convertidas en malla. La de hueso tiene los 27 huesos, el radio, el cúbito, ligamentos y tendones; sale de unas vendas. La de madera, de un puño torneado.
+- `js/bulto.js`, `js/hueso.js`, `js/madera.js`, `js/porcelana.js` y `js/raices.js`: las demás, esculpidas como volúmenes y convertidas en malla. La de hueso tiene los 27 huesos, el radio, el cúbito, ligamentos y tendones; sale de unas vendas. La de madera, de un puño torneado.
+- `js/vida.js`: lo que cada mano recuerda. Cuánto se ha doblado cada articulación de porcelana, y qué hojas han brotado o van cayendo.
+- `js/gestos.js`: toques, pellizco, chasquido y palmada, sacados de los puntos del modelo. Cuando el pulgar toca una yema, el ajuste también las junta en la mano dibujada.
+- `js/particulas.js`: lo que salta.
+- `js/lenta.js`: la cámara lenta. Guarda el vídeo ya sin tu mano y las posturas, y vuelve a calcular la mano en cada instante.
+- `js/toma.js`: foto y vídeo.
 - `js/tipos.js`: la lista de manos y su orden.
 - `js/sonido.js`: clics, roces y crujidos calculados al momento con lo que gira cada articulación. Si no te mueves, no suena.
 - `js/montaje.js`: dónde va cada pieza, cuánto gira cada engranaje, los tendones que se tensan y el desmontaje cuando se pierde la mano.
@@ -42,7 +51,7 @@ Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El mode
 | `?debug` | Los puntos del modelo (rosa), la mano ajustada (azul), los ángulos (con `!` si están en el tope), el error, el temblor, el retardo y los fotogramas por segundo |
 | `?nivel=0` a `3` | Fija la calidad; sin él, baja y sube sola según llegue el aparato |
 | `?dpr=1` | Fija la nitidez |
-| `?mano=hueso` | Con qué mano se empieza: `relojeria`, `hueso` o `madera` |
+| `?mano=hueso` | Con qué mano se empieza: `relojeria`, `hueso`, `madera`, `porcelana` o `raices` |
 
 ## Medidas
 
@@ -71,6 +80,20 @@ El desfase fijo existe porque el modelo no llama nudillo al mismo punto que la m
 | Ajuste de la postura | de 0,2 a 0,8 ms |
 | Analizar la imagen (luz, fondo, brazo) | de 1,4 a 3,3 ms |
 
+Los gestos, con vídeos sintéticos pasados por el modelo (`node pruebas/gestos.mjs datos 30`):
+
+| | A 30 medidas por segundo | A 12 |
+|---|---|---|
+| Yema con yema, de frente | 4 de 4 | 4 de 4 |
+| Yema con yema, por el dorso | 2 de 4 | 2 de 4 |
+| Pellizcar, tirar y soltar | 1 de 1 | 1 de 1 |
+| Chasquido | 2 de 2 | 1 de 2 |
+| Palmada | 2 de 2 | 2 de 2 |
+| Chasquidos o palmadas donde no los hay (22 vídeos) | 0 | 0 |
+| Toques sueltos en los vídeos que no los buscaban (20) | 8 | 3 |
+
+Entre las yemas dibujadas quedan 0,21 palmas cuando se tocan de verdad: el grueso de un dedo.
+
 El borrado se mide con dos vídeos sintéticos en los que se conoce lo que tapa la mano. La diferencia media va de 0 a 255; «se nota» es la parte borrada que se aparta más de 30.
 
 | Vídeo | Versión anterior | Esta |
@@ -78,10 +101,16 @@ El borrado se mide con dos vídeos sintéticos en los que se conoce lo que tapa 
 | Mano delante de una cara, con cámara y cabeza en movimiento | 48,6 · se nota el 52 % | 20,5 · se nota el 23 % |
 | Mano sobre un suelo de madera | 3,7 · 0 % | 3,8 · 0 % |
 
+Al repetir la medida con las cinco manos, el de la cara ha dado 23,5 y el 25 %, lo mismo que la versión publicada justo antes.
+
 En un móvil Android (Brave), **con la versión anterior** y la cámara frontal: 11–19 medidas por segundo, 22–41 fotogramas dibujados, 111–133 ms de retardo y un error del 2,5 al 4,4 % de la palma. En el ordenador de pruebas, sin tarjeta gráfica, esta versión da entre 1,3 y 1,6 veces más medidas por segundo. **Aún no se ha medido en un móvil.**
 
 ## Límites
 
+- Visto por el dorso, el pulgar queda tapado y no se oyen el anular ni el meñique.
+- Con la mano en cuenco, el pulgar roza el índice y puede sonar una nota o abrirse la mano sin querer.
+- En la palmada el modelo confunde las dos manos unas décimas de segundo y puede asomar un trozo de la tuya.
+- Los gestos solo se han probado con manos sintéticas y un vídeo de lengua de signos.
 - Si sujetas algo o te tapas la mano con un objeto, el objeto se borra en parte con ella.
 - En los puños cerrados muy deprisa el modelo tarda uno o dos fotogramas en ver el cierre, y la mano dibujada también.
 - Si la mano ya tapa la cara al encender la cámara, no hay forma de saber lo que hay detrás hasta que la apartes.
@@ -104,6 +133,8 @@ Necesitan Node y Playwright. Desde esta carpeta:
 - `node pruebas/ritmo.cjs video.webm 4`: medidas por segundo y retardo, con el procesador cuatro veces más lento.
 - `node pruebas/estudio.cjs salida.jpg '[{"pose":"garra","gui":75}]'`: la mano en un plató. Con `Q=mano=hueso` delante, otra mano.
 - `node pruebas/app.cjs carpeta video.webm`: la página entera con una cámara fingida.
+- `node pruebas/gestos.mjs datos 30`: qué gestos se detectan en cada vídeo. Los de dos manos (`palmada`, `juntas`) se graban con `Q=dos`.
+- `node pruebas/toma.cjs carpeta video.webm`: foto, vídeo y cámara lenta, y guarda lo que sale. Con `-` en lugar del vídeo, sin cámara.
 - `node pruebas/placas.mjs` y `node pruebas/tallas.mjs`: que ninguna talla de mano rompa las piezas.
 - `node pruebas/nombra.cjs carpeta datos`: toca todos los huesos y comprueba lo que dicen.
 - `node pruebas/relevo.cjs datos`: que buscar la segunda mano no mueva la primera.

@@ -9,6 +9,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
 | [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Una persona que no existe copia tu cara por la cámara, hasta el gesto más pequeño. Tu imagen no sale del aparato. |
+| [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
 | [Cuenco](https://chuchivic.github.io/cacharros/cuenco/) ([código](cuenco/)) | Pones la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |

@@ -6,7 +6,7 @@
 <!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Miras tu mano por la cámara y ya no es la tuya. Es de relojería, de hueso o de madera, y se mueve exactamente como tú.">
+<meta name="description" content="Miras tu mano por la cámara y ya no es la tuya. Es de relojería, de hueso, de madera, de porcelana o de raíces, y se mueve exactamente como tú.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f0f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,10 +25,13 @@
   <h1>Ajena</h1>
   <p id="lema">Mira tu mano por la cámara. Se mueve como tú, pero ya no es la tuya.</p>
   <p class="fila"><button id="bfront" class="fuerte">Usar la cámara</button><button id="btras">Cámara trasera</button><button id="bsin">Ver sin cámara</button></p>
-  <p id="priv">El vídeo se procesa en tu aparato. Ninguna imagen sale de él ni se guarda.</p>
+  <p id="priv">El vídeo se procesa en tu aparato. Ninguna imagen sale de él, salvo la foto o el vídeo que tú decidas enviar.</p>
 </main>
 <p id="pista" role="status" aria-live="polite"></p>
-<nav id="barra" aria-label="Opciones"><button id="bgira">Cambiar de cámara</button><button id="bmide">Volver a medir</button><button id="bson">Quitar sonido</button><button id="bsale">Salir</button></nav>
+<nav id="barra" aria-label="Opciones"><div id="mas" hidden><button id="bgira">Cambiar de cámara</button><button id="bmide">Volver a medir</button><button id="bson">Quitar sonido</button><button id="bsale">Salir</button></div><button id="bfoto">Foto</button><button id="bvideo">Vídeo</button><button id="blenta">Cámara lenta</button><button id="bmas" aria-expanded="false" aria-controls="mas">Más</button></nav>
+<p id="cuenta" role="timer" aria-live="assertive"></p>
+<i id="raya" aria-hidden="true"></i><i id="destello" aria-hidden="true"></i>
+<section id="toma" hidden role="dialog" aria-modal="true" aria-label="Lo que acabas de hacer"><div id="tmedio"></div><p class="fila"><button id="tenvia" class="fuerte">Enviar</button><a id="tguarda" class="boton">Guardar</a><button id="tcierra">Cerrar</button></p></section>
 <section id="fallo" hidden role="alertdialog" aria-labelledby="tfallo"><div><h2 id="tfallo"></h2><p id="mfallo"></p><p class="fila"><button id="fotra" class="fuerte">Volver a intentarlo</button><button id="fsin">Ver sin cámara</button></p></div></section>
 <p id="nombre" aria-live="polite"></p>
 <pre id="debug" hidden></pre>

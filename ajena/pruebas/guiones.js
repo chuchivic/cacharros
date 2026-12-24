@@ -24,6 +24,14 @@ export const GUION = {
   suelo: [6, t => ({ c: todos(pulso(t, 2, .5, .5, .5) + .4 * pulso(t, 4, .4, .5, .4)), abre: 1.1, gui: 180 + 35 * Math.sin(t * .9), pos: [1.5, -7, -52], brazo: [9, 14] })],
   // delante de la propia cara, con la cámara en la otra mano: entra, tapa, abre y cierra, gira y se va (graba.cjs con Q='w=720&h=1280&selfi')
   cara: [6, t => ({ c: todos(.08 + .9 * pulso(t, 2.6, .4, .4, .4)), abre: 1.1, gui: 180 + 25 * Math.sin(t * 1.1), pos: [22 * (1 - sua((t - .5) / .9)) + 24 * sua((t - 5.2) / .7) + 3 * Math.sin(t * 1.4), -5 + 1.5 * Math.sin(t * 2), -56], brazo: [10, -4], ali: 180 + 12 * Math.sin(t * .8) })],
+  // yema con yema, del índice al meñique (toca: [dedo, cuánto])
+  toques: [6.6, t => ({ c: todos(.06), gui: 200, toca: [0, 1, 2, 3].map(f => [f, pulso(t, .7 + f * 1.4, .28, .42, .28)]) })],
+  toques_dorso: [6.6, t => ({ c: todos(.06), gui: 330, toca: [0, 1, 2, 3].map(f => [f, pulso(t, .7 + f * 1.4, .28, .42, .28)]) })],
+  tirar: [6, t => { const k = pulso(t, .7, .3, 3, .25); return { c: todos(.12), gui: 195, toca: [[0, k]], pos: [-6 + 15 * pulso(t, 1.4, .8, 2, .8), -9 + 3 * pulso(t, 1.4, .8, 2, .8), -54] }; }],
+  chasquido: [5, t => { let c = [.1, .1, .1, .1, .1], g = 0; for (const a of [1, 3]) { const e = pulso(t, a, .3, 1.0, .3), z = sua((t - a - .65) / .085) * (1 - sua((t - a - 1.3) / .3)); c = [.1 + .1 * z, .1 + .1 * e, .1 + .9 * z, .1 + .75 * e, .1 + .75 * e]; if (e > 0) { g = pulso(t, a, .3, .35, .085); break; } } return { c, gui: 210, toca: [[1, g]] }; }],
+  // dos manos (graba.cjs con Q=dos)
+  palmada: [5, t => { const z = pulso(t, .9, .2, .12, .35) + pulso(t, 2.6, .16, .1, .3), x = 12.5 - 11.2 * z; return { c: todos(.03), abre: .5, gui: 180 + 38 + 30 * z, ali: 180 - 8, pos: [-x, -8, -58], brazo: [-8, 14], dos: { gui: 180 - 38 - 30 * z, ali: 180 + 8, pos: [x, -8, -57] } }; }],
+  juntas: [5, t => { const x = 10 - 4.5 * sua((t - 1) / 1.6) + 3 * sua((t - 3.2) / 1.2); return { c: todos(.1), abre: .8, gui: 200, pos: [-x, -8, -58], dos: { gui: 160, pos: [x, -8, -57] } }; }],
   sale: [6, t => ({ c: todos(.1), pos: [40 * (1 - sua(t / 1.4)) + 40 * sua((t - 4) / .8), -9, -52] })],
 };
 export const pose = (n, t) => { const { c, ...r } = GUION[n][1](t); return { ...B, ...r, flex: flex(c), c }; };

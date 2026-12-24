@@ -11,8 +11,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1{font:400 clamp(84px,15vw,204px)/.82 Caslon,Georgia,serif;letter-spacing:-.025em;margin:0 0 .22em -.045em}
 #lema{font-size:clamp(19px,1.9vw,24px);line-height:1.34;margin:0 0 24px;max-width:21em;text-wrap:balance}
 .fila{display:flex;flex-wrap:wrap;gap:10px;margin:0}
-button{font:600 17px/1 Barlow,system-ui,sans-serif;color:var(--hueso);background:rgba(13,15,15,.55);border:1px solid rgba(243,236,221,.34);border-radius:3px;min-height:48px;padding:0 19px;cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s}
-button:hover{background:rgba(243,236,221,.16)}
+button,.boton{font:600 17px/1 Barlow,system-ui,sans-serif;color:var(--hueso);background:rgba(13,15,15,.55);border:1px solid rgba(243,236,221,.34);border-radius:3px;min-height:48px;padding:0 19px;cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s}
+button:hover,.boton:hover{background:rgba(243,236,221,.16)}
+.boton{display:inline-grid;place-items:center;text-decoration:none}[hidden]{display:none!important}
 .fuerte{background:var(--hueso);color:#14110b;border-color:var(--hueso)}.fuerte:hover{background:#fff}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:2px solid var(--laton);outline-offset:3px}
@@ -25,11 +26,20 @@ body[data-fase=portada] #barra,body[data-fase=portada] #pista{display:none}
 body.toca #barra{opacity:1;visibility:visible}
 body:not([data-fase=portada]) #portada{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 body[data-fase=sola] #bgira,body[data-fase=sola] #bmide{display:none}
+#mas{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:8px;align-items:stretch}
+body[data-modo=cuenta] #barra,body[data-modo=graba] #barra,body[data-modo=lenta] #barra{opacity:0;visibility:hidden}
+body[data-modo=video] #barra{opacity:1;visibility:visible}body[data-modo=video] #barra>:not(#bvideo){display:none!important}
+#cuenta{position:fixed;inset:0;display:grid;place-items:center;margin:0;font:400 clamp(150px,34vmin,330px)/1 Caslon,Georgia,serif;text-shadow:0 2px 30px rgba(0,0,0,.55);pointer-events:none}#cuenta:empty{display:none}
+#raya{position:fixed;left:0;right:0;bottom:0;height:4px;background:var(--hueso);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+#destello{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}#destello.ya{animation:ya .45s ease-out}@keyframes ya{0%{opacity:.85}100%{opacity:0}}
+#toma{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:rgba(8,9,9,.86)}
+#tmedio{min-height:0;flex:0 1 auto;display:flex}#tmedio>*{display:block;max-width:100%;max-height:min(74vh,74dvh);border-radius:2px;object-fit:contain}
+body:has(#toma:not([hidden])) :is(#barra,#pista,#nombre){visibility:hidden}
 #fallo{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:rgba(8,9,9,.78)}#fallo[hidden]{display:none}
 #fallo>div{max-width:470px}#fallo h2{font:400 clamp(34px,5vw,50px)/1.02 Caslon,Georgia,serif;margin:0 0 12px;text-wrap:balance}#fallo p{margin:0 0 22px}
 #nombre{position:fixed;left:0;top:0;margin:0;padding:0 0 3px;font:400 clamp(25px,3vw,36px)/1.1 Caslon,Georgia,serif;white-space:nowrap;border-bottom:1px solid rgba(243,236,221,.75);text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 20px rgba(0,0,0,.6);opacity:0;transition:opacity .25s;pointer-events:none}#nombre.ve{opacity:1}
 #debug{position:fixed;left:6px;top:6px;margin:0;padding:6px 8px;font:10px/1.4 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.42);border-radius:4px;text-shadow:0 1px 2px #000;color:#e8f6ff;pointer-events:none;white-space:pre-wrap;max-width:calc(100vw - 20px)}#debug[hidden]{display:none}
-@media(max-width:560px){#barra{left:var(--m);flex-wrap:wrap;justify-content:flex-end}#pista{bottom:calc(var(--m) + 112px)}#barra button{padding:0 11px}}
+@media(max-width:560px){#barra{left:var(--m);justify-content:flex-end}#pista{bottom:calc(var(--m) + 66px)}#barra button{padding:0 12px}}
 @media(orientation:portrait){#portada{max-width:none}h1{font-size:clamp(84px,27vw,190px)}}
 @media(max-height:480px){h1{font-size:23vh}#portada{padding-bottom:18px}#lema{margin-bottom:14px;font-size:17px}#priv{margin-top:10px;font-size:13px}button{min-height:44px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
