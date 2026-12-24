@@ -65,18 +65,20 @@ def lactea(img,mask,D,T,V):
     acc=acc*amp; e=np.exp(-acc*1.25); img[:]=img*np.exp(-acc.max(-1,keepdims=True)*1.6)+(1-e)*255; mask[:]=np.maximum(mask,np.clip(acc.max(-1)*1.6,0,1)*.7)
 # ---------- galaxias: velocidad continua, y al final dejan de llegar
 _t=np.arange(96,127,1/96); _v=np.where(_t<122,2.6+.636*np.exp(.265*(_t-106)),0); _v[_t>=122]=np.interp(_t[_t>=122],[122,123,126],[2.6+.636*np.exp(4.24),40,16]); _d=np.cumsum(_v)/96; HR=_r(8).random((E.NG,80))
+# cada vez que una galaxia vuelve a salir lo hace en otro sitio y con otra forma, para que no se repita el dibujo
+_h=_r(21); HX,HY=_h.uniform(-9,9,(E.NG,80)),_h.uniform(-5.5,5.5,(E.NG,80)); HX+=np.sign(HX)*.42; HY+=np.sign(HY)*.2; HS=np.minimum(.24*(1-_h.random((E.NG,80)))**(-.5),1.15); HK=_h.integers(0,8,(E.NG,80)); HA=_h.uniform(0,np.pi,(E.NG,80)); HI=_h.uniform(.22,.95,(E.NG,80))
 def galaxias(img,mask,T,V):
     if T<101: return
     d=np.interp(T,_t,_d); sp=np.interp(T,_t,_v); acc=np.zeros((H,W,3),np.float32); n=np.floor((E.GZ-d)/26).astype(int); z=E.GZ-d-26*n; Tb=np.interp(E.GZ-26*(n+1),_d,_t); pr=np.where(Tb<118,.62+.03*(Tb-104).clip(0,13),1-ss(120.6,123.4,Tb)); S_=E.sprites(); f_=W/2/F; ent=float(ss(100.5,104.5,T))
     red=float(ss(121.8,124.4,T)); dim=float(1-ss(123.4,125.5,T))
     for i in np.argsort(-z):
         if HR[i,n[i]%80]>pr[i] or z[i]<.22: continue
-        P=V@np.array([E.GX[i],E.GY[i],z[i]])
+        q_=(i,n[i]%80); P=V@np.array([HX[q_],HY[q_],z[i]])
         if P[2]<.15: continue
-        x=P[0]/P[2]*f_+W/2; y=-P[1]/P[2]*f_+H/2; Rr=E.GS[i]/P[2]*f_
+        x=P[0]/P[2]*f_+W/2; y=-P[1]/P[2]*f_+H/2; Rr=HS[q_]/P[2]*f_
         if x<-Rr or x>W+Rr or y<-Rr or y>H+Rr: continue
-        fade=np.clip((26-z[i])/7,0,1)*np.clip((z[i]-.22)/.5,0,1)*ent; lv=0 if Rr>90 else 1 if Rr>16 else 2; I=S_[E.GK[i]][lv]; m=I.shape[0]; ca,sa=np.cos(E.GA[i]),np.sin(E.GA[i]); k=2*Rr/m
-        st=1+min(3.2,max(0,(sp/z[i]*.15-.25)))*np.clip(1.4-Rr/160,0,1); A=np.array([[ca,-sa*E.GI[i]],[sa,ca*E.GI[i]]])*k; rd=np.array([x-W/2,y-H/2]); rd/=np.linalg.norm(rd)+1e-6; A=(np.eye(2)+(st-1)*np.outer(rd,rd))@A
+        fade=np.clip((26-z[i])/7,0,1)*np.clip((z[i]-.22)/.5,0,1)*ent; lv=0 if Rr>90 else 1 if Rr>16 else 2; I=S_[HK[q_]][lv]; m=I.shape[0]; ca,sa=np.cos(HA[q_]),np.sin(HA[q_]); k=2*Rr/m
+        st=1+min(3.2,max(0,(sp/z[i]*.15-.25)))*np.clip(1.4-Rr/160,0,1); A=np.array([[ca,-sa*HI[q_]],[sa,ca*HI[q_]]])*k; rd=np.array([x-W/2,y-H/2]); rd/=np.linalg.norm(rd)+1e-6; A=(np.eye(2)+(st-1)*np.outer(rd,rd))@A
         ex=int(np.abs(A).sum(1).max()*m/2)+2; x0,y0,x1,y1=max(0,int(x-ex)),max(0,int(y-ex)),min(W,int(x+ex)),min(H,int(y+ex))
         if x1<=x0 or y1<=y0: continue
         M=np.c_[A,np.array([x-x0,y-y0])-A@np.array([m/2,m/2])].astype(np.float32); acc[y0:y1,x0:x1]+=cv2.warpAffine(I,M,(x1-x0,y1-y0),flags=cv2.INTER_LINEAR)*float(fade/st**.5*1.15)
@@ -140,7 +142,8 @@ def tierra(img,mask,T,V):
 def nave(img,mask,n,T,T0,V,z0,p,fin):
     f=int(round((T-T0)*24)); 
     if f>fin or f<-110: return
-    v=max(0,(T0-T)/6); lamina(img,mask,n,max(0,f),V,I3,math.exp(-(p*v+9*v*v)))
+    e=1+float(ss(20,80,f))*dict(iss=.12,hubble=.10,voy=.15)[n]/(z0*(1-f/143)**p) if 20<f<84 else 1.     # las láminas 0-83 se rindieron un pelo más lejos
+    v=max(0,(T0-T)/6); lamina(img,mask,n,max(0,f),V,I3,math.exp(-(p*v+9*v*v))*e)
 def luna(img,mask,T,V):
     f=int(round((T-30)*24))
     if f>261 or T<24: return
