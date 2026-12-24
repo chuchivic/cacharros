@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>¿De qué color es lo blanco?</title>
-<meta name="claude:search" content="Experiencia web en español sobre pintura al óleo, en cinco escenas que van de la noche al día. Se mueve una llama por un bodegón oscuro, se dirige un foco como en Caravaggio, se acerca la vista a un lazo de Velázquez, se funde un limón como haría Cabanel y se abre una ventana que cambia las sombras del negro al violeta. Incluye obras del Metropolitan de Savoldo, La Tour, Caravaggio, Velázquez, Cabanel y Monet, y lienzos para pintar.">
+<meta name="claude:search" content="Experiencia web en español sobre pintura al óleo, en nueve escenas que van de la noche al mediodía. Se mueve una llama por un bodegón oscuro, se dirige un foco como en Caravaggio, se acerca la vista a un lazo de Velázquez, se funde un limón como haría Cabanel y se abre una ventana que cambia las sombras del negro al violeta. Después se pinta contra el reloj, se mezcla una piel con cuatro colores, se hace un limón en doce pinceladas y se pinta una sábana al sol. Incluye obras de Savoldo, La Tour, Caravaggio, Velázquez, Cabanel, Monet, Zorn, Sargent y Sorolla.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
@@ -98,8 +98,37 @@ section{padding:clamp(64px,9vw,130px) var(--g)}.caja{max-width:1200px;margin:aut
 #nieve figure img{box-shadow:0 24px 44px -22px #1f1d40b0}figcaption{margin-top:12px;font-size:17px;line-height:1.4}
 #nieve .ancho{grid-column:1/-1;margin-inline:calc((100vw - 100%)/-2);width:100vw;height:clamp(180px,34vh,340px);object-fit:cover}
 @media(max-width:800px){#negro .caja,#nieve .caja{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:800px){.obra-ancha .caja,.taller,.taller.vuelta,#latour .caja,#v-texto,#r-texto,#f-par.dos{grid-template-columns:minmax(0,1fr)}.taller.vuelta .tela{order:0}.tela{width:calc(100% - 28px)}
-  .mandos{bottom:auto;top:clamp(20px,5vh,44px)}#latour figure{max-width:78%}.voz{min-height:0}}
+/* la mañana y la tarde */
+.dia{background:var(--fondo);color:var(--tinta)}.dia .tela{box-shadow:0 24px 44px -24px #0009}.dia .punta{border-color:#fff}
+.dia .puente{font:400 clamp(24px,2.6vw,34px)/1.2 var(--h);margin-top:clamp(56px,7vw,100px);max-width:1200px;text-wrap:balance}
+#s-horas{--fondo:#ddd8dc;--tinta:#2a2740}
+#h-obras{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,5fr);gap:clamp(24px,4vw,60px);align-items:end}#h-obras>div{align-self:center}
+#h-taller{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(22px,4vw,56px);align-items:center;max-width:1200px;margin:clamp(60px,8vw,120px) auto 0}
+#h-ve{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:20px;max-width:330px}#h-modelo{display:block;width:100%;aspect-ratio:5/4}
+#h-son{font:400 26px/1.15 var(--h);margin-top:10px}
+.reg{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;max-width:380px}
+#s-zorn{--fondo:#cdb48a;--tinta:#2a1a10}
+#z-obra{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(24px,5vw,80px);align-items:center}
+#z-taller{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(22px,4vw,56px);align-items:center;max-width:1200px;margin:clamp(60px,8vw,110px) auto 0}
+#z-taller .tela{aspect-ratio:700/430;width:100%;border-radius:60px 24px 90px 40px/50px 30px 70px 60px;overflow:hidden}
+#z-pieles{display:flex;gap:10px;margin-top:18px}#z-pieles button{padding:0;width:66px;height:66px;min-height:0;border-radius:50%;overflow:hidden;border:0}#z-pieles button[aria-pressed=true]{outline:3px solid var(--tinta);outline-offset:3px}
+#z-par{display:grid;grid-template-columns:1fr 1fr;margin-top:20px;border-radius:40px 26px 46px 24px/28px 40px 26px 44px;overflow:hidden;box-shadow:inset 0 0 0 1.4px #2a1a1066}#z-par span{min-height:128px;display:flex;align-items:flex-end;padding:14px 18px;font-size:17px;line-height:1.2}
+#z-truco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:center;max-width:1200px;margin:clamp(60px,8vw,110px) auto 0}
+#z-gris{display:block;width:100%;height:auto;background:#e9e7e4;border-radius:12px 20px 14px 22px}#z-gris g{transition:opacity .9s}#z-gris.solo .otros{opacity:0}
+#z-verdad{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,5fr);gap:clamp(24px,6vw,100px);align-items:end;margin-top:clamp(60px,8vw,110px)}
+#s-doce{--fondo:#1d2822;--tinta:#ece6d3}
+#d-obra{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,80px);align-items:end}#d-obra>div>img{margin-top:32px}
+#d-n{position:absolute;right:18px;bottom:8px;font:400 clamp(48px,7vw,92px)/1 var(--h);color:#f6edd6;text-shadow:0 2px 14px #000;pointer-events:none}
+#d-puntos{display:flex;gap:6px;margin-top:18px}#d-puntos i{width:20px;height:11px;border-radius:50% 60% 40% 55%;background:#e8cf57;rotate:-14deg}#d-puntos i.ya{background:none;box-shadow:inset 0 0 0 1.4px #ece6d38c}
+#d-quedan{font:400 26px/1.15 var(--h);margin-top:10px}
+#s-mediodia{--fondo:#faf5e6;--tinta:#17365c}
+#s-obra{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(24px,5vw,70px);align-items:end}
+#s-taller{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(22px,4vw,60px);align-items:center;max-width:1200px;margin:clamp(60px,8vw,120px) auto 0}
+#s-taller .tela{aspect-ratio:5/6;width:min(100%,calc(88svh*.8333))}#s-viento{position:absolute;inset:0;pointer-events:none;opacity:0}
+#s-colores{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}#s-colores small{display:block;font-size:15px;font-weight:400;padding-left:27px}#s-colores button{text-align:left}
+#s-bata{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,4fr);gap:clamp(20px,4vw,56px);align-items:end;margin-top:clamp(60px,8vw,120px)}
+@media(max-width:800px){#h-obras,#h-taller,#z-obra,#z-taller,#z-truco,#z-verdad,#d-obra,#s-obra,#s-taller,#s-bata,.obra-ancha .caja,.taller,.taller.vuelta,#latour .caja,#v-texto,#r-texto,#f-par.dos{grid-template-columns:minmax(0,1fr)}.taller.vuelta .tela{order:0}.tela{width:calc(100% - 28px)}
+  .mandos{bottom:auto;top:clamp(20px,5vh,44px)}#latour figure{max-width:78%}.voz{min-height:0}#h-ve{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;max-width:none;align-items:center}#h-obras figure:first-child,#s-bata .tira{max-width:78%}#z-taller .tela{width:calc(100% - 28px)}#s-taller .tela{width:calc(100% - 28px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -183,12 +212,65 @@ section{padding:clamp(64px,9vw,130px) var(--g)}.caja{max-width:1200px;margin:aut
   <div><h2>La sombra de la nieve</h2><p>El color de esta página es el de esa sombra. Monet la puso sobre una nieve que todos diríamos blanca.</p><p>No fue una ley. Él mismo usó algo de negro en <cite>La estación de Saint-Lazare</cite>. Y tampoco fue de golpe: ya se pintaba al aire libre antes de que en 1841 se patentara el tubo de metal, que lo hizo más fácil.</p></div>
   <img class="ancho" src="obras/monet-sombra.webp" width="1000" height="440" loading="lazy" alt="La sombra de un almiar ampliada: pinceladas azules, violetas y rosadas.">
 </div></section>
+<section id="s-horas" class="dia"><div class="caja">
+  <div id="h-obras">
+  <figure><a href="https://www.metmuseum.org/art/collection/search/437124"><img src="obras/monet-ruan.webp" width="1000" height="1537" loading="lazy" alt="Fachada de la catedral de Ruan a pleno sol, hecha de costras de blanco, crema, rosa y azul."></a><figcaption><cite>La catedral de Ruan: el pórtico (al sol)</cite>. Claude Monet, 1894. Óleo sobre lienzo. The Metropolitan Museum of Art.</figcaption></figure>
+  <div><h2>El modelo no se está quieto</h2><p>Entre 1892 y 1893 Monet pintó más de treinta vistas de esta fachada. Tenía varios lienzos a la vez y cambiaba de uno a otro según avanzaba el día. Después los terminó en su estudio.</p><p>En Londres hizo lo mismo con el Parlamento. Del edificio queda poco más que la niebla.</p></div>
+  <figure><a href="https://www.metmuseum.org/art/collection/search/437128"><img src="obras/monet-parlamento.webp" width="1500" height="1323" loading="lazy" alt="El Parlamento de Londres, una silueta azul entre niebla violeta, con un resplandor naranja."></a><figcaption><cite>El Parlamento de Londres (efecto de niebla)</cite>. Claude Monet, 1903-04. Óleo sobre lienzo. The Metropolitan Museum of Art.</figcaption></figure></div>
+  </div>
+  <div id="h-taller">
+    <div><h3>Pinta antes de que anochezca</h3><p id="h-dice">El día dura minuto y medio. El pincel coge el color que hay en ese sitio a esa hora. Tú eliges dónde y cuándo.</p>
+      <div id="h-ve"><canvas id="h-modelo" role="img" aria-label="El bodegón, con la luz de cada hora"></canvas><div><p id="h-son"></p><label><input id="h-hora" type="range" min="7" max="21" step=".05" value="9" aria-label="Hora del día"></label></div></div>
+      <label class="reg">Pincel <input id="h-ancho" type="range" min="7" max="42" value="20"></label>
+      <div class="fila"><button id="h-pausa">Poner el reloj</button><button id="h-ver">Ver cómo se hace</button></div><p id="h-voz" class="voz" aria-live="polite"></p></div>
+    <div class="tela"><canvas id="horas" tabindex="0" role="img" aria-label="Lienzo con el bodegón dibujado a carboncillo. Flechas para mover el pincel, Espacio para apoyarlo o levantarlo."></canvas></div>
+  </div>
+<p class="puente caja">La luz va a parar un rato. Los tubos de pintura, también: quedan cuatro.</p>
+</section>
+
+<section id="s-zorn" class="dia"><div class="caja">
+  <div id="z-obra"><figure><img src="obras/zorn-detalle.webp" width="560" height="420" loading="lazy" alt="Detalle: una paleta con un toque rojo, uno ocre, uno blanco y uno negro."><figcaption><a href="https://commons.wikimedia.org/wiki/Category:Self-portrait_with_model_by_Anders_Zorn"><cite>Autorretrato con modelo</cite></a> (detalle). Anders Zorn, 1896. Óleo sobre lienzo. Nationalmuseum, Estocolmo.</figcaption></figure>
+  <div><h2>Rojo, ocre, blanco y negro</h2><p>Zorn se retrató con la paleta en la mano y en la paleta puso cuatro colores. De cuadros como este viene la leyenda de que no usaba más.</p><p>Con esos cuatro sale una piel, y no solo una.</p></div></div></div>
+  <div id="z-taller"><div class="tela"><canvas id="z-paleta" tabindex="0" role="img" aria-label="Paleta de madera con cuatro montones: blanco, ocre, bermellón y negro. También puedes mezclar con los botones."></canvas></div>
+    <div><h3>Mezcla una piel</h3><p>Pasa el pincel por los montones y revuélvelo en la madera, o echa pizcas con los botones.</p>
+      <div id="z-pieles" role="group" aria-label="Piel que buscas"><button data-p="infanta" aria-label="La infanta de Velázquez"><img src="obras/piel-infanta.webp" width="150" height="150" loading="lazy" alt=""></button><button data-p="bacon" aria-label="La señora Bacon, de Zorn"><img src="obras/piel-bacon.webp" width="150" height="150" loading="lazy" alt=""></button><button data-p="pareja" aria-label="Juan de Pareja, de Velázquez"><img src="obras/piel-pareja.webp" width="150" height="150" loading="lazy" alt=""></button><button data-p="zorn" aria-label="Zorn, por él mismo"><img src="obras/piel-zorn.webp" width="150" height="150" loading="lazy" alt=""></button></div>
+      <div id="z-par"><span id="z-suyo"></span><span id="z-mio"></span></div><p id="z-voz" class="voz" aria-live="polite"></p>
+      <div id="z-tubos" class="fila" role="group" aria-label="Echar una pizca"></div><div class="fila"><button id="z-trapo">Limpiar el pincel</button><button id="z-ver">Ver cómo se mezcla</button></div></div></div>
+  <div id="z-truco"><svg id="z-gris" viewBox="0 0 600 380" role="img" aria-label="Una pincelada gris rodeada de pinceladas ocres y rojas"><g class="otros" fill="none" stroke-linecap="round" stroke-width="62"><path stroke="#b9812f" d="M-20 30Q200 5 340 36T640 20M-20 205Q60 190 130 214M470 190Q560 180 640 204"/><path stroke="#c9402a" d="M-20 90Q180 70 330 96T640 78M-20 262Q70 250 150 272M450 255Q550 240 640 262"/><path stroke="#c4903c" d="M-20 150Q90 130 200 148M400 140Q520 124 640 146M-20 324Q240 300 380 326T640 316"/><path stroke="#a8321f" d="M-20 380Q240 362 400 382T640 372"/></g><path fill="none" stroke="var(--gris)" stroke-width="112" stroke-linecap="round" d="M222 214Q300 192 380 212"/></svg>
+    <div><h3>¿Y ese azul?</h3><p>La mancha del centro lleva negro, blanco y una pizca de ocre. Rodeada de rojo y ocre, a mucha gente le parece azulada.</p><div class="fila"><button id="z-tapa">Tapar el ocre y el rojo</button></div><p id="z-gvoz" class="voz" aria-live="polite"></p></div></div>
+  <div class="caja" id="z-verdad"><div><h3>Ahora, la verdad</h3><p>Zorn usaba más colores. El estudio técnico de Emma Jansson encontró también azul cobalto y verdes, según las reseñas que hemos leído. Y mira el suelo de la señora Bacon: ese azul no sale de cuatro tubos.</p><p>La leyenda exagera. El ejercicio sigue siendo buenísimo.</p></div>
+  <figure><a href="https://www.metmuseum.org/art/collection/search/437966"><img src="obras/zorn-bacon.webp" width="1100" height="1742" loading="lazy" alt="Una mujer sentada con un vestido claro abraza a un perro. El suelo y el fondo son azules."></a><figcaption><cite>Mrs. Walter Rathbone Bacon</cite>. Anders Zorn, 1897. Óleo sobre lienzo. The Metropolitan Museum of Art.</figcaption></figure></div>
+<p class="puente caja">Con pocos colores se puede. Con pocas pinceladas, ahora lo vemos.</p>
+</section>
+
+<section id="s-doce" class="dia"><div class="caja"><div id="d-obra">
+  <figure><a href="https://www.metmuseum.org/art/collection/search/12477"><img src="obras/sargent.webp" width="1300" height="1786" loading="lazy" alt="Tres hermanas vestidas de blanco en un sofá, en un salón a oscuras."></a><figcaption><cite>Las hermanas Wyndham</cite>. John Singer Sargent, 1899. Óleo sobre lienzo. The Metropolitan Museum of Art.</figcaption></figure>
+  <div><h2>Lo que parece fácil</h2><p>Mira la seda de cerca. Son barridos largos, puestos una vez y dejados en paz. Parece que Sargent lo hizo en una tarde.</p><p>Quienes lo vieron pintar cuentan otra cosa. Si algo no salía, lo raspaba entero y volvía a empezar.</p><img src="obras/sargent-seda.webp" width="1300" height="840" loading="lazy" alt="Detalle de las faldas: pinceladas largas de blanco, crema y verde grisáceo."></div></div></div>
+  <div class="taller"><div class="tela"><canvas id="doce" tabindex="0" role="img" aria-label="Lienzo con un limón a carboncillo. Flechas para mover el pincel, Espacio para apoyarlo o levantarlo."></canvas><span id="d-n" aria-hidden="true"></span></div>
+    <div><h3>Un limón en doce pinceladas</h3><p>Cada vez que levantas el pincel, cuenta una. No se retoca, pero se puede raspar todo. Lo de doce es cosa nuestra; lo de raspar, de Sargent.</p>
+      <div id="d-puntos" aria-hidden="true"></div><p id="d-quedan" aria-live="polite"></p>
+      <div id="d-colores" class="fila" role="group" aria-label="Color"></div><label class="reg" style="margin-top:12px">Pincel <input id="d-ancho" type="range" min="7" max="46" value="32"></label>
+      <p id="d-voz" class="voz" aria-live="polite"></p><div class="fila"><button id="d-raspa">Raspar todo</button><button id="d-otra">Repetir las mías</button><button id="d-ver">Ver otras doce</button></div></div></div>
+<p class="puente caja">Ya está bien de salones a oscuras. Vamos fuera.</p>
+</section>
+
+<section id="s-mediodia" class="dia"><div class="caja"><div id="s-obra">
+  <figure><img src="obras/sorolla-paseo.webp" width="1280" height="1296" loading="lazy" alt="Dos mujeres vestidas de blanco pasean por la orilla, con velos, sombrilla y viento."><figcaption><a href="https://commons.wikimedia.org/wiki/Category:Strolling_along_the_Seashore_by_Joaqu%C3%ADn_Sorolla"><cite>Paseo a orillas del mar</cite></a>. Joaquín Sorolla, 1909. Óleo sobre lienzo. Museo Sorolla, Madrid.</figcaption></figure>
+  <div><h2>Mediodía</h2><p>Verano de 1909, playa de Valencia. Sorolla pinta a Clotilde, su mujer, y a María, su hija mayor, vestidas de blanco.</p><p>Busca el blanco. En las faldas hay azul, en los velos hay arena y la sombrilla tira a rosa. Si preguntas de qué color es el vestido, todo el mundo dice que blanco.</p></div></div></div>
+  <div id="s-taller"><div><h3>Una sábana al sol</h3><p>Está tendida en la playa y hace aire. Elige con qué blanco pintas cada pliegue. El de tubo no está.</p>
+      <div id="s-colores" role="group" aria-label="Blancos"></div><label class="reg" style="margin-top:12px">Pincel <input id="s-ancho" type="range" min="6" max="36" value="16"></label>
+      <p id="s-voz" class="voz" aria-live="polite"></p><div class="fila"><button id="s-aire" hidden>Que le dé el aire</button><button id="s-ver">Ver cómo se hace</button><button id="s-otra">Empezar otra vez</button></div></div>
+    <div class="tela"><canvas id="mediodia" tabindex="0" role="img" aria-label="Lienzo con una sábana tendida en la playa. Flechas para mover el pincel, Espacio para apoyarlo o levantarlo."></canvas><canvas id="s-viento" aria-hidden="true"></canvas></div></div>
+  <div class="caja" id="s-bata"><figure><img src="obras/sorolla-bata.webp" width="1280" height="2017" loading="lazy" alt="Dos mujeres en una caseta de playa; a la izquierda, una sábana hinchada por el viento."><figcaption><a href="https://commons.wikimedia.org/wiki/Category:After_the_Bath,_the_Pink_Robe_by_Joaqu%C3%ADn_Sorolla"><cite>La bata rosa</cite></a>. Joaquín Sorolla, 1916. Óleo sobre lienzo. Museo Sorolla, Madrid.</figcaption></figure>
+  <img class="tira" src="obras/sorolla-sabana.webp" width="420" height="1240" loading="lazy" alt="Detalle de la sábana: azul, lila y unas manchas de crema donde da el sol."><div><h3>Él también tendió una</h3><p>La sábana de la izquierda es azul y lila casi entera. Solo es crema en los tres o cuatro sitios donde se cuela el sol.</p></div></div>
+</section>
 </main>
 <script src="pintura.js"></script>
 <script src="limon.js"></script>
 <script src="cuarto.js"></script>
 <script src="mano.js"></script>
 <script src="noche.js"></script>
+<script src="tarde.js"></script>
 <script src="ventana.js"></script>
 </body>
 </html>

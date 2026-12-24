@@ -32,8 +32,8 @@ let dir=[-.62,-.55,.56];
   const pon=n=>{cual=n;pulsa(Object.values(b),b[n])};
   const llama=()=>{d=[...dir];if(d[1]>-.12)d=[Math.sign(d[0]||-1)*.8,-.2,.56];const i=$('#g-llama').style,k=Math.min(46/Math.abs(d[0]||.01),44/Math.abs(d[1]));i.left=50+d[0]*k+'%';i.top=52+d[1]*k+'%';if(m.S){m.S.luz=[...d];m.S.rever=true}};
   const base=(m)=>{const r=azar(4),S=m.S;S.zona=null;const L=[];
-    for(let i=0;i<90;i++){const x=(i*.618%1)*1100-50,y=(i*.755%1)*500,a=-.6+r()*.7,l=130;L.push({q:Q({sombra:7,negro:.7+r()*.7,ocre:.6+r()*1.2}),R:52,l:.75,p:[[x-Math.cos(a)*l,y-Math.sin(a)*l,.8],[x,y+8,.8],[x+Math.cos(a)*l,y+Math.sin(a)*l,.7]]})}
-    for(let i=0;i<60;i++){const x=(i*.618%1)*1100-50,y=520+(i*.755%1)*300;L.push({q:Q({sombra:5,ocre:2.4+r(),blanco:.6+r()*.5,negro:.35}),R:36,l:.8,p:[[x-130,y+r()*14,.8],[x,y,.8],[x+130,y-r()*14,.7]]})}
+    for(let i=0;i<90;i++){const x=(i*.75488%1)*1100-50,y=(i*.56984%1)*500,a=-.6+r()*.7,l=130;L.push({q:Q({sombra:7,negro:.7+r()*.7,ocre:.6+r()*1.2}),R:52,l:.75,p:[[x-Math.cos(a)*l,y-Math.sin(a)*l,.8],[x,y+8,.8],[x+Math.cos(a)*l,y+Math.sin(a)*l,.7]]})}
+    for(let i=0;i<60;i++){const x=(i*.75488%1)*1100-50,y=520+(i*.56984%1)*300;L.push({q:Q({sombra:5,ocre:2.4+r(),blanco:.6+r()*.5,negro:.35}),R:36,l:.8,p:[[x-130,y+r()*14,.8],[x,y,.8],[x+130,y-r()*14,.7]]})}
     L.push({haz:S=>{S.seca(.5);S.zona=zona}});
     for(let i=0;i<17;i++){const v=-.8+i*.1;L.push({q:LISO,R:17,l:.9,p:[-1.1,-.4,.3,1.15].map(u=>[...Limon.mundo(u,v),.75])})}
     L.push({haz:S=>{S.seca(.35);llama()}});m.tapa=true;L.push({haz:()=>{m.tapa=false}});m.cola=L;m.deprisa=true;usa={claro:0,oscuro:0}};
@@ -47,7 +47,7 @@ let dir=[-.62,-.55,.56];
       texto('#g-voz',s<13?'Todavía es una pegatina. Ponle más claro, o más oscuro.':r>.62?'Ya se puede coger con la mano.':r<-.15?'También es un limón, pero su llama está al otro lado.':!usa.oscuro?'Falta el oscuro, en el lado que no ve la llama.':!usa.claro?'Falta el claro, donde da la llama.':'Va cogiendo peso. Mira dónde está la llama.')})}});
   b.claro.onclick=()=>pon('claro');b.oscuro.onclick=()=>pon('oscuro');
   $('#g-otra').onclick=()=>{base(m);texto('#g-voz','Otra vez plano.')};
-  $('#g-ver').onclick=()=>{const r=azar(9),L=[],J=a=>(r()-.5)*2*a;for(let i=0;i<120;i++){const s=J(.95),u0=-.95+r()*1.3,u1=Math.min(1.05,u0+.35+r()*.3),um=(u0+u1)/2,P=Limon.mundo(um,s*Limon.radio(um)*.94),n=Limon.normal(...P);if(!n)continue;const k=n[0]*d[0]+n[1]*d[1]+n[2]*d[2]+J(.1);
+  $('#g-ver').onclick=()=>{if(!m.S||m.tapa)return;const r=azar(9),L=[],J=a=>(r()-.5)*2*a;for(let i=0;i<120;i++){const s=J(.95),u0=-.95+r()*1.3,u1=Math.min(1.05,u0+.35+r()*.3),um=(u0+u1)/2,P=Limon.mundo(um,s*Limon.radio(um)*.94),n=Limon.normal(...P);if(!n)continue;const k=n[0]*d[0]+n[1]*d[1]+n[2]*d[2]+J(.1);
       L.push({k,q:k>.72?CLARO:k>.42?MEDIO:k>.2?LISO:OSCURO,R:k>.8?10:15,l:.75,p:[0,.33,.66,1].map(t=>{const u=mez(u0,u1,t);return[...Limon.mundo(u,s*Limon.radio(u)*.9),.6]})})}
     L.sort((a,b)=>a.k-b.k);L.push({haz:()=>texto('#g-voz','Claro, medio, oscuro. No hay más truco.')});m.cola=L;m.ritmo=.6;texto('#g-voz','')};
   llama();new IntersectionObserver(e=>{if(e[0].isIntersecting&&!m.n)llama()}).observe($('#grisalla'));window.pruebaG={m,juzga};
