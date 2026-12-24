@@ -138,6 +138,7 @@ Necesitan Node y Playwright. Desde esta carpeta:
 - `node pruebas/replay.cjs salida.jpg datos '[["puno",0,60,2]]' 10,20`: pasa lo grabado por la página, fotograma a fotograma, y hace capturas. Con `limpia` en la consulta solo se ve el borrado; con `sinmedir`, se salta la calibración.
 - `node pruebas/borrado.cjs salida.jpg datos cara`: la tabla del borrado. El vídeo se graba con `Q='w=720&h=1280&selfi' node pruebas/graba.cjs datos cara`.
   Con `lado` en lugar de `cara`, la mano al borde de la cara y ya puesta desde el principio.
+- `node pruebas/lado.cjs carpeta nombre`: si la mano dibujada es la derecha o la izquierda que toca, también al cambiar de una a otra.
 - `node pruebas/ritmo.cjs video.webm 4`: medidas por segundo y retardo, con el procesador cuatro veces más lento.
 - `node pruebas/estudio.cjs salida.jpg '[{"pose":"garra","gui":75}]'`: la mano en un plató. Con `Q=mano=hueso` delante, otra mano.
 - `node pruebas/app.cjs carpeta video.webm`: la página entera con una cámara fingida.

@@ -91,7 +91,7 @@ export function apertura(O) {
 // ---- seguimiento ------------------------------------------------------------------------------------------------------------------
 let serie = 0;
 export class Mano {
-  constructor(prop) { this.id = ++serie; this.prop = prop; this.q = null; this.voto = 0; this.n = 0; this.t = -1e9; this.act = 0; this.ref = { th: new Float64Array(NP), w: new Float64Array(NP) };
+  constructor(prop) { this.id = ++serie; this.prop = prop; this.q = null; this.voto = 0; this.contra = 0; this.n = 0; this.t = -1e9; this.act = 0; this.ref = { th: new Float64Array(NP), w: new Float64Array(NP) };
     const e = r => new Eje({ ruido: r, calma: .035, brio: 22, v0: .1 }); this.fx = Array.from({ length: 21 }, () => e(.0009)); this.fy = Array.from({ length: 21 }, () => e(.0009)); this.fz = Array.from({ length: 21 }, () => new Eje({ ruido: .004, calma: .05, brio: 8, v0: .35 })); this.sos = [0, 0, 0, 0, 0]; }
   // h: puntos del modelo; ts: instante de la imagen (ms)
   mide(h, ts, asp, filtra = true, f = focal(asp)) {
@@ -99,7 +99,9 @@ export class Mano {
     if (filtra) { const l = h.l.map((p, i) => { this.fx[i].mide(p[0] * asp, ts); this.fy[i].mide(p[1], ts); this.fz[i].mide(p[2] * asp, ts); return [this.fx[i].x / asp, this.fy[i].x, this.fz[i].x / asp]; }); h = { ...h, l }; }
     const conf = this.confia(h, asp), O = observa(h, asp, conf); O.asp = asp; O.h = h; this.O = O; this.esc = O.esc; const ye = yemas(h, asp, O.esc), kt = contacto(ye); O.toca = kt > .02 ? { i: 8 + 4 * ye.k, w: kt } : null;
     // ¿izquierda o derecha? Votan la etiqueta y, sobre todo, qué mano explica mejor lo que se ve sin salirse de los topes
-    const duda = this.n < 4 || (this.n % 9 === 0 && Math.abs(this.voto) < 14); if (duda) { const a = arranca(h, this.prop, O, f, 1), b = arranca(h, this.prop, O, f, -1), r = Math.log(b.c / a.c); this.voto = clamp(this.voto + clamp(r * 3, -3, 3) + (h.left ? -1 : 1) * clamp((h.score - .5) * 2) * 1.2, -16, 16); const gana = this.voto >= 0 ? a : b; if (!this.q || (this.q.s > 0) !== this.voto >= 0) { if (!this.q || Math.abs(this.voto) > 3) { this.q = gana.q; this.salto = true; } } }
+    // La etiqueta casi nunca falla tres veces seguidas: si contradice a la mano que se lleva, puede ser la otra, y se vuelve a examinar por muy seguro que estuviera
+    this.contra = this.q && h.score > .7 && (h.left ? -1 : 1) !== this.q.s ? this.contra + 1 : 0; if (this.contra === 3) this.voto = clamp(this.voto, -1, 1);
+    const duda = this.n < 4 || this.contra === 3 || (this.contra > 3 && this.n % 2 === 0) || (this.n % 9 === 0 && Math.abs(this.voto) < 14); if (duda) { const a = arranca(h, this.prop, O, f, 1), b = arranca(h, this.prop, O, f, -1), r = Math.log(b.c / a.c); this.voto = clamp(this.voto + clamp(r * 3, -3, 3) + (h.left ? -1 : 1) * clamp((h.score - .5) * 2) * 1.2, -16, 16); const gana = this.voto >= 0 ? a : b; if (!this.q || (this.q.s > 0) !== this.voto >= 0) { if (!this.q || this.n < 4 || Math.abs(this.voto) > 3) { this.q = gana.q; this.salto = true; } } }
     const q = this.q; let ref = null; if (this.n && !this.salto) { ref = this.ref; ref.th.set(q.th); const s = mix(5, 45, this.act) * G * Math.sqrt(dt / .033); for (let k = 6; k < NP; k++) ref.w[k] = 1 / s; ref.w[6] = 1 / mix(.05, .4, this.act); }
     let r = ajusta(q, this.prop, O, f, ref, 7); const e = this.error();
     if (e > .06 || (this.n % 5 === 0 && e > .035) || (O.toca?.w > .8 && this.sepa(O.toca.i) > .34)) { const o = arranca(h, this.prop, O, f, q.s); let sal = 0; if (ref) for (let k = 7; k < NP; k++) sal += ((o.q.th[k] - ref.th[k]) / (40 * G)) ** 2; if ((this.error(o.q) < e * .75 || O.toca?.w > .8) && o.c + sal < r.c * .8) { this.q = o.q; r = ajusta(this.q, this.prop, O, f, ref, 3); } }      // atascado en una postura mala: se vuelve a empezar
@@ -110,6 +112,8 @@ export class Mano {
     if (!this.vis || this.n < 2) this.vis = this.q.copia(); else { const v = this.vis, d = 1050 * G * dt; for (let k = 6; k < NP; k++) v.th[k] += k === 6 ? (this.q.th[k] - v.th[k]) * .5 : clamp(this.q.th[k] - v.th[k], -d, d); v.R = this.q.R; v.t = this.q.t; v.s = this.q.s; }
     this.J = puntosCam(this.vis, this.prop); return this;
   }
+  // tras una ausencia puede volver la otra mano: se empieza sin dar nada por sabido
+  olvida() { for (const f of [...this.fx, ...this.fy, ...this.fz]) f.olvida(); this.q = this.vis = this.ant = this.brazo2 = null; this.voto = this.contra = this.n = 0; }
   confia(h, asp) { const w = new Array(21); for (let i = 0; i < 21; i++) { const p = h.l[i], m = Math.min(p[0], 1 - p[0], p[1], 1 - p[1]); w[i] = mix(.12, 1, suave(-.03, .012, m)); } return w; }
   sepa(i) { const C = puntosCam(this.q, this.prop, {}).C; return largo(menos(C[4], C[i])); }
   // distancia media entre lo dibujado y lo medido, en largos de palma
