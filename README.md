@@ -60,6 +60,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
 | [Trazo](https://chuchivic.github.io/cacharros/trazo/) ([código](trazo/)) | Cuatro siglos de dibujo, de Leonardo a Van Gogh. Prueba sus materiales, calca sus hojas y mira cómo es tu línea. |
 | [¿De qué color es lo blanco?](https://chuchivic.github.io/cacharros/blanco/) ([código](blanco/)) | Un bodegón de la llama al mediodía. Pintas al óleo en el navegador, al lado de Savoldo, Velázquez, Monet, Zorn, Sargent y Sorolla. |
+| [El color inocente](https://chuchivic.github.io/cacharros/color/) ([código](color/)) | Por qué ningún color está solo, del telar al óleo. Con Chevreul, Emilio Sala, Josef Albers y cuatro cuadros que se dejan tocar. |
 | [Pensar a mano](https://chuchivic.github.io/cacharros/pensar-a-mano/) ([código](pensar-a-mano/)) | Una sola hoja y seis ejercicios para averiguar qué piensas dibujando. Al final, la hoja se redibuja sola. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
 
