@@ -18,7 +18,7 @@ return class Mano{
     const xy=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*S.W,(e.clientY-r.top)/r.height*S.H]};
     const abre=(x,y,p)=>{if(this.cola.length){if(o.espera){this.deprisa=true;o.espera();return false}if(this.deprisa||this.tapa)return false;this.cola=[]}if(o.empieza&&o.empieza(this,x,y)===false)return false;g.baja(x,y,p,this.R());v=p;ux=x;uy=y;ut=performance.now();return true};
     const sigue=(x,y,e,esc)=>{const t=e.timeStamp||performance.now(),d=Math.hypot(x-ux,y-uy)/esc;if(d<.4)return;const vel=d/Math.max(1,t-ut),m=e.pointerType==='pen'&&e.pressure?lim(e.pressure*1.25,.1,1):lim(.82-vel*.13,.4,.82);v=mez(v,m,.25);ux=x;uy=y;ut=t;g.mueve(x,y,v)};
-    const cierra=()=>{g.sube();id=null;tecla=false;this.n++;o.acaba?.(this)};
+    const cierra=()=>{g.sube();id=null;tecla=false;this.n++;o.acaba?.(this);if(o.percance)Percance.mira(this,o.percance,ux,uy)};
     cv.addEventListener('pointerdown',e=>{if(e.button||id!=null)return;if(tecla)cierra();const p=e.pointerType==='pen'&&e.pressure?lim(e.pressure*1.25,.1,1):.62;if(abre(...xy(e),p)){id=e.pointerId;try{cv.setPointerCapture(id)}catch{}}punta.style.opacity=0});
     cv.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const l=e.getCoalescedEvents?.()||[],s=S.W/cv.clientWidth;for(const x of l.length?l:[e])sigue(...xy(x),x,s)});
     const fin=e=>{if(e.pointerId===id)cierra()};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);

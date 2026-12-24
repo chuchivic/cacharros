@@ -40,7 +40,7 @@ let dir=[-.62,-.55,.56];
   let zona;
   const juzga=()=>{const S=m.S,A=[],B=[];for(let y=230;y<680;y+=14)for(let x=270;x<760;x+=14){const n=Limon.normal(x,y);if(!n)continue;const i=(Math.round(y*E)*S.W+Math.round(x*E))*4;A.push(Math.max(0,n[0]*d[0]+n[1]*d[1]+n[2]*d[2]));B.push(S.rgb[i]*.3+S.rgb[i+1]*.6+S.rgb[i+2]*.1)}
     const md=a=>a.reduce((s,v)=>s+v,0)/a.length,a=md(A),b2=md(B);let c=0,x=0,y=0;A.forEach((v,i)=>{const p=v-a,q=B[i]-b2;c+=p*q;x+=p*p;y+=q*q});return[c/Math.sqrt(x*y+1e-9),Math.sqrt(y/B.length)]};
-  const m=new Mano($('#grisalla'),{W:800,H:640,E,fondo:Q({sombra:6,ocre:1.2,negro:.9}),ancho:()=>15*PX(),
+  const m=new Mano($('#grisalla'),{W:800,H:640,E,percance:{s:'llama',tipos:['gota','salpica'],libre:true},fondo:Q({sombra:6,ocre:1.2,negro:.9}),ancho:()=>15*PX(),
     prepara:m=>{zona=new Uint8Array(800*640);for(let y=0;y<640;y++)for(let x=0;x<800;x++)zona[y*800+x]=Limon.dentro(x/E,y/E)?1:0;base(m)},
     empieza:m=>{m.pincel.moja(cual==='claro'?CLARO:OSCURO,.8,0);usa[cual]++},
     acaba:m=>{requestAnimationFrame(()=>{const[r,s]=juzga(),n=usa.claro+usa.oscuro;if(n<4)return;

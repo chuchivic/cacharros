@@ -33,7 +33,7 @@ let hayGL=false;
   const acaba=()=>{anda=false;fin=true;rot('Otro día');texto('#h-voz',cuenta())};
   const tic=t=>{if(!anda)return;const d=Math.min(400,t-ant);ant=t;h=Math.min(21,h+d/1000*14/DURA);dime();if(Math.abs(h-fh)>.045)pinta();if(h>=21)acaba();else requestAnimationFrame(tic)};
   const corre=()=>{if(anda||calma)return;anda=true;fin=false;rot('Parar el reloj');ant=performance.now();requestAnimationFrame(tic)};
-  const m=new Mano(cv,{W,H,fondo:Q({blanco:7,ocre:2.2,sombra:.6}),ancho:()=>+$('#h-ancho').value*PX(),prepara:m=>{m.S.luz=[-.6,-.5,.6];dibujo()},
+  const m=new Mano(cv,{W,H,percance:{s:'horas',tipos:['gota','salpica','manga']},fondo:Q({blanco:7,ocre:2.2,sombra:.6}),ancho:()=>+$('#h-ancho').value*PX(),prepara:m=>{m.S.luz=[-.6,-.5,.6];dibujo()},
     empieza:(m,x,y)=>{if(!c.listo)return false;if(guiada){guiada=false;texto('#h-voz','');corre()}if(!empezado){empezado=true;corre()}R=m.R();m.pincel.moja(color(x/W,y/H),1,0)},
     gesto:{baja:(x,y,p,r)=>{marca(x,y,r);m.pincel.baja(m.S,x,y,p,r,0)},mueve:(x,y,p)=>{marca(x,y,R);m.pincel.mueve(x,y,p)},sube:()=>m.pincel.sube()},acaba:()=>{if((calma||fin)&&!guiada)texto('#h-voz',cuenta())}});
   const nuevo=()=>{m.cola=[];m.S?.limpia();hechas.fill(0);h=7;fin=false;empezado=false;guiada=false;anda=false;rot('Poner el reloj');texto('#h-voz','');dime();pinta()};
@@ -81,7 +81,7 @@ let hayGL=false;
 /* ---------- 8. doce pinceladas ---------- */
 {
   const E=.72,W=720,H=576,T=[['sombra','Sombra',{sombra:4,laca:.7,ultramar:.7,ocre:.6}],['hondo','Limón en sombra',{ocre:4.5,sombra:1.1,amarillo:2.2}],['limon','Limón',{amarillo:7,ocre:1.6,blanco:.3}],['claro','Limón al sol',{amarillo:6,blanco:4.5}],['luz','Luz',{blanco:12,amarillo:.7}]].map(([n,t,o])=>[n,t,Q(o)]);
-  let serie=[],act=null,cual='limon',modo='pinta';const X=Limon.mundo;
+  let serie=[],act=null,cual='limon',modo='pinta',ulti=[],secO=null,vx,vy,vR;const X=Limon.mundo;
   const cuenta=()=>{const n=modo==='pinta'?12-serie.length:0;$('#d-puntos').innerHTML=Array.from({length:12},(_,i)=>`<i class="${i<serie.length?'ya':''}"></i>`).join('');texto('#d-quedan',serie.length>=12?'Doce.':n===1?'Te queda una.':`Te quedan ${n}.`)};
   $('#d-colores').innerHTML=T.map(([n,t,q])=>`<button data-n="${n}" class="tarro" style="--c:${css(q)}" aria-pressed="${n===cual}">${t}</button>`).join('');
   $('#d-colores').onclick=e=>{const b=e.target.closest('button');if(b){cual=b.dataset.n;pulsa($$('#d-colores button'),b)}};
@@ -89,15 +89,29 @@ let hayGL=false;
     prepara:m=>{const r=azar(6),L=[];for(let i=0;i<70;i++){const x=(i*.75488%1)*1100-50,y=(i*.56984%1)*490;L.push({q:Q({sombra:4,viridiana:1+r(),ultramar:.5+r()*.4,ocre:.6+r()*.6,blanco:r()*.5}),R:46,l:.8,p:[[x-100,y+50,.8],[x,y,.8],[x+100,y-40,.7]]})}
       for(let i=0;i<60;i++){const x=(i*.75488%1)*1100-50,y=525+(i*.56984%1)*300;L.push({q:Q({blanco:7,ocre:.7+r()*.5,sombra:.5+r()*.5,viridiana:.12}),R:36,l:.85,p:[[x-120,y+r()*16,.8],[x,y,.8],[x+120,y-r()*16,.7]]})}
       L.push({haz:S=>{S.seca(.5);linea(S,[...Limon.contorno(),Limon.contorno()[0]].map(p=>[p[0]*E,p[1]*E]),1.5,.75);m.tapa=false}});m.tapa=true;m.deprisa=true;m.cola=L},
-    empieza:(m,x,y)=>{if(modo!=='pinta')return false;if(serie.length>=12){texto('#d-voz','Ya van doce. Manos quietas.');return false}const q=T.find(t=>t[0]===cual)[2];act={q,R:m.R(),l:1.15,p:[]};m.pincel.moja(q,1.15,0)},
-    gesto:{baja:(x,y,p,R)=>{act.p.push([x/E,y/E,p]);act.R=R/E;m.pincel.baja(m.S,x,y,p,R,0)},mueve:(x,y,p)=>{act.p.push([x/E,y/E,p]);m.pincel.mueve(x,y,p)},sube:()=>{m.pincel.sube();serie.push(act)}},
-    acaba:()=>{cuenta();texto('#d-voz','');if(serie.length===12){modo='fin';texto('#d-voz','No se toca más. Mira cómo lo has hecho.');setTimeout(()=>repite(serie),1100)}}});
+    empieza:(m,x,y)=>{if(modo==='bordes')return true;if(modo!=='pinta')return false;if(serie.length>=12){texto('#d-voz','Ya van doce. Manos quietas.');return false}const q=T.find(t=>t[0]===cual)[2];act={q,R:m.R(),l:1.15,p:[]};m.pincel.moja(q,1.15,0)},
+    gesto:{baja:(x,y,p,R)=>{if(modo==='bordes'){vx=x;vy=y;vR=34*m.S.W/m.cv.clientWidth*PX();ablanda(m.S,x,y,vR,.35);return}act.p.push([x/E,y/E,p]);act.R=R/E;m.pincel.baja(m.S,x,y,p,R,0)},mueve:(x,y,p)=>{if(modo==='bordes'){const d=Math.hypot(x-vx,y-vy),n=Math.min(8,Math.floor(d/(vR*.3)));if(!n)return;for(let i=1;i<=n;i++)ablanda(m.S,mez(vx,x,i/n),mez(vy,y,i/n),vR,.5);vx=x;vy=y;return}act.p.push([x/E,y/E,p]);m.pincel.mueve(x,y,p)},sube:()=>{if(modo==='bordes')return;m.pincel.sube();serie.push(act)}},
+    acaba:()=>{if(modo==='bordes'){requestAnimationFrame(mira);return}cuenta();texto('#d-voz','');if(serie.length===12){modo='fin';texto('#d-voz','No se toca más. Mira cómo lo has hecho.');setTimeout(()=>repite(serie),1100)}}});
   const exacto=s=>S=>{const b=m.robot;b.moja(s.q,s.l,0);const[a,...c]=s.p;b.baja(S,a[0]*E,a[1]*E,a[2],s.R*E,0);for(const d of c)b.mueve(d[0]*E,d[1]*E,d[2]);b.sube()};
-  const repite=(l,voz)=>{if(!l.length||!m.S)return;m.cola=[];m.deprisa=false;m.S.limpia();modo='mira';m.ritmo=.028;m.resto=.4;m.cola=l.map((s,i)=>({haz:S=>{exacto(s)(S);texto('#d-n',i+1+'')}}));m.cola.push({haz:()=>{texto('#d-n','');modo=serie.length>=12?'fin':'nuestra';texto('#d-voz',voz||'Doce, en orden. Ninguna se ha arrepentido.')}});};
-  $('#d-raspa').onclick=()=>{if(!m.S||m.tapa)return;m.cola=[];if(modo==='nuestra'||modo==='mira')m.S.limpia();else m.S.raspa();serie=[];modo='pinta';texto('#d-n','');cuenta();texto('#d-voz','Raspado. Vuelves a tener doce.')};
+  const repite=(l,voz)=>{if(!l.length||!m.S)return;m.cola=[];m.deprisa=false;repon();m.S.limpia();modo='mira';m.ritmo=.028;m.resto=.4;m.cola=l.map((s,i)=>({haz:S=>{exacto(s)(S);texto('#d-n',i+1+'')}}));m.cola.push({haz:()=>{texto('#d-n','');modo=serie.length>=12?'fin':'nuestra';ulti=l;$('#d-bordes').hidden=l.length<12;texto('#d-voz',voz||'Doce, en orden. Ninguna se ha arrepentido.')}});};
+  $('#d-raspa').onclick=()=>{if(!m.S||m.tapa)return;m.cola=[];repon();$('#d-bordes').hidden=true;if(modo==='nuestra'||modo==='mira'||modo==='bordes')m.S.limpia();else m.S.raspa();serie=[];modo='pinta';texto('#d-n','');cuenta();texto('#d-voz','Raspado. Vuelves a tener doce.')};
   const f=(q,R,p,a=.75)=>{const c=T.find(t=>t[0]===q)[2],o=[];for(let i=1;i<p.length;i++)for(let k=i===1?0:1;k<=6;k++)o.push([mez(p[i-1][0],p[i][0],k/6),mez(p[i-1][1],p[i][1],k/6),a]);return{q:c,R,l:1.2,p:o}};
   const NUESTRA=[f('sombra',34,[[480,606],[640,612],[800,556]]),f('hondo',78,[X(-.72,.2),X(0,.36),X(.72,.12)]),f('limon',80,[X(-.74,-.1),X(0,-.22),X(.74,-.08)]),f('limon',44,[X(-.42,-.46),X(.1,-.55),X(.5,-.36)]),f('hondo',30,[X(-.62,.44),X(0,.62),X(.56,.44)]),f('limon',24,[X(.6,.02),X(.85,.02),X(1.08,.01)],.7),f('hondo',20,[X(-.72,.12),X(-1.02,.03)],.6),f('claro',40,[X(-.62,-.26),X(-.15,-.4),X(.3,-.4)]),f('limon',26,[X(-.45,.14),X(.15,.2),X(.66,.1)],.65),f('claro',11,[X(.72,-.07),X(1.02,-.05)],.6),f('sombra',10,[X(-.3,.78),X(.12,.79),X(.52,.64)],.55),f('luz',18,[X(-.44,-.4),X(-.14,-.46)],.8)];
   $('#d-ver').onclick=()=>listo(m,()=>{serie=[];cuenta();repite(NUESTRA,'Estas son las nuestras. Raspa y haz las tuyas.')});$('#d-otra').onclick=()=>repite(serie);
+  /* los bordes: un pincel seco y blando mezcla la pintura con lo que tiene al lado, también el fondo */
+  const ablanda=(S,cx,cy,R,f)=>{const{W,H,k,h,sec}=S,s=R*(.14+.22*Math.random()),g=Math.random()*3.14,a=Math.round(Math.cos(g)*s),c=Math.round(Math.sin(g)*s),V=[[a,c],[-a,-c],[-c,a],[c,-a]],x0=Math.max(1,cx-R|0),x1=Math.min(W-2,cx+R|0),y0=Math.max(1,cy-R|0),y1=Math.min(H-2,cy+R|0),v=new Float32Array(9);
+    for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const d=((X-cx)**2+(Y-cy)**2)/(R*R);if(d>=1)continue;const w=f*(1-d),n=Y*W+X,N=V.map(([i,j])=>lim(Y+j,0,H-1)*W+lim(X+i,0,W-1));let q=0;for(const j of N)q+=h[j];
+      for(let b=0;b<8;b++){const l=(sec[N[0]*8+b]+sec[N[1]*8+b]+sec[N[2]*8+b]+sec[N[3]*8+b])/4;sec[n*8+b]=Math.round(mez(sec[n*8+b],l,w))}
+      const l=q/4,nh=mez(h[n],l,w);if(nh<.003){h[n]=nh;continue}v.fill(0);for(const j of N)for(let b=0;b<9;b++)v[b]+=k[j*9+b]*h[j]/4;for(let b=0;b<9;b++)k[n*9+b]=(k[n*9+b]*h[n]*(1-w)+v[b]*w)/nh;h[n]=nh}
+    S.sucio(cx-R-2,cy-R-2,cx+R+2,cy+R+2)};
+  const repon=()=>{if(secO&&m.S){m.S.sec.set(secO);m.S.sucio(0,0,W,H)}secO=null;$('#d-ablanda').setAttribute('aria-pressed',false)};
+  /* qué borde del limón corta más, en ocho direcciones */
+  const DIR=['de la derecha','de abajo a la derecha','de abajo','de abajo a la izquierda','de la izquierda','de arriba a la izquierda','de arriba','de arriba a la derecha'];
+  const nitidez=()=>{const S=m.S,A=DIR.map(()=>[0,0]),cx=505*E,cy=455*E,Lu=(x,y)=>{const i=(lim(y|0,0,H-1)*W+lim(x|0,0,W-1))*4;return S.rgb[i]*.3+S.rgb[i+1]*.6+S.rgb[i+2]*.1};
+    for(const[px,py]of Limon.contorno()){const x=px*E,y=py*E,an=Math.atan2(y-cy,x-cx),c=Math.cos(an),s=Math.sin(an),o=A[(Math.round(an/.7854)+8)%8];let g=0;for(let d=-34;d<34;d+=2){let u=0,v=0;for(const t of[-4,0,4]){u+=Lu(x+c*d-s*t,y+s*d+c*t);v+=Lu(x+c*(d+7)-s*t,y+s*(d+7)+c*t)}g=Math.max(g,Math.abs(u-v)/3)}o[0]+=g;o[1]++}return A.map(o=>o[1]?o[0]/o[1]:0)};
+  let ini=null;const mira=()=>{m.S.pinta();const a=nitidez(),bl=a.filter((v,i)=>v<ini[i]*.62).length,i=a.indexOf(Math.max(...a));texto('#d-bvoz',bl<2?'Sigue. Pasa por donde el limón toca el fondo.':a[i]<Math.max(...ini)*.45?'Todo blando. Ahora la vista no sabe dónde pararse.':`El que más corta es el ${DIR[i]}. Mira a ver si se te van ahí los ojos.`)};
+  $('#d-ablanda').onclick=()=>{if(modo==='mira'||!m.S)return;m.cola=[];if(modo!=='bordes'){m.S.pinta();if(!secO)secO=m.S.sec.slice();ini=nitidez();modo='bordes';$('#d-ablanda').setAttribute('aria-pressed',true);texto('#d-bvoz','El pincel va seco. Frota los bordes y deja uno sin tocar.')}};
+  $('#d-vuelve').onclick=()=>{if(modo==='mira'||!m.S)return;m.cola=[];repon();m.S.limpia();for(const s of ulti)exacto(s)(m.S);modo=serie.length>=12?'fin':'nuestra';texto('#d-bvoz','Bordes como estaban.')};
   cuenta();window.pruebaD={m,get serie(){return serie},NUESTRA};
 }
 
@@ -114,7 +128,7 @@ let hayGL=false;
   $('#s-colores').innerHTML=Object.entries(C).map(([n,[t,k,c]])=>`<button data-n="${n}" class="tarro" style="--c:rgb(${c})" aria-pressed="false">${t}<small>${k}</small></button>`).join('')+'<button id="s-puro" class="tarro" style="--c:#fff" aria-pressed="false">Blanco puro<small>&nbsp;</small></button>';
   $('#s-colores').onclick=e=>{const b=e.target.closest('button');if(!b)return;calla();if(b.id==='s-puro'){busco=true;texto('#s-voz','De ese no queda. Toca la sábana donde lo pondrías y miramos.')}else{busco=false;cual=b.dataset.n;texto('#s-voz','')}pal()};
   const Tn={},q=n=>Tn[n]||=tono(C[n][2]);
-  const m=new Mano(cv,{W,H,fondo:Q({ocre:4,blanco:5,sombra:.8}),ancho:()=>+$('#s-ancho').value*PX(),
+  const m=new Mano(cv,{W,H,percance:{s:'mediodia',tipos:['gota','manga']},fondo:Q({ocre:4,blanco:5,sombra:.8}),ancho:()=>+$('#s-ancho').value*PX(),
     prepara:m=>{zona=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)zona[y*W+x]=dentro(x,y)?1:0;const r=azar(12),L=[],J=a=>(r()-.5)*2*a;m.S.luz=[.62,-.5,.6];
       for(let i=0;i<200;i++){const y=(i*.56984%1)*H*.80,x=(i*.75488%1)*W*1.1-30,t=y/H/.8,c=t<.12?[150+J(8),196+J(8),226]:[mez(38,96,t)+J(16),mez(104,168,t)+J(16),mez(168,186,t)+J(12)];L.push({q0:c,R:t<.12?24:15,l:.9,p:[[x-60,y+J(5),.7],[x,y+J(4),.8],[x+60,y+J(5),.6]]})}
       for(let i=0;i<34;i++){const y=H*(.14+r()*.6),x=r()*W;L.push({q0:[236,240,232],R:5+y/H*6,l:1.1,p:[[x-16-r()*24,y,.4],[x,y+J(2),.7],[x+16+r()*20,y+J(3),.3]]})}
