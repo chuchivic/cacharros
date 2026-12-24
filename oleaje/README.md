@@ -21,5 +21,6 @@ Agua hiperrealista en el navegador con WebGL: mar abierto y una piscina que se p
   - **Tormenta**: la lluvia crece y cada rayo trae su trueno: chasquido seco y retumbo grave con varios golpes, que llega más tarde y más sordo cuanto más lejos cae.
   - Los niveles se ajustaron midiendo la salida (RMS, bandas y granularidad) con un analizador, no a oído: conviene escucharlo y retocar las ganancias de `sndStep` si algún ambiente destaca.
 - La calidad (Ligera, Normal, Alta) cambia de verdad el coste, y la resolución baja sola si no se llega a 60 fps.
+- **Versiones**: el selector «Malla · Voxels» lleva la escena y los ajustes a [`../piscina-voxels/`](../piscina-voxels/) en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
 
-Todo está en un único `index.html` (three.js desde CDN), sin compilación; cada push a `main` del repo cacharros se despliega solo en GitHub Pages.
+Todo está en `index.html` (three.js desde CDN) salvo el selector, que es `../versiones-oleaje.js`; sin compilación. Cada push a `main` del repo cacharros se despliega solo en GitHub Pages.
