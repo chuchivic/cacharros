@@ -5,6 +5,12 @@
 <title>¿De qué color es lo blanco?</title>
 <meta name="claude:search" content="Experiencia web en español sobre pintura al óleo, en nueve escenas que van de la noche al mediodía. Se mueve una llama por un bodegón oscuro, se dirige un foco como en Caravaggio, se acerca la vista a un lazo de Velázquez, se funde un limón como haría Cabanel y se abre una ventana que cambia las sombras del negro al violeta. Después se pinta contra el reloj, se mezcla una piel con cuatro colores, se hace un limón en doce pinceladas y se pinta una sábana al sol. Incluye obras de Savoldo, La Tour, Caravaggio, Velázquez, Cabanel, Monet, Zorn, Sargent y Sorolla.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="De la llama al mediodía: nueve luces, nueve pintores y un limón. Pinta al óleo en el navegador y mira de qué color es una tela blanca.">
+<meta property="og:title" content="¿De qué color es lo blanco?">
+<meta property="og:description" content="Una experiencia sobre pintura, de la llama al mediodía. Se pinta con el dedo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/blanco.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315100b'/%3E%3Cellipse cx='15' cy='17' rx='10' ry='7.6' fill='%23e8c832' transform='rotate(-11 15 17)'/%3E%3Cellipse cx='25.3' cy='14.6' rx='2.6' ry='2' fill='%23e8c832'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../volver.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
 <style>
@@ -33,7 +39,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:#e3b93c;cursor:po
 .pie{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;padding:44px var(--g) clamp(18px,3.4vh,34px);background:linear-gradient(#0000,#0d0906d0 70%);pointer-events:none}
 .pie>*{pointer-events:auto}#s-llama h1{font-size:clamp(29px,4.6vw,70px)}
 #aviso-llama{margin:0;font-size:22px;transition:opacity .6s}
-.salta{position:absolute;right:var(--g);top:max(14px,env(safe-area-inset-top));padding:10px 0;z-index:2}
+.salta{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 52px);padding:10px 0;z-index:2}
 .obra-ancha{padding-top:clamp(50px,7vw,100px)}
 .obra-ancha .caja{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(24px,4vw,60px);align-items:end}
 .taller{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(22px,4vw,60px);align-items:center;max-width:1200px;margin:clamp(60px,8vw,120px) auto 0}
@@ -146,14 +152,21 @@ section{padding:clamp(64px,9vw,130px) var(--g)}.caja{max-width:1200px;margin:aut
 .pie-b{display:block;padding-top:10px;min-height:6.4em;font-weight:400;line-height:1.35}.pie-b b{display:block;font:400 25px/1.2 var(--h)}
 #q-cierre{font:400 clamp(34px,5.4vw,76px)/1.08 var(--h);max-width:17em;margin-top:clamp(70px,10vw,150px);text-wrap:balance}
 @media(prefers-reduced-motion:reduce){.marco img,.marco::after,.pregunta{transition:none}}
-@media(max-width:800px){.pregunta .caja,#h-obras,#h-taller,#z-obra,#z-taller,#z-truco,#z-verdad,#d-obra,#s-obra,#s-taller,#s-bata,.obra-ancha .caja,.taller,.taller.vuelta,#latour .caja,#v-texto,#r-texto,#f-par.dos{grid-template-columns:minmax(0,1fr)}.taller.vuelta .tela{order:0}.tela{width:calc(100% - 28px)}
-  .mandos{bottom:auto;top:clamp(20px,5vh,44px)}#latour figure{max-width:78%}.voz{min-height:0}#q-blancos{grid-template-columns:repeat(2,minmax(0,1fr))}#h-ve{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;max-width:none;align-items:center}#h-obras figure:first-child,#s-bata .tira{max-width:78%}#z-taller .tela{width:calc(100% - 28px)}#s-taller .tela{width:calc(100% - 28px)}}
+/* sonido y créditos */
+#sonido{position:fixed;z-index:6;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:#17110ce0;color:#f4e6cc;font-size:17px;padding:8px 14px 10px}#sonido[aria-pressed=true]{background:#f4e6cc;color:#17110c;border-color:#17110c}
+#sonido::after{content:": no"}#sonido[aria-pressed=true]::after{content:": sí"}
+#s-llama .volver{left:var(--g);top:max(10px,env(safe-area-inset-top));font-size:16px;padding:10px 0}#s-llama .volver,.salta,#s-llama .pie{text-shadow:0 0 3px #000,0 0 10px #000,0 0 18px #000}
+#creditos{background:#2a2430;color:#ece6da;padding:clamp(60px,8vw,110px) var(--g)}#creditos .caja{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(30px,6vw,100px);max-width:1200px;margin:auto}#creditos h3{font-size:28px;margin-top:36px}#creditos div>h3:first-child{margin-top:0}#creditos p{max-width:38em}
+@media(max-width:800px){#creditos .caja,.pregunta .caja,#h-obras,#h-taller,#z-obra,#z-taller,#z-truco,#z-verdad,#d-obra,#s-obra,#s-taller,#s-bata,.obra-ancha .caja,.taller,.taller.vuelta,#latour .caja,#v-texto,#r-texto,#f-par.dos{grid-template-columns:minmax(0,1fr)}.taller.vuelta .tela{order:0}.tela{width:calc(100% - 28px)}
+  .mandos p{padding-right:96px}.mandos{bottom:auto;top:clamp(20px,5vh,44px)}#latour figure{max-width:78%}.voz{min-height:0}#q-blancos{grid-template-columns:repeat(2,minmax(0,1fr))}#h-ve{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;max-width:none;align-items:center}#h-obras figure:first-child,#s-bata .tira{max-width:78%}#z-taller .tela{width:calc(100% - 28px)}#s-taller .tela{width:calc(100% - 28px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<button id="sonido" aria-pressed="false">Sonido</button>
 <main>
 <div id="s-llama" class="noche cuarto">
+  <a class="volver suelto" style="position:absolute" href="../">Cacharros</a>
   <canvas id="llama" role="img" aria-label="Habitación a oscuras. Una llama deja ver un limón, una jarra de barro y un paño blanco."></canvas>
   <div id="asa-llama" class="asa" tabindex="0" role="application" aria-label="Llama. Muévela con las flechas."></div>
   <a class="salta" href="#escena">Ir a la ventana</a>
@@ -295,6 +308,19 @@ section{padding:clamp(64px,9vw,130px) var(--g)}.caja{max-width:1200px;margin:aut
   <p id="q-cierre">Mira una sábana junto a una ventana a tres horas distintas.</p>
 </div></section>
 </main>
+<footer id="creditos"><div class="caja">
+  <div><h2>Créditos</h2><p>Todos los cuadros son de dominio público. El bodegón del limón, no: es nuestro, y lo ha pintado un programa.</p>
+    <h3>Tus cosas</h3><p>Tu respuesta y los accidentes que guardas se quedan en este aparato. Lo que pintas se pierde al cerrar la página.</p><div class="fila"><button id="borra">Borrarlo todo</button></div></div>
+  <div><h3>Las fotos</h3>
+    <p>Del Metropolitan Museum of Art, que las ofrece en <a href="https://www.metmuseum.org/policies/image-resources">acceso abierto</a>: <a href="https://www.metmuseum.org/art/collection/search/437630"><cite>San Mateo y el ángel</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/436839"><cite>La Magdalena penitente</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/437986"><cite>La negación de san Pedro</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/437870"><cite>María Teresa, infanta de España</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/437869"><cite>Juan de Pareja</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/435831"><cite>El nacimiento de Venus</cite></a> y <a href="https://www.metmuseum.org/art/collection/search/437966"><cite>Mrs. Walter Rathbone Bacon</cite></a>.</p>
+    <p>También del Met, de las imágenes que puso en abierto en Google Cloud: <a href="https://www.metmuseum.org/art/collection/search/437122"><cite>Almiares</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/437124"><cite>La catedral de Ruan</cite></a>, <a href="https://www.metmuseum.org/art/collection/search/437128"><cite>El Parlamento de Londres</cite></a> y <a href="https://www.metmuseum.org/art/collection/search/12477"><cite>Las hermanas Wyndham</cite></a>. Hoy la ficha del museo no marca estas cuatro fotos como libres, y no sabemos por qué.</p>
+    <p>De Wikimedia Commons, que las marca como dominio público: <a href="https://commons.wikimedia.org/wiki/File:Joaqu%C3%ADn_Sorolla_y_Bastida_-_Strolling_along_the_Seashore_-_Google_Art_Project.jpg"><cite>Paseo a orillas del mar</cite></a> y <a href="https://commons.wikimedia.org/wiki/File:Joaqu%C3%ADn_Sorolla_y_Bastida_-_The_Pink_Robe._After_the_Bath_-_Google_Art_Project.jpg"><cite>La bata rosa</cite></a>, del Museo Sorolla, y el <a href="https://commons.wikimedia.org/wiki/File:Sj%C3%A4lvportr%C3%A4tt_av_Anders_Zorn_1896.jpg"><cite>Autorretrato con modelo</cite></a> de Zorn, del Nationalmuseum. El Museo Sorolla publica su propia foto del <cite>Paseo</cite> con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC BY-NC-SA 4.0</a>.</p>
+    <h3>De dónde sale lo que contamos</h3>
+    <p>Las fechas y los encargos, de las fichas de los museos. Los raspados de Sargent, de la biografía que escribió Evan Charteris, que recoge los recuerdos de su alumna Julie Heyneman. Los colores de Zorn, de reseñas del estudio de Emma Jansson. Los bordes de Richard Schmid, de apuntes de lectores de su libro <cite>Alla Prima</cite>.</p>
+    <p>Letras: EB Garamond e IM Fell Double Pica.</p></div>
+</div></footer>
+
+<script src="sonido.js"></script>
 <script src="pintura.js"></script>
 <script src="limon.js"></script>
 <script src="cuarto.js"></script>

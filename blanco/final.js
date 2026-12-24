@@ -40,5 +40,7 @@ $('#q-blancos').replaceChildren(...M.map(([f,w,h,x,y,c,quien,que,cosa])=>{const 
   /* el punto elegido, en el centro de la ficha y muy cerca */
   b.innerHTML=`<span class="marco"><img src="obras/${f}.webp" width="${w}" height="${h}" loading="lazy" alt="" style="width:${W*100}%;height:${H*100}%;--x:${((.5-x)*100).toFixed(2)}%;--y:${((.5-y)*100).toFixed(2)}%"></span><span class="pie-b"><b>${n}</b><span class="de" hidden>Es ${cosa}. ${quien}, <cite>${que}</cite>.</span></span>`;
   b.onclick=()=>{const a=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',a);b.querySelector('.de').hidden=!a};return b}));
+/* borrar: dos toques, y la página empieza de cero */
+{const b=$('#borra'),t=b.textContent;let id=0;b.onclick=()=>{if(!id){b.textContent='¿Seguro? Toca otra vez';id=setTimeout(()=>{id=0;b.textContent=t},4000);return}Memoria.borra();if(location.hash)history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'instant'});setTimeout(()=>location.reload(),120)}}
 window.pruebaF={nombre,lab,enXY,rgb,M};
 }

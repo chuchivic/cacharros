@@ -1,6 +1,6 @@
 /* Accidentes: gotas, salpicaduras y mangas. Uno por sección como mucho. Se tapan o se guardan en este aparato. */
 window.Memoria=(()=>{const K='blanco';let d={};try{d=JSON.parse(localStorage.getItem(K))||{}}catch{}
-return{get:n=>d[n],pon(n,v){d[n]=v;try{localStorage.setItem(K,JSON.stringify(d))}catch{}}}})();
+return{get:n=>d[n],pon(n,v){d[n]=v;try{localStorage.setItem(K,JSON.stringify(d))}catch{}},borra(){d={};try{localStorage.removeItem(K)}catch{}}}})();
 window.Percance=(()=>{
 const{Pincel,lim,mez}=Pintura,calma=matchMedia('(prefers-reduced-motion:reduce)').matches,C=9,F=Math.random,hechos=new Set;
 const DICE={gota:'Ha goteado.',salpica:'Ha salpicado.',manga:'¡La manga!'};
@@ -15,6 +15,7 @@ const TIPOS={
 const copia=(S,[a,b,c,d])=>{const w=c-a,k=new Float32Array(w*(d-b)*C),h=new Float32Array(w*(d-b));for(let y=b;y<d;y++){const i=y*S.W+a,j=(y-b)*w;h.set(S.h.subarray(i,i+w),j);k.set(S.k.subarray(i*C,(i+w)*C),j*C)}return{k,h}};
 const pasa=(m,sec,tipo,x,y,q,libre)=>{const S=m.S,p=TIPOS[tipo](S,x,y,q),R=p.caja.map((v,i)=>Math.round(lim(v,0,i%2?S.H:S.W))),antes=copia(S,R);let despues;hechos.add(sec);
   const suelta=f=>{const z=S.zona;if(libre)S.zona=null;const r=f();S.zona=z;return r};
+  if(tipo!=='manga')window.Sonido?.gota();
   const paso=()=>{let r=true;for(let i=0;i<(calma?1e3:1)&&r;i++)r=suelta(p.paso);if(r)requestAnimationFrame(paso);else{despues=copia(S,R);ofrece()}};
   const ofrece=()=>{const e=document.createElement('div');e.className='percance';if((R[1]+R[3])/2>S.H/2)e.classList.add('arriba');e.innerHTML='<span role="status"></span><button>Taparlo</button><button>Me lo quedo</button>';m.cv.parentNode.append(e);
     const[t,no,si]=e.children;requestAnimationFrame(()=>t.textContent=DICE[tipo]);const adios=s=>{const f=e.contains(document.activeElement);no.remove();si.remove();t.textContent=s;if(f)m.cv.focus({preventScroll:true});setTimeout(()=>e.remove(),2600)};
