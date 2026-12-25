@@ -49,6 +49,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 |---|---|
 | [La Inmortal](https://chuchivic.github.io/cacharros/inmortal/) ([código](inmortal/)) | La partida Anderssen–Kieseritzky de 1851 en 3D, a la luz de dos velas que se consumen con las piezas. Se mueve con el scroll. |
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
+| [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
 | [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
 | [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
 | [Jardín de la tortuga](https://chuchivic.github.io/cacharros/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
@@ -100,7 +101,7 @@ Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas
 
 Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https://cacharros.goatcounter.com. En local no cuenta nada.
 
-- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
+- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) y Alguien estuvo aquí, que puede usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
 
 ## Añadir otra demo

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alguien estuvo aquí</title>
+<meta name="description" content="Una cueva a oscuras y una antorcha. Muévela y mira qué esconde la roca. Luego deja tu mano en la pared.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- La página puede usar el micrófono (para soplar), así que solo puede conectar con su servidor y con el contador de visitas (../visitas.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cacharros.goatcounter.com/count; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#070403">
+<meta property="og:title" content="Alguien estuvo aquí">
+<meta property="og:description" content="Una cueva a oscuras, una antorcha y una pared que esconde algo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/cueva.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0705'/%3E%3Cpath d='M16 5c2 6 7 8 7 14a7 7 0 0 1-14 0c0-6 5-8 7-14Z' fill='%23e8752a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="./estilo.css">
+<script defer src="../visitas.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="pared" role="img" aria-label="Una pared de roca a oscuras. La luz de una antorcha descubre su relieve."></canvas>
+  <div id="asa" tabindex="0" role="application" aria-label="Lo que llevas en la mano. Las flechas lo mueven. Espacio apoya el carbón, deja la mano en la pared o sopla." hidden></div>
+  <div id="punta" hidden></div>
+  <a class="volver suelto" href="../">Cacharros</a>
+  <button id="sonido" aria-pressed="false">Sonido</button>
+  <div id="entrada"><h1 id="lema">Aquí dentro no se ve nada</h1><div id="cuadra"><button id="enciende">Encender la antorcha</button><button id="ver" hidden>Ir a ver mi mano</button></div></div>
+  <div id="mandos" hidden><p id="voz" aria-live="polite"></p><div class="fila"><button id="pon" hidden>Poner la mano</button><button id="aqui" hidden>Aquí</button><button id="otra" hidden>La otra mano</button><button id="sopla" hidden>Soplar</button><button id="micro" hidden>Con el micrófono</button><button id="quita" hidden>Quitar la mano</button><button id="mueve" hidden>Moverla</button><button id="carbon" hidden>Coger un carbón</button><button id="deshacer" hidden>Deshacer</button><button id="ejemplo" hidden>Ver un ejemplo</button><button id="vacia" hidden>Empezar otra vez</button><button id="seguir" hidden>Seguir hacia dentro</button></div></div>
+  <section id="luego" hidden><h2 tabindex="-1">Alguien estuvo aquí</h2>
+    <p>En 1879, María Sanz de Sautuola, de ocho años, entró con su padre en la cueva de Altamira. Él buscaba en el suelo. Ella miró al techo y vio los bisontes.</p>
+    <p>Casi nadie les creyó. Él murió en 1888 sin que le dieran la razón. Se la dieron en 1902.</p>
+    <small>Esta cueva es inventada, y las demás manos las hemos puesto nosotros. La tuya se guarda en tu aparato y no sale de él: si vuelves, seguirá en la pared.</small>
+    <div class="fila"><button id="otravez">Volver a entrar</button><a href="../">Salir</a><button id="borra">Borrar mi mano</button></div></section>
+</main>
+<script src="./js/pared.js"></script>
+<script src="./js/mano.js"></script>
+<script src="./js/eco.js"></script>
+<script src="./js/cueva.js"></script>
+</body>
+</html>

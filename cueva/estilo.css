@@ -1,0 +1,35 @@
+@font-face{font-family:"IM Fell Double Pica";src:url(fuentes/fell.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fuentes/garamond.woff2) format("woff2");font-weight:400 600;font-display:swap}
+:root{--f:#070403;--t:#f0dcc0;--g:max(5vw,20px);--h:"IM Fell Double Pica","EB Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;background:var(--f);overflow:hidden;overscroll-behavior:none}
+body{margin:0;color:var(--t);font:19px/1.4 "EB Garamond",Garamond,Georgia,serif;user-select:none;-webkit-user-select:none}
+main{position:fixed;inset:0;height:100vh;height:100dvh;overflow:clip}
+h1,p{margin:0}h1{font:400 clamp(38px,6vw,76px)/1.04 var(--h);text-wrap:balance}
+button{font:500 18px/1.2 "EB Garamond",Georgia,serif;color:inherit;background:#0b0705c0;border:1.4px solid currentColor;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;min-height:46px;padding:9px 18px 11px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #f0a040;outline-offset:3px}
+#pared{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#pared[data-modo=carbon]{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M3 31l5-12L24 4l6 6L15 26Z' fill='%23191512' stroke='%23d9c4a4' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 3 31,crosshair}
+#asa{position:absolute;width:92px;height:92px;translate:-50% -50%;border-radius:50%;pointer-events:none}
+#punta{position:absolute;width:20px;height:20px;translate:-50% -50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #000;border-radius:50%;pointer-events:none}#punta.baja{background:#000}
+#entrada{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;padding:24px;text-align:center;transition:opacity .8s}#entrada.fuera{opacity:0;pointer-events:none}
+#mandos{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:46px var(--g) max(20px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#070403b8 62%);pointer-events:none}
+#voz{font:400 clamp(23px,2.3vw,31px)/1.15 var(--h);text-shadow:0 0 4px #000,0 0 14px #000;flex:1 1 300px;min-height:1.15em;text-wrap:balance}
+.fila{display:flex;flex-wrap:wrap;gap:9px}.fila button{pointer-events:auto}
+.volver.suelto{text-shadow:0 0 4px #000,0 0 14px #000}
+#sonido{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));font-size:17px;padding:8px 14px 10px}#sonido::after{content:": no"}#sonido[aria-pressed=true]::after{content:": sí"}#sonido[aria-pressed=true]{background:var(--t);color:var(--f)}
+@media(max-width:800px){#mandos{padding-top:36px;padding-bottom:max(16px,env(safe-area-inset-bottom))}#voz{flex-basis:100%;min-height:2.3em;display:flex;align-items:end}.fila{gap:8px}.fila button{padding-inline:13px;font-size:17px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#mandos{padding:26px max(20px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));flex-wrap:nowrap;justify-content:flex-end}#voz{position:fixed;top:max(14px,env(safe-area-inset-top));left:185px;right:150px;text-align:center;font-size:21px;min-height:0;display:block}.fila{flex-wrap:nowrap}.fila button{padding-inline:12px;font-size:16px;white-space:nowrap}#entrada{gap:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* a oscuras no estorba nada; el enlace y el sonido vuelven si se pasa por ellos */
+.volver.suelto,#sonido{transition:opacity 1.5s}.negro :is(.volver.suelto,#sonido):not(:hover,:focus-visible){opacity:.18}.negro #mandos{background:none}
+.negro #voz{text-align:center;transition:none}.negro #mandos{justify-content:center}#voz.niña{font-size:clamp(30px,4vw,52px)}
+.negro .fila{display:none}.negro #voz{justify-content:center}
+#cuadra{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#luego{position:absolute;inset:auto 0 0;max-height:100%;overflow:auto;padding:90px var(--g) max(26px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#070403e0 90px,#070403f2);animation:sube 2s both}
+@keyframes sube{from{opacity:0}}
+#luego h2{font:400 clamp(30px,4vw,52px)/1.05 var(--h);margin:0 0 12px;outline:none}#luego p{max-width:36em;text-wrap:pretty}#luego p+p{margin-top:10px}#luego small{display:block;max-width:40em;margin:14px 0 18px;font-size:16.5px;color:#cdb795}
+#luego .fila a{display:inline-flex;align-items:center;min-height:46px;padding:9px 18px 11px;font-weight:500;font-size:18px;color:inherit}
+@media(max-height:480px){#luego{padding-top:50px;font-size:17px}#luego small{font-size:15.5px;margin:10px 0 12px}}
+@media(prefers-reduced-motion:reduce){#luego{animation:none}}
