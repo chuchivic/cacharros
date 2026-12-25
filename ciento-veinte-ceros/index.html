@@ -3,19 +3,47 @@
 <head>
 <meta charset="utf-8">
 <title>Ciento veinte ceros</title>
-<meta name="description" content="Cuántas partidas de ajedrez son posibles, dibujadas a tinta hasta que no queda papel.">
-<meta name="robots" content="noindex">
+<meta name="description" content="Juega cuatro jugadas de ajedrez y aléjate: todas las partidas posibles, dibujadas a tinta hasta que no queda papel. Una es la tuya.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#efe7d5">
+<meta property="og:title" content="Ciento veinte ceros">
+<meta property="og:description" content="Todas las partidas de ajedrez posibles no caben en el papel. La tuya sí.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/ciento-veinte-ceros.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23110e0d'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23c21a13'/%3E%3C/svg%3E">
 <link rel="preload" href="fuentes/old-standard-tt-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/main.js">
 <link rel="stylesheet" href="../volver.css">
 <link rel="stylesheet" href="estilo.css">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </head>
-<body class="cargando">
+<body class="cargando juego">
 <canvas id="c" role="img" aria-label="Árbol de todas las partidas de ajedrez de cuatro jugadas, dibujado a tinta; una rama está en rojo"></canvas>
-<header><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a></header>
-<main><p id="frase" aria-live="polite"></p></main>
+<header>
+  <a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
+  <button id="bSonido" aria-pressed="false">Sonido</button>
+</header>
+<main>
+  <h1>Ciento<br>veinte<br>ceros</h1>
+  <div id="pie">
+    <p id="frase" aria-live="polite"></p>
+    <p id="baja" aria-hidden="true"><span class="dedo">Desliza</span><span class="rueda">Baja</span> para alejarte</p>
+    <div id="final" hidden><button id="bLamina">Guardar la lámina</button><button id="bOtra">Jugar otra</button><button id="bCuentas" class="menor">De dónde salen las cifras</button></div>
+  </div>
+  <div id="tablero" role="group" aria-label="Diagrama de ajedrez. Con las flechas eliges casilla y con Intro mueves."><div class="papel"></div><div class="casillas"></div><p id="jugadas"></p></div>
+  <div id="mesa"><button id="bDeshacer">Deshacer</button><button id="bAzar">Mueve por mí</button></div>
+</main>
 <div id="recorrido" aria-hidden="true"></div>
+<dialog id="lamina" aria-label="Tu lámina"><img id="imagen" alt="Lámina con tu árbol, tu partida en rojo y el diagrama"><div><a id="bBajar" class="boton">Descargar</a><button id="bCompartir" hidden>Compartir</button><form method="dialog"><button>Cerrar</button></form></div></dialog>
+<dialog id="cuentas" aria-labelledby="tCuentas">
+  <h2 id="tCuentas">De dónde salen las cifras</h2>
+  <p>Aquí una jugada es un movimiento de uno de los dos bandos. Las 20, 400, 8.902 y 197.281 partidas de las cuatro primeras se han contado una a una, y todas están dibujadas. Tu número sale de ordenarlas por la casilla de salida y la de llegada.</p>
+  <p>Con trece jugadas hay 1,98 trillones de partidas (<a href="https://oeis.org/A048987">OEIS A048987</a>), y desde el Big Bang han pasado unos 435.000 billones de segundos, si fue hace 13.800 millones de años.</p>
+  <p>Los granos de arena de las playas son una estimación: hay quien da <a href="https://www.npr.org/sections/krulwich/2012/09/17/161096233/which-is-greater-the-number-of-sand-grains-on-earth-or-stars-in-the-sky">7,5 trillones</a> y quien da <a href="https://www.scientificamerican.com/article/how-many-grains-sand-on-earths-beaches/">unos 400 trillones</a>. Con quince jugadas hay 2.015 trillones de partidas, más que con cualquiera de las dos.</p>
+  <p>El uno con ciento veinte ceros es la estimación que hizo Claude Shannon en 1950, en <a href="https://archive.computerhistory.org/projects/chess/related_materials/text/2-0%20and%202-1.Programming_a_computer_for_playing_chess.shannon/2-0%20and%202-1.Programming_a_computer_for_playing_chess.shannon.062303002.pdf"><i>Programming a Computer for Playing Chess</i></a>: unas mil posibilidades por cada par de jugadas y cuarenta pares. Es un orden de magnitud, no un recuento. A ese ritmo, los átomos del universo observable, que <a href="https://www.universetoday.com/36302/atoms-in-the-universe/">suelen estimarse</a> en un uno con ochenta ceros, se superan hacia la jugada cincuenta y tres.</p>
+  <p>Un trillón es aquí un millón de billones.</p>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
 <output id="medidor" hidden></output>
 <p class="aviso">Tu navegador no puede dibujar el árbol.</p>
 <noscript><p class="aviso" style="display:block">Ciento veinte ceros necesita JavaScript.</p></noscript>

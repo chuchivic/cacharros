@@ -6,8 +6,9 @@ const ESC = 1.1;   // los puntos de control pueden salirse un poco del disco
 
 const V_RAMA = `#version 300 es
 precision highp float; layout(location=0) in vec4 a; layout(location=1) in vec4 b;
-uniform vec2 centro, lienzo; uniform float radio, segs, grueso, punta, pluma; out float lado; out float medio; out float tinta;
-void main(){ float t=float(gl_VertexID>>1)/segs, s=1.-t, l=float(gl_VertexID&1)*2.-1.;
+uniform vec2 centro, lienzo; uniform float radio, segs, grueso, punta, pluma, crece, reparto; out float lado; out float medio; out float tinta;
+void main(){ float g=clamp(crece*(1.+reparto)-reparto*fract(sin(float(gl_InstanceID)*12.9898)*43758.5453),0.,1.); if(g<=0.){ gl_Position=vec4(2,2,2,1); return; }
+ float t=float(gl_VertexID>>1)/segs*g, s=1.-t, l=float(gl_VertexID&1)*2.-1.;
  vec2 A=(a.xy*${ESC}-centro)*radio, B=(a.zw*${ESC}-centro)*radio, C=(b.xy*${ESC}-centro)*radio, D=(b.zw*${ESC}-centro)*radio;
  vec2 p=s*s*s*A+3.*s*s*t*B+3.*s*t*t*C+t*t*t*D, d=s*s*(B-A)+2.*s*t*(C-B)+t*t*(D-C); float m=length(d); d=m>1e-5?d/m:vec2(1,0);
  float w=max(mix(grueso,punta,t)*radio,pluma); tinta=min(1.,w); w=max(1.,w); medio=w*.5; lado=l*(medio+.7);
@@ -40,6 +41,15 @@ void main(){ vec2 g=gl_FragCoord.xy-lienzo*.5, p=g/radio+centro; float r=length(
    else { vec2 d=normalize(p); for(int i=0;i<8;i++){ vec2 s=(vec2(fract(float(i)*.625+.06),float(i)/8.+.06)-.5)*paso; k+=hay(ivec2(floor(q+vec2(-d.y*s.x+d.x*s.y,d.x*s.x+d.y*s.y))),h); } k/=8.; } } }
  vec3 c=papel*(1.-.022*mota(g/1.5)-.02*mota(g/vec2(9.,2.))); o=vec4(mix(c,tinta,k),1.); }`;
 
+// Los átomos: puntos de papel sobre el negro. El primero es el que queda
+const V_ASTRO = `#version 300 es
+precision highp float; uniform float dpr, cuantas, una, deriva; out float r;
+float h(float n){ return fract(sin(n*127.1)*43758.5453); }
+void main(){ float i=float(gl_VertexID); vec2 p=vec2(h(i+.3),h(i+7.7))*2.-1.; float m=h(i+3.1), a; if(gl_VertexID==0){ p=vec2(.36,.34); a=una; m=.985; } else a=clamp((cuantas-h(i+11.9)*.9)*10.,0.,1.);
+ r=(.42+.5*m*m+1.1*pow(m,24.))*a*dpr; gl_Position=vec4(p*(1.12-.22*deriva*(.4+m)),0,1); if(r<=0.01) gl_Position=vec4(2,2,2,1); gl_PointSize=2.*r+2.; }`;
+const F_ASTRO = `#version 300 es
+precision highp float; in float r; uniform vec3 color; out vec4 o; void main(){ float k=clamp(r+.5-length(gl_PointCoord-.5)*(2.*r+2.),0.,1.)*min(1.,r); o=vec4(color*k,k); }`;
+
 function programa(gl, v, f) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
@@ -69,7 +79,7 @@ function curvas({ N, hijos, pos }) {
 
 export function crearLienzo(canvas, arbol, bufRed) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return null;
-  const rama = programa(gl, V_RAMA, F_RAMA), papel = programa(gl, V_TODO, F_PAPEL), datos = curvas(arbol), caras = datos.map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; });
+  const rama = programa(gl, V_RAMA, F_RAMA), papel = programa(gl, V_TODO, F_PAPEL), astro = programa(gl, V_ASTRO, F_ASTRO), datos = curvas(arbol), caras = datos.map((d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; });
   const vacia = gl.createVertexArray(), va = gl.createVertexArray(), rojo = gl.createBuffer(); gl.bindVertexArray(va); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
   // Las 400 regiones de dos jugadas, con su caja, para no mandar a la tarjeta lo que queda fuera de la pantalla
   const zonas = []; { let a3 = 0, a4 = 0; for (let i = 0; i < 400; i++) { const z = { n3: a3, n4: a4, x0: 9, y0: 9, x1: -9, y1: -9 }; for (let h = arbol.hijos[2][i]; h--; a3++) a4 += arbol.hijos[3][a3]; z.m3 = a3 - z.n3; z.m4 = a4 - z.n4; for (const [d, n, m] of [[datos[2], z.n3, z.m3], [datos[3], z.n4, z.m4]]) for (let o = n * 8; o < (n + m) * 8; o += 2) { const x = d[o] / 32767 * ESC, y = d[o + 1] / 32767 * ESC; if (x < z.x0) z.x0 = x; if (x > z.x1) z.x1 = x; if (y < z.y0) z.y0 = y; if (y > z.y1) z.y1 = y; } zonas.push(z); } }
@@ -87,19 +97,22 @@ export function crearLienzo(canvas, arbol, bufRed) {
   return {
     gl, info, tex, PAPEL, TINTA,
     medida(w, h, d) { dpr = d; W = canvas.width = Math.round(w * d); H = canvas.height = Math.round(h * d); },
+    /** Dibuja a otro tamaño y deja el lienzo como estaba: para la lámina. */
+    aparte(w, h, d, f) { const g = [W, H, dpr]; W = canvas.width = Math.round(w * d); H = canvas.height = Math.round(h * d); dpr = d; try { f(); } finally { [W, H, dpr] = g; canvas.width = W; canvas.height = H; } },
     hilo(ind) { const r = new Int16Array(32); ind.forEach((i, k) => r.set(datos[k].subarray(i * 8, i * 8 + 8), k * 8)); gl.bindBuffer(gl.ARRAY_BUFFER, rojo); gl.bufferData(gl.ARRAY_BUFFER, r, gl.STATIC_DRAW); },
     /** centro en unidades del disco; radio del disco en píxeles del lienzo */
-    pinta({ x, y, radio, frente }) {
+    pinta({ x, y, radio, frente, crece = [1, 1, 1, 1], astros }) {
       info.trazos = info.vertices = 0; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.bindVertexArray(vacia); gl.useProgram(papel.p); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform2f(papel.u.centro, x, y); gl.uniform2f(papel.u.lienzo, W, H); gl.uniform1f(papel.u.radio, radio); gl.uniform1f(papel.u.frente, frente); gl.uniform3fv(papel.u.papel, PAPEL); gl.uniform3fv(papel.u.tinta, TINTA); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(va); gl.useProgram(rama.p); gl.uniform2f(rama.u.centro, x, y); gl.uniform2f(rama.u.lienzo, W, H); gl.uniform1f(rama.u.radio, radio); gl.uniform3fv(rama.u.color, TINTA);
-      const tapado = frente - VAIVEN - 0.55 > HONDO, segs = (k) => Math.max(1, Math.min(20, Math.round(Math.sqrt(INICIO[k] * radio) * (k === 3 ? 0.5 : 1.1)))), pon = (k, pluma) => { gl.uniform1f(rama.u.grueso, GRUESO[k][0]); gl.uniform1f(rama.u.punta, GRUESO[k][1]); gl.uniform1f(rama.u.pluma, pluma * dpr); };
+      const tapado = frente - VAIVEN - 0.55 > HONDO, segs = (k) => Math.max(1, Math.min(20, Math.round(Math.sqrt(INICIO[k] * radio) * (k === 3 ? 0.5 : 1.1)))), pon = (k, pluma, rojo) => { gl.uniform1f(rama.u.crece, crece[k]); gl.uniform1f(rama.u.reparto, rojo ? 0 : [0.5, 0.8, 1, 1.4][k]); gl.uniform1f(rama.u.grueso, GRUESO[k][0]); gl.uniform1f(rama.u.punta, GRUESO[k][1]); gl.uniform1f(rama.u.pluma, pluma * dpr); };
       if (!tapado) {   // cuando la red ya ha cubierto el disco entero, el árbol está debajo y no se manda
         const mx = W / 2 / radio, my = H / 2 / radio, ve = zonas.filter((z) => z.x1 > x - mx && z.x0 < x + mx && z.y1 > y - my && z.y0 < y + my);
-        for (const [k, a, m] of [[3, 'n4', 'm4'], [2, 'n3', 'm3']]) { pon(k, k === 3 ? 0.3 : 0.34); let ini = -1, n = 0; for (const z of ve) { if (z[a] === ini + n) n += z[m]; else { if (n) lista(k, ini, n, segs(k)); ini = z[a]; n = z[m]; } } if (n) lista(k, ini, n, segs(k)); }
-        for (const k of [1, 0]) { pon(k, 0.5); lista(k, 0, arbol.N[k], segs(k)); }
+        for (const [k, a, m] of [[3, 'n4', 'm4'], [2, 'n3', 'm3']]) { if (!crece[k]) continue; pon(k, k === 3 ? 0.3 : 0.34); let ini = -1, n = 0; for (const z of ve) { if (z[a] === ini + n) n += z[m]; else { if (n) lista(k, ini, n, segs(k)); ini = z[a]; n = z[m]; } } if (n) lista(k, ini, n, segs(k)); }
+        for (const k of [1, 0]) if (crece[k]) { pon(k, 0.5); lista(k, 0, arbol.N[k], segs(k)); }
       }
-      gl.uniform3fv(rama.u.color, ROJO); for (let k = 0; k < 4; k++) { pon(k, radio > 40 * dpr ? 1.7 : 1.7 + 1.5 * (1 - radio / 40 / dpr)); lista(k, k, 1, 24, rojo); }
+      if (astros && (astros.cuantas > 0 || astros.una > 0)) { gl.bindVertexArray(vacia); gl.useProgram(astro.p); gl.uniform1f(astro.u.dpr, dpr); gl.uniform1f(astro.u.cuantas, astros.cuantas); gl.uniform1f(astro.u.una, astros.una); gl.uniform1f(astro.u.deriva, astros.deriva); gl.uniform3fv(astro.u.color, PAPEL); gl.drawArrays(gl.POINTS, 0, 1600); gl.bindVertexArray(va); gl.useProgram(rama.p); }
+      gl.uniform3fv(rama.u.color, ROJO); for (let k = 0; k < 4; k++) if (crece[k]) { pon(k, radio > 40 * dpr ? 1.7 : 1.7 + 1.5 * (1 - radio / 40 / dpr), true); lista(k, k, 1, 24, rojo); }
     },
   };
 }
