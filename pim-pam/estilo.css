@@ -1,0 +1,13 @@
+@font-face{font-family:Fell;src:url(../cueva/fuentes/fell.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c0705;color:#f0ddb8;font:16px/1.35 Fell,Georgia,serif;overflow:hidden;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}#c:active{cursor:grabbing}
+#aviso{position:fixed;inset:0;display:grid;place-content:center;margin:0;padding:2rem;text-align:center;font-size:1.3rem;pointer-events:none}#aviso:empty{display:none}
+#mandos{position:fixed;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(46rem,calc(100% - 2rem));display:flex;gap:.4rem 1.1rem;align-items:center;padding:.5rem 1rem;background:#140b07c9;border-radius:.6rem}
+#mandos[hidden]{display:none}
+#mandos label{display:flex;gap:.6rem;align-items:center;flex:1;min-width:0}#mandos .t{flex:2}
+#mandos input{flex:1;min-width:0;height:2.75rem;margin:0;accent-color:#d9812f;background:none}
+#play{width:2.75rem;height:2.75rem;border:0;background:none;color:inherit;font-size:1rem;cursor:pointer}
+#v{min-width:6.6rem;text-align:right;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #f0a650;outline-offset:2px}
+@media(max-width:640px){#mandos{flex-wrap:wrap;gap:0 .8rem;padding:.3rem .8rem}#mandos .t{flex:1 0 calc(100% - 4rem)}#v{min-width:6rem}}
