@@ -28,18 +28,29 @@ void main(){ vec2 p=(vUv-.5)*vec2(3.,2.); float h=vUv.y;
   float ho=fbm(p*11.+2.); c=mix(c,mix(vec3(.012,.026,.022),vec3(.10,.15,.085),ho*ho*1.3),t);
   c*=.70+.55*fbm(p*vec2(9.,4.)); c=pow(max(c,0.),vec3(1.22)); c*=mix(.35,1.,smoothstep(1.55,.75,length(p-vec2(.25,.1)))); c+=(h21(vUv*911.)-.5)*.012; gl_FragColor=vec4(max(c,0.),1.); }`;
 
-// Los cantantes: ella de blanco, él con capa, y el coro en penumbra
-const CANTAN = /* glsl */`varying vec2 vUv; ${RUIDO}
+// Los cantantes, vivos: se repintan unas doce veces por segundo. Ella entra en escena con la dama blanca
+const CANTAN = /* glsl */`varying vec2 vUv; uniform float t,ella,canta; ${RUIDO}
 float seg(vec2 p,vec2 a,vec2 b,float r0,float r1){ vec2 q=p-a,e=b-a; float h=clamp(dot(q,e)/dot(e,e),0.,1.); return length(q-e*h)-mix(r0,r1,h); }
-float falda(vec2 p,float y0,float y1,float a,float b){ float k=clamp((y1-p.y)/(y1-y0),0.,1.); return max(abs(p.x)-mix(a,b,pow(k,1.35)),max(y0-p.y,p.y-y1)); }
+float cono(vec2 p,float y0,float y1,float a,float b,float g){ float k=clamp((y1-p.y)/(y1-y0),0.,1.); return max(abs(p.x)-mix(a,b,pow(k,g)),max(y0-p.y,p.y-y1)); }
 vec4 pon(vec4 a,vec3 c,float d,float b){ float k=smoothstep(b,-b,d); return vec4(mix(a.rgb,c,k),max(a.a,k)); }
-void main(){ vec2 p=(vUv-vec2(.5,0.))*vec2(2.,1.); vec4 c=vec4(.03,.04,.04,0.); float b=.013, luz=smoothstep(.62,.0,p.y);
-  for(float k=0.;k<8.;k++){ float x=-.86+k*.246+.05*sin(k*4.); if(abs(x+.02)<.2) continue; vec2 q=p-vec2(x,.05+.02*sin(k*7.)); float d=min(falda(q,0.,.40,.045,.085),length(q-vec2(0.,.435))-.03); d=min(d,seg(q,vec2(-.038,.375),vec2(.038,.375),.026,.026)); vec3 t=mix(vec3(.055,.065,.075),vec3(.12,.075,.05),h21(vec2(k,2.)))*(.40+luz*1.0); t=mix(t,vec3(.36,.24,.16),smoothstep(.016,.006,length(q-vec2(0.,.432))-.012)); c=pon(c,t*(.9+.2*sin(q.x*70.+k)),d,.022); }
-  vec2 q=p-vec2(-.13,0.); float pl=.80+.20*sin(q.x*70.+sin(q.y*9.)*2.); // ella
-  c=pon(c,vec3(.90,.84,.68)*pl*(.50+luz*.75),falda(q,0.,.40,.034,.195),b); c=pon(c,vec3(.86,.78,.60)*(.62+luz*.5),seg(q,vec2(0.,.37),vec2(.004,.49),.036,.043),b);
-  c=pon(c,vec3(.80,.53,.34),seg(q,vec2(.045,.50),vec2(.155,.60),.015,.010),b); c=pon(c,vec3(.80,.53,.34),seg(q,vec2(-.045,.50),vec2(-.15,.545),.015,.010),b); c=pon(c,vec3(.80,.53,.34),length(q-vec2(.004,.572))-.030,b); c=pon(c,vec3(.10,.045,.02),length((q-vec2(-.004,.592))*vec2(1.,1.15))-.031,b); c=pon(c,vec3(.42,.05,.05),falda(q-vec2(-.05,0.),.02,.44,.008,.05),b);
-  q=p-vec2(.20,0.); // él
-  c=pon(c,vec3(.23,.035,.03)*(.55+luz*.9)*(.85+.25*sin(q.x*60.)),falda(q,.01,.52,.045,.125),b); c=pon(c,vec3(.50,.36,.16)*(.6+luz*.6),falda(q-vec2(-.03,0.),.14,.50,.035,.05),b); c=pon(c,vec3(.74,.46,.28),seg(q,vec2(-.05,.48),vec2(-.16,.50),.017,.011),b); c=pon(c,vec3(.74,.46,.28),length(q-vec2(-.006,.565))-.030,b); c=pon(c,vec3(.05,.025,.015),length((q-vec2(.006,.585))*vec2(1.,1.2))-.031,b);
+vec2 gira(float a,float l){ return vec2(cos(a),sin(a))*l; }
+void main(){ vec2 p=vec2((vUv.x-.5)*2.,vUv.y-.012); vec4 c=vec4(.03,.04,.04,0.); const float b=.010; float luz=smoothstep(.66,.0,p.y);
+  // Coro, en dos grupos
+  for(float k=0.;k<10.;k++){ float l=k<5.?-1.:1., m=mod(k,5.); float x=l*(.36+m*.115+.02*sin(k*5.))+.006*sin(t*.55+k*1.7), al=.86+.10*h21(vec2(k,3.)); vec2 q=(p-vec2(x,.035+.022*mod(m,2.)))/al; q.x-=q.y*.02*sin(t*.55+k*1.7);
+    float d=cono(q,0.,.40,.040,.092,.8); d=min(d,seg(q,vec2(-.036,.375),vec2(.036,.375),.028,.028)); d=min(d,length((q-vec2(0.,.447))*vec2(1.,.88))-.034);
+    vec3 o=mix(vec3(.050,.066,.085),vec3(.125,.062,.050),h21(vec2(k,2.)))*(.42+luz*1.15)*(.80+.30*cos(q.x*62.+k)); c=pon(c,o,d*al,.016); c=pon(c,vec3(.40,.25,.16)*(.5+luz*.6),(length((q-vec2(-l*.006,.440))*vec2(1.1,.9))-.021)*al,.012); c=pon(c,o*.7,seg(q,vec2(-.04,.34),vec2(.012,.275),.017,.012)*al,.014); }
+  // Él
+  vec2 q=p-vec2(.175+.008*sin(t*.4),0.); q.x-=q.y*.025*sin(t*.4); float g=canta*(.5+.5*sin(t*.62+1.)); vec3 piel=vec3(.76,.48,.30)*(.55+luz*.75), capa=vec3(.36,.040,.034)*(.50+luz*1.1);
+  c=pon(c,capa*(.72+.35*cos(q.x*58.+q.y*8.)),cono(q-vec2(.030,0.),.03,.505,.040,.105+.008*sin(t*.8),1.1),b); c=pon(c,vec3(.07,.045,.035),seg(q,vec2(-.022,.20),vec2(-.034,.012),.021,.015),b); c=pon(c,vec3(.07,.045,.035),seg(q,vec2(.020,.20),vec2(.030,.012),.021,.015),b); c=pon(c,vec3(.10,.06,.04),seg(q,vec2(-.034,.012),vec2(-.056,.008),.010,.009),b);
+  vec3 tun=vec3(.52,.36,.15)*(.55+luz*.7); c=pon(c,tun*(.85+.22*cos(q.x*88.)),cono(q-vec2(-.002,0.),.165,.49,.040,.056,.7),b); c=pon(c,vec3(.10,.045,.03),max(abs(q.y-.325)-.008,abs(q.x)-.046),b); c=pon(c,piel,seg(q,vec2(0.,.49),vec2(-.002,.53),.015,.013),b);
+  c=pon(c,piel*(1.1-.35*smoothstep(.55,.60,q.y)),length((q-vec2(-.004,.562))*vec2(1.12,.92))-.026,b); c=pon(c,vec3(.055,.03,.02),max(length((q-vec2(.007,.574))*vec2(1.,1.))-.030,-(q.x*1.2+.013+(q.y-.574)*-.9)),b); c=pon(c,vec3(.07,.035,.022),length((q-vec2(-.012,.541))*vec2(1.,1.4))-.013,b);
+  vec2 co=vec2(-.044,.47)+gira(mix(3.9,3.35,g),.078), ma=co+gira(mix(1.6,2.75,g),.072); c=pon(c,tun*.95,seg(q,vec2(-.036,.475),co,.018,.014),b); c=pon(c,tun*.95,seg(q,co,ma,.014,.010),b); c=pon(c,piel,length(q-ma)-.012,b);
+  // Ella
+  float an=ella*(1.-ella)*4.; q=p-vec2(mix(1.25,-.15,ella)+.006*sin(t*.5),.006*an*abs(sin(ella*40.))); q.x-=q.y*.03*sin(t*.5); vec3 seda=vec3(.88,.82,.66)*(.42+luz*.82), pi2=vec3(.86,.58,.38)*(.55+luz*.7);
+  float an2=clamp((.395-q.y)/.395,0.,1.), w=mix(.027,.168,pow(an2,.58)), pl=.80+.20*cos(q.x/w*9.+sin(an2*3.)*.7); vec3 fa=seda*pl*(1.-.30*smoothstep(.2,1.,abs(q.x/w))); fa=mix(fa,vec3(.62,.12,.10)*(.5+luz*.8),smoothstep(.012,.004,abs(q.y-.075-.018*cos(q.x/w*9.))-.010)); c=pon(c,fa,max(abs(q.x)-w,max(-q.y,q.y-.40)),b);
+  c=pon(c,seda*.96,cono(q,.385,.485,.038,.026,.8),b); c=pon(c,pi2,cono(q,.475,.505,.030,.040,1.),b); c=pon(c,pi2,seg(q,vec2(0.,.49),vec2(.003,.535),.012,.011),b); c=pon(c,vec3(.62,.12,.10)*(.6+luz*.6),max(abs(q.y-.397)-.007,abs(q.x)-.030),b);
+  float ca=.5+.5*sin(t*.47); vec2 cb=vec2(.004+.004*sin(t*.5),.566); c=pon(c,vec3(.085,.035,.018),length(q-cb-vec2(-.010,.012))-.030,b); c=pon(c,vec3(.085,.035,.018),length(q-cb-vec2(-.036,.016))-.016,b); c=pon(c,pi2*(1.1-.3*smoothstep(.0,.03,q.y-cb.y)),length((q-cb-vec2(.004,-.003))*vec2(1.14,.92))-.0235,b); c=pon(c,vec3(.20,.05,.04),length((q-cb-vec2(.010,-.014))*vec2(1.,mix(2.6,1.,canta*(.5+.5*sin(t*3.1)))))-.0055*step(.05,canta),.006);
+  for(float s=-1.;s<2.;s+=2.){ float ab=canta*(s>0.?.55+.45*ca:.75-.4*ca); vec2 ho=vec2(.034*s,.478); float a1=mix(-1.25,.12,ab), a2=mix(-.35,.62,ab); vec2 e=ho+vec2(s,1.)*gira(a1,.076), m=e+vec2(s,1.)*gira(a2*s*s,.074); if(ab<.02) m=mix(m,vec2(.004,.42),1.); c=pon(c,seda*.95,seg(q,ho,mix(ho,e,.55),.020,.016),b); c=pon(c,pi2,seg(q,mix(ho,e,.4),e,.012,.0105),b); c=pon(c,pi2,seg(q,e,m,.0105,.007),b); c=pon(c,pi2,length(q-m)-.010,b); }
   gl_FragColor=c; }`;
 
 // La boca del escenario: marco dorado, y arriba el paño rojo recogido
@@ -78,9 +89,9 @@ void main(){ vec2 p=vUv*vec2(2.,2.); p.x+=.5*floor(p.y); vec2 f=fract(p)-.5; f.x
 const SALIDA = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 
-export function crearTeatro({ esc, pinta, fino, reloj, oro, MESA }) {
-  const N = fino ? 1024 : 512, tex = { fondo: pinta(FONDO, N), cantan: pinta(CANTAN, N, { alto: N / 2 }), boca: pinta(BOCA, N), palcos: pinta(PALCOS, N, { rep: T.RepeatWrapping }), damasco: pinta(DAMASCO, 512, { rep: T.RepeatWrapping }) };
-  const u = { t: reloj, luz: { value: 1 }, luna: { value: 1 }, telon: { value: 0 }, sala: { value: 1 } };
+export function crearTeatro({ esc, pinta, vivo, fino, reloj, oro, MESA }) {
+  const N = fino ? 1024 : 512, tex = { fondo: pinta(FONDO, N), boca: pinta(BOCA, N), palcos: pinta(PALCOS, N, { rep: T.RepeatWrapping }), damasco: pinta(DAMASCO, 512, { rep: T.RepeatWrapping }) };
+  const u = { t: reloj, luz: { value: 1 }, luna: { value: 1 }, telon: { value: 0 }, sala: { value: 1 } }, uC = { t: { value: 0 }, ella: { value: 1 }, canta: { value: 1 } }, reparto = vivo(CANTAN, fino ? 1024 : 640, fino ? 512 : 320, uC); tex.cantan = reparto.tex; let firmaC = '', turno = 0, cada = fino ? 5 : 7;
   const lejos = new T.Group(), frente = new T.Group(), detras = new T.Group(); esc.add(lejos, frente, detras);
   const pl = (g, w, h, m, p, ry = 0, orden = 0) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.copy(p); o.rotation.y = ry; o.renderOrder = orden; g.add(o); return o; };
   const plano = (map, cuerpo, mas = {}) => new T.ShaderMaterial({ uniforms: { ...u, tx: { value: map } }, vertexShader: VS, fragmentShader: `varying vec2 vUv; uniform sampler2D tx; uniform float t,luz,luna,telon,sala; void main(){ vec4 c=texture2D(tx,vUv); ${cuerpo} ${SALIDA} }`, ...mas }), ALFA = { transparent: true, depthWrite: false };
@@ -150,6 +161,9 @@ export function crearTeatro({ esc, pinta, fino, reloj, oro, MESA }) {
     u, frente, detras, cantantes,
     /** Ajusta el decorado a la forma de la pantalla y esconde lo que quedaría entre la cámara y la mesa. */
     mira(cam, vertical) { frente.visible = cam.position.z < 7; detras.visible = cam.position.z > -9; lejos.visible = cam.position.z < 20; const X = vertical ? 9.6 : 16.5; for (const c of colgado) c.position.set(c.userData.s * X, 0, 11.4); },
-    pon(e) { u.luz.value = e.candilejas; u.luna.value = e.luna; u.telon.value = e.telon; u.sala.value = e.sala; for (const g of globos) g.color.setRGB(1.5, 0.98, 0.5).multiplyScalar(0.15 + e.sala); },
+    /** Repinta el reparto si toca. */
+    anima() { const q = Math.max(uC.ella.value, 0).toFixed(3) + uC.canta.value.toFixed(2); if (++turno < cada && q === firmaC) return; const v = reloj.value.toFixed(3) + q; if (turno >= cada) { turno = 0; if (v === firmaC) return; } firmaC = q; uC.t.value = reloj.value; reparto.pinta(); },
+    menos() { cada = 20; },
+    pon(e) { uC.ella.value = e.ella ?? 1; uC.canta.value = e.canta ?? 1; u.luz.value = e.candilejas; u.luna.value = e.luna; u.telon.value = e.telon; u.sala.value = e.sala; for (const g of globos) g.color.setRGB(1.5, 0.98, 0.5).multiplyScalar(0.15 + e.sala); },
   };
 }

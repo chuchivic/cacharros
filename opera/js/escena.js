@@ -63,7 +63,7 @@ export function crearEscena(lienzo, calidad) {
   const mCanto = new T.MeshStandardMaterial({ map: tex.pieza, color: 0x40201a, roughness: 0.32 }), gCanto = new T.BoxGeometry(9.1, -MESA - 0.05, 9.1); malla(gCanto, mCanto, V(0, MESA / 2 - 0.02, 0));
   const laton = new T.MeshStandardMaterial({ color: 0xc8933f, metalness: 1, roughness: 0.27, envMapIntensity: 1.5 });
   { const g = new T.BoxGeometry(0.34, 0.2, 0.34); for (const x of [-4.42, 4.42]) for (const z of [-4.42, 4.42]) malla(g, laton, V(x, MESA + 0.08, z)); }
-  const teatro = crearTeatro({ esc, pinta: tex.pinta, fino, reloj, oro: laton, MESA });
+  const teatro = crearTeatro({ esc, pinta: tex.pinta, vivo: tex.vivo, fino, reloj, oro: laton, MESA });
 
   // ---------- piezas ----------
   const G = hazPiezas(calidad), boj = new T.MeshStandardMaterial({ map: tex.pieza, color: 0xfff0d2, roughness: 0.3, vertexColors: true, envMapIntensity: 1.25 }), ebano = new T.MeshStandardMaterial({ map: tex.pieza, color: 0x120c0b, roughness: 0.26, vertexColors: true, envMapIntensity: 1.5 });
@@ -127,7 +127,7 @@ export function crearEscena(lienzo, calidad) {
   return {
     r, esc, cam, fichas, coloca, ambiente, marca, pasaMarcas, mide, uAmbas, teatro,
     get W() { return W; }, get H() { return H; }, get carga() { return { ...r.info.render }; }, get escala() { return escala; }, set escala(v) { escala = v; mide(); },
-    sinSegundaSombra() { tablas.castShadow = false; },
-    pinta(sombras) { if (sombras) r.shadowMap.needsUpdate = true; teatro.mira(cam, W / H < 0.8); r.render(esc, cam); },
+    menosTeatro() { teatro.menos(); }, sinSegundaSombra() { tablas.castShadow = false; },
+    pinta(sombras) { if (sombras) r.shadowMap.needsUpdate = true; teatro.mira(cam, W / H < 0.8); teatro.anima(); r.render(esc, cam); },
   };
 }

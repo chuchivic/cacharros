@@ -1,8 +1,10 @@
 // Planos: punto de mira, azimut, elevación y ancho encuadrado. La distancia sale sola según la forma de la pantalla.
 // Los planos `todo` enseñan el tablero entero: se proyectan sus esquinas y se busca la distancia con la que caben en el hueco libre.
 const mez = (a, b, t) => a + (b - a) * t, RAD = Math.PI / 180;
-export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx ?? 0, b.cx ?? 0, k), cy: mez(a.cy ?? 0, b.cy ?? 0, k), sigue: mez(a.sigue || 0, b.sigue || 0, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: k >= 0.5 ? b : a });
-const lente = (W, H) => (W / H < 0.8 ? 54 : W / H < 1.25 ? 42 : 33);
+/** Rellena el desplazamiento por defecto y, en vertical, lo que el plano pida aparte (`v`). */
+export const deForma = (f, W, H) => { const v = W / H < 0.8; return { cx: v ? 0 : 0.07, cy: v ? -0.065 : -0.02, ...f, ...(v ? f.v : null) }; };
+export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx, b.cx, k), cy: mez(a.cy, b.cy, k), sigue: mez(a.sigue || 0, b.sigue || 0, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: k >= 0.5 ? b : a });
+const BORDE = 6.6, lente = (W, H) => (W / H < 0.8 ? 54 : W / H < 1.25 ? 42 : 33);
 const PUNTOS = [[-4.55, 0, 4.55], [4.55, 0, 4.55], [-4.55, 0, -4.55], [4.55, 0, -4.55], [-3.5, 1.3, -3.6], [0.5, 1.85, -3.6], [3.5, 1.3, -3.6]];
 
 /** Distancia y desplazamiento con los que el tablero entero llena el rectángulo r = [x0, y0, x1, y1] en píxeles. */
@@ -18,7 +20,9 @@ const libre = (W, H) => (W / H < 0.8 ? [6, 66, W - 18, H - Math.max(190, H * 0.2
 /** En vertical el texto va abajo y la escena sube; en horizontal el texto va a la izquierda y la escena se aparta. */
 export function encuadre(cam, W, H, f, rect, giro) {
   const v = W / H, alto = v < 0.8, fov = cam.fov = lente(W, H), tv = Math.tan(fov * RAD / 2), th = tv * v;
-  let d = Math.max(f.ancho / (2 * th * (alto ? 1 : 0.86)), f.ancho * 0.64 / (2 * tv * 0.86)), sx = f.cx || (alto ? 0 : 0.07), sy = f.cy || (alto ? -0.065 : -0.02);
+  let d = Math.max(f.ancho / (2 * th * (alto ? 1 : 0.86)), f.ancho * 0.64 / (2 * tv * 0.86)), sx = f.cx, sy = f.cy;
+  // En los planos bajos la cámara se queda fuera del tablero, para no meterse entre las piezas
+  if (!giro) { const s = Math.sin(f.az * RAD), c = Math.cos(f.az * RAD), r = Math.min((BORDE - f.mira[0] * Math.sign(s)) / Math.max(1e-3, Math.abs(s)), (BORDE - f.mira[2] * Math.sign(c)) / Math.max(1e-3, Math.abs(c))); d = Math.max(d, r / Math.cos(f.el * RAD) * Math.min(1, Math.max(0, (40 - f.el) / 12))); }
   if (f.todo) { const a = ajusta(f.fijo?.todo ? f.fijo : f, W, H, rect || libre(W, H)); d = mez(d, a.d, f.todo); sx = mez(sx, a.sx, f.todo); sy = mez(sy, a.sy, f.todo); }
   let az = f.az, ele = f.el; if (giro) { az += giro.az; ele = Math.max(8, Math.min(86, ele + giro.el)); d *= giro.zoom; }
   az *= RAD; const el = Math.min(88, Math.max(-12, ele)) * RAD, [x, y, z] = f.mira;

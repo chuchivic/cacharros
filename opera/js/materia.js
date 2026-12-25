@@ -60,7 +60,7 @@ void main(){ vec2 d=vec2(ft(vUv+.3,3.),ft(vUv+.7,3.)); gl_FragColor=vec4(ft(vUv,
 
 function letras() {
   const c = document.createElement('canvas'), N = c.width = c.height = 1024, x = c.getContext('2d'), e = N / 9.1;
-  x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${e * 0.23}px Besley, Georgia, serif`;
+  x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${e * 0.25}px "Old Standard TT", Georgia, serif`;
   for (let k = 0; k < 8; k++) {
     const p = (k + 1.05) * e; x.fillText('abcdefgh'[k], p, N - 0.245 * e); x.fillText(String(8 - k), 0.25 * e, p);
     for (const [a, b, s] of [[p, 0.245 * e, 'abcdefgh'[k]], [N - 0.25 * e, p, String(8 - k)]]) { x.save(); x.translate(a, b); x.rotate(Math.PI); x.fillText(s, 0, 0); x.restore(); }
@@ -81,5 +81,10 @@ export function hornea(r, fino) {
     tablero: pinta(TABLERO, max, { uniforms: uL }), tableroR: pinta(TABLERO, max, { uniforms: uL, pase: 1, color: false }),
     pieza: pinta(PIEZA, 512), humo: pinta(HUMO, 256, { color: false, rep: RepeatWrapping }),
   };
-  L.dispose(); t.pinta = pinta; return t;
+  L.dispose(); t.pinta = pinta;
+  /** Textura que se puede repintar cuando se quiera, con sus propios uniformes. */
+  t.vivo = (fragmentShader, ancho, alto, uniforms) => {
+    const rt = new WebGLRenderTarget(ancho, alto, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, colorSpace: SRGBColorSpace }), e = new Scene(), m = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader, uniforms, blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false })); m.frustumCulled = false; e.add(m);
+    return { tex: rt.texture, pinta() { const a = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.setRenderTarget(rt); r.render(e, cam); r.setRenderTarget(null); r.shadowMap.needsUpdate = a; } };
+  }; return t;
 }

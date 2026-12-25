@@ -74,6 +74,13 @@ export function materialEn(L, t, color) {
   return a + (b - a) * suave(0.42, 0.95, t - k);
 }
 
+/** Las siete piezas de cada bando (sin rey ni peones) por casilla de salida, y si ya se han movido en el instante t. */
+export const COMPANIA = { w: ['g1', 'd1', 'f1', 'b1', 'c1', 'a1', 'h1'], b: ['c8', 'g8', 'd8', 'b8', 'a8', 'f8', 'h8'] };
+export function enEscena(L, t, color) {
+  const k = Math.min(L.total, Math.max(0, Math.floor(t - 0.3) + 1)), ha = new Set(); for (let i = 0; i < k; i++) { const j = L.jugadas[i]; ha.add(L.piezas[j.id].casa); if (j.torre !== undefined) ha.add(L.piezas[j.torre].casa); }
+  return COMPANIA[color].map((c) => ha.has(num(c)));
+}
+
 /** Cuántas piezas de cada bando atacan cada casilla. */
 export function control(fen) {
   const c = new Chess(fen), w = new Uint8Array(64), b = new Uint8Array(64);
