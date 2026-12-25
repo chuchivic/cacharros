@@ -1,6 +1,6 @@
 # Pim, pam
 
-Un punto de ping-pong de tres segundos contado en 23, pintado al óleo en 3D. Al acabar, la cámara es tuya.
+Un punto de ping-pong de tres segundos contado en 30, pintado al óleo en 3D. Al acabar, la cámara es tuya.
 
 **Verlo:** https://chuchivic.github.io/cacharros/pim-pam/
 
@@ -21,16 +21,18 @@ Empieza sola al terminar la película, o cuando arrastras o pulsas «Cámara lib
 - «Tiempo» recorre el punto, «Pincel» cambia el grosor y «Por dentro» corta la pala y la pelota por la mitad.
 - Si el aparato no llega, baja la calidad sola. Con «reducir movimiento», la película va a planos fijos.
 
-## Los 23 segundos
+## La película
 
 | En pantalla | En el punto | Qué pasa |
 |---|---|---|
-| 2 s | 1,3 s | Se enciende la luz, bota y el rival golpea: pim |
-| 5 s | 0,1 s | El tiempo se frena y la cámara cae hacia la pelota. Las pinceladas de la sala se sueltan |
-| 4,5 s | 1,5 ms | El golpe: el remolino gira azul, se congela y sale al revés, encendido |
-| 5 s | 0,15 s | La pelota se despega y las pinceladas vuelven a pintar la sala |
-| 1,5 s | 1,2 s | Bota y el rival no llega |
-| 5 s | 2,7 s | Se apaga la luz y se repite entero, a su velocidad y en un solo plano |
+| 3 s | — | A oscuras: el peloteo solo se oye. La lámpara parpadea y se enciende. Sin sonido, poco más de un segundo |
+| 1,5 s | 0,7 s | Bota y el rival golpea: pim |
+| 3 s | 0,55 s | La cámara viaja pegada a la pelota, de una pala a la otra |
+| 5 s | 0,1 s | El tiempo se frena. Las pinceladas de la sala se sueltan y las lámparas se apagan |
+| 4,5 s | 1,5 ms | El golpe: el remolino gira azul, se congela y sale al revés, encendido. Es la única luz |
+| 7 s | 0,3 s | El cometa: la pelota se lleva el fuego, cruza la mesa y la sala se repinta a su paso |
+| 1,5 s | 1 s | El rival no llega. Vuelve la luz y quedan huellas de oro |
+| 5 s | 2,7 s | Se apaga y se repite entero, a su velocidad y en un solo plano |
 
 De pie, el móvil lleva otros planos al principio y al final.
 
@@ -43,6 +45,8 @@ De pie, el móvil lleva otros planos al principio y al final.
 - Los dos jugadores son el mismo cuerpo, con 30.000 pinceladas colgadas de sus huesos. Cada uno lo tiñe de sus colores.
 - Hay dos lámparas, una sobre cada mitad de la pista, y cada una da su sombra.
 - El remolino está hecho con pinceladas de la propia sala: casi la mitad se suelta y vuela hasta el golpe. Gira en el sentido de la pelota, exagerado, y se para cuando ella se para. Solo sale con el tiempo frenado.
+- El cometa son esas mismas pinceladas: parte se va detrás de la pelota y cada una cae en su sitio cuando la pelota pasa por allí. Las huellas de oro también son pinceladas de la mesa y del suelo.
+- El remolino y la pelota encendida alumbran de verdad: tiñen la pelota, la pala, el brazo y el suelo.
 - De cerca, el cuerpo se queda en penumbra para que manden la mano y la pelota.
 
 ## El contacto

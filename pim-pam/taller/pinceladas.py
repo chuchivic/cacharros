@@ -98,7 +98,7 @@ def tubo(a_, b_, r, col, mat, n=8):
     a_, b_ = np.array(a_, float), np.array(b_, float); e = uni(b_ - a_); s_ = uni(np.cross(e, [.3, .1, .9])); t_ = np.cross(e, s_); w = np.linspace(0, 2 * np.pi, n, endpoint=False); d_ = np.cos(w)[:, None] * s_ + np.sin(w)[:, None] * t_; L = 8
     return mal(np.concatenate([a_ + (b_ - a_) * k / L + d_ * r for k in range(L + 1)]), np.tile(d_, (L + 1, 1)), [t for k in range(L) for i in range(n) for j in [(i + 1) % n] for t in ((k*n+i, k*n+j, k*n+n+j), (k*n+i, k*n+n+j, k*n+n+i))], col, e, mat)
 cables = [tubo(f + [0, 1.4, 0], f + [0, 30, 0], .10, [.03, .03, .03], RED) for f in (FO, FO2)]
-patas = [tubo([x, MESA_['suelo'], z], [x, YM - .3, z], .22, [.05, .07, .08], MESA) for x in (X1 + 3.5, X0 - 3.5) for z in (Z0 + 1.6, Z1 - 1.6)]
+patas = [tubo([x, MESA_['suelo'], z], [x, YM - 1.0, z], .22, [.05, .07, .08], MESA) for x in (X1 + 3.5, X0 - 3.5) for z in (Z0 + 1.6, Z1 - 1.6)]
 def esraya(col): return col.min(1) > .5
 def colquieto(q, mat, col):
     c = col.copy()
