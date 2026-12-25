@@ -74,26 +74,10 @@ export function materialEn(L, t, color) {
   return a + (b - a) * suave(0.42, 0.95, t - k);
 }
 
-/** Las siete piezas de cada bando (sin rey ni peones) por casilla de salida, y si ya se han movido en el instante t. */
-export const COMPANIA = { w: ['g1', 'd1', 'f1', 'b1', 'c1', 'a1', 'h1'], b: ['c8', 'g8', 'd8', 'b8', 'a8', 'f8', 'h8'] };
-export function enEscena(L, t, color) {
-  const k = Math.min(L.total, Math.max(0, Math.floor(t - 0.3) + 1)), ha = new Set(); for (let i = 0; i < k; i++) { const j = L.jugadas[i]; ha.add(L.piezas[j.id].casa); if (j.torre !== undefined) ha.add(L.piezas[j.torre].casa); }
-  return COMPANIA[color].map((c) => ha.has(num(c)));
-}
-
 /** Cuántas piezas de cada bando atacan cada casilla. */
 export function control(fen) {
   const c = new Chess(fen), w = new Uint8Array(64), b = new Uint8Array(64);
   for (let n = 0; n < 64; n++) { const s = nom(n); w[n] = c.attackers(s, 'w').length; b[n] = c.attackers(s, 'b').length; }
   return { w, b };
-}
-/** Las casillas que encierran al rey en jaque mate: en cuáles manda el rival y cuáles tapa su propia gente. */
-export function cerco(fen) {
-  const c = new Chess(fen), yo = c.turn(), el = yo === 'w' ? 'b' : 'w', r = num(c.findPiece({ type: 'k', color: yo })[0]), L = [];
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const x = (r & 7) + dx, y = (r >> 3) + dy; if ((!dx && !dy) || x < 0 || y < 0 || x > 7 || y > 7) continue;
-    const n = y * 8 + x, p = c.get(nom(n)); L.push({ n, casilla: nom(n), propia: p?.color === yo, guardas: c.attackers(nom(n), el) });
-  }
-  return { rey: r, casillas: L };
 }
 export { Chess };

@@ -1,0 +1,26 @@
+// Mide si la pieza que mueve se ve en cada plano, en vertical y en horizontal: node pruebas/planos.mjs [arregla]
+// Con «arregla» busca el giro y la subida de cámara más pequeños que la dejan a la vista.
+import { crearLinea, movimientos, xz } from '../js/partida.js';
+import { TRAMOS } from '../js/guion.js';
+import { encuadre, deForma } from '../js/camara.js';
+const L = crearLinea(movimientos()), ALTO = { p: 0.9, r: 1.02, n: 1.24, b: 1.28, q: 1.5, k: 1.8 }, ANCHO = { p: 0.17, r: 0.24, n: 0.27, b: 0.19, q: 0.22, k: 0.24 };
+const pos = [0, 0, 0], cam = { position: { set(...p) { pos.splice(0, 3, ...p); } }, lookAt() {}, setViewOffset() {}, updateProjectionMatrix() {}, updateMatrixWorld() {} };
+/** Parte de la pieza (0..1) que otras tapan desde la cámara. */
+export function tapado(foto, n, W, H, id = L.jugadas[n - 1].id) {
+  encuadre(cam, W, H, deForma(foto, W, H)); const S = L.sitio[n], [px, pz] = xz(S[id]), h = ALTO[L.tipos[n][id]], r = ANCHO[L.tipos[n][id]] * 0.75, dx = pos[0] - px, dz = pos[2] - pz, l = Math.hypot(dx, dz) || 1, lx = dz / l, lz = -dx / l; let t = 0, c = 0;
+  for (const f of [0.12, 0.35, 0.6, 0.82, 0.97]) for (const s of [-1, 0, 1]) {
+    const x = px + lx * s * r, y = h * f, z = pz + lz * s * r; let b = false; const vx = pos[0] - x, vy = pos[1] - y, vz = pos[2] - z, q = vx * vx + vz * vz;
+    const mira = (ox, oz, R, A) => { const k = ((ox - x) * vx + (oz - z) * vz) / q; if (k <= 0.01 || k >= 1) return; if (Math.hypot(x + vx * k - ox, z + vz * k - oz) < R && y + vy * k < A) b = true; };
+    S.forEach((o, i) => { if (i !== id && o >= 0) { const [ox, oz] = xz(o), ti = L.tipos[n][i]; mira(ox, oz, ANCHO[ti] * 0.85, ALTO[ti]); mira(ox, oz, 0.33, 0.3); } }); c++; if (b) t++;
+  }
+  return t / c;
+}
+// Con jaque tienen que verse la pieza que lo da y el rey que lo recibe. Se prueba también a los lados, por el balanceo de la cámara
+const rey = (n) => L.piezas.find((p) => p.tipo === 'k' && p.color !== L.jugadas[n - 1].color).id;
+const peor = (f, n) => Math.max(...[-2, 0, 2].flatMap((a) => { const g = { ...f, az: f.az + a }; return [[390, 844], [1440, 900]].flatMap(([w, h]) => [tapado(g, n, w, h), ...(L.jugadas[n - 1].jaque ? [tapado(g, n, w, h, rey(n))] : [])]); })), arregla = process.argv[2]; let mal = 0;
+for (const t of TRAMOS.filter((t) => t.tipo === 'jugada').flatMap((t) => Array.from({ length: t.n - t.de }, (_, k) => ({ ...t, n: t.de + k + 1 })))) {
+  const v = peor(t.foto, t.n); if (v <= 0.34) continue; mal++; let m = { c: 1e9 };
+  if (arregla) for (let a = -75; a <= 75; a += 3) for (let e = 0; e <= 16; e += 2) { const f = { ...t.foto, az: t.foto.az + a, el: t.foto.el + e }, w = peor(f, t.n), c = Math.max(0, w - 0.2) * 260 + Math.abs(a) + e * 3; if (c < m.c) m = { c, a: f.az, e: f.el, w }; }
+  console.log(`${t.id.padEnd(4)} ${L.jugadas[t.n - 1].es.padEnd(6)} tapada ${(v * 100).toFixed(0)} %` + (arregla ? `  → az ${m.a}, el ${m.e} (${(m.w * 100).toFixed(0)} %)` : ''));
+}
+console.log(mal ? `${mal} jugadas con la pieza tapada` : 'bien  la pieza que mueve se ve en las 70 jugadas'); if (mal && !arregla) process.exitCode = 1;
