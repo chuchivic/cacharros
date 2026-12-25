@@ -39,7 +39,6 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
-| [Reloj Edu](https://chuchivic.github.io/cacharros/reloj-edu/) ([código](reloj-edu/)) | Un Viceroy de pila por dentro. Dale la vuelta, desmóntalo y mira cómo un cristal que vibra mueve seis agujas. |
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [Eolípila](https://chuchivic.github.io/cacharros/eolipila/) ([código](eolipila/)) | Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz. |
 | [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
