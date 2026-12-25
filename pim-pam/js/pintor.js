@@ -96,6 +96,8 @@ void main(){gl_Position=vec4(2,2,2,1);col=vec3(0);u=vec2(0);q=vec4(0);fu=-1.;
   else if(obj==3){if(hoja(ap.x)>.985)return;p=dobla(encorte(ap));n=-dM;t=normalize(dT*at.x+dN*at.z);vec2 q=vec2(ap.x,plano);if(ap.z>-.018&&abs(at.z)>.5)t=normalize(t+dT*dQ.x*60.*exp(-max(length(q-dA.xy)-.09,0.)/.05));}
   else if(obj==0){if(cortado(p,m))return;if(m==1){vec3 e=p-dC;vec2 q=vec2(dot(e,dT),dot(e,dM));float r=length(q-dA.xy);n=normalG(p);ao*=mix(.22,1.,smoothstep(.0,.075,dA.z-sqrt(max(.04-r*r,0.))-hoyo(q)+smoothstep(.12,.2,r)*.05));p=dobla(p);t=normalize(t-n*dot(t,n));}}
   else if(obj==1){vec3 e=p-dC;if(dot(e,dM)<plano)return;float z=dot(e,dN);p=aplasta(p,n);t=normalize(t-n*dot(t,n));luzr=vec3(.62,.085,.035)*smoothstep(.26,.0,z)*max(-dot(n,dN),0.);}
+  /* lo que cae fuera del cuadro no se ilumina: es lo que más ahorra de cerca */
+  if(obj!=3){vec4 k=VP*vec4(p,1);float o=ah.x*8.+length(z)*obtura;if(k.w<-o||abs(k.x)>k.w*1.25+o*3.||abs(k.y)>k.w*1.25+o*3.)return;}
   vec3 V=ojo-p;float D=length(V);V/=D;
   /* con la pelota abierta se ve por dentro */
   if(obj==1&&plano>-.21&&dot(n,V)<0.){n=-n;ao=.34;luzr=vec3(.10,.045,.02);}

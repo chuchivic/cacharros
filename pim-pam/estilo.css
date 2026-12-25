@@ -16,3 +16,15 @@ html,body{margin:0;height:100%;background:#0c0705;color:#f0ddb8;font:16px/1.35 F
 #v{min-width:6.6rem;text-align:right;font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid #f0a650;outline-offset:2px}
 @media(max-width:640px){#mandos{flex-wrap:wrap;gap:0 .7rem;padding:.3rem .7rem}#mandos .t{flex:1 0 calc(100% - 9.6rem)}.t span{position:absolute;clip-path:inset(50%)}#v{min-width:5rem;order:1}#mandos label:not(.t),#den,#son{order:2}#dice{top:15vh}}
+/* solo en index.html: la entrada, la película y la cámara libre */
+[data-modo] #vistas{left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 4.4rem);flex-wrap:nowrap}
+[data-modo=peli] .l,[data-modo=libre] #libre{display:none!important}#libre{height:2.75rem;padding:0 .9rem;border:1px solid #f0ddb855;border-radius:.4rem;background:none;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+#mandos,.volver,#credito{transition:opacity .5s}.quieto #mandos,.quieto .volver{opacity:0;pointer-events:none}.quieto #c{cursor:none}
+#entrada{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;text-align:center;text-shadow:0 0 1.4rem #0c0705,0 0 .4rem #0c0705;pointer-events:none}#entrada[hidden]{display:none}
+#entrada h1{margin:0;font-weight:400;font-size:clamp(4rem,min(15vw,24vh),10rem);line-height:1.12}#entrada p{margin:0;max-width:24rem;font-size:clamp(1.15rem,2.4vw,1.5rem);text-wrap:balance}
+#entrada .fila{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:.8rem;pointer-events:auto}#entrada button{min-height:3rem;padding:0 1.4rem;border:1px solid #f0ddb888;border-radius:.4rem;background:#140b07c9;color:inherit;font:inherit;font-size:1.15rem;cursor:pointer}#con{background:#d9812f!important;border-color:#d9812f!important;color:#1a0d06!important}
+#ayuda{position:fixed;left:50%;transform:translateX(-50%);top:13vh;margin:0;width:max-content;max-width:min(30rem,calc(100% - 2rem));padding:.6rem 1rem;border-radius:.4rem;background:#140b07c9;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s}#ayuda.sale{opacity:1}
+[data-modo] #credito{opacity:1;color:#f0ddb8cc;background:#140b07c9;padding:.35rem .6rem;border-radius:.4rem;top:auto;bottom:max(1rem,env(safe-area-inset-bottom));max-width:min(34rem,calc(100% - 2rem))}[data-modo=peli] #credito,[data-modo=libre] #credito{top:max(3.6rem,calc(env(safe-area-inset-top) + 3.4rem));bottom:auto;max-width:13rem}
+@media(max-width:640px){[data-modo] #vistas{bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 6.9rem);width:calc(100% - 2rem);justify-content:space-between}#vistas button{padding:0 .7rem;flex:1}[data-modo] #v{order:0}[data-modo=peli] #son,[data-modo=peli] #libre{order:2;flex:1}}
+@media(max-height:460px){#ayuda{top:3.8rem}[data-modo] #credito{max-width:11rem}}
+@media(prefers-reduced-motion:reduce){#mandos,.volver,#credito,#ayuda{transition:none}}

@@ -2,26 +2,36 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex">
 <title>Pim, pam</title>
+<meta name="description" content="Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0705">
+<meta property="og:title" content="Pim, pam">
+<meta property="og:description" content="Un golpe de ping-pong dura una milésima y media. Aquí, algo más.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/pim-pam.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 20l7 8' stroke='%23c9975a' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='13' r='11' fill='%23e2492b'/%3E%3Ccircle cx='25' cy='8' r='4.5' fill='%23f6ecd2' stroke='%231d3fae' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../volver.css">
 <link rel="stylesheet" href="estilo.css">
+<script defer src="../visitas.js"></script>
 </head>
-<body>
+<body data-modo="entrada">
 <canvas id="c" tabindex="0" aria-label="Dos jugadores disputan un punto de ping-pong, pintado al óleo. Arrastra para girar alrededor."></canvas>
-<a class="volver" href="../">Cacharros</a>
+<a class="volver suelto" href="../">Cacharros</a>
 <p id="aviso" role="status">Mezclando los colores…</p>
+<div id="entrada" hidden><h1>Pim, pam</h1><p>Un golpe de ping-pong dura una milésima y media. Aquí, algo más.</p><div class="fila"><button id="con">Ver con sonido</button><button id="sin">Ver en silencio</button></div></div>
 <p id="dice" aria-live="polite"></p>
-<button id="cam" hidden>Volver a la cámara guiada</button>
+<p id="ayuda" role="status"></p>
+<button id="cam" hidden>Ver la película</button>
 <p id="credito" hidden>Movimiento: <a href="https://github.com/Nimsi123/tt4d">TT4D</a>, modificado (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC BY-NC-SA 4.0</a>). Cuerpos: MakeHuman.</p>
+<div id="vistas" role="group" aria-label="Desde dónde mirar" hidden><button data-v="grada" aria-pressed="false">Grada</button><button data-v="golpe" aria-pressed="false">Golpe</button><button data-v="pelota" aria-pressed="false">Pelota</button><button data-v="ojos" aria-pressed="false">Sus ojos</button></div>
 <div id="mandos" hidden>
   <button id="play" aria-label="Pausa">❚❚</button>
   <label class="t"><span>Tiempo</span><input id="t" type="range" min="0" max="1" step="0.0005" value="0"></label>
-  <label><span>Pincel</span><input id="g" type="range" min="0" max="1" step="0.01" value="0.5"></label>
-  <button id="den" aria-pressed="false">Por dentro</button>
-  <button id="son" aria-pressed="false">Sonido</button>
   <output id="v"></output>
+  <label class="l"><span>Pincel</span><input id="g" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+  <button id="den" class="l" aria-pressed="false">Por dentro</button>
+  <button id="libre">Cámara libre</button>
+  <button id="son" aria-pressed="false">Sonido</button>
 </div>
 <script type="module" src="js/obra.js"></script>
 </body>

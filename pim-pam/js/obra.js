@@ -1,5 +1,5 @@
 /* La obra: el reloj, la cámara guiada, el corte de la goma y los mandos.
-   Primero el punto con el tiempo frenado en el golpe; un apagón; el punto otra vez, entero y a su velocidad. */
+   Primero el punto con el tiempo frenado en el golpe; un apagón; el punto otra vez, entero y a su velocidad; y luego, cámara libre. */
 import { Pintor, mat, v3 } from './pintor.js';
 import { Sonido } from './sonido.js';
 import { Cuerpos } from './cuerpos.js';
@@ -20,52 +20,98 @@ const CERCA = [[-.09, .95, .17, 13, .6], [-.022, .90, .15, 6.2, 1], [-.006, .86,
 const RUTA = Object.fromEntries(Object.entries(LEJOS).map(([k, [a, b, c]]) => [k, [[...a, ...CERCA, ...b].map(([t, ...p]) => [segundo(t), ...p]), c.map(([u, ...p]) => [LENTA + APAGA + u * (DURA - LENTA - APAGA), ...p])]]));
 function guia(s) { const PLANOS = RUTA[alta ? 'alto' : 'ancho'][s < LENTA + APAGA ? 0 : 1]; let i = 1; while (i < PLANOS.length - 1 && PLANOS[i][0] < s) i++; const P = k => PLANOS[lim(k, 0, PLANOS.length - 1)], a = P(i - 1), b = P(i), h = b[0] - a[0] || 1, u = lim((s - a[0]) / h, 0, 1), pen = (k, j) => { const x = P(k - 1), y = P(k), z = P(k + 1), m = (y[j] - x[j]) / (y[0] - x[0] || 1e9), n = (z[j] - y[j]) / (z[0] - y[0] || 1e9); return m * n <= 0 ? 0 : 2 * m * n / (m + n) };
   const v = j => { const g = j === 3 ? Math.log : x => x, A = a[j], B = b[j]; return (2 * u ** 3 - 3 * u * u + 1) * A + (u ** 3 - 2 * u * u + u) * h * pen(i - 1, j) + (3 * u * u - 2 * u ** 3) * B + (u ** 3 - u * u) * h * pen(i, j) }; return { az: v(1), al: v(2), d: v(3), c: v(4), fx: v(5), fy: v(6), fz: v(7) } }
-const DICE = [[-.0006, .00015, 'Esto dura una milésima y media.'], [PARA - .00006, PARA + .00022, 'Aquí la pelota no gira.'], [.0035, .012, 'Su cerebro todavía no lo sabe.']];
-let alta = innerWidth < innerHeight * .9; const EJES = ['az', 'al', 'd', 'c', 'fx', 'fy', 'fz'], cam = { ...guia(0) }, meta = { ...cam }; let s = 0, anda = !calma, libre = false, pincel = .5, esc = 1, sucio = true, pin, pista, dentro = null, abre = 0;
-const aviso = t => $('#aviso').textContent = t; let calidad = +(Q.get('calidad') || 1);
-function tamaño() { const d = Math.min(devicePixelRatio || 1, 2) * calidad, w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); esc = d; pin.mide(w, h); alta = w < h * .9; sucio = true }
-/* la cámara mira entre el punto de contacto y la pelota, sin alejarse más de lo que cabe */
-const sigue = (G, p, d) => { const b = v3.sum(G.C, v3.esc(G.T, lim(G.bola[0], -.2, .2))), v = v3.res(p, b), l = v3.lar(v) - .2, k = l > 0 ? .5 * sua(0, .4, l) * Math.min(1, d * 1.3 / (l + .2)) : 0; return v3.sum(b, v3.esc(v, k)) };
 /* el remolino: las pinceladas de la sala se sueltan al llegar la pelota, giran como ella, se paran cuando ella se para y salen al revés, encendidas.
    Va en segundos de pantalla; en la repetición no está */
 const S0 = segundo(0), SP = segundo(PARA), S1 = segundo(CON), GIRO = [0]; for (let i = 1; i < R.length; i++) GIRO.push(GIRO[i - 1] + (R[i] < 0 ? -1.5 : vueltas(R[i]) / 55 * (R[i] < PARA ? 2.6 : 3.6)) / HZ);
 const remolino = s => { const k = sua(S0 - 2.3, S0 - .2, s) * (1 - sua(S1 + .1, S1 + 2.3, s)); if (k <= 0 || s > LENTA) return [0, 0, 0, 0]; const u = Math.max(0, s - SP); return [k, (GIRO[Math.min(GIRO.length - 1, s * HZ | 0)] - GIRO[SP * HZ | 0]) * (calma ? .3 : 1), u > .12 ? .16 * Math.exp((u - .12) * 1.9) : 0, .5 * sua(S1 - .3, S1 + 1.4, s)] };
+const DICE = [[-.0006, .00015, 'Esto dura una milésima y media.'], [PARA - .00006, PARA + .00022, 'Aquí la pelota no gira.'], [.0035, .012, 'Su cerebro todavía no lo sabe.']];
+let alta = innerWidth < innerHeight * .9;
+/* az, al, d: giro, altura y distancia. A dónde mira: fx, fy, fz, o el contacto (c), o la pelota (b). o: desde los ojos de quien devuelve */
+const EJES = ['az', 'al', 'd', 'c', 'fx', 'fy', 'fz', 'b', 'o'], cam = { ...guia(0) }, meta = { ...cam };
+/* modo: entrada, peli o libre. guiada: la cámara va sola */
+let modo = 'entrada', guiada = true, s = 0, anda = false, pincel = .5, esc = 1, sucio = true, pin, pista, dentro = null, abre = 0, ult = null, listo = false;
+const aviso = t => $('#aviso').textContent = t, dedos = matchMedia('(pointer:coarse)').matches; let calidad = +(Q.get('calidad') || 1);
+function tamaño() { const d = Math.min(devicePixelRatio || 1, dedos ? 1.75 : 2) * calidad, w = Math.max(1, Math.round(innerWidth * d)), h = Math.max(1, Math.round(innerHeight * d)); esc = d; pin.mide(w, h); alta = w < h * .9; sucio = true }
+/* la cámara mira entre el punto de contacto y la pelota, sin alejarse más de lo que cabe */
+const sigue = (G, p, d) => { const b = v3.sum(G.C, v3.esc(G.T, lim(G.bola[0], -.2, .2))), v = v3.res(p, b), l = v3.lar(v) - .2, k = l > 0 ? .5 * sua(0, .4, l) * Math.min(1, d * 1.3 / (l + .2)) : 0; return v3.sum(b, v3.esc(v, k)) };
+/* de pie hay que alejarse más para que quepa lo mismo */
+const lejos = d => d * (alta ? 1 + (.45 + .5 * sua(1, 5, d)) * (1 - sua(10, 34, d)) : 1);
+/* que no se salga de la sala ni se meta bajo el suelo */
+const SALA = [-26, -10, 0], RAD = [79, 50, 75], encierra = o => { const k = Math.hypot(...o.map((x, i) => (x - SALA[i]) / RAD[i])); if (k > 1) o = o.map((x, i) => SALA[i] + (x - SALA[i]) / k); return [o[0], Math.max(o[1], -10), o[2]] };
+const desde = (foco, az, al, D) => v3.sum(foco, v3.esc([-Math.cos(al) * Math.sin(az), Math.sin(al), -Math.cos(al) * Math.cos(az)], D));
+/* con «reducir movimiento» no hay viajes: planos fijos, y un parpadeo de luz entre uno y otro */
+const CORTES = [[0, .3], [S0 - 2.2, S1], [S1 + 3, LENTA - .4], [LENTA + APAGA, REP]], fijo = s => CORTES.filter(c => c[0] <= s).pop()[1], tajo = s => calma ? CORTES.slice(1, 3).reduce((m, [a]) => m * (1 - Math.max(0, 1 - Math.abs(s - a) / .3)), 1) : 1;
+const guion = s => ({ ...guia(calma ? fijo(s) : s), b: 0, o: 0 });
+const luzDe = s => modo === 'entrada' ? .42 : modo === 'libre' ? (s < LENTA ? Math.max(luzEn(s), anda ? 0 : .5) : luzEn(s)) : tajo(s) * (s < 1.2 ? .42 + .58 * luzEn(s) : luzEn(s) * (1 - sua(DURA - .5, DURA, s)));
 function cuadro() {
-  const t = instante(s), e = pista.en(t), r = correEn(s), lento = lim(-Math.log(r) / 8.6, 0, 1), fov = .72 + (alta ? .22 * sua(20, 45, cam.d) : 0), G = e.goma, D = cam.d * (alta ? 1 + (.45 + .5 * sua(1, 5, cam.d)) * (1 - sua(10, 34, cam.d)) : 1);
-  const foco = v3.mez([cam.fx, cam.fy, cam.fz], v3.sum(sigue(G, e.p, cam.d), v3.esc(G.N, .06 * lim(cam.d - .5, -.35, 1) + (alta ? .07 * lim(cam.d * 1.4 - .6, 0, 1) : 0))), lim(cam.c, 0, 1));
-  const [x, y, z] = [Math.cos(cam.al) * Math.sin(cam.az), Math.sin(cam.al), Math.cos(cam.al) * Math.cos(cam.az)], ojo = v3.sum(foco, v3.esc([-x, y, -z], D)); ojo[1] = Math.max(ojo[1], -10);
+  const t = instante(s), e = pista.en(t), r = correEn(s), lento = lim(-Math.log(r) / 8.6, 0, 1), G = e.goma; let D = lejos(cam.d), fov = .72 + (alta ? .22 * sua(20, 45, cam.d) : 0);
+  let foco = v3.mez([cam.fx, cam.fy, cam.fz], v3.sum(sigue(G, e.p, cam.d), v3.esc(G.N, .06 * lim(cam.d - .5, -.35, 1) + (alta ? .07 * lim(cam.d * 1.4 - .6, 0, 1) : 0))), lim(cam.c, 0, 1));
+  foco = v3.mez(foco, e.p, lim(cam.b, 0, 1)); let ojo = encierra(desde(foco, cam.az, cam.al, D));
+  if (cam.o > .001) { const o = sua(0, 1, cam.o), h = e.cuerpos[0].cabeza, a = v3.uni(v3.res(e.p, h)); ojo = v3.mez(ojo, v3.sum(h, v3.sum(v3.esc(a, 1.5), [0, .75, 0])), o); foco = v3.mez(foco, e.p, o); fov += (alta ? .55 : .35) * o }
+  D = v3.lar(v3.res(ojo, foco)); ult = { ojo, foco }; if (cam.o > .001) D = Math.max(D, 2);
   const gordo = (24 - 14.5 * lento) * Math.pow(2.4, pincel * 2 - 1), /* cada golpe empieza estela nueva; la vieja se deshace mientras la pelota está en la goma */
-    ult = [CON, ...GOLPES.filter(g => g < 0).reverse()].find(g => g <= t) ?? -9, cola = Math.max(1e-6, Math.min(.012 + .075 * (1 - lento), t - ult)), ab = dentro === null ? 0 : abre, plano = ab > 0 ? -.96 + .955 * ab : -99;
-  pin.pinta({ vista: mat.mira(ojo, foco), proy: mat.persp(fov, pin.w / pin.h, Math.max(.02, D * .04), 260), ojo, fov, gordo, esc, obtura: .0075 * Math.pow(r, .8), luz: luzEn(s), remo: remolino(s), palas: e.palas, cuerpos: e.cuerpos, pelota: e.pelota, goma: G, con: CON, cerca: 1 - sua(1.5, 4.5, D), lejos: D, plano, cX: [CL[0] + Ml[0] * plano, CL[1] + Ml[1] * plano, Tl[0], Tl[1]], estela: { ancho: Math.max(.175, D * .0032), fuerza: t < CON ? 1 - (s < LENTA ? sua(S0 - 1.6, S0, s) : 0) : 1, s0: camino(t), p: u => pelota(t - u * cola) } });
-  $('#v').textContent = r > .6 ? 'tiempo real' : '1/' + (1 / r < 20 ? (1 / r).toFixed(0) : 1 / r < 200 ? Math.round(1 / r / 10) * 10 : (Math.round(1 / r / 100) * 100).toLocaleString('es-ES', { useGrouping: 'always' })); if (document.activeElement !== $('#t') || anda) $('#t').value = s / DURA;
-  let o = 0; if (s < LENTA) for (const [a, b, x] of DICE) { const A = segundo(a), B = segundo(b), k = sua(A, A + .45, s) * (1 - sua(B - .45, B, s)); if (k > o) { o = k; if ($('#dice').textContent !== x) $('#dice').textContent = x } } $('#dice').style.opacity = o;
+    hit = [CON, ...GOLPES.filter(g => g < 0).reverse()].find(g => g <= t) ?? -9, cola = Math.max(1e-6, Math.min(.012 + .075 * (1 - lento), t - hit)), ab = dentro === null ? 0 : abre, plano = ab > 0 ? -.96 + .955 * ab : -99;
+  pin.pinta({ vista: mat.mira(ojo, foco), proy: mat.persp(fov, pin.w / pin.h, Math.max(.02, Math.min(D, lejos(cam.d)) * .04), 260), ojo, fov, gordo, esc, obtura: .0075 * Math.pow(r, .8), luz: luzDe(s), remo: remolino(s), palas: e.palas, cuerpos: e.cuerpos, /* si la cámara va a su paso, la pelota no se arrastra */ pelota: { ...e.pelota, vel: v3.esc(e.pelota.vel, 1 - Math.max(lim(cam.b, 0, 1) * (1 - cam.o), 0)), giro: v3.esc(e.pelota.giro, 1 - .7 * lim(cam.b, 0, 1)) }, goma: G, con: CON, cerca: 1 - sua(1.5, 4.5, v3.lar(v3.res(ojo, G.C))), lejos: v3.lar(v3.res(ojo, G.C)), plano, cX: [CL[0] + Ml[0] * plano, CL[1] + Ml[1] * plano, Tl[0], Tl[1]], estela: { ancho: Math.max(.175, D * .0032), fuerza: t < CON ? 1 - (s < LENTA ? sua(S0 - 1.6, S0, s) : 0) : 1, s0: camino(t), p: u => pelota(t - u * cola) } });
+  $('#v').textContent = r > .6 ? 'tiempo real' : '1/' + (1 / r < 20 ? (1 / r).toFixed(0) : 1 / r < 200 ? Math.round(1 / r / 10) * 10 : (Math.round(1 / r / 100) * 100).toLocaleString('es-ES', { useGrouping: 'always' })); if (document.activeElement !== $('#t') || anda) $('#t').value = s / largo();
+  let o = 0; if (s < LENTA && modo === 'peli') for (const [a, b, x] of DICE) { const A = segundo(a), B = segundo(b), k = sua(A, A + .45, s) * (1 - sua(B - .45, B, s)); if (k > o) { o = k; if ($('#dice').textContent !== x) $('#dice').textContent = x } } $('#dice').style.opacity = o;
 }
 const son = Sonido($('#son'), { CON, PARA, golpes: [...BOTES.map(t => [t, 'mesa']), ...SUELOS.map(t => [t, 'suelo']), ...GOLPES.filter(t => t).map(t => [t, 'pim']), ...[-.53, -.34, -.24, .24, .36].map(t => [t, 'suela']), [-.10, 'frena'], [0, 'entra'], [PARA + .00008, 'prende'], [CON, 'sale']] });
-let antesS = 0, antes = 0, lentos = 0, vistos = 0;
+/* la cámara libre da vueltas al trozo lento; la película sigue hasta el final de la repetición */
+const largo = () => modo === 'libre' ? LENTA : DURA;
+/* si el aparato no llega, menos píxeles: se mira medio segundo largo y se baja de una vez lo que haga falta */
+let antes = 0, suma = 0, vistos = 0, bajas = 0, antesS = 0;
+function mide(ms) { if (Q.has('fijo') || ms > 400) return; suma += ms; if (++vistos < 24) return; const m = suma / vistos; suma = vistos = 0; if (m > 27 && calidad > .42 && bajas < 6) { bajas++; calidad = Math.max(.42, calidad * Math.max(.62, Math.sqrt(20 / m))); pin.tope = Math.max(.6, pin.tope * .9); tamaño() } }
 function bucle(a) {
-  const dt = Math.min(.05, (a - antes) / 1000 || 0); if (anda && !Q.has('fijo')) { vistos++; if (a - antes > 34) lentos++; if (vistos >= 90) { if (lentos > 45 && calidad > .5) { calidad *= .8; pin.tope = Math.max(.7, pin.tope * .9); tamaño() } vistos = lentos = 0 } } antes = a;
-  if (anda) { s += dt; if (s >= DURA) { s = DURA - 1e-4; pausa(true) } sucio = true; if ((antesS < LENTA + APAGA) !== (s < LENTA + APAGA) && !libre) Object.assign(cam, guia(s)); antesS = s }
-  { const t = instante(s); son.sigue(t, correEn(s), vueltas(t), anda && luzEn(s) > .02, remolino(s)[0]) }
-  if (!libre) Object.assign(meta, guia(s)); const ab = dentro ? 1 : 0; if (dentro !== null && abre !== ab) { abre = calma ? ab : lim(abre + Math.sign(ab - abre) * dt * .7, 0, 1); sucio = true }
-  let m = 0; for (const k of EJES) { const x = (meta[k] - cam[k]) * (calma ? 1 : 1 - Math.exp(-dt * 7)); cam[k] += x; m += Math.abs(x) } if (m > 1e-5) sucio = true;
-  if (sucio && !document.hidden) { sucio = false; cuadro() } requestAnimationFrame(bucle);
+  const ms = a - antes, dt = Math.min(.05, ms / 1000 || 0); antes = a; if (anda) mide(ms);
+  if (anda) { s += dt; sucio = true; if (modo === 'libre' ? s >= LENTA + APAGA : s >= DURA) { s = 0; if (modo === 'peli') acaba() } else if (modo === 'peli' && guiada && (calma ? fijo(s) !== fijo(antesS) : (antesS < LENTA + APAGA) !== (s < LENTA + APAGA))) Object.assign(cam, guion(s)); antesS = s }
+  { const t = instante(s); son.sigue(t, correEn(s), vueltas(t), anda && luzDe(s) > .02, remolino(s)[0]) }
+  if (guiada) Object.assign(meta, guion(s)); else if (teclas.size) anda3(dt); const ab = dentro ? 1 : 0; if (dentro !== null && abre !== ab) { abre = calma ? ab : lim(abre + Math.sign(ab - abre) * dt * .7, 0, 1); sucio = true }
+  let m = 0; for (const k of EJES) { const x = (meta[k] - cam[k]) * (calma ? 1 : 1 - Math.exp(-dt * (guiada || tocando ? 9 : 4))); cam[k] += x; m += Math.abs(x) } if (m > 1e-5) sucio = true;
+  if (sucio && listo && !document.hidden) { sucio = false; cuadro() } requestAnimationFrame(bucle);
 }
-function suelta(l) { libre = l; $('#cam').hidden = !l; sucio = true }
+/* ---- modos y mandos ---- */
+let reposo = 0, tocando = false; const teclas = new Set, B = document.body;
+const despierta = () => { B.classList.remove('quieto'); clearTimeout(reposo); reposo = setTimeout(() => { if (modo === 'peli' && anda && !$('#mandos').matches(':focus-within')) B.classList.add('quieto') }, 2600) };
+const marca = v => { for (const b of document.querySelectorAll('#vistas button')) b.setAttribute('aria-pressed', b.dataset.v === v) };
+function pon(m) { modo = m; B.dataset.modo = m; $('#entrada').hidden = m !== 'entrada'; $('#mandos').hidden = m === 'entrada'; $('#vistas').hidden = $('#cam').hidden = m !== 'libre'; $('#credito').hidden = m === 'peli' && anda; sucio = true; despierta() }
+function pausa(p) { anda = !p; if (anda && s >= largo() - .01) s = 0; $('#play').textContent = p ? '▶' : '❚❚'; $('#play').setAttribute('aria-label', p ? 'Seguir' : 'Pausa'); $('#credito').hidden = modo === 'peli' && anda; sucio = true; despierta() }
+function peli() { s = antesS = 0; guiada = true; teclas.clear(); quitaCorte(); $('#ayuda').classList.remove('sale'); Object.assign(cam, guion(0)); pon('peli'); pausa(false); cv.focus({ preventScroll: true }) }
+/* al soltar la cámara se queda donde está; si iba con el contacto, sigue con él */
+function suelta() { if (modo === 'libre') return; if (s >= LENTA) s = modo === 'peli' && s >= REP ? Math.min(segundo(instante(s)), LENTA - .01) : 0; guiada = false; Object.assign(meta, cam); marca(''); pon('libre'); ayuda() }
+function acaba() { suelta(); if (calma) { s = S1 - .5; vista('golpe'); pausa(true) } }
+const ayuda = () => { const e = $('#ayuda'); e.textContent = dedos ? 'Ahora mueves tú. Un dedo gira, dos te acercan y te desplazan.' : 'Ahora mueves tú. Arrastra para girar, rueda para acercarte, W A S D para andar.'; e.classList.add('sale'); setTimeout(() => e.classList.remove('sale'), 7000) };
+/* la vuelta por el lado corto */
+const cerca = (a, b) => b + Math.round((a - b) / (2 * Math.PI)) * 2 * Math.PI;
+const VISTAS = { grada: () => ({ az: -.05, al: .16, d: alta ? 74 : 60, c: 0, b: 0, o: 0, fx: -33, fy: -5, fz: 0 }), golpe: () => ({ az: .42, al: .12, d: 2.3, c: 1, b: 0, o: 0 }), pelota: () => ({ az: .75, al: .20, d: 5, c: 0, b: 1, o: 0 }), ojos: () => ({ o: 1, b: 1, c: 0 }) };
+function vista(v) { const x = VISTAS[v](); if ('az' in x) x.az = cerca(cam.az, x.az); Object.assign(meta, x); marca(v); sucio = true }
+/* de los ojos o de un foco que se mueve a una cámara suelta en el mismo sitio, sin salto */
+function planta(foco, b) { const v = v3.res(ult.ojo, foco), D = v3.lar(v), al = Math.asin(lim(v[1] / D, -1, 1)); let d = D; for (let i = 0; i < 12; i++) d *= D / lejos(d); const n = { az: cerca(cam.az, Math.atan2(-v[0], -v[2])), al, d, c: 0, b, o: 0, fx: foco[0], fy: foco[1], fz: foco[2] }; Object.assign(cam, n); Object.assign(meta, n) }
+function toma() { suelta(); if (meta.o || cam.o > .01) planta(ult.foco, 1); marca('') }
+function mueve(x, y, z) { toma(); if (meta.c || meta.b || cam.c > .001 || cam.b > .001) planta(ult.foco, 0); const c = Math.cos(meta.az), i = Math.sin(meta.az), f = [meta.fx - c * x + i * z, meta.fy + y, meta.fz + i * x + c * z]; meta.fx = lim(f[0], -85, 32); meta.fy = lim(f[1], -10.5, 14); meta.fz = lim(f[2], -48, 48); sucio = true }
+const anda3 = dt => { const v = dt * Math.max(2, Math.min(24, meta.d * .8)), k = t => teclas.has(t) ? v : 0; mueve(k('KeyD') - k('KeyA'), k('KeyE') - k('KeyQ'), k('KeyW') - k('KeyS')) };
+const gira = (x, y) => { toma(); meta.az -= x * .006; meta.al = lim(meta.al + y * .005, -1.2, 1.45) }, zoom = k => { toma(); meta.d = lim(meta.d * k, .45, 78) }, arrastra = (x, y) => { const k = lejos(meta.d) * .76 / innerHeight; mueve(-x * k, y * k, 0) };
+const quitaCorte = () => { dentro = null; abre = 0; $('#den').setAttribute('aria-pressed', false) };
 function manos() {
-  const P = new Map; let pd = 0; const gira = (x, y) => { suelta(true); meta.az -= x * .006; meta.al = lim(meta.al + y * .005, -1.2, 1.45) }, zoom = k => { suelta(true); meta.d = lim(meta.d * k, .3, 70) };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); pd = 0 });
-  cv.addEventListener('pointermove', e => { const a = P.get(e.pointerId); if (!a) return; const x = e.clientX - a[0], y = e.clientY - a[1]; if (!x && !y) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) gira(x, y); else { const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pd) zoom(pd / d); pd = d; gira(x * .5, y * .5) } });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { P.delete(e.pointerId); pd = 0 });
+  const P = new Map; let pd = 0, lleva = 0; const suel = e => { P.delete(e.pointerId); pd = 0; tocando = P.size > 0 };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); pd = lleva = 0 });
+  cv.addEventListener('pointermove', e => { const a = P.get(e.pointerId); if (!a) return; const x = e.clientX - a[0], y = e.clientY - a[1]; if (!x && !y) return; if (modo === 'peli' && (lleva += Math.hypot(x, y)) < 9) { P.set(e.pointerId, [e.clientX, e.clientY]); return } P.set(e.pointerId, [e.clientX, e.clientY]); tocando = true;
+    if (P.size === 1) e.buttons & 6 || e.shiftKey ? arrastra(x, y) : gira(x, y); else { const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pd) zoom(pd / d); pd = d; if (Math.hypot(x, y) > .5) arrastra(x / 2, y / 2) } });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, suel);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0012)) }, { passive: false });
-  cv.addEventListener('keydown', e => { const k = { ArrowLeft: () => gira(-30, 0), ArrowRight: () => gira(30, 0), ArrowUp: () => gira(0, 30), ArrowDown: () => gira(0, -30), '+': () => zoom(.88), '-': () => zoom(1.14), ' ': () => pausa(anda) }[e.key]; if (k) { k(); e.preventDefault() } });
-  $('#play').onclick = () => pausa(anda); $('#t').oninput = e => { pausa(true); s = antesS = e.target.value * DURA * .9999; if (!libre) Object.assign(cam, guia(s)); sucio = true }; $('#g').oninput = e => { pincel = +e.target.value; sucio = true }; $('#cam').onclick = () => suelta(false);
-  $('#den').onclick = () => { const v = dentro === null ? 0 : abre; abre = v; dentro = !(dentro === null ? v > .5 : dentro); $('#den').setAttribute('aria-pressed', dentro); sucio = true };
+  cv.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || modo === 'entrada') return; if (/^Key[WASDQE]$/.test(e.code)) { teclas.add(e.code); toma(); e.preventDefault(); return } const k = { ArrowLeft: () => gira(-30, 0), ArrowRight: () => gira(30, 0), ArrowUp: () => gira(0, 30), ArrowDown: () => gira(0, -30), '+': () => zoom(.88), '-': () => zoom(1.14), ' ': () => pausa(anda) }[e.key]; if (k) { k(); e.preventDefault() } });
+  addEventListener('keyup', e => teclas.delete(e.code)); addEventListener('blur', () => teclas.clear());
+  for (const n of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(n, despierta);
+  $('#con').onclick = () => { if ($('#son').getAttribute('aria-pressed') !== 'true') $('#son').click(); peli() }; $('#sin').onclick = peli; $('#cam').onclick = peli; $('#libre').onclick = () => { suelta(); $('#vistas button').focus({ preventScroll: true }) };
+  for (const b of document.querySelectorAll('#vistas button')) b.onclick = () => vista(b.dataset.v);
+  $('#play').onclick = () => pausa(anda); $('#t').oninput = e => { pausa(true); s = antesS = e.target.value * largo() * .9999; if (guiada) Object.assign(cam, guion(s)); sucio = true }; $('#g').oninput = e => { pincel = +e.target.value; sucio = true };
+  $('#den').onclick = () => { if (dentro === null) abre = 0; dentro = !dentro; $('#den').setAttribute('aria-pressed', dentro); sucio = true };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); listo = false; pausa(true); aviso('El navegador ha soltado el cuadro. Un momento…') }); cv.addEventListener('webglcontextrestored', () => location.reload());
 }
-function pausa(p) { $('#credito').hidden = !p; if (!p && s >= DURA - .01) { s = 0; if (!libre) Object.assign(cam, guia(0)) } anda = !p; if (anda && dentro !== null) { dentro = null; $('#den').setAttribute('aria-pressed', false) } const fin = p && s >= DURA - .01; $('#play').textContent = fin ? '↻' : p ? '▶' : '❚❚'; $('#play').setAttribute('aria-label', fin ? 'Verlo otra vez' : p ? 'Seguir' : 'Pausa'); sucio = true }
 try {
   const trae = (n, f) => fetch('datos/' + n).then(r => { if (!r.ok) throw 0; return r[f]() }), [i, b, j, h] = await Promise.all([trae('cuadro.json', 'json'), trae('cuadro.bin', 'arrayBuffer'), trae('jugadores.json', 'json'), trae('jugadores.bin', 'arrayBuffer')]);
-  pin = new Pintor(cv, i, b); pista = new Escena(new Cuerpos(j, h)); tamaño(); addEventListener('resize', tamaño); manos(); pausa(!anda); $('#mandos').hidden = false; aviso('');
-  /* para las pruebas: pimpam.ve({t, az, al, d, c, pincel, dentro}). Sin cámara, la guiada */
-  window.pimpam = { son, S0, SP, S1,  ve(o) { pausa(true); s = 's' in o ? o.s : segundo(o.t); suelta(false); Object.assign(cam, guia(s)); for (const k of EJES) if (k in o) { cam[k] = o[k]; suelta(true) } Object.assign(meta, cam); if ('pincel' in o) pincel = o.pincel; dentro = 'dentro' in o ? !!o.dentro : null; abre = dentro ? 1 : 0; cuadro(); return pin.g.getError() }, DURA, LENTA, REP, segundo, instante, get cam() { return cam } };
+  pin = new Pintor(cv, i, b); pista = new Escena(new Cuerpos(j, h)); tamaño(); addEventListener('resize', tamaño); manos(); s = .6; Object.assign(cam, guion(s)); listo = true; cuadro(); pon('entrada'); aviso('');
+  /* para las pruebas: pimpam.ve({t, az, al, d, c, pincel, dentro, vista}). Sin cámara, la guiada */
+  window.pimpam = { son, S0, SP, S1, ve(o) { pausa(true); s = 's' in o ? o.s : segundo(o.t); guiada = true; pon('peli'); Object.assign(cam, { ...guia(s), b: 0, o: 0 }); if (o.vista) { Object.assign(cam, VISTAS[o.vista]()); guiada = false; pon('libre') } for (const k of EJES) if (k in o) { cam[k] = o[k]; guiada = false } Object.assign(meta, cam); if ('pincel' in o) pincel = o.pincel; dentro = 'dentro' in o ? !!o.dentro : null; abre = dentro ? 1 : 0; cuadro(); return pin.g.getError() }, DURA, LENTA, REP, segundo, instante, get cam() { return cam }, get modo() { return modo }, get s() { return s }, get calidad() { return calidad } };
   requestAnimationFrame(bucle);
 } catch (e) { console.error(e); aviso(e instanceof Error && /WebGL2/.test(e.message) ? 'Este navegador no tiene WebGL2, y sin él no se puede pintar.' : 'No se ha podido cargar el cuadro. Prueba a recargar la página.') }
