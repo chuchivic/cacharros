@@ -1,4 +1,4 @@
-"""Taller, paso 2: reparte las pinceladas sobre cada superficie y lo deja todo en datos/.
+"""Taller, paso 3: reparte las pinceladas sobre cada superficie y lo deja todo en datos/.
    python3 taller/pinceladas.py <mano.npz>
    Unidades: decímetros. y hacia arriba. La pelota y la pala se encuentran en el origen; la mesa queda hacia -X.
    Las pinceladas van en orden progresivo: las primeras cubren todo separadas y cada una nueva cae en el hueco más grande. `r` es ese hueco.
@@ -77,14 +77,17 @@ def colpelota(q):
 def plano(o, a, b, na, nb_, N, col, eje, mat):
     o, a, b = map(np.array, (o, a, b)); P = [o + a * i / na + b * j / nb_ for i in range(na + 1) for j in range(nb_ + 1)]; w = nb_ + 1
     return mal(P, N, [t for i in range(na) for j in range(nb_) for k in [i * w + j] for t in ((k, k + 1, k + w + 1), (k, k + w + 1, k + w))], col, eje, mat)
-YM, X0, X1, Z0, Z1 = -2.8, -7.8, -35.2, -6.2, 9.05; VERDE = [.016, .078, .105]; BLANCO = [.80, .77, .68]
+MESA_ = json.loads(open(AQUI + '/../js/punto.js').read().split('MESA = ')[1].rstrip().rstrip(';'))  # la mesa del punto, girada respecto al golpe
+YM, (X1, X0), (Z0, Z1) = MESA_['y'], MESA_['x'], MESA_['z']; XR = (X0 + X1) / 2; cg, sg = np.cos(MESA_['giro']), np.sin(MESA_['giro'])
+GIRA = np.array([[cg, 0, sg], [0, 1, 0], [-sg, 0, cg]]); recto = lambda q: q @ GIRA.T; gira = lambda m: (m[0] @ GIRA, m[1] @ GIRA, m[2], m[3], np.asarray(m[4]) @ GIRA, m[5])
+VERDE = [.016, .078, .105]; BLANCO = [.80, .77, .68]
 FO = np.array([-10.5, 13.5, 1.5])
 P, N, T = esfera(1, 4); q = P[:, 1] > -.35
 mesa = [plano([X1, YM, Z0], [X0 - X1, 0, 0], [0, 0, Z1 - Z0], 60, 34, [0, 1, 0], VERDE, [1, 0, .15], MESA), plano([X0, YM - .3, Z0], [0, .3, 0], [0, 0, Z1 - Z0], 1, 34, [1, 0, 0], VERDE, [0, 0, 1], MESA), plano([X1, YM - .3, Z1], [X0 - X1, 0, 0], [0, .3, 0], 60, 1, [0, 0, 1], VERDE, [1, 0, 0], MESA), plano([X1, YM - .3, Z0], [X0 - X1, 0, 0], [0, .3, 0], 60, 1, [0, 0, -1], VERDE, [1, 0, 0], MESA)]
 zm = (Z0 + Z1) / 2; AL = .012; LX, LZ = X0 - X1, Z1 - Z0
 raya = [plano([X1, YM + AL, z], [LX, 0, 0], [0, 0, .2], 60, 1, [0, 1, 0], BLANCO, [1, 0, 0], MESA) for z in (Z0, Z1 - .2)] + [plano([x, YM + AL, Z0], [.2, 0, 0], [0, 0, LZ], 1, 34, [0, 1, 0], BLANCO, [0, 0, 1], MESA) for x in (X1, X0 - .2)] + [plano([X1, YM + AL, zm - .04], [LX, 0, 0], [0, 0, .08], 60, 1, [0, 1, 0], BLANCO, [1, 0, 0], MESA)]
-red = [plano([-21.5, YM + 1.36, Z0 - 1.5], [0, .17, 0], [0, 0, LZ + 3], 1, 40, [1, 0, 0], BLANCO, [0, 0, 1], RED), plano([-21.5, YM, Z0 - 1.5], [0, 1.52, 0], [0, 0, Z1 - Z0 + 3], 6, 40, [1, 0, 0], [.035, .05, .045], [0, .3, 1], RED)]
-suelo = [plano([-75, -10.4, -60], [120, 0, 0], [0, 0, 120], 40, 40, [0, 1, 0], [.40, .115, .055], [1, 0, .4], SUELO)]
+red = [plano([XR, YM + 1.36, Z0 - 1.5], [0, .17, 0], [0, 0, LZ + 3], 1, 40, [1, 0, 0], BLANCO, [0, 0, 1], RED), plano([XR, YM, Z0 - 1.5], [0, 1.52, 0], [0, 0, Z1 - Z0 + 3], 6, 40, [1, 0, 0], [.035, .05, .045], [0, .3, 1], RED)]
+suelo = [plano([-75, MESA_['suelo'], -60], [120, 0, 0], [0, 0, 120], 40, 40, [0, 1, 0], [.40, .115, .055], [1, 0, .4], SUELO)]
 muro = [mal(P * [62, 48, 62] + [-14, -10, 0], -N, T, [.20, .125, .070], uni(np.cross(N, uni(FO - P * 60))), MURO)]
 # lámpara: pantalla cónica y disco encendido
 a = np.linspace(0, 2 * np.pi, 48, endpoint=False); ce = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); n = 48
@@ -147,7 +150,7 @@ gir = lambda k, f, s, b=0: (lambda q, m: b + k * nube(q * f, s))
 def gbrazo(q, m): return np.where(m == PIEL, .55 + .9 * nube(q * 1.1, 1), np.where(m == ROJA, 1.6 * nube(q * .9, 4), np.where(m == NEGRA, 1.6 * nube(q * .9, 6), .12 * nube(q * 3, 2))))
 def pbrazo(q, m): return np.where(m == ROJA, 1.25 + 3.4 * np.exp(-(np.linalg.norm(q[:, :2] - PEGA, axis=1) / .24) ** 2), np.where(m == PIEL, np.clip(1.5 / (1 + .9 * np.maximum(np.linalg.norm(q - [.2, -1.1, 0], axis=1) - 1.1, 0)), .42, 1.5), 1.25))
 obj = {'brazo': (brazo, reparte(brazo, 23000, pbrazo, gbrazo)), 'pelota': (pelota, reparte(pelota, 6500, lambda q, m: np.ones(len(q)), gir(1.3, 4, 3), lambda q, m, c: colpelota(q)))}
-qu = junta(mesa + raya + red + [co, di]); cla = esraya(qu[3]); enraya = lambda q: (np.abs(q[:, 1] - YM - AL) < .004) | ((np.abs(q[:, 0] + 21.5) < .001) & (q[:, 1] > YM + 1.355))
+qu = junta([gira(m) for m in mesa + raya + red] + [co, di]); cla = esraya(qu[3]); enraya = lambda q: (np.abs(q[:, 1] - YM - AL) < .004) | ((np.abs(recto(q)[:, 0] - XR) < .001) & (q[:, 1] > YM + 1.355))
 obj['quieto'] = (qu, reparte(qu, 14000, lambda q, m: (1 / (1 + np.linalg.norm(q - [-7, -2.8, 0], axis=1) / 6) + .25 * (m == FOCO)) * np.where(enraya(q), 2.6, 1), lambda q, m: np.where(enraya(q), .05, .5) * nube(q * .35, 2)))
 sa = junta(suelo + muro); obj['sala'] = (sa, reparte(sa, 7000, lambda q, m: 1 / (1 + np.linalg.norm(q - [-7, -8, 0], axis=1) / 18), gir(1.1, .06, 9), colquieto))
 # el corte de la goma: capas en (a lo largo, 0, hondura). js/pintor.js lo coloca, lo dobla y lo recorta con la forma de la hoja
@@ -177,7 +180,7 @@ for k, (m, s) in obj.items():
     x['p'] = s['p']; x['n'][:, :3] = np.round(s['n'] * 127); q = s['p']; to = TOPE[s['m']].copy()
     if k == 'brazo': de = cKDTree(Pm).query(q)[1]; f_ = np.clip(W[de, 1:16].sum(1) * 1.3, 0, 1); ma = np.clip(1.6 - np.linalg.norm(q - [.35, -1.1, -.1], axis=1), 0, 1); to = np.where(s['m'] == PIEL, .20 - .135 * ma - .022 * f_ * ma, to)
     if k == 'quieto':
-        bo = np.minimum.reduce([q[:, 0] - X1, X0 - q[:, 0], q[:, 2] - Z0, Z1 - q[:, 2]]); to = np.where(enraya(q), .09, np.where(s['m'] == MESA, np.clip(.07 + bo * .28, .07, .5), to))
+        ql = recto(q); bo = np.minimum.reduce([ql[:, 0] - X1, X0 - ql[:, 0], ql[:, 2] - Z0, Z1 - ql[:, 2]]); to = np.where(enraya(q), .09, np.where(s['m'] == MESA, np.clip(.07 + bo * .28, .07, .5), to))
     x['n'][:, 3] = np.round(np.clip(to / .508, 0, 1) * 127)
     x['t'][:, :3] = np.round(s['t'] * 127); x['h'] = np.stack([np.minimum(s['r'], 60), s['f'], s['kt'], s['kb']], 1)
     x['c'][:, :3] = np.round(np.sqrt(s['c']) * 255); x['c'][:, 3] = np.round(ao * 255); x['e'] = np.stack([s['m'], rng.integers(0, 256, n), np.round(pres * 255), rng.integers(0, 256, n)], 1)

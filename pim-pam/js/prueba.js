@@ -1,7 +1,7 @@
 /* Fase 2: el contacto. El tiempo, la cámara guiada, el corte de la goma y los mandos. */
 import { Pintor, mat, v3 } from './pintor.js';
 import { Sonido } from './sonido.js';
-import { estado, pelota, camino, ritmo, INI, FIN, CON, PARA, TB, vueltas, CL, Tl, Ml } from './golpe.js';
+import { estado, pelota, camino, ritmo, INI, FIN, CON, PARA, BOTES, vueltas, CL, Tl, Ml } from './golpe.js';
 const $ = s => document.querySelector(s), lim = (v, a, b) => v < a ? a : v > b ? b : v, sua = (a, b, v) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) }, cv = $('#c'), calma = matchMedia('(prefers-reduced-motion:reduce)').matches, Q = new URLSearchParams(location.search);
 /* reloj: de segundos de pantalla a instante del golpe. Se avanza a pasos iguales de pantalla, que en el contacto son microsegundos */
 const R = [INI]; { const h = 1 / 240; let t = INI; while (t < FIN) { const k = t + ritmo(t) * h / 2; t += ritmo(k) * h; R.push(t) } } const HZ = 240, DURA = (R.length - 1) / HZ;
@@ -26,7 +26,7 @@ function cuadro() {
   $('#v').textContent = r > .6 ? 'tiempo real' : '1/' + (1 / r < 20 ? (1 / r).toFixed(0) : 1 / r < 200 ? Math.round(1 / r / 10) * 10 : (Math.round(1 / r / 100) * 100).toLocaleString('es-ES', { useGrouping: 'always' })); if (document.activeElement !== $('#t') || anda) $('#t').value = s / DURA;
   let o = 0; for (const [a, b, x] of DICE) { const A = segundo(a), B = segundo(b), k = sua(A, A + .7, s) * (1 - sua(B - .8, B, s)); if (k > o) { o = k; if ($('#dice').textContent !== x) $('#dice').textContent = x } } $('#dice').style.opacity = o;
 }
-const son = Sonido($('#son'), { CON, PARA, golpes: [[TB, 'mesa'], [0, 'entra'], [CON, 'sale'], [CON + .186, 'mesa']] });
+const son = Sonido($('#son'), { CON, PARA, golpes: [...BOTES.map(t => [t, 'mesa']), [0, 'entra'], [CON, 'sale']] });
 let antes = 0, lentos = 0, vistos = 0;
 function bucle(a) {
   const dt = Math.min(.05, (a - antes) / 1000 || 0); if (anda && !Q.has('fijo')) { vistos++; if (a - antes > 34) lentos++; if (vistos >= 90) { if (lentos > 45 && calidad > .5) { calidad *= .8; pin.tope = Math.max(.7, pin.tope * .9); tamaño() } vistos = lentos = 0 } } antes = a;

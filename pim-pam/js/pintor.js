@@ -1,6 +1,8 @@
 /* El pintor. Cada pincelada está clavada en una superficie 3D (datos/, las hace el taller) y toma una sola luz, la de su centro.
    Su tamaño sale de `gordo`: de brochazo suelto a pincelada fina, sin saltos, porque las pinceladas van en orden progresivo.
    Pasadas: sombra de la lámpara, capa de debajo, pinceladas, estela y, al final, el relieve del óleo. */
+import { MESA } from './punto.js';
+const f = x => x.toFixed(4);
 export const mat = {
   por(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s } return o },
   persp(f, a, n, l) { const t = 1 / Math.tan(f / 2); return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (l + n) / (n - l), -1, 0, 0, 2 * l * n / (n - l), 0]) },
@@ -19,7 +21,7 @@ const LUZ = `
 uniform sampler2DShadow S;uniform mat4 SVP;uniform vec3 foco,ojo;uniform float nivel,sesgo;
 float sombra(vec3 p,vec3 n){vec4 q=SVP*vec4(p+n*sesgo,1);vec3 c=q.xyz/q.w*.5+.5;if(q.w<0.||any(lessThan(c,vec3(0)))||any(greaterThan(c,vec3(1))))return 1.;float s=0.;for(int i=0;i<5;i++){vec2 d=i==0?vec2(0):vec2(cos(float(i)*1.571+.6),sin(float(i)*1.571+.6))*.0016;s+=texture(S,vec3(c.xy+d,c.z-.00025));}return s/5.;}
 /* la mesa tapa la lámpara a lo que tiene debajo */
-float mesa(vec3 p){if(p.y>-2.9)return 1.;vec3 d=foco-p;vec3 h=p+d*((-2.8-p.y)/d.y);vec2 e=min(h.xz-vec2(-35.2,-6.2),vec2(-7.8,9.05)-h.xz);return 1.-smoothstep(-.35,.35,min(e.x,e.y));}
+float mesa(vec3 p){if(p.y>${f(MESA.y - .1)})return 1.;vec3 d=foco-p;vec3 h=p+d*((${f(MESA.y)}-p.y)/d.y);h.xz=mat2(${f(Math.cos(MESA.giro))},${f(-Math.sin(MESA.giro))},${f(Math.sin(MESA.giro))},${f(Math.cos(MESA.giro))})*h.xz;vec2 e=min(h.xz-vec2(${f(MESA.x[0])},${f(MESA.z[0])}),vec2(${f(MESA.x[1])},${f(MESA.z[1])})-h.xz);return 1.-smoothstep(-.35,.35,min(e.x,e.y));}
 vec3 ilumina(vec3 a,vec3 p,vec3 n,float ao,int m){
   if(m==8)return vec3(1.6,1.32,.86)*nivel;
   vec3 l=foco-p;float D=length(l);l/=D;vec3 v=normalize(ojo-p),h=normalize(l+v);

@@ -1,10 +1,11 @@
 /* El golpe. Todo es función pura del instante t, en segundos; t = 0 es cuando la pelota toca la goma. Decímetros.
    La pelota llega como en el punto elegido de TT4D. El contacto se simula aquí, y las constantes están ajustadas para que salga como en ese punto:
-   19,3 m/s y 56 vueltas por segundo. El gesto del brazo es provisional: el real entra en la fase 3. */
+   23 m/s y 55 vueltas por segundo. El gesto del brazo es provisional: el real entra en la fase 3. */
 import { mat, v3 } from './pintor.js';
+import { NUDOS } from './punto.js';
 const PI2 = 2 * Math.PI, lim = (v, a, b) => v < a ? a : v > b ? b : v, sua = (a, b, v) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) };
 /* ---- contacto: muelle con amortiguador hacia dentro y otro a lo largo, que solo agarra hasta donde da el rozamiento. Unidades del SI ---- */
-export const FIS = { m: .0027, R: .02, cierre: 16.1, palaN: 5.70, palaT: 17.0, entra: [9.2, 1.34], giro: -31 * PI2, kn: .73e5, cn: .018, kt: 2.5e4, ct: 2.6, mu: 1.2 };
+export const FIS = { m: .0027, R: .02, cierre: 13.78, palaN: 9.761, palaT: 16.556, entra: [5.31, -.50], giro: -32 * PI2, kn: .729e5, cn: .018, kt: 2.5e4, ct: 2.6, mu: 1.2 };
 const ce = FIS.cierre * Math.PI / 180, Nn = [-Math.cos(ce), -Math.sin(ce), 0], Tt = [-Math.sin(ce), Math.cos(ce), 0];
 export function choca(f = FIS) {
   const I = 2 / 3 * f.m * f.R ** 2, dt = 1e-6, V = v3.sum(v3.esc(Nn, f.palaN), v3.esc(Tt, f.palaT)), u = v3.res([...f.entra, 0], V), H = [];
@@ -26,18 +27,29 @@ const X = v3.sum(v3.esc(H, c), v3.esc(K, s)), Y = v3.sum(v3.esc(H, -s), v3.esc(K
 export const CL = [-.10, .08, .072], Tl = [v3.dot(X, Tt), v3.dot(Y, Tt), 0], Ml = [X[2], Y[2], 0]; const R = .2;
 const P0 = v3.res(v3.esc(Z, -R), v3.sum(v3.sum(v3.esc(X, CL[0]), v3.esc(Y, CL[1])), v3.esc(Z, CL[2])));
 const PIV = [2.2, 1.6, 6.2], r = v3.esc(PIV, -1), w = v3.esc(v3.cruz(r, v3.esc(SIM.pala, 10)), 1 / v3.dot(r, r)), W = v3.lar(w), EJE = v3.uni(w), AM = .8;
-function pala(t) { const a = AM * Math.tanh(W * t / AM), G = mat.eje(EJE, a), g = v => mat.gira(G, v), x = g(X), y = g(Y), z = g(Z), p = v3.sum(PIV, g(v3.res(P0, PIV))); return { x, y, z, p, va: W * (1 - Math.tanh(W * t / AM) ** 2), en: q => v3.sum(p, v3.sum(v3.sum(v3.esc(x, q[0]), v3.esc(y, q[1])), v3.esc(z, q[2]))) } }
+export function pala(t) { const a = AM * Math.tanh(W * t / AM), G = mat.eje(EJE, a), g = v => mat.gira(G, v), x = g(X), y = g(Y), z = g(Z), p = v3.sum(PIV, g(v3.res(P0, PIV))); return { x, y, z, p, va: W * (1 - Math.tanh(W * t / AM) ** 2), en: q => v3.sum(p, v3.sum(v3.sum(v3.esc(x, q[0]), v3.esc(y, q[1])), v3.esc(z, q[2]))) } }
 const loc = (a, b) => [CL[0] + Tl[0] * a, CL[1] + Tl[1] * a, CL[2] + b];
 /* lo que se hunde la goma y lo que se aplasta la pelota; el resto lo cede la madera */
 const hunde = d => .0185 * (1 - Math.exp(-d / .03)), FIN_P = pala(CON).en(loc(lee(CON)[1] * 10, R));
-/* ---- la pelota ---- */
-export const TB = -.13;
-const G = 98, bote = [-92 * -TB, 0, 0];
+/* ---- la pelota: entre golpe y golpe vuela con rozamiento y efecto desde cada nudo; al final bota en el suelo ---- */
+const PASO = 1 / 2000, T0 = -1.2, T1 = 1.7, VUE = [], ac = (v, w) => { const f = -.1407 * v3.lar(v) / 10, m = v3.esc(v3.cruz(w, v), 1.8e-3); return [f * v[0] + m[0], f * v[1] + m[1] - 98.1, f * v[2] + m[2]] };
+{
+  const NU = NUDOS.map(n => ({ ...n })), suelo = -11.1; let i = 0, p, v, w; const pon = n => { p = [...n.p]; v = [...n.v]; w = n.w };
+  pon(NU[0]); let d = NU[0].t; for (let t = NU[0].t; t < T1; t += PASO) {
+    while (i + 1 < NU.length && t >= NU[i + 1].t) pon(NU[++i]);
+    VUE.push(p); const a = ac(v, w), vm = v3.sum(v, v3.esc(a, PASO / 2)), b = ac(vm, w); p = v3.sum(p, v3.esc(vm, PASO)); v = v3.sum(v, v3.esc(b, PASO));
+    if (p[1] < suelo && v[1] < 0) { p[1] = suelo; v = [v[0] * .8, -v[1] * .72, v[2] * .8]; w = v3.esc(w, .6) }
+  }
+}
+const V0 = NUDOS[0].t, vuelo = t => { const x = lim((t - V0) / PASO, 1, VUE.length - 3), i = x | 0, f = x - i; return v3.mez(VUE[i], VUE[i + 1], f) };
+/* cuándo bota y cuándo la golpean, para el sonido */
+export const BOTES = NUDOS.filter(n => n.tipo === 'm').map(n => n.t), GOLPES = NUDOS.filter(n => n.tipo === 'h').map(n => n.t);
+/* junto al contacto, las rectas de la simulación; lejos, el vuelo */
+const VIN = [FIS.entra[0] * 10, FIS.entra[1] * 10, 0];
 export function pelota(t) {
-  if (t <= 0) { const d = t - TB; if (d > 0) return [92 * t, 13.4 * t - G / 2 * t * t, 0]; const y = 13.4 * TB - G / 2 * TB * TB; return [92 * TB + 105 * d, y - 38 * d - 90 * d * d, 0] }
-  if (t < CON) { const [z, x] = lee(t), d = -z * 10, h = hunde(d), pl = Math.min(d * .60, d - h); return pala(t).en(loc(x * 10, R - h - pl)) }
-  const d = t - CON, tb = .186, f = d => [SALE[0] * d + 240 * d * d, SALE[1] * d - 110 * d * d, SALE[2] * d]; if (d < tb) return v3.sum(FIN_P, f(d));
-  const q = f(tb), e = d - tb; return v3.sum(FIN_P, [q[0] - 95 * e, q[1] + 30 * e - 90 * e * e, 0]);
+  if (t >= 0 && t < CON) { const [z, x] = lee(t), d = -z * 10, h = hunde(d), pl = Math.min(d * .60, d - h); return pala(t).en(loc(x * 10, R - h - pl)) }
+  const u = t < 0 ? t : t - CON, k = sua(.001, .03, Math.abs(u)), recta = t < 0 ? [VIN[0] * u, VIN[1] * u - 49 * u * u, 0] : v3.sum(FIN_P, v3.sum(v3.esc(SALE, u), v3.esc(ac(SALE, [0, 0, SIM.giro]), u * u / 2)));
+  return k <= 0 ? recta : v3.mez(recta, vuelo(u), k);
 }
 /* cuánto ha girado; cero en el instante en que se para */
 export const angulo = t => t < 0 ? FIS.giro * t - A0 : t < CON ? lee(t)[4] - A0 : A1 - A0 + SIM.giro * (t - CON);
@@ -53,10 +65,10 @@ export function estado(t) {
   return { brazo, pelota: { M: mat.de(...B, p), vel: v, giro: [0, 0, vueltas(t) * PI2], cen: p }, p, v, goma: { C, N, T, M, bola: [v3.dot(e, T), v3.dot(e, M), zb, en ? -hunde(d) : Math.max(-.0001, zb - R)], est, res: res * .92, onda: t < CON ? 0 : .0055 * Math.exp(-u / .0014), fase: u * 5200, t } };
 }
 /* camino recorrido, para sujetar las cerdas de la estela */
-const T0 = -.30, T1 = .34, NN = 1280, LON = new Float32Array(NN + 1); for (let i = 1; i <= NN; i++) LON[i] = LON[i - 1] + v3.lar(v3.res(pelota(T0 + (T1 - T0) * i / NN), pelota(T0 + (T1 - T0) * (i - 1) / NN)));
+const NN = 5800, LON = new Float32Array(NN + 1); for (let i = 1; i <= NN; i++) LON[i] = LON[i - 1] + v3.lar(v3.res(pelota(T0 + (T1 - T0) * i / NN), pelota(T0 + (T1 - T0) * (i - 1) / NN)));
 export const camino = t => { const x = lim((t - T0) / (T1 - T0) * NN, 0, NN - .001), i = x | 0; return LON[i] + (LON[i + 1] - LON[i]) * (x - i) };
 /* ---- el tiempo: cuánto corre en cada instante. 1 es de verdad ---- */
-export const INI = -.24, FIN = .20;
+export const INI = -.36, FIN = .24;
 const NUD = [[0, 12200], [CON / 2, 12200], [.0021, 1500], [.008, 260], [.03, 45], [.075, 9], [.15, 1], [9, 1]];
 export function ritmo(t) {
   const u = Math.abs(t - CON / 2); let i = 1; while (NUD[i][0] < u) i++; const [a, x] = NUD[i - 1], [b, y] = NUD[i], k = a ? lim(Math.log(u / a) / Math.log(b / a), 0, 1) : 0;

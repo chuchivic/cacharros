@@ -149,3 +149,6 @@ A_ = np.concatenate([W, W @ ej], 1); c = caras
 for _ in range(1): Q, A_, c = cc(Q, A_, c)
 n = normales(Q, c); tri = np.array([t for a in c for t in ((a[0], a[1], a[2]), (a[0], a[2], a[3]))])
 print('final', len(Q), len(tri)); np.savez(SAL, P=Q, N=n, T=tri, W=A_[:, :18], E=A_[:, 18:], **huella)
+# para el cuerpo entero (jugadores.py): la mano con los dedos ya cerrados, en reposo, y cómo se pasa de ahí a la pala
+Tr = T[:16] + [None, None]; Wr = W.copy(); Wr[:, 0] += Wr[:, 16:].sum(1); Wr[:, 16:] = 0
+np.savez(SAL.replace('.npz', '_reposo.npz'), usa=usa, P=posa(P, Wr, Tr), A=M0 @ BASE.T @ Rot.from_rotvec(x[:3]).as_matrix().T, c=centro, t=SITIO + x[3:6])
