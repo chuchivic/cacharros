@@ -51,6 +51,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [La Inmortal](https://chuchivic.github.io/cacharros/inmortal/) ([código](inmortal/)) | La partida Anderssen–Kieseritzky de 1851 en 3D, a la luz de dos velas que se consumen con las piezas. Se mueve con el scroll. |
 | [Una noche en la Ópera](https://chuchivic.github.io/cacharros/opera/) ([código](opera/)) | La partida de Morphy en la ópera de París, 1858, vista desde el palco en 3D. Cada pieza blanca que sale suma un instrumento a la orquesta. Se mueve con el scroll. |
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
+| [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
 | [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
 | [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
 | [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
