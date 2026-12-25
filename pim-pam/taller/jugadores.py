@@ -91,13 +91,17 @@ golpes = []
 for q in js['n']:
     if q['tipo'] != 'h': continue
     v = np.array(q['v']); az = np.arctan2(v[2], -v[0]); az = 0 if abs(q['t']) < 1e-6 else az; Ry = Rot.from_euler('y', az).as_matrix(); f = np.linalg.norm(v) / 230; golpes.append(dict(t=q['t'], quien=1 if v[0] < 0 else 0, R=Ry @ KR, p=Ry @ Kp + (np.array(q['p']) if az else 0), Ry=Ry, f=f)); assert (Ry @ [-1, 0, 0]) @ u(v * [1, 0, 1]) > .999
-def dosHuesos(S, E, M, H):
+def dosHuesos(S, E, M, H, est=.058):
     """lleva la muñeca M a H girando hombro y codo; devuelve los dos giros que se añaden"""
-    a, b = np.linalg.norm(E - S), np.linalg.norm(M - E); d = np.linalg.norm(H - S); l_ = a + b; d2 = d if d < .94 * l_ else l_ * (.94 + .058 * (1 - np.exp(-(d / l_ - .94) / .058))); falta = d - d2; d = d2; e = u(H - S); H = S + e * d
+    a, b = np.linalg.norm(E - S), np.linalg.norm(M - E); d = np.linalg.norm(H - S); l_ = a + b; d2 = d if d < .94 * l_ else l_ * (.94 + est * (1 - np.exp(-(d / l_ - .94) / est))); falta = d - d2; d = d2; e = u(H - S); H = S + e * d
     x = (a * a - b * b + d * d) / (2 * d); h = np.sqrt(max(a * a - x * x, 0)); G = alinea(M - S, H - S); p = G @ (E - S); p = u(p - e * (p @ e)); E2 = S + e * x + p * h
     A = alinea(G @ (E - S), E2 - S) @ G; return A, alinea(A @ (M - E), H - E2), E2, H, falta
 def alinea(a, b):
     a, b = u(a), u(b); v = np.cross(a, b); c = a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+# La muñeca. Dobla hacia atrás (EXT) y cae hacia el meñique (RAD), en grados: así la punta de la pala se queda retrasada. dF, dR y dN: dedos, índice y palma
+dF = u((B('finger3-1.R') + B('finger4-1.R')) / 2 - B('wrist.R')); dR = B('finger2-1.R') - B('finger5-1.R'); dN = u(np.cross(dR, dF)); dR = np.cross(dF, dN); f0_ = m['Rm'] @ u(J[21] - J[19])
+EX0, RA0 = np.degrees(np.arctan2(f0_ @ dN, f0_ @ dF)), np.degrees(np.arctan2(-f0_ @ dR, f0_ @ dF)); EXT, RAD = 30., -42.
+haciaDonde = lambda e, r: u(dF + dN * np.tan(np.radians(e)) - dR * np.tan(np.radians(r))); atras = lambda e, r: alinea(f0_, haciaDonde(e, r)).T
 sale = []; BR = np.linalg.norm(J[19] - J[17]) + np.linalg.norm(J[21] - J[19])
 for p in (0, 1):
     h = o['_humans'][p][F0:F1 + 1]; sk = o['_skeletons'][p][F0:F1 + 1]
@@ -134,6 +138,8 @@ for p in (0, 1):
     mio = [q for q in golpes if q['quien'] == p]; 
     for q in mio:
         q['RH'] = q['R'] @ AM.T; q['H'] = q['R'] @ (AM.T @ (J[21] - cM) + tM) + q['p']; q['i'] = int(np.argmin(abs(tt - q['t']))); q['is'] = int(np.argmin(abs(tt[sub] - q['t'])))
+        # dónde queda el codo si la muñeca dobla así: el hombro tiene que estar a un brazo de él, y no por debajo
+        q['E'] = q['H'] - q['RH'] @ haciaDonde(EXT, RAD) * np.linalg.norm(J[21] - J[19])
     r = da.copy(); r[:, 1] = SUE - f0[:, :, 1].min(1); c = None
     for vuelta in range(6):
         al = f0[:, :, 1] + r[:, 1:2] - SUE; c = np.exp(-(np.maximum(al, 0) / .35) ** 2); c = np.minimum(c[1:], c[:-1])
@@ -141,7 +147,7 @@ for p in (0, 1):
         def resto(x):
             q = x.reshape(-1, 3); s = f0 + q[:, None]; e = [(np.diff(s[:, :, [0, 2]], axis=0) / dt * c[..., None]).ravel() * .22]; y = s[:, :, 1] - SUE
             e.append(np.minimum(y, 0).ravel() * 3.5); e.append(y.min(1) * 3); e.append((np.stack([y[:, :3].min(1), y[:, 3:].min(1)], 1) * qui).ravel() * 1.6); e.append(((q - da)[:, [0, 2]] * np.where(ult, 0, .30)[:, None]).ravel()); e.append((np.diff(q, 2, axis=0) / dt ** 2 * [.006, .004, .006]).ravel()); e.append(np.diff(q, axis=0)[ult[1:]].ravel() / dt * .10)
-            for k in mio: m_ = X[k['i'], 21] + q[k['is']]; e.append((m_ - k['H']) * [2.2, .5, 2.2]); hs = k['H'] - X[k['i'], 17] - q[k['is']]; e.append(np.repeat(max(0, np.linalg.norm(hs) - .92 * BR) * 5, 3))
+            for k in mio: hu = X[k['i'], 17] + q[k['is']]; m_ = X[k['i'], 21] + q[k['is']]; g = float(k['t'] == 0); e.append([(np.linalg.norm(k['E'] - hu) - np.linalg.norm(J[19] - J[17])) * 5 * g, max(0, k['E'][1] - hu[1] + .2) * 1.2 * g]); e.append((m_ - k['H']) * ([.3] * 3 if g else [2.2, .5, 2.2])); hs = k['H'] - X[k['i'], 17] - q[k['is']]; e.append(np.repeat(max(0, np.linalg.norm(hs) - .92 * BR) * 5, 3))
             return np.concatenate(e)
         nn = len(r); from_ = np.arange(nn * 3); import scipy.sparse as sp
         # derivadas por bandas: cada fila toca como mucho tres instantes seguidos
@@ -153,7 +159,7 @@ for p in (0, 1):
             return Jx.tocsr()
         # a qué instante corresponde cada fila, para repartir las derivadas
         if vuelta == 0:
-            fil = [np.repeat(np.arange(nn - 1), 12), np.repeat(np.arange(nn), 6), np.arange(nn), np.repeat(np.arange(nn), 2), np.repeat(np.arange(nn), 2), np.repeat(np.arange(nn - 2), 3), np.repeat(np.where(ult[1:])[0], 3)] + [np.repeat(k['is'], 6) for k in mio]; fil = np.concatenate(fil); col = np.zeros((len(fil), 5), int)
+            fil = [np.repeat(np.arange(nn - 1), 12), np.repeat(np.arange(nn), 6), np.arange(nn), np.repeat(np.arange(nn), 2), np.repeat(np.arange(nn), 2), np.repeat(np.arange(nn - 2), 3), np.repeat(np.where(ult[1:])[0], 3)] + [np.repeat(k['is'], 8) for k in mio]; fil = np.concatenate(fil); col = np.zeros((len(fil), 5), int)
             for s0 in range(5): d = (s0 - fil) % 5; col[:, s0] = np.minimum(fil + np.where(d > 2, d - 5, d), nn - 1).clip(0)
         r = least_squares(resto, r.ravel(), jac=jac, method='trf', x_scale=1, max_nfev=12, tr_solver='lsmr').x.reshape(-1, 3)
     rr = CubicSpline(tt[sub], r)(tt); X = fk(R, rr); print('jugador', p, 'cadera movida', np.abs(r - da)[~ult].max(0), 'faltan a la mano', [np.round(k['H'] - X[k['i'], 21], 1) for k in mio])
@@ -190,34 +196,38 @@ for p in (0, 1):
     X = fk(R, rr); H = X[:, 21].copy(); RH = R[:, 21].copy()
     if p == 0:  # al recogerse (inventado), la pala pasaba por dentro del muslo: la mano se abre un poco
         i = int(np.argmin(abs(tt - .6))); e = u(X[i, 5] - X[i, 2]); w = H[i] - X[i, 2]; H += 2.6 * np.exp(-((tt - .6) / .13) ** 2)[:, None] * u(w - e * (w @ e))
+    else:  # y al que devuelve, que se recoge cruzando la pala, se le separa un poco del pecho
+        i = int(np.argmin(abs(tt - .125))); e = u(X[i, 15] - X[i, 0]); w = H[i] - X[i, 0]; H += .9 * np.exp(-((tt - .125) / .045) ** 2)[:, None] * u(w - e * (w @ e))
     # agarre en reposo: cómo cuelga el antebrazo de la mano (los mismos ángulos que en mano.py)
     # Entre golpe y golpe la muñeca va casi recta: de lo que traen los datos, que ahí no son finos, solo queda un tercio y con tope
-    neu = m['Rm'].T; rel = Rot.from_matrix(A[19].T @ L[:, 21] @ A[19]).as_rotvec() * .35; an = np.linalg.norm(rel, axis=1, keepdims=True); to = np.radians(16); rel *= to * np.tanh(an / to) / np.maximum(an, 1e-9)
-    RH = R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neu
+    neu, lat = m['Rm'].T, np.zeros((n, 2))
+    for k in mio: lat += np.array([np.interp(tt - k['t'], [-.36, -.13, -.05, 0, .03, .09, .16, .34], np.array(q) - q[0]) for q in ([EX0, 28, EXT + 2, EXT, 12, -3, 4, EX0], [RA0, RA0, RAD, RAD, RAD, RA0, RA0, RA0])]).T
+    neuT, neuG = np.array([neu @ atras(*q) for q in lat + [EX0, RA0]]), neu @ atras(EXT, RAD); rel = Rot.from_matrix(A[19].T @ L[:, 21] @ A[19]).as_rotvec() * .35; an = np.linalg.norm(rel, axis=1, keepdims=True); to = np.radians(16); rel *= to * np.tanh(an / to) / np.maximum(an, 1e-9)
+    RH = R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neuT
     eA = u(J[21] - J[19]); giA = np.zeros(n)
     def dobla(i, H, RH, gir):
         S_ = X[i, 17]; e = u(H - S_); A1, A2, E2, H2, f = dosHuesos(S_, S_ + Rot.from_rotvec(e * gir).as_matrix() @ (X[i, 19] - S_), S_ + Rot.from_rotvec(e * gir).as_matrix() @ (X[i, 21] - S_), H); Rg = Rot.from_rotvec(e * gir).as_matrix(); Ra = A2 @ A1 @ Rg @ R[i, 19]
-        rel = Rot.from_matrix(Ra.T @ RH @ neu.T); q = rel.as_quat(); q = q * np.sign(q[3] or 1); w = q[:3] @ eA; tw = 2 * np.arctan2(w, q[3]); sw = (rel * Rot.from_rotvec(-tw * eA)).magnitude(); return np.degrees(sw), np.degrees(tw)
+        rel = Rot.from_matrix(Ra.T @ RH @ neuG.T); q = rel.as_quat(); q = q * np.sign(q[3] or 1); w = q[:3] @ eA; tw = 2 * np.arctan2(w, q[3]); sw = (rel * Rot.from_rotvec(-tw * eA)).magnitude(); return np.degrees(sw), np.degrees(tw)
     for k in mio:
         i = k['i']; Zp = k['R'][:, 2]; pc = k['p'] + k['R'] @ np.array([-.10, .08, .072]); mej = None
         for al in ([0] if abs(k['t']) < 1e-6 else np.radians(np.arange(-90, 91, 10))):
             Q_ = Rot.from_rotvec(Zp * al).as_matrix(); RK = Q_ @ k['RH']; HK = pc + Q_ @ (k['H'] - pc)
-            for gir in np.radians(np.arange(-80, 81, 8)):
-                sw, tw = dobla(i, HK, RK, gir); c_ = sw ** 2 + (max(abs(tw) - 45, 0) * .8) ** 2 + (np.degrees(gir) * .30) ** 2 + (np.degrees(al) * .15) ** 2 + (np.linalg.norm(HK - X[i, 21]) * 6) ** 2
+            for gir in np.radians(np.arange(-150, 151, 6)):
+                sw, tw = dobla(i, HK, RK, gir); c_ = sw ** 2 + (max(abs(tw) - 45, 0) * .8) ** 2 + (np.degrees(gir) * .10) ** 2 + (np.degrees(al) * .15) ** 2 + (np.linalg.norm(HK - X[i, 21]) * 6) ** 2
                 if mej is None or c_ < mej[0]: mej = (c_, al, gir, sw, tw, RK, HK)
         k['RH'], k['H'], k['gir'] = mej[5], mej[6], mej[2]; print('  golpe', round(k['t'], 2), 'mango girado', np.degrees(mej[1]).round(), 'codo', np.degrees(mej[2]).round(), '-> muñeca', np.round(mej[3]), 'antebrazo', np.round(mej[4]))
     for k in mio:
         i = k['i']; d = tt - k['t']; b = np.cos(np.clip(d / np.where(d < 0, .42, .46), -1, 1) * np.pi / 2) ** 2; giA += k['gir'] * b; es = lambda A_, d_: np.array([np.interp(k['t'], tt[i - 3:i + 4], A_[i - 3:i + 4, q]) for q in range(3)])
-        H0 = CubicSpline(tt[i - 4:i + 5], H[i - 4:i + 5]); vH = k['f'] * (k['Ry'] @ (np.cross(Kw, np.array([k['Ry'].T @ (k['H'] - (np.zeros(3) if abs(k['t']) < 1e-6 else k['p'] - k['Ry'] @ Kp))])[0] - Kp) + (Kb[3] - Ka[3]) / 2e-5)); dv = vH - H0(k['t'], 1); T_ = .05; H = H + b[:, None] * (k['H'] - H0(k['t'])) + (d * np.exp(-(d / T_) ** 2))[:, None] * dv
+        H0 = CubicSpline(tt[i - 4:i + 5], H[i - 4:i + 5]); vH = k['f'] * (k['Ry'] @ (np.cross(Kw, np.array([k['Ry'].T @ (k['H'] - (np.zeros(3) if abs(k['t']) < 1e-6 else k['p'] - k['Ry'] @ Kp))])[0] - Kp) + (Kb[3] - Ka[3]) / 2e-5)); dv = vH - H0(k['t'], 1); T_ = np.where(d < 0, .03, .02); H = H + b[:, None] * (k['H'] - H0(k['t'])) + (d * np.exp(-(d / T_) ** 2))[:, None] * dv
         sl = Slerp(tt[i - 2:i + 3], Rot.from_matrix(RH[i - 2:i + 3])); R0 = sl(k['t']); q = (Rot.from_matrix(k['RH']) * R0.inv()).as_rotvec(); b2 = np.cos(np.clip(d / np.where(d < 0, .30, .34), -1, 1) * np.pi / 2) ** 2; w0 = (sl(k['t'] + .004) * sl(k['t'] - .004).inv()).as_rotvec() / .008
-        RH = (Rot.from_rotvec(q * b2[:, None]) * Rot.from_matrix(RH)).as_matrix(); wK = k['Ry'] @ Kw * k['f']; w0 = Rot.from_rotvec(q).as_matrix() @ w0; RH = (Rot.from_rotvec((d * np.exp(-(d / .045) ** 2))[:, None] * (wK - w0)) * Rot.from_matrix(RH)).as_matrix(); k['vH'] = vH
+        RH = (Rot.from_rotvec(q * b2[:, None]) * Rot.from_matrix(RH)).as_matrix(); wK = k['Ry'] @ Kw * k['f']; w0 = Rot.from_rotvec(q).as_matrix() @ w0; RH = (Rot.from_rotvec((d * np.exp(-(d / np.where(d < 0, .022, .022)) ** 2))[:, None] * (wK - w0)) * Rot.from_matrix(RH)).as_matrix(); k['vH'] = vH
     fa = np.zeros(n)
     for i in range(n):
-        S_ = X[i, 17]; Rg = Rot.from_rotvec(u(H[i] - S_) * giA[i]).as_matrix(); A1, A2, E2, H2, fa[i] = dosHuesos(S_, S_ + Rg @ (X[i, 19] - S_), S_ + Rg @ (X[i, 21] - S_), H[i]); R[i, 17] = A1 @ Rg @ R[i, 17]; R[i, 19] = A2 @ A1 @ Rg @ R[i, 19]
+        S_ = X[i, 17]; Rg = Rot.from_rotvec(u(H[i] - S_) * giA[i]).as_matrix(); A1, A2, E2, H2, fa[i] = dosHuesos(S_, S_ + Rg @ (X[i, 19] - S_), S_ + Rg @ (X[i, 21] - S_), H[i], .030); R[i, 17] = A1 @ Rg @ R[i, 17]; R[i, 19] = A2 @ A1 @ Rg @ R[i, 19]
     # el brazo ya está en su sitio: fuera del instante del golpe, la mano vuelve a seguir al antebrazo
     libre = np.ones(n)
     for k in mio: d = tt - k['t']; libre *= 1 - np.cos(np.clip(d / .13, -1, 1) * np.pi / 2) ** 2
-    va_ = Rot.from_matrix(RH); q = (Rot.from_matrix(R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neu) * va_.inv()).as_rotvec(); RH = (Rot.from_rotvec(q * libre[:, None]) * va_).as_matrix()
+    va_ = Rot.from_matrix(RH); q = (Rot.from_matrix(R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neuT) * va_.inv()).as_rotvec(); RH = (Rot.from_rotvec(q * libre[:, None]) * va_).as_matrix()
     R[:, 21] = RH; X = fk(R, rr)
     for l, (a_, m_, g_) in enumerate(((18, 20, 22), (19, 21, 23))):
         rel = Rot.from_matrix(np.swapaxes(R[:, a_], 1, 2) @ R[:, m_]).as_rotvec(); e = u(J[m_] - J[a_]); R[:, g_] = R[:, a_] @ Rot.from_rotvec((rel @ e)[:, None] * e * .55).as_matrix()
