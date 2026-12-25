@@ -1,0 +1,10 @@
+@font-face{font-family:Fell;src:url(../cueva/fuentes/fell.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050508;color:#f0ddb8;font:16px/1.35 Fell,Georgia,serif;overflow:hidden;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}#c:active{cursor:grabbing}
+#aviso{position:fixed;inset:0;display:grid;place-content:center;margin:0;padding:2rem;text-align:center;font-size:1.3rem;pointer-events:none}#aviso:empty{display:none}
+#boton{position:fixed;left:50%;transform:translateX(-50%);bottom:max(1.2rem,env(safe-area-inset-bottom));min-width:9.5rem;height:3rem;padding:0 1.4rem;border:1px solid #f0ddb888;border-radius:.4rem;background:#0b0908d9;color:inherit;font:inherit;font-size:1.15rem;cursor:pointer}#boton[hidden]{display:none}
+#boton:disabled{opacity:.5;cursor:default}
+#ayuda{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(1.2rem,env(safe-area-inset-bottom)) + 3.8rem);margin:0;width:max-content;max-width:min(30rem,calc(100% - 2rem));padding:.5rem 1rem;border-radius:.4rem;background:#0b0908c9;text-align:center;opacity:0;pointer-events:none;transition:opacity .6s}#ayuda.sale{opacity:1}
+:focus-visible{outline:2px solid #f0a650;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#ayuda{transition:none}}
