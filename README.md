@@ -96,12 +96,20 @@ Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas
 1. En `oleaje-realista/index.html`, carga `../versiones-oleaje.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('realista', ajustes)` al terminar de cargar y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
 2. Quita las barras de comentario de su línea en `LISTA`. El botón aparece en las tres.
 
+## Estadísticas
+
+Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https://cacharros.goatcounter.com. En local no cuenta nada.
+
+- Las demos que usan la cámara y prometen no conectar con ningún otro servidor (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) no llevan el script: su política de seguridad lo bloquearía. De ellas solo se cuentan los clics desde la portada, como eventos `abre-nadie`, `abre-ajena`… Hilos no está en la portada, así que no se cuenta.
+- Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
+
 ## Añadir otra demo
 
 1. Crea una carpeta con su `index.html`. Usa rutas relativas (`./main.js`, no `/main.js`).
 2. Guarda una captura en `portada/nombre.jpg`.
 3. Añade su enlace en la sección que le toque de `index.html` y su fila en la tabla de esa sección. Cambia también el número de demos en `index.html`.
 4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`.
+5. Copia antes de `</head>` el script de GoatCounter de cualquier otra demo, salvo que la tuya prometa no conectar con otros servidores (ver «Estadísticas»).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 

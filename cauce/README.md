@@ -76,7 +76,7 @@ El valle de la montaña a los 0, 500, 2.000 y 10.000 años:
 - Tras una tala, en 20 años las laderas pierden 0,61 m de tierra en vez de 0,16, y sus arroyos bajan 1,4 veces más cargados. En el río grande, que ya trae barro de otros sitios, se nota menos.
 - Rebobinar devuelve el terreno exacto.
 
-`node pruebas/pagina.cjs` maneja la página con ratón y con dedos en Chromium. Comprueba además que no sale ninguna petición.
+`node pruebas/pagina.cjs` maneja la página con ratón y con dedos en Chromium. Comprueba además que no sale ninguna petición, aparte del contador de visitas.
 
 ## Rendimiento
 

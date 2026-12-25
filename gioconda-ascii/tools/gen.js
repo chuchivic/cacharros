@@ -137,6 +137,8 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
   #hint{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);
         font:10px/1 monospace;color:#4a4438;letter-spacing:.18em;white-space:nowrap}
 </style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div id="wrap"><div id="stage"><div id="bg"></div><pre id="art">${lines.join('\n')}</pre></div></div>

@@ -6,7 +6,7 @@ let mal = 0; const ok = (c, t) => { console.log(c ? 'bien ' : 'MAL  ', t); if (!
 async function abre(b, opc, hash) {
   const p = await (await b.newContext(opc)).newPage(), errores = [];
   p.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|swiftshader|software/i.test(m.text()))) errores.push(m.text().slice(0, 300)); }); p.on('pageerror', (e) => errores.push(e.message));
-  const fuera = []; p.on('request', (r) => { if (!r.url().startsWith(new (globalThis.URL)(URL).origin) && !/^(data|blob):/.test(r.url())) fuera.push(r.url()); });
+  const fuera = []; p.on('request', (r) => { if (!r.url().startsWith(new (globalThis.URL)(URL).origin) && !/^((data|blob):|https?:\/\/gc\.zgo\.at\/count\.js$)/.test(r.url())) fuera.push(r.url()); });
   await p.goto(URL + '?calidad=0' + hash); await p.waitForFunction(() => window.__cauce?.E.listo, null, { timeout: 60000 });
   p.errores = errores; p.fuera = fuera; p.E = (f, a) => p.evaluate(f, a);
   /** Píxel de la pantalla donde cae una celda del terreno. */

@@ -414,6 +414,8 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   #hint{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);font:10px/1 monospace;color:#4a4438;
         letter-spacing:.18em;white-space:nowrap;transition:opacity .6s}
 </style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div id="wrap"><div id="stage"><canvas id="bg"></canvas><pre id="art"></pre></div></div>
