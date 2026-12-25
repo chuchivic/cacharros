@@ -13,7 +13,7 @@ export class Boca {
   async cargar() {
     const url = new URL('./rastreador.worker.js', import.meta.url), par = new URLSearchParams(location.search);
     if (!par.has('sinworker')) try {
-      // Nace de un blob para heredar la política de seguridad de la página: así tampoco el Worker puede conectar con nadie.
+      // Nace de un blob para heredar la política de seguridad de la página: así tampoco el Worker puede conectar con otros servidores.
       const w = new Worker(URL.createObjectURL(new Blob([`self.__base=${JSON.stringify(url.href)};importScripts(self.__base);`], { type: 'text/javascript' })));
       await new Promise((ok, mal) => { w.onmessage = ({ data }) => data.tipo === 'listo' ? ok() : mal(Error(data.mensaje)); w.onerror = e => mal(Error(e.message || 'worker')); w.postMessage({ tipo: 'iniciar', delegado: 'CPU' }); });
       w.onmessage = ({ data }) => this.respuesta(data); this.worker = w; this.modo = 'Worker'; return;

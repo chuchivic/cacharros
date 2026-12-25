@@ -8,7 +8,7 @@ Hay seis líquidos y se cambia deslizando el dedo: agua con hielo, cerveza, miel
 
 ## Privacidad
 
-La cámara es opcional y solo sirve para saber si el vaso está cerca de la boca. Las imágenes se procesan en el aparato y no se guardan. El modelo y sus archivos están en `vendor/`. La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores.
+La cámara es opcional y solo sirve para saber si el vaso está cerca de la boca. Las imágenes se procesan en el aparato y no se guardan. El modelo y sus archivos están en `vendor/`. La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 ## Cómo funciona
 

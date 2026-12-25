@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Hilos</title>
-<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<!-- La página solo puede conectar con su servidor y con el contador de visitas (../visitas.js): lo demás lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: https://cacharros.goatcounter.com/count; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Una marioneta que cuelga de tus dedos, vista por la cámara. Cada yema tira de un hilo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -16,6 +16,7 @@
 <link rel="preload" href="./vendor/fuentes/londrina-solid-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./estilo.css">
 <script type="module" src="./js/main.js"></script>
+<script defer src="../visitas.js"></script>
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Un teatrillo con una marioneta que cuelga de una mano"></canvas>

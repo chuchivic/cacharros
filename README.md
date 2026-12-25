@@ -100,7 +100,7 @@ Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas
 
 Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https://cacharros.goatcounter.com. En local no cuenta nada.
 
-- Las demos que usan la cámara y prometen no conectar con ningún otro servidor (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) no llevan el script: su política de seguridad lo bloquearía. De ellas solo se cuentan los clics desde la portada, como eventos `abre-nadie`, `abre-ajena`… Hilos no está en la portada, así que no se cuenta.
+- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
 
 ## Añadir otra demo
@@ -109,7 +109,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 2. Guarda una captura en `portada/nombre.jpg`.
 3. Añade su enlace en la sección que le toque de `index.html` y su fila en la tabla de esa sección. Cambia también el número de demos en `index.html`.
 4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`.
-5. Copia antes de `</head>` el script de GoatCounter de cualquier otra demo, salvo que la tuya prometa no conectar con otros servidores (ver «Estadísticas»).
+5. Para contar sus visitas, copia antes de `</head>` el script de GoatCounter de otra demo. Si usa la cámara, copia de `nadie/index.html` la política de seguridad y la línea de `../visitas.js` (ver «Estadísticas»).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 

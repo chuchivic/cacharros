@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Garabato</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob: https://cacharros.goatcounter.com/count; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Dibuja un bicho en un papel, hazle una foto y el dibujo se despega de la hoja y echa a andar. Todo ocurre en tu aparato.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1d3fae">
@@ -15,6 +15,7 @@
 <link rel="preload" href="vendor/fuente/grandstander.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="../volver.css">
+<script defer src="../visitas.js"></script>
 </head>
 <body data-e="carga">
 <canvas id="lienzo" aria-label="Un cuaderno de papel donde viven los dibujos"></canvas>

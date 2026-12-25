@@ -5,8 +5,8 @@
 <title>Hueco</title>
 <meta name="description" content="Tu pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<!-- La página solo puede conectar con su servidor y con el contador de visitas (../visitas.js): lo demás lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cacharros.goatcounter.com/count; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1b3796">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,6 +24,7 @@
 <link rel="modulepreload" href="./vendor/three/three.min.js">
 <script type="module" src="./js/main.js"></script>
 <link rel="stylesheet" href="../volver.css">
+<script defer src="../visitas.js"></script>
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Un hueco en la pared con un mundo dentro"></canvas>

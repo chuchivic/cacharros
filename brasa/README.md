@@ -1,6 +1,6 @@
 # Brasa
 
-Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. WebGL 2, sin compilación y sin peticiones a otros servidores.
+Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. WebGL 2, sin compilación y sin más peticiones a otros servidores que la del contador de visitas.
 
 Para verlo en local: `python3 -m http.server` en esta carpeta y abrir `http://localhost:8000` (la cámara sólo funciona en `localhost` o con HTTPS). La primera vez descarga unos 17 MB: el modelo que sigue la mano.
 
@@ -8,7 +8,7 @@ Con `?debug` se ven los puntos de la mano, el retardo, el temblor, los fotograma
 
 ## Privacidad
 
-Las imágenes se analizan en el propio aparato y no salen de él. La política de seguridad de `index.html` (`connect-src 'self' blob:`) impide que la página hable con otros servidores. Lo único que se guarda es la memoria de Brasa, en `localStorage`.
+Las imágenes se analizan en el propio aparato y no salen de él. La política de seguridad de `index.html` (`connect-src`) impide que la página hable con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes. Lo único que se guarda es la memoria de Brasa, en `localStorage`.
 
 ## Qué entiende
 

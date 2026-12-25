@@ -8,7 +8,7 @@ Eliges de dónde viene el agua (grifo, lluvia, jarra o una gota gigante) y con u
 
 ## Privacidad
 
-Todo se procesa en el aparato y ninguna imagen sale de él. Solo se guarda un vídeo si lo grabas, y se queda en el aparato hasta que lo compartas. El modelo de seguimiento está en `vendor/`, y la política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores.
+Todo se procesa en el aparato y ninguna imagen sale de él. Solo se guarda un vídeo si lo grabas, y se queda en el aparato hasta que lo compartas. El modelo de seguimiento está en `vendor/`, y la política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 ## Cómo funciona
 

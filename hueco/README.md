@@ -8,7 +8,7 @@ Hay cuatro mundos (Caja, Teatrillo, Acuario y Pozo) y se cambia deslizando el de
 
 ## Privacidad
 
-Las imágenes se procesan en el aparato y no se guardan. El modelo y sus archivos están en `vendor/`. La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores.
+Las imágenes se procesan en el aparato y no se guardan. El modelo y sus archivos están en `vendor/`. La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 ## Cómo funciona
 

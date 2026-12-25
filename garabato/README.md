@@ -8,7 +8,7 @@ Sin cámara, o sin permiso, se dibuja en la pantalla con el dedo o el ratón. Ta
 
 ## Privacidad
 
-Las fotos se analizan en el aparato y no se envían ni se guardan. Se guardan los dibujos recortados y los vídeos del despertar, en la memoria del navegador (IndexedDB). La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores.
+Las fotos se analizan en el aparato y no se envían ni se guardan. Se guardan los dibujos recortados y los vídeos del despertar, en la memoria del navegador (IndexedDB). La política de seguridad de `index.html` impide que la página y su Worker conecten con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 Safari puede borrar esa memoria si pasas siete días sin abrir la página. Al añadirla a la pantalla de inicio, no.
 

@@ -8,7 +8,7 @@ const guarda = v => { try { localStorage.setItem(CLAVE, v); } catch {} }, leida 
 class Motor {
   constructor(delegado) { this.delegado = delegado; this.espera = null; }
   async iniciar() {
-    // desde un blob: así hereda la política de seguridad de index.html y tampoco puede conectar con nadie
+    // desde un blob: así hereda la política de seguridad de index.html y tampoco puede conectar con otros servidores
     const url = new URL('./rastreador.worker.js', import.meta.url), w = this.w = new Worker(URL.createObjectURL(new Blob([`self.__base=${JSON.stringify(url.href)};importScripts(self.__base);`], { type: 'text/javascript' })));
     try { await limite(new Promise((ok, mal) => { w.onmessage = ({ data }) => data.tipo === 'listo' ? ok() : mal(Error(data.mensaje)); w.onerror = e => mal(Error(e.message || 'worker')); w.postMessage({ tipo: 'iniciar', delegado: this.delegado }); }), 25000); } catch (e) { w.terminate(); throw e; }
     w.onmessage = ({ data }) => { const f = this.espera; this.espera = null; f?.(data); }; w.onerror = () => { const f = this.espera; this.espera = null; f?.({ tipo: 'error', mensaje: 'worker' }); }; return this;

@@ -8,7 +8,7 @@ https://chuchivic.github.io/cacharros/hilos/
 
 ## Privacidad
 
-Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores. En el navegador solo se guardan la calibración y el nivel de ayuda.
+Todo se procesa en el aparato y ninguna imagen sale de él ni se guarda. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes. En el navegador solo se guardan la calibración y el nivel de ayuda.
 
 ## Cómo se maneja
 

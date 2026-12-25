@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Ajena</title>
-<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<!-- La página solo puede conectar con su servidor y con el contador de visitas (../visitas.js): lo demás lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: https://cacharros.goatcounter.com/count; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Miras tu mano por la cámara y ya no es la tuya. Es de relojería, de hueso, de madera, de porcelana o de raíces, y se mueve exactamente como tú.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="./estilo.css">
 <script type="module" src="./js/main.js"></script>
 <link rel="stylesheet" href="../volver.css">
+<script defer src="../visitas.js"></script>
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Una mano articulada en 3D"></canvas>

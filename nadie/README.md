@@ -1,6 +1,6 @@
 # Nadie
 
-Un bicho de plastilina copia tu cara por la cámara. También hay dos personas que no existen. Todo se calcula en el aparato: la página no puede conectar con ningún otro servidor (lo impide su política de seguridad).
+Un bicho de plastilina copia tu cara por la cámara. También hay dos personas que no existen. Todo se calcula en el aparato: la política de seguridad de la página impide que conecte con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 - `?debug`: puntos, valores de cada gesto, retardo e imágenes por segundo.
 - `?calidad=0…5`: fija la calidad (0 es la mejor). Sin él, se ajusta sola.

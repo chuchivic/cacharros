@@ -5,8 +5,8 @@
 <title>Trago</title>
 <meta name="description" content="Tu móvil es un vaso lleno. Inclínalo, agítalo, bébetelo. Y procura no tirarlo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<!-- La página no puede conectar con ningún otro servidor: lo impide el propio navegador. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<!-- La página solo puede conectar con su servidor y con el contador de visitas (../visitas.js): lo demás lo impide el propio navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cacharros.goatcounter.com/count; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#5fa3b8">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./js/main.js"></script>
 <link rel="stylesheet" href="../volver.css">
+<script defer src="../visitas.js"></script>
 </head>
 <body data-fase="portada">
 <canvas id="lienzo" aria-label="Un vaso lleno que ocupa toda la pantalla"></canvas>

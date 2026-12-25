@@ -6,7 +6,7 @@ https://chuchivic.github.io/cacharros/ajena/
 
 ## Privacidad
 
-Todo se procesa en el aparato y ninguna imagen sale de él, salvo la foto o el vídeo que decidas enviar o guardar. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores.
+Todo se procesa en el aparato y ninguna imagen sale de él, salvo la foto o el vídeo que decidas enviar o guardar. El modelo está en `vendor/`, y la política de seguridad de `index.html` impide que la página conecte con otros servidores. La única excepción es el contador de visitas ([`visitas.js`](../visitas.js)), que recibe la dirección y el título de la página, de dónde vienes y el ancho de la pantalla, nunca imágenes.
 
 ## Cómo se maneja
 
