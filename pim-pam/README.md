@@ -1,17 +1,17 @@
 # Pim, pam
 
-Un punto de ping-pong de tres segundos contado en un minuto. Está en la **fase 4**: ya se ve entero, de principio a fin. Falta la cámara libre del final y ajustarlo al móvil, y por eso todavía no sale en la portada. `jugadores.html` enseña el movimiento sin pintar.
+Un punto de ping-pong de tres segundos contado en 23 segundos. Está en la **fase 4**: ya se ve entero, de principio a fin. Falta la cámara libre del final y ajustarlo al móvil, y por eso todavía no sale en la portada. `jugadores.html` enseña el movimiento sin pintar.
 
 Arrastra para girar, rueda o pellizco para acercarte. «Tiempo» recorre el golpe, «Pincel» cambia el grosor y «Por dentro» corta la pala y la pelota por la mitad. El sonido entra apagado. Con teclado: flechas, `+`, `-` y Espacio.
 
-## El minuto
+## Los 23 segundos
 
 | En pantalla | En el punto | Qué pasa |
 |---|---|---|
 | 2 s | 1,3 s | Se enciende la luz, bota y el rival golpea: pim |
-| 12,5 s | 0,1 s | El tiempo se frena y la cámara cae hacia la pelota |
-| 20 s | 1,5 ms | La pelota en la goma, por fuera y por dentro |
-| 12,5 s | 0,15 s | Se despega y el tiempo vuelve a correr |
+| 5 s | 0,1 s | El tiempo se frena y la cámara cae hacia la pelota. Las pinceladas de la sala se sueltan |
+| 4,5 s | 1,5 ms | El golpe: el remolino gira azul, se congela y sale al revés, encendido |
+| 5 s | 0,15 s | La pelota se despega y las pinceladas vuelven a pintar la sala |
 | 1,5 s | 1,2 s | Bota y el rival no llega |
 | 5 s | 2,7 s | Se apaga la luz y se repite entero, a su velocidad y en un solo plano |
 
@@ -25,6 +25,7 @@ De pie, el móvil lleva otros planos al principio y al final.
 - La estela de la pelota es una única pincelada, y cada golpe empieza una nueva.
 - Los dos jugadores son el mismo cuerpo, con 30.000 pinceladas colgadas de sus huesos. Cada uno lo tiñe de sus colores.
 - Hay dos lámparas, una sobre cada mitad de la pista, y cada una da su sombra.
+- El remolino está hecho con pinceladas de la propia sala: casi la mitad se suelta y vuela hasta el golpe. Gira en el sentido de la pelota, exagerado, y se para cuando ella se para. Solo sale con el tiempo frenado.
 - De cerca, el cuerpo se queda en penumbra para que manden la mano y la pelota.
 
 ## El contacto

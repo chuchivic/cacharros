@@ -71,8 +71,8 @@ export const camino = t => { const x = lim((t - T0) / (T1 - T0) * NN, 0, NN - .0
 /* ---- el tiempo: cuánto corre en cada instante. 1 es de verdad ---- */
 export const INI = -1.4, FIN = 1.3;
 /* arranca casi parado, mientras se enciende la luz, y al final se va parando */
-const NUD = [[0, 12200], [CON / 2, 12200], [.0021, 1500], [.008, 260], [.03, 45], [.075, 9], [.15, 1], [9, 1]];
+const NUD = [[0, 2300], [CON / 2, 2300], [.0021, 760], [.008, 130], [.03, 20], [.075, 4.5], [.15, 1], [9, 1]];
 export function ritmo(t) {
   const u = Math.abs(t - CON / 2); let i = 1; while (NUD[i][0] < u) i++; const [a, x] = NUD[i - 1], [b, y] = NUD[i], k = a ? lim(Math.log(u / a) / Math.log(b / a), 0, 1) : 0;
-  return Math.exp(-3 * (1 - sua(INI, INI + .11, t)) - 1.6 * sua(FIN - .14, FIN, t) - (Math.log(x) + (Math.log(y) - Math.log(x)) * k) - .8 * Math.exp(-(((t - PARA) / .00007) ** 2)));
+  return Math.exp(-3 * (1 - sua(INI, INI + .11, t)) - 1.6 * sua(FIN - .14, FIN, t) - (Math.log(x) + (Math.log(y) - Math.log(x)) * k) - 1.5 * Math.exp(-(((t - PARA) / .00009) ** 2)));
 }

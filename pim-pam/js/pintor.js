@@ -66,13 +66,31 @@ layout(location=6)in vec4 aj;layout(location=7)in vec4 aw;uniform vec4 Ha[72],Hb
 `;
 const V_TRAZO = CAB + LUZ + GOMA + `
 layout(location=0)in vec3 ap;layout(location=1)in vec4 an;layout(location=2)in vec4 at;layout(location=3)in vec4 ah;layout(location=4)in vec4 ac;layout(location=5)in vec4 ae;
-uniform mat4 VP,M;uniform vec3 vel,giro,cen;uniform float pix,gordo,obtura,corte;
+uniform mat4 VP,M;uniform vec3 vel,giro,cen;uniform float pix,gordo,obtura,corte;uniform vec4 remo;
+float az(float n){return fract(sin(dot(ap,vec3(12.9,78.2,37.7))+n*4.13)*43758.5453);}
 out vec2 u;out vec3 col;flat out vec4 q;out float fu;
 void main(){gl_Position=vec4(2,2,2,1);col=vec3(0);u=vec2(0);q=vec4(0);fu=-1.;
   int i=gl_VertexID;float s=float(i>>1)/${SEG}.*2.-1.,w=float(i&1)*2.-1.;mat3 R=mat3(M);
   vec3 p=(M*vec4(ap,1)).xyz,n=normalize(R*an.xyz),t=normalize(R*at.xyz);int m=int(ae.x*255.+.5);float ao=ac.a;vec3 luzr=vec3(0),z=vel+cross(giro,p-cen);
 #ifdef PIEL
   {ivec4 j=ivec4(aj*255.+.5);vec4 q=vec4(ap,1),a=FILA(Ha,0),b=FILA(Ha,1),c=FILA(Ha,2);p=vec3(dot(a,q),dot(b,q),dot(c,q));n=normalize(vec3(dot(a.xyz,an.xyz),dot(b.xyz,an.xyz),dot(c.xyz,an.xyz)));t=vec3(dot(a.xyz,at.xyz),dot(b.xyz,at.xyz),dot(c.xyz,at.xyz));t=normalize(t-n*dot(t,n));z=(p-vec3(dot(FILA(Hb,0),q),dot(FILA(Hb,1),q),dot(FILA(Hb,2),q)))*vel.x;}
+#endif
+#ifndef PIEL
+  /* el remolino: parte de las pinceladas de la sala se suelta y gira alrededor del golpe, en embudo, con unos cuantos ojos.
+     remo: cuánto se han soltado, giro, hasta dónde ha llegado el fuego y empujón hacia fuera */
+  if(obj==2&&remo.x>0.&&az(0.)<.46){float h=az(1.),k=smoothstep(h*.6,h*.6+.4,remo.x);if(k>0.){
+    float h1=az(2.),h2=az(3.),h3=az(4.),h4=az(5.),ro=.34*exp(h1*2.75),fi=h2*6.2832,ba=.5+.5*sin(fi*2.+5.5*log(ro)+h4*1.1),gi=1.5/(.55+ro),luzo=0.,cu=ro;vec2 c,ta;
+    if(h3<.40){float e=floor(h3/.40*11.),Rc=.34*exp((.20+.070*e)*2.75),f2=e*2.4+2.6+remo.y*1.5/(.55+Rc)+(1.-k)*2.2,r=sqrt(h1);cu=Rc*.27*r+.02;float a=fi+remo.y*2.6*(1.3-r);c=Rc*(1.+remo.w)*vec2(cos(f2),sin(f2))+cu*vec2(cos(a),sin(a));ta=vec2(-sin(a),cos(a));luzo=1.-smoothstep(.12,.62,r+h4*.14);ba=.35+.6*step(.5,fract(r*2.6+h4*.25));}
+    else{float a=fi+remo.y*gi+(1.-k)*2.2;c=ro*(1.+remo.w)*vec2(cos(a),sin(a));ta=vec2(-sin(a),cos(a));}
+    float ra=length(c);vec3 T=dC+vec3(c,.30+.50*ra+(h4-.5)*.22*ra),ho=p;p=mix(p,T,k*k*(3.-2.*k));vec3 V=ojo-p;float D=length(V);V/=D;
+    float vu=4.*k*(1.-k);t=mix(vec3(ta,0),normalize(T-ho),smoothstep(.1,.7,vu));t=normalize(t-V*dot(t,V)+vec3(1e-4));vec3 b=cross(V,t),de=vec3(-c/max(ra,.01),0);
+    float s2=ae.w,W=min(D*pix*gordo*(.30+.42*h4*h4),.30*cu+.02),L=min(W*(3.4+3.2*s2)*(1.+1.4*vu),.95*cu+vu*D*.2),x=s*L;
+    if(h3<.40){float a=atan(ta.y,ta.x);de=vec3(-sin(a),cos(a),0);}
+    vec3 P=p+t*x+de*(x*x/(2.*max(cu,.05)))*(1.-smoothstep(.1,.6,vu))+b*w*W;gl_Position=VP*vec4(P,1);u=vec2(s*.5+.5,w*.5+.5);
+    vec3 fr=mix(vec3(.006,.013,.070),vec3(.014,.085,.290),smoothstep(.1,.65,ba));fr=mix(fr,vec3(.085,.36,.44),smoothstep(.74,1.,ba)*.85);fr=mix(fr,vec3(1.,.72,.24),luzo);
+    vec3 ca=mix(vec3(.085,.008,.012),vec3(.48,.060,.012),smoothstep(.05,.5,ba));ca=mix(ca,vec3(.95,.30,.030),smoothstep(.5,.85,ba));ca=mix(ca,vec3(1.,.60,.13),smoothstep(.86,1.,ba));ca=mix(ca,vec3(1.,.86,.50),luzo);if(h1*h2>.52&&luzo<.2)ca=vec3(.012,.050,.15);
+    float fu2=smoothstep(remo.z*1.02+.001,remo.z*.72,ra+h4*.12),fre=exp(-pow((ra-remo.z*.86)/(.05+.06*ra),2.))*step(.001,remo.z);
+    vec3 a=ac.rgb*ac.rgb*.5;a=mix(a,mix(fr,ca,fu2)*1.2*mix(1.,.45,smoothstep(1.2,4.5,ra))+vec3(1.,.62,.20)*fre*.8,smoothstep(.0,.55,k))*(.82+.36*s2);col=tono(a);q=vec4(floor(h2*7.99),.10+.25*(1.-smoothstep(0.,.2,k)),1.,1.);return;}}
 #endif
   if(obj==3&&ap.y>.5){if(abs(plano-dA.y)>.195)return;vec3 z=n;p=aplasta(cascara(ap),z)-dM*.001;n=-dM;t=normalize(dT*at.x+dN*at.z);}
   else if(obj==3){if(hoja(ap.x)>.985)return;p=dobla(encorte(ap));n=-dM;t=normalize(dT*at.x+dN*at.z);vec2 q=vec2(ap.x,plano);if(ap.z>-.018&&abs(at.z)>.5)t=normalize(t+dT*dQ.x*60.*exp(-max(length(q-dA.xy)-.09,0.)/.05));}
@@ -235,7 +253,7 @@ export class Pintor {
     for (const [k, c, o] of cosas) { const p = o === 4 ? this.pBh : this.pB; usa(p); luz(p, k); g.uniform1i(p.u('obj'), o); if (o === 4) hue(p, c); g.uniformMatrix4fv(p.u('M'), false, c.M || I); g.uniform1f(p.u('hunde'), k === 'brazo' ? .012 : k === 'cuerpo' ? .02 : k === 'pelota' && e.plano < -.21 ? .006 : 0); g.bindVertexArray(this.O[k].vb); g.drawElements(g.TRIANGLES, this.O[k].tris, g.UNSIGNED_SHORT, 0) }
     g.disable(g.POLYGON_OFFSET_FILL); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
     for (const [k, c, o] of cosas) {
-      const p = o === 4 ? this.pTh : this.pT; if (en !== p) { usa(p); g.uniform1f(p.u('pix'), pix); g.uniform1f(p.u('obtura'), e.obtura); g.uniform1f(p.u('corte'), 0) }
+      const p = o === 4 ? this.pTh : this.pT; if (en !== p) { usa(p); g.uniform1f(p.u('pix'), pix); g.uniform1f(p.u('obtura'), e.obtura); g.uniform1f(p.u('corte'), 0); if (o !== 4) g.uniform4fv(p.u('remo'), e.remo || [0, 0, 0, 0]) }
       luz(p, k); g.uniform1i(p.u('obj'), o); g.uniform1f(p.u('gordo'), e.gordo * (k === 'sala' ? 2.1 : k === 'quieto' ? 1.35 : k === 'pelota' ? .72 : 1)); g.uniformMatrix4fv(p.u('M'), false, c.M || I); if (o === 4) hue(p, c); else { g.uniform3fv(p.u('vel'), c.vel); g.uniform3fv(p.u('giro'), c.giro); g.uniform3fv(p.u('cen'), c.cen) } g.bindVertexArray(this.O[k].vt); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, (SEG + 1) * 2, Math.min(cuantas(k, c), Math.round(this.O[k].n * this.tope)));
     }
     if (e.estela && e.estela.fuerza > .02) {
