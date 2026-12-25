@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#0c0705;color:#f0ddb8;font:16px/1.35 F
 #cam{position:fixed;right:1rem;top:max(1rem,env(safe-area-inset-top));background:#140b07c9}#cam[hidden]{display:none}
 #dice{position:fixed;left:0;right:0;top:9vh;margin:0;padding:0 1.5rem;text-align:center;font-size:clamp(1.5rem,3.6vw,2.6rem);opacity:0;pointer-events:none;text-shadow:0 0 1.2rem #0c0705,0 0 .4rem #0c0705}
 #vistas{position:fixed;right:1rem;top:max(1rem,env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}#vistas[hidden]{display:none}#vistas button{background:#140b07c9}
+#credito{position:fixed;left:1rem;top:4.4rem;margin:0;max-width:13rem;font-size:.8rem;opacity:.75;text-shadow:0 0 .4rem #0c0705}#credito[hidden]{display:none}#credito a{color:inherit}
 #v{min-width:6.6rem;text-align:right;font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid #f0a650;outline-offset:2px}
 @media(max-width:640px){#mandos{flex-wrap:wrap;gap:0 .7rem;padding:.3rem .7rem}#mandos .t{flex:1 0 calc(100% - 9.6rem)}.t span{position:absolute;clip-path:inset(50%)}#v{min-width:5rem;order:1}#mandos label:not(.t),#den,#son{order:2}#dice{top:15vh}}

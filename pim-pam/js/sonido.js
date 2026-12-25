@@ -6,6 +6,11 @@ export function Sonido(boton, { CON, PARA, golpes }) {
   const lazo = (tipo, q) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; s.loop = true; f.type = tipo; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g).connect(fin); s.start(0, Math.random()); return { s, f, g } };
   const toque = (f, q, v, d) => { const s = c.createBufferSource(), i = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = ruido; i.type = 'bandpass'; i.frequency.value = f; i.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(i).connect(g); g.connect(fin); g.connect(sala); s.start(t, Math.random()); s.stop(t + d + .05) };
   const bombo = (a, b, v, d) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g); g.connect(fin); g.connect(sala); o.start(t); o.stop(t + d + .05) };
+  /* el chirrido de una zapatilla, y el tiempo que se frena */
+  const chirria = v => { const s = c.createBufferSource(), i = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime, f = 2300 + Math.random() * 700; s.buffer = ruido; i.type = 'bandpass'; i.Q.value = 22; i.frequency.setValueAtTime(f, t); i.frequency.linearRampToValueAtTime(f * 1.22, t + .09); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0004, t + .12); s.connect(i).connect(g); g.connect(fin); g.connect(sala); s.start(t, Math.random()); s.stop(t + .15) };
+  const frena = () => { const o = c.createOscillator(), i = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(29, t + 2.4); i.type = 'lowpass'; i.frequency.setValueAtTime(900, t); i.frequency.exponentialRampToValueAtTime(70, t + 2.4); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.30, t + .12); g.gain.exponentialRampToValueAtTime(.0005, t + 2.6); o.connect(i).connect(g); g.connect(fin); g.connect(sala); o.start(t); o.stop(t + 2.7) };
+  const pega = f => { toque(f, 6, 1.7, .06); toque(f * 2.4, 4, .6, .03); bombo(230, 130, .30, .07) };
+  const SUENA = { mesa: () => { toque(1150, 5, 1.6, .07); toque(420, 3, .8, .09) }, suelo: () => { toque(720, 4, .9, .07); toque(250, 2, .6, .08) }, pim: () => pega(980), suela: () => chirria(.22), frena, entra: r => r > .5 ? pega(820) : bombo(92, 30, .8, 2.6), sale: r => { if (r <= .5) { bombo(48, 74, .45, 1.5); toque(260, 1.5, .5, .9) } } };
   function abre() {
     c = new AudioContext; const n = c.sampleRate; ruido = c.createBuffer(1, n * 2, n); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const tope = c.createDynamicsCompressor(); fin = c.createGain(); fin.connect(tope).connect(c.destination);
@@ -21,10 +26,11 @@ export function Sonido(boton, { CON, PARA, golpes }) {
     a(silba.f.frequency, 90 + 1500 * r ** .35); a(silba.g.gain, v * (1 - dentro) * .10 * Math.exp(-Math.abs(t) / .05));
     a(cruje.f.frequency, 70 + 230 * g); a(cruje.g.gain, v * dentro * .42 * g); a(grano.g.gain, v * dentro * .38 * g); a(grano.frequency, 3 + 24 * g);
     a(bajo.frequency, 30 + 26 * g); a(bajo.g.gain, v * (.20 * dentro * g + .07 * len * (1 - dentro)));
-    if (anda && antes !== null && t > antes) for (const [x, tipo] of golpes) if (antes < x && t >= x) tipo === 'mesa' ? (toque(1150, 5, 1.6, .07), toque(420, 3, .8, .09)) : tipo === 'entra' ? bombo(92, 30, .8, 2.6) : (bombo(48, 74, .45, 1.5), toque(260, 1.5, .5, .9));
+    if (anda && antes !== null && t > antes) for (const [x, tipo] of golpes) if (antes < x && t >= x && t - antes < .3) { if (tipo === 'frena' && r > .95) continue; SUENA[tipo](r); api.suena.push(tipo); if (api.suena.length > 40) api.suena.shift() }
     antes = t;
   }
   boton.onclick = () => { if (c) { c.close(); c = null } else try { abre() } catch { c = null } boton.setAttribute('aria-pressed', !!c) };
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend() : c.resume() });
-  return { sigue, get nivel() { return c && { fin: fin.gain.value, cruje: cruje.g.gain.value, aire: aire.f.frequency.value } } };
+  const api = { suena: [], sigue, get nivel() { return c && { fin: fin.gain.value, cruje: cruje.g.gain.value, aire: aire.f.frequency.value } } };
+  return api;
 }

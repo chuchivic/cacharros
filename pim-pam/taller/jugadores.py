@@ -1,5 +1,5 @@
-"""Taller, paso 4: los dos jugadores. Un cuerpo de MakeHuman (CC0) movido por el punto de TT4D.
-   python3 -I taller/jugadores.py <makehuman/makehuman/data> <mano_reposo.npz> <carpeta de TT4D> <punto.npz>
+"""Taller, paso 3: los dos jugadores. Un cuerpo de MakeHuman (CC0) movido por el punto de TT4D.
+   python3 taller/jugadores.py <makehuman/makehuman/data> <mano_reposo.npz> <carpeta de TT4D> <punto.npz>
    Lo real: las rotaciones de los huesos y por dónde anda cada uno. Lo corregido: la cadera (los datos bailan), los pies (pisan sin resbalar)
    y el brazo de la pala en cada golpe (la mano llega a la pelota). Decímetros, en el marco del golpe."""
 import json, os, subprocess, sys, numpy as np
@@ -15,7 +15,7 @@ V, caras, g = [], [], ''
 for l in open(D + '/3dobjs/base.obj'):
     if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
     elif l.startswith('g '): g = l.split()[1]
-    elif l.startswith('f ') and g == 'body': caras.append([int(q.split('/')[0]) - 1 for q in l.split()[1:]])
+    elif l.startswith('f ') and g in ('body', 'helper-l-eye', 'helper-r-eye'): caras.append([int(q.split('/')[0]) - 1 for q in l.split()[1:]])
 V = np.array(V)
 def mezcla(n, k):
     for l in open(f'{D}/targets/{n}.target'):
@@ -64,12 +64,14 @@ def alisa(x, n):
     for _ in range(n): s = np.zeros_like(x); np.add.at(s, arr[:, 0], x[arr[:, 1]]); np.add.at(s, arr[:, 1], x[arr[:, 0]]); x = x * .4 + .6 * s / (gr[:, None] if x.ndim > 1 else gr)
     return x
 rop = cam | pan; Ps = alisa(P.copy(), 14); k = alisa(rop.astype(float), 2)[:, None] * (rop[:, None]); P = P * (1 - .8 * k) + Ps * .8 * k + alisa(N.copy(), 4) * inf[:, None]
-pelo = (W[:, ix('cabeza')] > .6) & ((P[:, 1] > J[ix('cabeza')][1] + 1.30 - .55 * np.clip(-(P[:, 2] - J[ix('cabeza')][2]) + .2, -.6, 1.6)) )
+pelo = (W[:, ix('cabeza')] > .6) & (P[:, 1] > np.interp(P[:, 2], [-.4, 0, .45, .85, 1.15, 1.5], [7.75, 7.8, 8.36, 8.42, 8.72, 8.86])) & (np.array(usa) < 13380)
 P += N * (.10 * alisa(pelo.astype(float), 1))[:, None]
 COL = np.where(pelo[:, None], [.16, .15, .14], np.where(cam[:, None], [.46, .46, .47], np.where(pan[:, None], [.25, .25, .26], np.where(zap[:, None], [.60, .60, .60], np.where(cal[:, None], [.55, .55, .55], [.62, .59, .56])))))
 MAT = np.where(pelo, 1, np.where(cam, 2, np.where(pan, 3, np.where(zap | cal, 4, 0)))); N = normales(P)
 # la pala, colgada de la mano: del marco de la pala al de reposo
 AM, tM, cM = m['A'], m['t'], m['c']; dePala = lambda q: (np.asarray(q) - tM) @ AM.T + cM
+# el cuerpo solo, sin pala, para que taller/pinceladas.py lo pinte
+np.savez(MANO.replace('_reposo', '_cuerpo'), P=P, N=N, T=T, W=W, MAT=MAT, J=J, PA=PA, AM=AM, cM=cM, tM=tM, usa=usa)
 a = np.linspace(0, 2 * np.pi, 72, endpoint=False); C = np.c_[.745 * np.cos(a), .78 * np.sin(a)]
 def pieza(P0, T0, col):
     global P, N, T, W, COL, MAT
@@ -228,7 +230,7 @@ def echa(a):
     b = np.ascontiguousarray(a).tobytes(); b += b'\0' * (-len(b) % 4); blo.append(b); q = pos; pos += len(b); return q
 o4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o4, 1); w4 /= w4.sum(1, keepdims=True); w8 = np.round(w4 * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
 v = np.zeros(len(P), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4), ('j', 'u1', 4), ('w', 'u1', 4)]); v['p'] = P; v['n'][:, :3] = np.round(N * 127); v['n'][:, 3] = MAT; v['c'][:, :3] = np.round(np.sqrt(COL) * 255); v['c'][:, 3] = 255; v['j'] = o4; v['w'] = w8
-ind = dict(verts=[echa(v.view(np.uint8)), len(P)], tris=[echa(T.astype('<u2')), T.size], hz=hz, desde=TI, cuadros=len(tt), huesos=NOM, padres=PA, reposo=J.round(4).tolist(), golpes=[[round(k['t'], 5), k['quien']] for k in golpes], jugadores=[])
+ind = dict(verts=[echa(v.view(np.uint8)), len(P)], tris=[echa(T.astype('<u2')), T.size], hz=hz, desde=TI, cuadros=len(tt), huesos=NOM, padres=PA, reposo=J.round(4).tolist(), pala=dict(R=AM.T.round(6).tolist(), p=(cM - AM @ tM).round(5).tolist()), golpes=[[round(k['t'], 5), k['quien']] for k in golpes], jugadores=[])
 for R, rr, X in sale:
     q = Rot.from_matrix(R.reshape(-1, 3, 3)).as_quat().reshape(len(tt), 24, 4)
     for i in range(1, len(q)): s = np.sign((q[i] * q[i - 1]).sum(1)); q[i] *= np.where(s == 0, 1, s)[:, None]

@@ -16,6 +16,19 @@ export class Cuerpos {
     }
     return { G, X };
   }
+  /* la pala de este jugador, colgada de su mano: ejes y centro de la hoja */
+  pala(k, t, { G, X } = this.huesos(k, t)) {
+    const g = G[21], w = v => [0, 1, 2].map(e => g[e] * v[0] + g[3 + e] * v[1] + g[6 + e] * v[2]), P = this.i.pala, d = w(P.p.map((v, e) => v - this.J[21][e])); return { x: w(P.R[0]), y: w(P.R[1]), z: w(P.R[2]), p: X[21].map((v, e) => v + d[e]) };
+  }
+  /* mano: si se da una pala, la mano va con ella (en el contacto manda js/golpe.js) */
+  manoDe(H, q) {
+    const P = this.i.pala, g = []; for (let c = 0; c < 3; c++) for (let e = 0; e < 3; e++) g.push(q.x[e] * P.R[0][c] + q.y[e] * P.R[1][c] + q.z[e] * P.R[2][c]);
+    const d = P.p.map((v, e) => v - this.J[21][e]); H.G[21] = g; H.X[21] = q.p.map((v, e) => v - (g[e] * d[0] + g[3 + e] * d[1] + g[6 + e] * d[2])); return H;
+  }
+  /* las mismas matrices que piel(), por filas, para js/pintor.js */
+  filas({ G, X }) {
+    const F = new Float32Array(this.n * 12); for (let j = 0; j < this.n; j++) { const g = G[j], x = X[j], o = this.J[j]; for (let e = 0; e < 3; e++) { const k = j * 12 + e * 4; F[k] = g[e]; F[k + 1] = g[3 + e]; F[k + 2] = g[6 + e]; F[k + 3] = x[e] - g[e] * o[0] - g[3 + e] * o[1] - g[6 + e] * o[2] } } return F;
+  }
   /* las matrices que llevan la malla del reposo a su sitio */
   piel(k, t, M = new Float32Array(this.n * 16)) {
     const { G, X } = this.huesos(k, t); for (let j = 0; j < this.n; j++) { const g = G[j], x = X[j], o = this.J[j]; for (let c = 0; c < 3; c++) { for (let e = 0; e < 3; e++) M[j * 16 + c * 4 + e] = g[c * 3 + e]; M[j * 16 + 12 + c] = x[c] - g[c] * o[0] - g[3 + c] * o[1] - g[6 + c] * o[2] } M[j * 16 + 15] = 1 }

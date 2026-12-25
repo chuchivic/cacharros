@@ -1,6 +1,6 @@
 /* El golpe. Todo es función pura del instante t, en segundos; t = 0 es cuando la pelota toca la goma. Decímetros.
    La pelota llega como en el punto elegido de TT4D. El contacto se simula aquí, y las constantes están ajustadas para que salga como en ese punto:
-   23 m/s y 55 vueltas por segundo. El gesto del brazo es provisional: el real entra en la fase 3. */
+   23 m/s y 55 vueltas por segundo. pala(t) solo vale alrededor del contacto; el resto del tiempo la pala la lleva la mano (js/escena.js). */
 import { mat, v3 } from './pintor.js';
 import { NUDOS } from './punto.js';
 const PI2 = 2 * Math.PI, lim = (v, a, b) => v < a ? a : v > b ? b : v, sua = (a, b, v) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) };
@@ -32,18 +32,20 @@ const loc = (a, b) => [CL[0] + Tl[0] * a, CL[1] + Tl[1] * a, CL[2] + b];
 /* lo que se hunde la goma y lo que se aplasta la pelota; el resto lo cede la madera */
 const hunde = d => .0185 * (1 - Math.exp(-d / .03)), FIN_P = pala(CON).en(loc(lee(CON)[1] * 10, R));
 /* ---- la pelota: entre golpe y golpe vuela con rozamiento y efecto desde cada nudo; al final bota en el suelo ---- */
-const PASO = 1 / 2000, T0 = -1.2, T1 = 1.7, VUE = [], ac = (v, w) => { const f = -.1407 * v3.lar(v) / 10, m = v3.esc(v3.cruz(w, v), 1.8e-3); return [f * v[0] + m[0], f * v[1] + m[1] - 98.1, f * v[2] + m[2]] };
+const PASO = 1 / 2000, T0 = -1.42, T1 = 1.7, VUE = [], SUELOS_ = []; let DESDE = 0; const ac = (v, w) => { const f = -.1407 * v3.lar(v) / 10, m = v3.esc(v3.cruz(w, v), 1.8e-3); return [f * v[0] + m[0], f * v[1] + m[1] - 98.1, f * v[2] + m[2]] };
 {
   const NU = NUDOS.map(n => ({ ...n })), suelo = -11.1; let i = 0, p, v, w; const pon = n => { p = [...n.p]; v = [...n.v]; w = n.w };
-  pon(NU[0]); let d = NU[0].t; for (let t = NU[0].t; t < T1; t += PASO) {
+  /* antes del primer dato la pelota ya venía: se deshace el bote y se vuela hacia atrás (inventado) */
+  { const n = NU[0]; p = [...n.p]; v = [n.v[0] * 1.15, -n.v[1] / .9, n.v[2] * 1.15]; const at = []; for (let t = n.t; t > T0 - .02; t -= PASO) { const a = ac(v, n.w); p = v3.res(p, v3.esc(v, PASO)); v = v3.res(v, v3.esc(a, PASO)); at.push(p) } VUE.push(...at.reverse()) }
+  DESDE = VUE.length; pon(NU[0]); for (let t = NU[0].t; t < T1; t += PASO) {
     while (i + 1 < NU.length && t >= NU[i + 1].t) pon(NU[++i]);
     VUE.push(p); const a = ac(v, w), vm = v3.sum(v, v3.esc(a, PASO / 2)), b = ac(vm, w); p = v3.sum(p, v3.esc(vm, PASO)); v = v3.sum(v, v3.esc(b, PASO));
-    if (p[1] < suelo && v[1] < 0) { p[1] = suelo; v = [v[0] * .8, -v[1] * .72, v[2] * .8]; w = v3.esc(w, .6) }
+    if (p[1] < suelo && v[1] < 0) { SUELOS_.push(t); p[1] = suelo; v = [v[0] * .8, -v[1] * .72, v[2] * .8]; w = v3.esc(w, .6) }
   }
 }
-const V0 = NUDOS[0].t, vuelo = t => { const x = lim((t - V0) / PASO, 1, VUE.length - 3), i = x | 0, f = x - i; return v3.mez(VUE[i], VUE[i + 1], f) };
+const V0 = NUDOS[0].t - PASO * DESDE, vuelo = t => { const x = lim((t - V0) / PASO, 1, VUE.length - 3), i = x | 0, f = x - i; return v3.mez(VUE[i], VUE[i + 1], f) };
 /* cuándo bota y cuándo la golpean, para el sonido */
-export const BOTES = NUDOS.filter(n => n.tipo === 'm').map(n => n.t), GOLPES = NUDOS.filter(n => n.tipo === 'h').map(n => n.t);
+export const SUELOS = SUELOS_, BOTES = NUDOS.filter(n => n.tipo === 'm').map(n => n.t), GOLPES = NUDOS.filter(n => n.tipo === 'h').map(n => n.t);
 /* junto al contacto, las rectas de la simulación; lejos, el vuelo */
 const VIN = [FIS.entra[0] * 10, FIS.entra[1] * 10, 0];
 export function pelota(t) {
@@ -54,23 +56,23 @@ export function pelota(t) {
 /* cuánto ha girado; cero en el instante en que se para */
 export const angulo = t => t < 0 ? FIS.giro * t - A0 : t < CON ? lee(t)[4] - A0 : A1 - A0 + SIM.giro * (t - CON);
 export const vueltas = t => (t < 0 ? FIS.giro : t < CON ? lee(t)[3] : SIM.giro) / PI2;
-export function estado(t) {
-  const q = pala(t), brazo = { M: mat.de(q.x, q.y, q.z, q.p), vel: [0, 0, 0], giro: v3.esc(EJE, q.va), cen: PIV };
+export function estado(t, q = pala(t)) {
   const p = pelota(t), h = 2e-6, v = v3.esc(v3.res(pelota(t + h), pelota(t - h)), 1 / (2 * h)), B = mat.eje([0, 0, 1], angulo(t));
   /* la deformación, en el marco de la goma: C, el punto de contacto; N, T y M, fuera, arriba y hacia el jugador */
   const C = q.en(CL), N = q.z, T = v3.sum(v3.esc(q.x, Tl[0]), v3.esc(q.y, Tl[1])), M = v3.sum(v3.esc(q.x, Ml[0]), v3.esc(q.y, Ml[1])), e = v3.res(p, C), zb = v3.dot(e, N), en = t > 0 && t < CON, d = en ? -lee(t)[0] * 10 : 0, u = Math.max(0, t - CON);
   /* la goma tarda en volver: queda un hoyo que se cierra y una onda que se va */
   let res = 0; if (t > 0) for (let i = 0; i <= 24; i++) { const a = Math.min(t, CON) * i / 24; res = Math.max(res, hunde(-lee(a)[0] * 10) * Math.exp(-(t - a) / .00042)) }
   const s1 = lee(CON)[2] * 10, est = en ? lee(t)[2] * 10 : t <= 0 ? 0 : s1 * Math.exp(-u / .0009) * Math.cos(u * PI2 / .0011);
-  return { brazo, pelota: { M: mat.de(...B, p), vel: v, giro: [0, 0, vueltas(t) * PI2], cen: p }, p, v, goma: { C, N, T, M, bola: [v3.dot(e, T), v3.dot(e, M), zb, en ? -hunde(d) : Math.max(-.0001, zb - R)], est, res: res * .92, onda: t < CON ? 0 : .0055 * Math.exp(-u / .0014), fase: u * 5200, t } };
+  return { pelota: { M: mat.de(...B, p), vel: v, giro: [0, 0, vueltas(t) * PI2], cen: p }, p, v, goma: { C, N, T, M, bola: [v3.dot(e, T), v3.dot(e, M), zb, en ? -hunde(d) : Math.max(-.0001, zb - R)], est, res: res * .92, onda: t < CON ? 0 : .0055 * Math.exp(-u / .0014), fase: u * 5200, t } };
 }
 /* camino recorrido, para sujetar las cerdas de la estela */
-const NN = 5800, LON = new Float32Array(NN + 1); for (let i = 1; i <= NN; i++) LON[i] = LON[i - 1] + v3.lar(v3.res(pelota(T0 + (T1 - T0) * i / NN), pelota(T0 + (T1 - T0) * (i - 1) / NN)));
+const NN = 6300, LON = new Float32Array(NN + 1); for (let i = 1; i <= NN; i++) LON[i] = LON[i - 1] + v3.lar(v3.res(pelota(T0 + (T1 - T0) * i / NN), pelota(T0 + (T1 - T0) * (i - 1) / NN)));
 export const camino = t => { const x = lim((t - T0) / (T1 - T0) * NN, 0, NN - .001), i = x | 0; return LON[i] + (LON[i + 1] - LON[i]) * (x - i) };
 /* ---- el tiempo: cuánto corre en cada instante. 1 es de verdad ---- */
-export const INI = -.36, FIN = .24;
+export const INI = -1.4, FIN = 1.3;
+/* arranca casi parado, mientras se enciende la luz, y al final se va parando */
 const NUD = [[0, 12200], [CON / 2, 12200], [.0021, 1500], [.008, 260], [.03, 45], [.075, 9], [.15, 1], [9, 1]];
 export function ritmo(t) {
   const u = Math.abs(t - CON / 2); let i = 1; while (NUD[i][0] < u) i++; const [a, x] = NUD[i - 1], [b, y] = NUD[i], k = a ? lim(Math.log(u / a) / Math.log(b / a), 0, 1) : 0;
-  return Math.exp(-(Math.log(x) + (Math.log(y) - Math.log(x)) * k) - .8 * Math.exp(-(((t - PARA) / .00007) ** 2)));
+  return Math.exp(-3 * (1 - sua(INI, INI + .11, t)) - 1.6 * sua(FIN - .14, FIN, t) - (Math.log(x) + (Math.log(y) - Math.log(x)) * k) - .8 * Math.exp(-(((t - PARA) / .00007) ** 2)));
 }

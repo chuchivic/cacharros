@@ -1,15 +1,31 @@
 # Pim, pam
 
-Un punto de ping-pong de tres segundos contado en un minuto. Está en la **fase 3**. El contacto ya está pintado (`index.html`) y los dos jugadores se mueven, de momento en gris (`jugadores.html`). Falta juntarlo todo, y por eso todavía no sale en la portada.
+Un punto de ping-pong de tres segundos contado en un minuto. Está en la **fase 4**: ya se ve entero, de principio a fin. Falta la cámara libre del final y ajustarlo al móvil, y por eso todavía no sale en la portada. `jugadores.html` enseña el movimiento sin pintar.
 
 Arrastra para girar, rueda o pellizco para acercarte. «Tiempo» recorre el golpe, «Pincel» cambia el grosor y «Por dentro» corta la pala y la pelota por la mitad. El sonido entra apagado. Con teclado: flechas, `+`, `-` y Espacio.
+
+## El minuto
+
+| En pantalla | En el punto | Qué pasa |
+|---|---|---|
+| 2 s | 1,3 s | Se enciende la luz, bota y el rival golpea: pim |
+| 12,5 s | 0,1 s | El tiempo se frena y la cámara cae hacia la pelota |
+| 20 s | 1,5 ms | La pelota en la goma, por fuera y por dentro |
+| 12,5 s | 0,15 s | Se despega y el tiempo vuelve a correr |
+| 1,5 s | 1,2 s | Bota y el rival no llega |
+| 5 s | 2,7 s | Se apaga la luz y se repite entero, a su velocidad y en un solo plano |
+
+De pie, el móvil lleva otros planos al principio y al final.
 
 ## Cómo se pinta
 
 - Cada pincelada está clavada en una superficie 3D y toma una sola luz, la de su centro, como en [Alguien estuvo aquí](../cueva/). Por eso las sombras avanzan a brochazos.
 - Van en orden progresivo: las primeras cubren todo y cada una nueva cae en el hueco más grande. Así el pincel pasa de gordo a fino sin saltos. Lo decide la velocidad del tiempo: cuanto más despacio, más fino.
 - En el contorno, la pincelada corre a lo largo del borde. Lo que se mueve deprisa se arrastra.
-- La estela de la pelota es una única pincelada.
+- La estela de la pelota es una única pincelada, y cada golpe empieza una nueva.
+- Los dos jugadores son el mismo cuerpo, con 30.000 pinceladas colgadas de sus huesos. Cada uno lo tiñe de sus colores.
+- Hay dos lámparas, una sobre cada mitad de la pista, y cada una da su sombra.
+- De cerca, el cuerpo se queda en penumbra para que manden la mano y la pelota.
 
 ## El contacto
 
@@ -33,22 +49,23 @@ Arrastra para girar, rueda o pellizco para acercarte. «Tiempo» recorre el golp
 - `js/pintor.js`: el pintor, en WebGL2 y sin dependencias.
 - `js/golpe.js`: el golpe, función pura del instante `t`. `ritmo(t)` es cuánto corre el tiempo.
 - `js/punto.js`: el vuelo de la pelota, golpe a golpe y bote a bote. Lo hace el taller.
+- `js/escena.js`: todo lo que hay en la pista en el instante `t`. Junto al golpe, la pala la lleva la simulación; el resto del tiempo, la mano.
 - `js/cuerpos.js`: dónde está cada hueso en el instante `t`.
 - `js/boceto.js`: el visor en gris de `jugadores.html`.
 - `js/sonido.js`: el sonido, sintetizado.
-- `js/prueba.js`: cámara, mandos y reloj.
+- `js/obra.js`: el reloj, la cámara, los mandos y las frases.
 - `datos/`: mallas, pinceladas y movimiento. Los hace el taller, que necesita Python con numpy, scipy y numba, Node, una copia de [MakeHuman](https://github.com/makehumancommunity/makehuman) y la muestra de TT4D:
 
 ```
 python3 taller/mano.py ruta/makehuman/makehuman/data mano.npz
 python3 taller/punto.py ruta/tt4d punto.npz js/punto.js
-python3 taller/pinceladas.py mano.npz
 python3 taller/jugadores.py ruta/makehuman/makehuman/data mano_reposo.npz ruta/tt4d punto.npz
+python3 taller/pinceladas.py mano.npz mano_cuerpo.npz
 ```
 
 ## Qué es provisional
 
-- En `index.html` el brazo sigue con un gesto inventado. El real está en `jugadores.html` y se junta en la fase 4.
+- Cómo llega la pelota antes del primer bote también es inventado: los datos empiezan ahí.
 - El contacto dura 1,5 ms (entre 1,3 y 1,8 según [este estudio](https://www.mdpi.com/2076-3417/9/1/158)).
 
 ## Material ajeno
