@@ -1,0 +1,119 @@
+/* La Inmortal. Besley viene de la Clarendon que Robert Besley fundió en Londres en 1845;
+   la Caslon es la que se volvió a imprimir allí en esos mismos años. */
+@font-face{font-family:Besley;src:url(fuentes/besley-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Caslon;src:url(fuentes/libre-caslon-text-latin-400-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:Caslon;src:url(fuentes/libre-caslon-text-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--noche:#050302;--hueso:#f1e2c6;--humo:#c9b596;--laton:#d9a552;--cardenillo:#5cbcab;--m:clamp(18px,5vw,64px);--ab:max(clamp(16px,3.4vh,40px),env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--noche);scrollbar-width:none;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+html::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--hueso);font:400 17px/1.4 Caslon,Georgia,serif;-webkit-tap-highlight-color:transparent}
+#c,#fundido,#sombra{position:fixed;inset:0;width:100%;height:100vh;height:100lvh}
+#c{display:block;outline:none;touch-action:pan-y;transition:opacity 1.6s}
+.cargando #c{opacity:0}
+#c:focus-visible{box-shadow:inset 0 0 0 3px var(--laton)}
+.libre #c{touch-action:none;cursor:grab}.libre #c:active{cursor:grabbing}
+.pausada #c{cursor:pointer}
+#fundido,#sombra{pointer-events:none}
+#fundido{opacity:0}
+#sombra{background:radial-gradient(120% 90% at 50% 42%,#0000 52%,#050302b3 100%),linear-gradient(#0000 62%,#050302cc 96%)}
+#recorrido{width:1px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+button{font:600 16px/1.2 Besley,Georgia,serif;color:var(--hueso);background:none;border:0;padding:12px 4px;min-height:44px;cursor:pointer;text-align:left}
+button:hover{color:var(--laton)}
+:focus-visible{outline:2px solid var(--laton);outline-offset:3px;border-radius:2px}
+
+header{position:fixed;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:18px;padding:max(10px,env(safe-area-inset-top)) max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));pointer-events:none}
+header>*{pointer-events:auto}
+header .volver{font:400 24px/44px Besley,Georgia,serif;width:44px;margin-left:-6px;opacity:.75}
+#bSonido{margin-left:auto;display:flex;align-items:center;gap:9px}
+#bSonido::before{content:"";width:22px;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 2px,#0000 2px 5px);clip-path:polygon(0 40%,10% 40%,10% 60%,0 60%,0 40%,23% 40%,33% 40%,33% 60%,23% 60%,23% 40%,45% 40%,56% 40%,56% 60%,45% 60%,45% 40%,68% 40%,100% 40%,100% 60%,68% 60%,68% 40%);opacity:.7}
+#bSonido[aria-pressed=true]{color:var(--laton)}
+#bSonido[aria-pressed=true]::before{opacity:1;clip-path:polygon(0 30%,10% 30%,10% 70%,23% 70%,23% 0,33% 0,33% 100%,45% 100%,45% 20%,56% 20%,56% 80%,68% 80%,68% 5%,78% 5%,78% 95%,90% 95%,90% 35%,100% 35%,100% 65%,0 65%)}
+
+/* Las fuerzas que quedan, como dos cabos de vela */
+#velas{display:flex;gap:16px;align-items:flex-end;height:48px;transition:opacity .6s}
+#velas i{position:relative;display:flex;align-items:flex-end;gap:6px;height:100%;font:600 14px/1 Besley,Georgia,serif}
+#velas b{position:relative;width:9px;height:34px;background:var(--hueso);transform-origin:bottom;border-radius:1px 1px 0 0;transform:scaleY(var(--q,1))}
+#velas i::before{content:"";position:absolute;left:1px;bottom:calc(34px*var(--q,1) + 2px);width:7px;height:11px;background:#ffb84d;border-radius:60% 60% 50% 50%/85% 85% 30% 30%;opacity:var(--v,1)}
+#velas [data-c=b] b{background:#2b1a12;box-shadow:0 0 0 1px #9c7f59}
+#velas span{color:var(--humo);min-width:1.4em;font-variant-numeric:tabular-nums}
+.en-apertura #velas{opacity:0}
+
+#portada{position:fixed;z-index:2;inset:0;padding:clamp(76px,13vh,150px) var(--m) var(--ab);pointer-events:none;height:100vh;height:100svh}
+h1{font:560 clamp(58px,min(20.5vw,21vh),230px)/.84 Besley,Georgia,serif;letter-spacing:-.045em;margin:0 0 .22em -.04em;color:var(--hueso)}
+.quien{margin:0;font-size:clamp(16px,min(4.3vw,2.6vh),22px);color:var(--humo);max-width:22em}
+.lema{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--ab) + 74px);margin:0;font:italic 400 clamp(21px,min(6vw,3.8vh),34px)/1.25 Caslon,Georgia,serif}
+.baja{position:absolute;left:var(--m);bottom:calc(var(--ab) + 30px);margin:0;color:var(--humo);font-size:16px}
+.rueda{display:none}@media(pointer:fine){.rueda{display:inline}.dedo{display:none}}
+#bLibre{position:fixed;z-index:3;right:calc(var(--m) - 4px);bottom:calc(var(--ab) - 12px);color:var(--humo);font-size:15px;transition:opacity .4s,visibility .4s}
+body:not(.en-apertura) #bLibre{opacity:0;visibility:hidden}
+
+#texto{position:fixed;z-index:2;left:max(var(--m),env(safe-area-inset-left));right:var(--m);bottom:var(--ab);pointer-events:none;text-shadow:0 1px 14px #050302,0 0 3px #050302;transition:opacity .3s}
+#texto p{margin:0}
+#nota{font:560 clamp(50px,min(16vw,12vh),124px)/.95 Besley,Georgia,serif;letter-spacing:-.04em;white-space:nowrap}
+#nota small{font-size:.42em;font-weight:460;letter-spacing:-.01em;color:var(--humo);margin-right:.34em;vertical-align:.06em}
+#frase{font:italic 400 clamp(20px,min(5.5vw,3.5vh),30px)/1.28 Caslon,Georgia,serif;max-width:21em;min-height:2.56em;padding-top:.3em;text-wrap:balance}
+#texto.cambia{opacity:0;transition-duration:.12s}
+#texto.grande #nota{font-size:clamp(58px,min(20vw,16vh),170px);line-height:.88;white-space:normal;max-width:4em}
+#texto button{pointer-events:auto}
+#pausa{display:flex;gap:26px;margin:4px 0 -8px}
+#pausa[hidden]{display:none}
+#pausa button{border-bottom:2px solid var(--laton);padding:10px 0 7px;text-shadow:0 0 6px #050302}
+#pausa #bSaltar{border-color:#c9b59666;color:var(--humo)}
+
+/* Una muesca por jugada */
+#riel{position:fixed;z-index:3;right:0;top:50%;height:min(56vh,520px);transform:translateY(-50%);width:26px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;transition:opacity .5s}
+#riel a{display:block;flex:1;width:100%;position:relative;cursor:pointer}
+#riel a::after{content:"";position:absolute;right:0;top:50%;height:2px;width:7px;background:var(--humo);opacity:.4;transition:width .25s,opacity .25s,background .25s}
+#riel a.capta::after{width:11px;opacity:.65}
+#riel a.pausa::after{width:15px;background:var(--laton);opacity:.8}
+#riel a.ya::after{opacity:.95}
+#riel a.es::after{width:22px;background:var(--laton);opacity:1}
+#riel a:hover::after{width:22px}
+.en-apertura #riel,.libre #riel{opacity:0;pointer-events:none}
+@media(pointer:coarse){#riel{pointer-events:none;width:14px}#riel a.es::after{width:14px}#riel a.pausa::after{width:10px}#riel a::after{width:5px}#riel a.capta::after{width:7px}}
+
+#final{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:0 var(--m) var(--ab);touch-action:pan-y}
+#final[hidden]{display:none}
+#final p{pointer-events:none;margin:0 0 4px;min-height:2.6em;display:flex;align-items:flex-end;font:italic 400 clamp(17px,4.6vw,21px)/1.3 Caslon,Georgia,serif;text-shadow:0 0 8px #050302}
+.paso{display:flex;align-items:center;gap:8px}
+.paso button{font-size:34px;line-height:1;width:44px;text-align:center;padding:0 0 6px}
+input[type=range]{appearance:none;-webkit-appearance:none;flex:1;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--laton) var(--p,100%),#c9b59655 var(--p,100%))}
+input[type=range]::-moz-range-track{height:3px;background:linear-gradient(90deg,var(--laton) var(--p,100%),#c9b59655 var(--p,100%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffe3a8,#c8933f 55%,#7c5217)}
+input[type=range]::-moz-range-thumb{border:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffe3a8,#c8933f 55%,#7c5217)}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 18px}
+legend{padding:0;font-size:15px;color:var(--humo)}
+fieldset label{position:relative;cursor:pointer}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+fieldset span{display:block;padding:12px 0 8px;font:600 16px/1.2 Besley,Georgia,serif;color:var(--humo);border-bottom:3px solid #0000}
+fieldset input:checked+span{color:var(--hueso);border-color:var(--humo)}
+fieldset input:checked+.w{border-color:#f3a233}fieldset input:checked+.b{border-color:var(--cardenillo)}
+fieldset input:checked+.wb{border-image:linear-gradient(90deg,#f3a233 50%,var(--cardenillo) 50%) 1}
+fieldset input:focus-visible+span{outline:2px solid var(--laton);outline-offset:3px}
+.modos{display:flex;flex-wrap:wrap;gap:0 26px;align-items:flex-end;justify-content:space-between}
+#bVolver{color:var(--humo);margin-left:auto}
+
+#sin3d{position:relative;z-index:5;padding:90px var(--m) 60px;max-width:44em}
+#sin3d ol{columns:2;font-family:Besley,Georgia,serif}
+.aviso{padding:120px 24px}
+
+/* Horizontal: el texto a la izquierda, la escena se aparta a la derecha */
+@media(min-aspect-ratio:5/4){
+  #sombra{background:radial-gradient(120% 110% at 56% 46%,#0000 48%,#050302b3 100%),linear-gradient(90deg,#050302b0,#0000 40%),linear-gradient(#0000 70%,#050302b0)}
+  #texto{max-width:min(46vw,680px)}
+  #final{display:grid;grid-template-columns:minmax(260px,30vw) 1fr;column-gap:clamp(24px,5vw,80px);align-items:end}
+  #final p{grid-column:1;min-height:0}
+  .paso{grid-column:1/3;grid-row:2}.modos{grid-column:2;grid-row:1;justify-content:flex-end}
+  #final[hidden]{display:none}
+  .lema{right:auto;max-width:14em}
+  .pausada #frase{max-width:24vw}
+}
+@media(max-height:480px){
+  header{padding-top:4px}#portada{padding-top:56px}h1{font-size:19vh}h1 br{display:none}.lema{bottom:calc(var(--ab) + 38px)}.baja{bottom:var(--ab)}
+  #nota,#texto.grande #nota{font-size:15vh}#frase{font-size:18px;min-height:0;max-width:18em}#final{grid-template-columns:200px 1fr;column-gap:26px;padding-bottom:6px}#final p{font-size:15px}fieldset{gap:0 14px}legend{position:absolute;clip-path:inset(50%)}.modos{flex-wrap:nowrap}#bVolver,#bPartida{font-size:15px;padding:12px 0 8px;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}#fundido{transition-duration:.35s!important}}

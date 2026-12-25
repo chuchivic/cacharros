@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La Inmortal</title>
+<meta name="description" content="Anderssen contra Kieseritzky, Londres, 1851: la partida de ajedrez más famosa, contada en 3D a la luz de dos velas y movida con el scroll.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050302">
+<meta property="og:title" content="La Inmortal">
+<meta property="og:description" content="Londres, 1851: las blancas lo entregan casi todo y ganan.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/inmortal.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23120a06'/%3E%3Cpath d='M9 27h14l-1-3h-1l-2-9 3-7-3 2-3-4-3 4-3-2 3 7-2 9h-1z' fill='%23e8c48a'/%3E%3C/svg%3E">
+<link rel="preload" href="fuentes/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/libre-caslon-text-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="lib/three.min.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body class="cargando en-apertura">
+<canvas id="c" aria-label="Tablero de ajedrez en tres dimensiones"></canvas>
+<canvas id="fundido" aria-hidden="true"></canvas>
+<div id="sombra" aria-hidden="true"></div>
+
+<header>
+  <a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
+  <div id="velas" role="img" aria-label="Fuerzas: blancas 39, negras 39"><i data-c="w"><b></b><span>39</span></i><i data-c="b"><b></b><span>39</span></i></div>
+  <button id="bSonido" aria-pressed="false">Sonido</button>
+</header>
+
+<main>
+  <section id="portada">
+    <h1>La <br>Inmortal</h1>
+    <p class="quien">Anderssen contra Kieseritzky, Londres, 1851</p>
+    <p class="lema">Esta dama no llegará al final.</p>
+    <p class="baja"><span class="dedo">Desliza</span><span class="rueda">Baja</span> para mover las piezas</p>
+  </section>
+
+  <div id="texto">
+    <p id="nota"></p>
+    <p id="frase"></p>
+    <div id="pausa" hidden><button id="bPista">Pista</button><button id="bSaltar">Ver la jugada</button></div>
+  </div>
+
+  <section id="final" hidden aria-label="Tablero libre">
+    <p id="lectura" role="status"></p>
+    <div class="paso"><button id="bAntes" aria-label="Jugada anterior">‹</button><input id="rJugada" type="range" min="0" max="45" step="1" value="45" aria-label="Jugada"><button id="bLuego" aria-label="Jugada siguiente">›</button></div>
+    <div class="modos">
+      <fieldset id="calor"><legend>Casillas que controla cada bando</legend>
+        <label><input type="radio" name="calor" value="w"><span class="w">Blancas</span></label><label><input type="radio" name="calor" value="b"><span class="b">Negras</span></label><label><input type="radio" name="calor" value="wb" checked><span class="wb">Las dos</span></label><label><input type="radio" name="calor" value=""><span>Ninguna</span></label>
+      </fieldset>
+      <button id="bPartida" hidden>Deshacer variante</button><button id="bVolver">Volver a la partida</button>
+    </div>
+  </section>
+</main>
+
+<nav id="riel" aria-hidden="true"></nav>
+<button id="bLibre">Ir al tablero libre</button>
+<div id="recorrido" aria-hidden="true"></div>
+<p id="voz" class="oculto" aria-live="polite"></p>
+<div id="sin3d" hidden><h2>La Inmortal</h2><p>Tu navegador no puede dibujar la escena en 3D, pero esta es la partida.</p><ol></ol></div>
+<noscript><p class="aviso">La Inmortal necesita JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
