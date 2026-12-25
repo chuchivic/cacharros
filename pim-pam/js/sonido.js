@@ -1,0 +1,30 @@
+/* El sonido, sintetizado y apagado al entrar. Va con el tiempo: al frenar baja de tono y se hunde; en el contacto cruje la goma, más grave cuanto más despacio gira la pelota;
+   y en el instante en que no gira, nada. */
+const sua = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v) };
+export function Sonido(boton, { CON, PARA, golpes }) {
+  let c = null, ruido, sala, fin, aire, silba, cruje, grano, bajo, antes = null;
+  const lazo = (tipo, q) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; s.loop = true; f.type = tipo; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g).connect(fin); s.start(0, Math.random()); return { s, f, g } };
+  const toque = (f, q, v, d) => { const s = c.createBufferSource(), i = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = ruido; i.type = 'bandpass'; i.frequency.value = f; i.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(i).connect(g); g.connect(fin); g.connect(sala); s.start(t, Math.random()); s.stop(t + d + .05) };
+  const bombo = (a, b, v, d) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g); g.connect(fin); g.connect(sala); o.start(t); o.stop(t + d + .05) };
+  function abre() {
+    c = new AudioContext; const n = c.sampleRate; ruido = c.createBuffer(1, n * 2, n); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const tope = c.createDynamicsCompressor(); fin = c.createGain(); fin.connect(tope).connect(c.destination);
+    const im = c.createBuffer(2, n * 2, n); for (let k = 0; k < 2; k++) { const a = im.getChannelData(k); let v = 0; for (let i = 0; i < a.length; i++) { v += (Math.random() * 2 - 1 - v) * .4; a[i] = v * (1 - i / a.length) ** 3.5 } } sala = c.createConvolver(); sala.buffer = im; const gs = c.createGain(); gs.gain.value = .5; sala.connect(gs).connect(fin);
+    aire = lazo('lowpass', .7); silba = lazo('bandpass', 1.4); cruje = lazo('bandpass', 5); grano = c.createOscillator(); grano.type = 'sawtooth'; const gg = c.createGain(); gg.gain.value = 0; grano.connect(gg).connect(cruje.g.gain); grano.g = gg; grano.start();
+    bajo = c.createOscillator(); bajo.type = 'triangle'; bajo.g = c.createGain(); bajo.g.gain.value = 0; bajo.connect(bajo.g).connect(fin); bajo.start(); antes = null;
+  }
+  /* en cada cuadro: el instante, cuánto corre el tiempo, las vueltas por segundo y si está en marcha */
+  function sigue(t, r, giro, anda) {
+    if (!c) return; const ya = c.currentTime, a = (p, v, k = .05) => p.setTargetAtTime(v, ya, k), v = anda ? 1 : 0, g = Math.min(1, Math.abs(giro) / 50), len = Math.min(1, -Math.log(r) / 9.4), dentro = t > 0 && t < CON ? Math.sin(Math.PI * t / CON) ** .5 : 0;
+    a(fin.gain, 1 - Math.exp(-(((t - PARA) / .00005) ** 2)), .03);
+    a(aire.f.frequency, 60 + 620 * (1 - len) ** 1.6); a(aire.g.gain, v * (.05 + .10 * len));
+    a(silba.f.frequency, 90 + 1500 * r ** .35); a(silba.g.gain, v * (1 - dentro) * .10 * Math.exp(-Math.abs(t) / .05));
+    a(cruje.f.frequency, 70 + 230 * g); a(cruje.g.gain, v * dentro * .42 * g); a(grano.g.gain, v * dentro * .38 * g); a(grano.frequency, 3 + 24 * g);
+    a(bajo.frequency, 30 + 26 * g); a(bajo.g.gain, v * (.20 * dentro * g + .07 * len * (1 - dentro)));
+    if (anda && antes !== null && t > antes) for (const [x, tipo] of golpes) if (antes < x && t >= x) tipo === 'mesa' ? (toque(1150, 5, 1.6, .07), toque(420, 3, .8, .09)) : tipo === 'entra' ? bombo(92, 30, .8, 2.6) : (bombo(48, 74, .45, 1.5), toque(260, 1.5, .5, .9));
+    antes = t;
+  }
+  boton.onclick = () => { if (c) { c.close(); c = null } else try { abre() } catch { c = null } boton.setAttribute('aria-pressed', !!c) };
+  document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend() : c.resume() });
+  return { sigue, get nivel() { return c && { fin: fin.gain.value, cruje: cruje.g.gain.value, aire: aire.f.frequency.value } } };
+}

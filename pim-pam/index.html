@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Pim, pam · prueba de estilo</title>
+<title>Pim, pam · el contacto</title>
 <link rel="stylesheet" href="../volver.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -12,10 +12,14 @@
 <canvas id="c" tabindex="0" aria-label="Una mano golpea una pelota de ping-pong con efecto, pintada al óleo. Arrastra para girar alrededor."></canvas>
 <a class="volver" href="../">Cacharros</a>
 <p id="aviso" role="status">Mezclando los colores…</p>
+<p id="dice" aria-live="polite"></p>
+<button id="cam" hidden>Volver a la cámara guiada</button>
 <div id="mandos" hidden>
   <button id="play" aria-label="Pausa">❚❚</button>
   <label class="t"><span>Tiempo</span><input id="t" type="range" min="0" max="1" step="0.0005" value="0"></label>
   <label><span>Pincel</span><input id="g" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+  <button id="den" aria-pressed="false">Por dentro</button>
+  <button id="son" aria-pressed="false">Sonido</button>
   <output id="v"></output>
 </div>
 <script type="module" src="js/prueba.js"></script>

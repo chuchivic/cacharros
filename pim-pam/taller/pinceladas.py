@@ -7,9 +7,9 @@ import json, os, sys, numpy as np, numba as nb
 from scipy.spatial import cKDTree
 AQUI = os.path.dirname(os.path.abspath(__file__)); rng = np.random.default_rng(7)
 uni = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
-PIEL, ROJA, NEGRA, MADERA, PELOTA, MESA, SUELO, MURO, FOCO, RED = range(10)
+PIEL, ROJA, NEGRA, MADERA, PELOTA, MESA, SUELO, MURO, FOCO, RED, LAMINA, PICO, ESPONJA, CHAPA, CASCARA = range(15)
 # el brochazo más ancho que admite cada materia, en dm (tope 0.5)
-TOPE = np.array([.12, .075, .075, .028, .026, .5, .5, .5, .2, .2])
+TOPE = np.array([.12, .075, .075, .028, .026, .5, .5, .5, .2, .2, .0042, .0036, .0058, .011, .0045])
 # ---- ruido suave en 3D ----
 def ruido(p, s=0):
     p = np.asarray(p, float) + s * 17.3; i = np.floor(p).astype(np.int64); f = p - i; f = f * f * (3 - 2 * f)
@@ -26,10 +26,10 @@ def junta(ms):
     for m in ms: r.append((m[0], m[1], m[2] + k, m[3], m[4], m[5])); k += len(m[0])
     return [np.concatenate(q) for q in zip(*r)]
 def mal(P, N, T, col, eje, mat): P = np.asarray(P, float); n = len(P); return (P, uni(np.broadcast_to(np.asarray(N, float), (n, 3)).copy()), np.asarray(T, int), np.broadcast_to(np.asarray(col, float), (n, 3)).copy(), uni(np.broadcast_to(np.asarray(eje, float), (n, 3)).copy()), np.full(n, mat))
-def tapa(C, z, nz, col, eje, mat, anillos=8):
+def tapa(C, z, nz, col, eje, mat, anillos=8, c=None, po=1):
     """cara plana de contorno C (convexo respecto a su centro)"""
-    n = len(C); c = C.mean(0); P = [[*c, z]]; T = []
-    for a in range(1, anillos + 1): P += [[*(c + (q - c) * a / anillos), z] for q in C]
+    n = len(C); c = C.mean(0) if c is None else np.array(c); P = [[*c, z]]; T = []
+    for a in range(1, anillos + 1): P += [[*(c + (q - c) * (a / anillos) ** po), z] for q in C]
     for i in range(n): j = (i + 1) % n; T.append((0, 1 + i, 1 + j))
     for a in range(anillos - 1):
         for i in range(n): j = (i + 1) % n; k = 1 + a * n; T += [(k + i, k + n + i, k + n + j), (k + i, k + n + j, k + j)]
@@ -42,7 +42,9 @@ th = np.linspace(-np.pi / 2, 1.5 * np.pi, 120, endpoint=False); ov = np.stack([.
 goma = ov.copy(); goma[:, 1] = np.maximum(goma[:, 1], -.655)
 hoja = ov * 1.006; b = hoja[:, 1] < -.5; hoja[b, 0] = np.sign(hoja[b, 0] + 1e-9) * np.maximum(np.abs(hoja[b, 0]), .15 + .35 * np.clip((hoja[b, 1] + .80) / .3, 0, 1) ** 2)
 ROJO, NEGRO, CLARA, OSCURA = [.72, .070, .040], [.050, .045, .050], [.74, .50, .27], [.42, .20, .085]
-pala = [tapa(goma, .072, 1, ROJO, [.8, .6, 0], ROJA), tapa(goma, -.072, -1, NEGRO, [.8, -.6, 0], NEGRA), canto(goma, .034, .072, [.80, .45, .25], MADERA), canto(goma, -.072, -.034, [.55, .42, .30], MADERA), canto(hoja, -.034, .034, CLARA, MADERA), tapa(hoja, .034, 1, CLARA, [0, 1, 0], MADERA), tapa(hoja, -.034, -1, CLARA, [0, 1, 0], MADERA)]
+# donde pega la pelota: ahí la malla y las pinceladas son más finas (CL en js/golpe.js)
+PEGA = np.array([-.15, .055])
+pala = [tapa(goma, .072, 1, ROJO, [.8, .6, 0], ROJA, 30, PEGA, 1.7), tapa(goma, -.072, -1, NEGRO, [.8, -.6, 0], NEGRA), canto(goma, .034, .072, [.80, .45, .25], MADERA), canto(goma, -.072, -.034, [.55, .42, .30], MADERA), canto(hoja, -.034, .034, CLARA, MADERA), tapa(hoja, .034, 1, CLARA, [0, 1, 0], MADERA), tapa(hoja, -.034, -1, CLARA, [0, 1, 0], MADERA)]
 a = np.linspace(0, 2 * np.pi, 40, endpoint=False); ys = np.r_[np.linspace(-.60, -1.72, 22), -1.75, -1.765]
 def aro(y): f = 1 + .22 * np.clip((-y - 1.35) / .4, 0, 1) ** 1.5; e = [1, 1, .8][int((y < -1.74) + (y < -1.76))]; c, s = np.cos(a), np.sin(a); r = (np.abs(c) ** 4 + np.abs(s) ** 4) ** -.25; ap = np.clip((-y - .55) / .18, .25, 1); return np.stack([.145 * f * e * r * c, 0 * a + y, .112 * (.5 * f + .5) * e * r * s * ap], 1), np.stack([np.sign(c) * np.abs(c) ** 3 / .145, 0 * a, np.sign(s) * np.abs(s) ** 3 / .112], 1)
 P, N = map(np.concatenate, zip(*[aro(y) for y in ys])); n = len(a); T = [t for k in range(len(ys) - 1) for i in range(n) for j in [(i + 1) % n] for t in ((k*n+i, k*n+j, k*n+n+j), (k*n+i, k*n+n+j, k*n+n+i))]
@@ -143,11 +145,24 @@ def ambiente(s, m, lados=96):
     return lib / tot
 gir = lambda k, f, s, b=0: (lambda q, m: b + k * nube(q * f, s))
 def gbrazo(q, m): return np.where(m == PIEL, .55 + .9 * nube(q * 1.1, 1), np.where(m == ROJA, 1.6 * nube(q * .9, 4), np.where(m == NEGRA, 1.6 * nube(q * .9, 6), .12 * nube(q * 3, 2))))
-def pbrazo(q, m): return np.where(m == PIEL, np.clip(1.5 / (1 + .9 * np.maximum(np.linalg.norm(q - [.2, -1.1, 0], axis=1) - 1.1, 0)), .42, 1.5), 1.25)
-obj = {'brazo': (brazo, reparte(brazo, 17000, pbrazo, gbrazo)), 'pelota': (pelota, reparte(pelota, 2600, lambda q, m: np.ones(len(q)), gir(1.3, 4, 3), lambda q, m, c: colpelota(q)))}
+def pbrazo(q, m): return np.where(m == ROJA, 1.25 + 3.4 * np.exp(-(np.linalg.norm(q[:, :2] - PEGA, axis=1) / .24) ** 2), np.where(m == PIEL, np.clip(1.5 / (1 + .9 * np.maximum(np.linalg.norm(q - [.2, -1.1, 0], axis=1) - 1.1, 0)), .42, 1.5), 1.25))
+obj = {'brazo': (brazo, reparte(brazo, 23000, pbrazo, gbrazo)), 'pelota': (pelota, reparte(pelota, 6500, lambda q, m: np.ones(len(q)), gir(1.3, 4, 3), lambda q, m, c: colpelota(q)))}
 qu = junta(mesa + raya + red + [co, di]); cla = esraya(qu[3]); enraya = lambda q: (np.abs(q[:, 1] - YM - AL) < .004) | ((np.abs(q[:, 0] + 21.5) < .001) & (q[:, 1] > YM + 1.355))
 obj['quieto'] = (qu, reparte(qu, 14000, lambda q, m: (1 / (1 + np.linalg.norm(q - [-7, -2.8, 0], axis=1) / 6) + .25 * (m == FOCO)) * np.where(enraya(q), 2.6, 1), lambda q, m: np.where(enraya(q), .05, .5) * nube(q * .35, 2)))
 sa = junta(suelo + muro); obj['sala'] = (sa, reparte(sa, 7000, lambda q, m: 1 / (1 + np.linalg.norm(q - [-7, -8, 0], axis=1) / 18), gir(1.1, .06, 9), colquieto))
+# el corte de la goma: capas en (a lo largo, 0, hondura). js/pintor.js lo coloca, lo dobla y lo recorta con la forma de la hoja
+AMAR = [.80, .42, .07]; cap = lambda z0, z1, col, eje, mat, nz=2: plano([-.8, 0, z0], [1.6, 0, 0], [0, 0, z1 - z0], 200, nz, [0, -1, 0], col, eje, mat)
+capas = [cap(-.008, 0, [.62, .040, .028], [1, 0, 0], LAMINA), cap(-.017, -.008, [.055, .008, .008], [1, 0, 0], LAMINA, 1), cap(-.038, -.017, AMAR, [1, 0, .2], ESPONJA, 5)]
+capas += [plano([x - .0072, -.0004, -.017], [.0144, 0, 0], [0, 0, .0095], 3, 3, [0, -1, 0], [.66, .050, .032], [0, 0, 1], PICO) for x in np.arange(-.79, .8, .0225)]
+capas += [cap(a, b, c, [1, 0, 0], CHAPA) for a, b, c in ((-.049, -.038, [.60, .37, .17]), (-.060, -.049, [.36, .19, .08]), (-.084, -.060, [.68, .46, .24]), (-.095, -.084, [.36, .19, .08]), (-.106, -.095, [.60, .37, .17]))]
+capas += [cap(-.127, -.106, [.30, .33, .36], [1, 0, .2], ESPONJA), cap(-.144, -.127, [.022, .020, .026], [1, 0, 0], LAMINA)]
+a = np.linspace(0, 2 * np.pi, 160, endpoint=False); ca, sa_ = np.cos(a), np.sin(a); n = 160  # la cáscara de la pelota, abierta (y = 1 la distingue)
+capas += [mal(np.r_[np.c_[ca * .2, 0 * a + 1, sa_ * .2], np.c_[ca * .1945, 0 * a + 1, sa_ * .1945]], [0, -1, 0], [t for i in range(n) for j in [(i + 1) % n] for t in ((i, j, n + j), (i, n + j, n + i))], [.95, .88, .70], np.tile(np.c_[-sa_, 0 * a, ca], (2, 1)), CASCARA)]
+capas = junta(capas); espic = lambda q: np.abs(q[:, 1] + .0004) < 1e-5
+def colcorte(q, m, c):
+    c = c.copy(); x = (q[:, 0] + .79 + .01125) % .0225 - .01125; p = m == PICO; c[p] *= (1.25 - .55 * (x[p] / .0072 + .35) ** 2)[:, None]
+    e = m == ESPONJA; c[e] *= np.where(ruido(q[e] * [210, 1, 240], 3) > .30, .42, 1.06)[:, None]; return c
+obj['corte'] = (capas, reparte(capas, 16000, lambda q, m: np.where(q[:, 1] > .5, .75, np.where(q[:, 2] > -.0385, 1, .42) * (.16 + np.exp(-((q[:, 0] + .08) / .27) ** 2)) * np.where(espic(q), 1.6, 1)), lambda q, m: np.where(m == CASCARA, .04, np.where(m == ESPONJA, 1.2, .10)) * nube(q * 30, 4), colcorte))
 os.makedirs(AQUI + '/../datos', exist_ok=True); ind, blo, pos = {}, [], 0
 def echa(a, t):
     global pos
@@ -170,6 +185,7 @@ for k, (m, s) in obj.items():
     P, N, T, C, E, M = m; v = np.zeros(len(P), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4)]); v['p'] = P; v['n'][:, :3] = np.round(N * 127); v['n'][:, 3] = M
     if k == 'sala': C = colquieto(P, M, C)
     if k == 'pelota': C = colpelota(P)
+    if k == 'corte': C = colcorte(P, M, C)
     pv = np.ones(len(P));
     if k == 'brazo': pv = np.where(M == PIEL, np.clip(1.25 - 1.25 * ((P - codo) @ uni(hombro - codo)) / AM, 0, 1), 1); _, ve = cKDTree(s['p']).query(P); ao_v = ao[ve]; C = C * (.35 + .65 * ao_v[:, None])
     v['c'][:, :3] = np.round(np.sqrt(np.clip(C, 0, 1)) * 255); v['c'][:, 3] = np.round(pv * 255)
