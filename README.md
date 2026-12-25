@@ -60,6 +60,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
+| [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
 | [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Siete experiencias de dibujo y pintura, en su propio repositorio: Trazo, Sin línea, Pensar a mano, El color inocente, ¿De qué color es lo blanco?, ¿Dónde pongo el limón? y Quedarse. Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
 
