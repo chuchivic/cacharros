@@ -13,31 +13,20 @@ Una casa abierta, como de muñecas. Dos personas viven en ella y casi no coincid
 5. **Haces trampa.** Media cama de noche y media de mañana: por primera vez están juntas. No se ven, pero una estira el brazo y la otra se mueve.
 6. **El final.** A las 7:10 coinciden de verdad, en la escalera. La casa entera se pone a esa hora, pincelada a pincelada. Se cruzan, se paran y se van. La casa queda vacía, en la hora real del reloj de quien mira.
 
-## Primero, la prueba: una cocina, sin personas
+## La prueba: una cocina, sin personas (hecha)
 
-Hay que saber si mezclar horas engancha. Si no, lo demás no se sostiene.
+Está en `index.html`; cómo funciona y cómo se rehace, en [README.md](README.md). Falta lo importante: que la toque gente y ver si mezclar horas engancha.
 
-- Se abre a la hora real: «Son las 14:23. Aquí también». No hace falta botón de empezar.
-- El gato está en un sitio distinto según la hora (y a ratos en ninguno). Mezclando horas salen varios: «Dos gatos. Es el mismo».
-- El abrigo azul es de quien trabaja de día (cuelga de 19:20 a 7:12) y el amarillo, de quien trabaja de noche (de 7:06 a 18:40). Solo coinciden hacia las 7:10. Los textos lo descubren si se encuentra; no lo anuncian.
-- Mandos pensados: arrastrar; rueda del ratón; con teclado, flechas para moverse y Espacio o Mayús+Espacio para pasar media hora. Junto al dedo, la hora que hay ahí. Botones «Deshacer» y «Poner en hora» (todo vuelve al reloj real, pincelada a pincelada).
+Lo que ha salido por el camino y sirve para lo que sigue:
 
-## Cómo se hace
+- **La historia ya cabe en los objetos.** El abrigo azul es de quien trabaja de día (cuelga de 19:20 a 7:12) y el amarillo, de quien trabaja de noche (de 7:06 a 18:40). Cada uno tiene su taza. Uno deja una nota y el otro, un plato tapado. Juntar las tres parejas es el final de esta prueba.
+- **Las cosas de una pareja tienen que estar separadas** al menos un radio de pincel, o al pintar una se borra la otra.
+- **Las cosas pequeñas, algo mayores de lo que son.** La vajilla está a 1,4 y el gato a 1,3. El reloj mide medio metro.
+- **La hora se coge donde empieza el trazo.** Así se puede llevar una hora de un sitio a otro.
+- **El color va por pincelada, no por imagen.** Una fila de 39 horas por pincelada: 1,5 MB por formato, y da igual cuántas cosas haya.
 
-1. `taller/cuarto.c` (hecho, por afinar) calcula la cocina entera a cada hora: sol, luna, lámpara, cielo, objetos y gato. Dos formatos: `ancha` (3:2) y `alta` (3:4, otra sala con techos altos).
-   Compilar y probar: `gcc -O3 -march=native -ffast-math -fopenmp taller/cuarto.c -o /tmp/cuarto -lm && MU=4 /tmp/cuarto ancha CARPETA 7.17 13`. `MU` son las muestras: 4 para probar (3 s por hora), 12 o más para la buena.
-2. Unas 39 horas, más juntas donde cambian cosas: 0 1.5 3 4.5 5.5 6 6.5 7 7.17 7.5 8, cada media hora hasta las 21, 22 y 23. Reducidas a unos 750×500 en webp.
-3. Otro programa hace las pinceladas, comunes a todas las horas: parte de `../cueva/taller/pared.mjs`, siguiendo los bordes de varias horas a la vez y con trazo pequeño donde alguna vez hay detalle (gato, tazas, abrigos). Salen el centro de cada pincelada y el relieve del óleo.
-4. En la página, WebGL2: las horas en un `TEXTURE_2D_ARRAY`; un mapa pequeño de horas (sin dar la vuelta en 24, para poder interpolar) que se cambia con el dedo; cada punto toma la hora y el color del centro de su pincelada. Entre dos horas, cada pincelada salta en su propio momento: así las sombras avanzan a brochazos y no hay fundidos dobles.
-5. Las agujas del reloj se pintan en el sombreador, con la hora que haya en el reloj. La esfera está vacía a propósito.
+## Lo siguiente, si engancha
 
-El cuadro se ve entero, sin recortar, con el texto debajo (móvil de pie) o al lado (tumbado). Letra pensada: Averia Serif Libre, alojada aquí. Fondo azul petróleo.
-
-## Por arreglar en el primer cálculo
-
-Solo se han mirado las 7:10 y las 13:00 en `ancha`, con pocas muestras. `alta` y la noche están sin ver.
-
-- La ventana sale quemada de día y las casas de enfrente, demasiado grandes y pálidas: bajar el cielo y los tejados, y que se vea más cielo.
-- Puntos negros sueltos, sobre todo en paredes y techo.
-- El sol de las 7:10 en la pared derecha es demasiado fuerte.
-- Con luz de lámpara, los azulejos azules se van a verde. Bien si es poco.
+1. Las personas. Son lo difícil: `cuarto.c` solo sabe hacer formas blandas, y una cara a medio modelar da miedo. Empezar de espaldas o dormidas.
+2. Más cuartos: dormitorio (media cama de noche y media de mañana), escalera y tejado. Cada uno es otra pareja de ficheros en `pintura/`.
+3. El final de las 7:10 en la escalera.
