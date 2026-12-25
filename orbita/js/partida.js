@@ -2,7 +2,7 @@
 // vayas hacia delante o hacia atrás: por eso el scroll es reversible.
 import { Chess } from '../lib/chess.min.js';
 
-export const PGN = '1.d4 d5 2.c4 dxc4 3.e3 e5 4.Bxc4 exd4 5.exd4 Nc6 6.Be3 Bd6 7.Nc3 Nf6 8.Nf3 O-O 9.O-O Bg4 10.h3 Bf5 11.Nh4 Qd7 12.Qf3 Ne7 13.g4 Bg6 14.Rae1 Kh8 15.Bg5 Neg8 16.Ng2 Rae8 17.Be3 Bb4 18.a3 Bxc3 19.bxc3 Be4 20.Qg3 c6 21.f3 Bd5 22.Bd3 b5 23.Qh4 g6 24.Nf4 Bc4 25.Bxc4 bxc4 26.Bd2 Rxe1+ 27.Rxe1 Nd5 28.g5 Qd6 29.Nxd5 cxd5 30.Bf4 Qd8 31.Be5+ f6 32.gxf6 Nxf6 33.Bxf6+ Rxf6 34.Re8+ Qxe8 35.Qxf6+ Kg8 1/2-1/2';
+export const PGN = '1.d4 d5 2.c4 dxc4 3.e3 e5 4.Bxc4 exd4 5.exd4 Nc6 6.Be3 Bd6 7.Nc3 Nf6 8.Nf3 O-O 9.O-O Bg4 10.h3 Bf5 11.Nh4 Qd7 12.Qf3 Ne7 13.g4 Bg6 14.Rae1 Kh8 15.Bg5 Neg8 16.Ng2 Rae8 17.Be3 Bb4 18.a3 Bxc3 19.bxc3 Be4 20.Qg3 c6 21.f3 Bd5 22.Bd3 b5 23.Qh4 g6 24.Nf4 Bc4 25.Bxc4 bxc4 26.Bd2 Rxe1 27.Rxe1 Nd5 28.g5 Qd6 29.Nxd5 cxd5 30.Bf4 Qd8 31.Be5+ f6 32.gxf6 Nxf6 33.Bxf6+ Rxf6 34.Re8+ Qxe8 35.Qxf6+ Kg8 1/2-1/2';
 export const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 export const LETRA = { k: 'R', q: 'D', r: 'T', b: 'A', n: 'C', p: '' };
 export const NOMBRE = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' };
