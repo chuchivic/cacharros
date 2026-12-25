@@ -1,7 +1,7 @@
 """Taller, paso 1: posa una mano de MakeHuman (CC0) agarrando la pala y la deja en una malla.
    python3 taller/mano.py <makehuman/makehuman/data> <salida.npz>
    Unidades: decímetros. Marco de la pala: centro de la hoja en el origen, mango hacia -Y, goma de derecha mirando a +Z."""
-import json, sys, numpy as np
+import json, os, sys, numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation as Rot
 D, SAL = sys.argv[1], sys.argv[2]
@@ -68,8 +68,10 @@ def huesos(x):
 def posa(P, W, T): return sum(W[:, k:k+1] * (P @ T[k][0].T + T[k][1]) for k in range(len(T)) if T[k] is not None)
 def alMarco(q, x): return (q - centro) @ M0 @ BASE.T @ Rot.from_rotvec(x[:3]).as_matrix().T + SITIO + x[3:6]
 # palma mirando a +Z; el mango cruza la palma en diagonal
-A = np.radians(38); BASE = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]]).T
+# como en las fotos de referencia: la pala sigue la línea del antebrazo, el índice va por el borde de abajo de la goma y el pulgar se apoya en ella
+A = np.radians(float(os.environ.get('CRUCE', 60))); BASE = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]]).T
 BASE = np.stack([[-(-np.sin(A)) * 1.0, np.cos(A), 0], [-np.cos(A), np.sin(A), 0], [0, 0, 1]], 1)  # columnas: a dónde van R, F y N
+GM = np.radians(float(os.environ.get('RODEA', -5))); BASE = Rot.from_rotvec([0, GM, 0]).as_matrix() @ BASE
 SITIO = np.array([.02, -1.13, -.30])
 enM = (W[:, :16].sum(1) > .5); idx = np.where(enM)[0]; Pm, Wm = P[idx], W[idx].copy(); Wm[:, 0] += Wm[:, 16:].sum(1); Wm[:, 16:] = 0
 dom = Wm.argmax(1)
@@ -88,6 +90,7 @@ def yema(i, j):
         a = eje[1][0]; d = u(B('finger1-3', 'tail') - B('finger1-3')); q = np.cross(a, d); return np.where(s & (no @ u(q) > .5))[0]
     return np.where(s & pal)[0]
 Y = {(i, j): yema(i, j) for i in range(1, 6) for j in (1, 2, 3)}; print({k: len(v) for k, v in Y.items()})
+DP, DI = np.where((dom >= 1) & (dom <= 3))[0], np.where((dom >= 4) & (dom <= 15))[0]
 palma = np.where((dom == 0) & pal)[0]
 x0 = np.zeros(6 + 5 + 16); prior = x0.copy()
 for i in (2, 3, 4, 5): k = 11 + (i-2)*4; prior[k:k+4] = ([.25, 0, .25, .12] if i == 2 else [.75, 0, 1.0, .5])
@@ -95,28 +98,36 @@ prior[6:11] = [0, 0, 0, .1, .2]
 def coste(x, det=False):
     T = huesos(x); q = alMarco(posa(Pm, Wm, T), x); d = sd(q); r = []
     r.append(9 * np.minimum(d - .004, 0))
+    # el índice nunca pasa a la cara de delante de la hoja, ni el pulgar a la de atrás
+    hoja = np.clip((1.12 - np.hypot(q[:, 0] / .75, q[:, 1] / .785)) / .1, 0, 1); r.append(6 * hoja[DI] * np.maximum(q[DI, 2] + .076, 0)); r.append(6 * hoja[DP] * np.maximum(.076 - q[DP, 2], 0))
     for i in (3, 4, 5):
         for j, w in ((1, .25), (2, .6), (3, .9)): r.append(w * np.atleast_1d(np.sort(np.maximum(d[Y[i, j]], 0))[:6].mean()) * 5)
     r.append(np.atleast_1d(np.sort(np.maximum(d[palma], 0))[:40].mean()) * 5)
     # pulgar: la yema, en la cara de delante, junto al arranque de la hoja. Índice: estirado por detrás, al borde de la goma
-    r.append((q[Y[1, 3]].mean(0) - np.array([-.20, -.70, .10])) * np.array([1.2, 1.2, 3]))
-    r.append((q[Y[2, 3]].mean(0) - np.array([-.47, -.33, -.085])) * np.array([.7, 1.4, 3]))
-    r.append((q[Y[2, 2]].mean(0) - np.array([-.28, -.50, -.09])) * np.array([.3, .8, 2]))
-    r.append((x - prior)[6:] * np.r_[[.10]*3, .12, .12, np.tile([.10, .5, .10, .12], 4)]); r.append(x[:3] * .6); r.append(x[3:6] * .25)
+    r.append((q[Y[1, 3]].mean(0) - np.array([.0, -.42, .10])) * np.array([1.6, 2.2, 3]))
+    r.append((q[Y[2, 3]].mean(0) - np.array([-.46, -.50, -.085])) * np.array([1.0, 1.4, 3]))
+    r.append((q[Y[2, 2]].mean(0) - np.array([-.24, -.60, -.09])) * np.array([.5, .9, 2]))
+    r.append((x - prior)[6:] * np.r_[[.10]*3, .12, .12, np.tile([.10, .5, .10, .12], 4)]); r.append(x[:3] * 1.2); r.append(x[3:6] * .25)
     r.append(6 * np.minimum(x[[9, 10, 13, 14, 17, 18, 21, 22, 25, 26]] + .05, 0))
+    # las yemas de los otros tres asoman por debajo del mango, juntas, una detrás de otra
+    for i, y in ((3, -.88), (4, -1.05), (5, -1.22)): r.append(PESO * (q[Y[i, 3]].mean(0) - np.array([-.13, y, .10])) * np.array([.9, .7, .9]))
     # los dedos vecinos, parecidos
     for a, b in ((15, 19), (19, 23)): r.append(.12 * (x[a:a+4] - x[b:b+4]))
     return np.concatenate(r)
-x = prior.copy()
-for vuelta in range(3):
-    s = least_squares(coste, x, method='trf', max_nfev=60); x = s.x
+# lo que da de sí cada articulación; las yemas tiran cada vez más, para que ningún dedo atraviese el mango por el camino
+gr = np.radians; tope = np.r_[[1.0]*3, [.8]*3, gr([50, 50, 40]), gr([55, 75]), np.tile(gr([85, 14, 105, 70]), 4)]; bajo = np.r_[[-1.0]*3, [-.8]*3, gr([-50, -50, -40]), gr([-8, -8]), np.tile(gr([-8, -14, 0, 0]), 4)]
+x = np.clip(prior, bajo + .01, tope - .01)
+for PESO in (0, .25, .6, 1):
+    s = least_squares(coste, x, bounds=(bajo, tope), method='trf', max_nfev=25); x = np.clip(s.x, bajo + 1e-6, tope - 1e-6)
 T = huesos(x); q = alMarco(posa(Pm, Wm, T), x); d = sd(q)
 print('coste', s.cost, 'penetra', d.min().round(3), 'dedos', np.degrees(x[6:]).round(), 'giro', np.degrees(x[:3]).round(), 'sitio', x[3:6].round(2))
 # muñeca y codo: la mano queda fija y el antebrazo cuelga de ella
 muñ, codo = B('wrist'), B('lowerarm01')
 def cad(Rm, Rc): return (Rm, muñ - Rm @ muñ), (Rm @ Rc, Rm @ (codo - Rc @ codo) + muñ - Rm @ muñ)
-ext, des, flex = np.radians(float(sys.argv[3]) if len(sys.argv) > 3 else -18), np.radians(float(sys.argv[4]) if len(sys.argv) > 4 else -20), np.radians(float(sys.argv[5]) if len(sys.argv) > 5 else 35)
-Rm = (Rot.from_rotvec(N * des) * Rot.from_rotvec(R_ * ext)).as_matrix(); ec = u(np.cross(B('lowerarm01') - B('upperarm01'), B('wrist') - B('lowerarm01'))); Rc = Rot.from_rotvec(-ec * flex).as_matrix()
+# el antebrazo queda en el plano de la hoja y a 20 grados del mango; de la muñeca sale lo justo para conseguirlo
+VUEL = M0 @ BASE.T @ Rot.from_rotvec(x[:3]).as_matrix().T; ANG = np.radians(20); quiere = VUEL @ np.array([-np.sin(ANG), np.cos(ANG), 0]); era = u(B('wrist') - B('lowerarm01'))
+giro_ = np.cross(era, quiere); giro_ = u(giro_) * np.arccos(np.clip(era @ quiere, -1, 1)); Rm = Rot.from_rotvec(giro_).as_matrix(); print('mano y mango', np.degrees(np.arctan2(*(F @ VUEL)[:2])).round(), 'fuera', np.degrees(np.arcsin((F @ VUEL)[2])).round(), 'muñeca: de lado', np.degrees(giro_ @ N).round(), 'atrás', np.degrees(giro_ @ R_).round())
+flex = np.radians(35); ec = u(np.cross(B('lowerarm01') - B('upperarm01'), B('wrist') - B('lowerarm01'))); Rc = Rot.from_rotvec(-ec * flex).as_matrix()
 T[16], T[17] = cad(Rm, Rc)
 Q = alMarco(posa(P, W, T), x)
 ju = lambda q, k: alMarco((T[k][0] @ q + T[k][1])[None], x)[0]
@@ -151,4 +162,4 @@ n = normales(Q, c); tri = np.array([t for a in c for t in ((a[0], a[1], a[2]), (
 print('final', len(Q), len(tri)); np.savez(SAL, P=Q, N=n, T=tri, W=A_[:, :18], E=A_[:, 18:], **huella)
 # para el cuerpo entero (jugadores.py): la mano con los dedos ya cerrados, en reposo, y cómo se pasa de ahí a la pala
 Tr = T[:16] + [None, None]; Wr = W.copy(); Wr[:, 0] += Wr[:, 16:].sum(1); Wr[:, 16:] = 0
-np.savez(SAL.replace('.npz', '_reposo.npz'), usa=usa, P=posa(P, Wr, Tr), A=M0 @ BASE.T @ Rot.from_rotvec(x[:3]).as_matrix().T, c=centro, t=SITIO + x[3:6])
+np.savez(SAL.replace('.npz', '_reposo.npz'), usa=usa, P=posa(P, Wr, Tr), A=VUEL, c=centro, t=SITIO + x[3:6], Rm=Rm)

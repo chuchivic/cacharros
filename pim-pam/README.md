@@ -24,7 +24,7 @@ Arrastra para girar, rueda o pellizco para acercarte. «Tiempo» recorre el golp
 
 - El movimiento es el del punto: las rotaciones de 22 articulaciones por jugador, a 30 fotogramas por segundo, suavizadas y pasadas a 120.
 - Los datos salen de un vídeo de una sola cámara, y la posición del cuerpo baila hasta medio metro. Está corregida: los pies casi no resbalan y la mano llega a la pelota en cada golpe.
-- En los golpes, la pala lleva la velocidad y la inclinación que pide la pelota; cómo se coloca la muñeca es una deducción, porque los datos no traen la pala.
+- En los golpes, la pala lleva la velocidad y la inclinación que pide la pelota; los datos no traen la pala. El agarre es el clásico, sacado de fotos: la hoja sigue al antebrazo (unos 20°), el índice va por el borde de una goma y el pulgar se apoya en la otra. Entre golpe y golpe, la muñeca apenas se aparta de ahí.
 - El vuelo sigue las leyes del aire y del efecto, ajustado a la pelota vista: se aparta de ella unos 5 a 11 cm.
 - Los datos acaban medio segundo después del golpe. Lo que pasa luego, los botes y cómo se recogen los dos, es inventado.
 

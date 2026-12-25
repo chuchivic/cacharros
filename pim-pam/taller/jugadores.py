@@ -186,9 +186,12 @@ for p in (0, 1):
         print('  pie', 'ID'[l], 'apoyos', [(round(tt[i], 2), round(tt[k], 2)) for i, k in un], 'corrige', np.abs(d).max(0), 'falta', round(fa, 2))
     # el brazo de la pala: en cada golpe, la pala justa y con su velocidad
     X = fk(R, rr); H = X[:, 21].copy(); RH = R[:, 21].copy()
+    if p == 0:  # al recogerse (inventado), la pala pasaba por dentro del muslo: la mano se abre un poco
+        i = int(np.argmin(abs(tt - .6))); e = u(X[i, 5] - X[i, 2]); w = H[i] - X[i, 2]; H += 2.6 * np.exp(-((tt - .6) / .13) ** 2)[:, None] * u(w - e * (w @ e))
     # agarre en reposo: cómo cuelga el antebrazo de la mano (los mismos ángulos que en mano.py)
-    F_ = u((B('finger3-1.R') + B('finger4-1.R')) / 2 - B('wrist.R')); R_ = B('finger2-1.R') - B('finger5-1.R'); N_ = u(np.cross(R_, F_)); R_ = np.cross(F_, N_); neu = (Rot.from_rotvec(N_ * np.radians(-12)) * Rot.from_rotvec(R_ * np.radians(-10))).as_matrix().T
-    RH = R[:, 19] @ np.array([x for x in (A[19].T @ L[:, 21] @ A[19])]) @ neu
+    # Entre golpe y golpe la muñeca va casi recta: de lo que traen los datos, que ahí no son finos, solo queda un tercio y con tope
+    neu = m['Rm'].T; rel = Rot.from_matrix(A[19].T @ L[:, 21] @ A[19]).as_rotvec() * .35; an = np.linalg.norm(rel, axis=1, keepdims=True); to = np.radians(16); rel *= to * np.tanh(an / to) / np.maximum(an, 1e-9)
+    RH = R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neu
     eA = u(J[21] - J[19]); giA = np.zeros(n)
     def dobla(i, H, RH, gir):
         S_ = X[i, 17]; e = u(H - S_); A1, A2, E2, H2, f = dosHuesos(S_, S_ + Rot.from_rotvec(e * gir).as_matrix() @ (X[i, 19] - S_), S_ + Rot.from_rotvec(e * gir).as_matrix() @ (X[i, 21] - S_), H); Rg = Rot.from_rotvec(e * gir).as_matrix(); Ra = A2 @ A1 @ Rg @ R[i, 19]
@@ -209,6 +212,10 @@ for p in (0, 1):
     fa = np.zeros(n)
     for i in range(n):
         S_ = X[i, 17]; Rg = Rot.from_rotvec(u(H[i] - S_) * giA[i]).as_matrix(); A1, A2, E2, H2, fa[i] = dosHuesos(S_, S_ + Rg @ (X[i, 19] - S_), S_ + Rg @ (X[i, 21] - S_), H[i]); R[i, 17] = A1 @ Rg @ R[i, 17]; R[i, 19] = A2 @ A1 @ Rg @ R[i, 19]
+    # el brazo ya está en su sitio: fuera del instante del golpe, la mano vuelve a seguir al antebrazo
+    libre = np.ones(n)
+    for k in mio: d = tt - k['t']; libre *= 1 - np.cos(np.clip(d / .13, -1, 1) * np.pi / 2) ** 2
+    va_ = Rot.from_matrix(RH); q = (Rot.from_matrix(R[:, 19] @ Rot.from_rotvec(rel).as_matrix() @ neu) * va_.inv()).as_rotvec(); RH = (Rot.from_rotvec(q * libre[:, None]) * va_).as_matrix()
     R[:, 21] = RH; X = fk(R, rr)
     for l, (a_, m_, g_) in enumerate(((18, 20, 22), (19, 21, 23))):
         rel = Rot.from_matrix(np.swapaxes(R[:, a_], 1, 2) @ R[:, m_]).as_rotvec(); e = u(J[m_] - J[a_]); R[:, g_] = R[:, a_] @ Rot.from_rotvec((rel @ e)[:, None] * e * .55).as_matrix()
