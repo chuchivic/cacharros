@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cinco segundos</title>
+<meta name="description" content="Ves una posición de ajedrez durante cinco segundos y la reconstruyes de memoria. Un experimento clásico de psicología que haces sobre ti, sin saber jugar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a9c2b0">
+<meta property="og:title" content="Cinco segundos">
+<meta property="og:description" content="Mira el tablero cinco segundos. ¿Cuánto recuerdas?">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/cinco-segundos.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2314261f'/%3E%3Cpath d='M6 6h20v20H6z' fill='none' stroke='%23ffb52e' stroke-width='3' stroke-dasharray='52 28'/%3E%3C/svg%3E">
+<link rel="preload" href="fuentes/jost-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body data-fase="inicio">
+<header>
+  <a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
+  <p id="prueba"></p>
+  <button id="bSonido" aria-pressed="false">Sonido</button>
+</header>
+
+<main id="aparato">
+  <div id="visor">
+    <div id="tablero" role="grid" aria-label="Tablero"></div>
+    <svg id="capa" viewBox="0 0 8 8" aria-hidden="true"></svg>
+    <div id="hojas" aria-hidden="true"><i></i><i></i></div>
+    <div id="diapo"></div>
+    <svg id="luz" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 1.3H1.3V98.7H50" pathLength="1"/><path d="M50 1.3H98.7V98.7H50" pathLength="1"/></svg>
+  </div>
+
+  <div id="mando">
+    <section id="mPregunta">
+      <h2 id="pregunta">¿Cuánto juegas al ajedrez?</h2>
+      <div class="teclas" role="group" aria-labelledby="pregunta"><button data-juega="nada">Nada</button><button data-juega="veces">A veces</button><button data-juega="mucho">Mucho</button></div>
+      <p class="pie">No hace falta saber jugar.</p>
+    </section>
+
+    <section id="mListo" hidden>
+      <p id="aviso">Verás un tablero durante cinco segundos y luego lo reconstruirás de memoria.</p>
+      <button id="bAbrir" class="fuerte">Abrir el visor</button>
+    </section>
+
+    <section id="mPiezas" hidden>
+      <p id="ayuda"></p>
+      <div id="bandeja" role="toolbar" aria-label="Piezas"></div>
+      <div class="acciones"><button id="bDeshacer">Deshacer</button><button id="bFin" class="fuerte">No recuerdo más</button></div>
+    </section>
+
+    <section id="mNota" hidden>
+      <h2 id="nota" tabindex="-1"></h2>
+      <ul id="cuentas"></ul>
+      <div class="acciones"><button id="bYa" hidden>Ver el resultado</button><button id="bSigue" class="fuerte">Siguiente posición</button></div>
+    </section>
+  </div>
+</main>
+
+<article id="informe" hidden>
+  <h1 id="titular" tabindex="-1"></h1>
+  <p id="eran"></p>
+  <div id="cifras"></div>
+  <figure id="grafica"></figure>
+  <p id="lectura"></p>
+  <section id="sTrozos"><h2>Tus trozos</h2><p id="trozos"></p><div id="minis"></div></section>
+  <div class="acciones"><button id="bComparte" class="fuerte">Compartir imagen</button><button id="bOtra">Otra vez</button></div>
+  <p id="dicho" role="status"></p>
+  <details>
+    <summary>De dónde salen los datos</summary>
+    <table id="tabla"></table>
+    <ul>
+      <li>Adriaan de Groot, <cite>Thought and Choice in Chess</cite> (1965): los maestros recolocan el 93 % de las piezas.</li>
+      <li>Herbert Simon y William Chase, <cite>Skill in Chess</cite>, American Scientist 61 (1973): los principiantes, unas ocho piezas, un 33 %; con las piezas al azar, todos se quedan en tres o cuatro.</li>
+      <li>William Chase y Herbert Simon, <cite>Perception in Chess</cite>, Cognitive Psychology 4 (1973): el experimento que acabas de hacer, con 24 a 26 piezas y cinco segundos.</li>
+      <li>Fernand Gobet y Herbert Simon, <cite>Recall of rapidly presented random chess positions is a function of skill</cite>, Psychonomic Bulletin &amp; Review 3 (1996): al juntar más estudios, los maestros conservan una pequeña ventaja también con las piezas al azar.</li>
+      <li>Ellos trabajaban con pocas personas y muchas posiciones; tú has visto unas pocas, así que tómalo como una demostración y no como una medida.</li>
+      <li id="partidas"></li>
+    </ul>
+    <p>El resultado no sale de tu aparato.</p>
+  </details>
+</article>
+
+<p id="voz" class="oculto" aria-live="polite"></p>
+<noscript><p class="sin">Cinco segundos necesita JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
