@@ -1,8 +1,25 @@
 # Pim, pam
 
-Un punto de ping-pong de tres segundos contado en 23 segundos. Está en la **fase 4**: ya se ve entero, de principio a fin. Falta la cámara libre del final y ajustarlo al móvil, y por eso todavía no sale en la portada. `jugadores.html` enseña el movimiento sin pintar.
+Un punto de ping-pong de tres segundos contado en 23, pintado al óleo en 3D. Al acabar, la cámara es tuya.
 
-Arrastra para girar, rueda o pellizco para acercarte. «Tiempo» recorre el golpe, «Pincel» cambia el grosor y «Por dentro» corta la pala y la pelota por la mitad. El sonido entra apagado. Con teclado: flechas, `+`, `-` y Espacio.
+**Verlo:** https://chuchivic.github.io/cacharros/pim-pam/
+
+`jugadores.html` enseña el movimiento sin pintar.
+
+## Cámara libre
+
+Empieza sola al terminar la película, o cuando arrastras o pulsas «Cámara libre». El punto se repite sin parar, con el tiempo frenado en el golpe.
+
+| | Ratón y teclado | Dedos |
+|---|---|---|
+| Girar | Arrastrar, flechas | Un dedo |
+| Acercarse | Rueda, `+` y `-` | Pellizcar |
+| Desplazarse | Botón derecho, `W` `A` `S` `D`, `Q` y `E` | Dos dedos |
+| Parar | Espacio | ▶ |
+
+- Cuatro vistas: la grada, el golpe, la pelota (la cámara va con ella) y los ojos de quien devuelve.
+- «Tiempo» recorre el punto, «Pincel» cambia el grosor y «Por dentro» corta la pala y la pelota por la mitad.
+- Si el aparato no llega, baja la calidad sola. Con «reducir movimiento», la película va a planos fijos.
 
 ## Los 23 segundos
 
@@ -54,7 +71,7 @@ De pie, el móvil lleva otros planos al principio y al final.
 - `js/cuerpos.js`: dónde está cada hueso en el instante `t`.
 - `js/boceto.js`: el visor en gris de `jugadores.html`.
 - `js/sonido.js`: el sonido, sintetizado.
-- `js/obra.js`: el reloj, la cámara, los mandos y las frases.
+- `js/obra.js`: el reloj, la película, la cámara libre, los mandos y las frases.
 - `datos/`: mallas, pinceladas y movimiento. Los hace el taller, que necesita Python con numpy, scipy y numba, Node, una copia de [MakeHuman](https://github.com/makehumancommunity/makehuman) y la muestra de TT4D:
 
 ```
