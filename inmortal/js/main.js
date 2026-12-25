@@ -202,7 +202,7 @@ const A0 = () => (vertical() ? { mira: [-0.5, 0.86, 3.5], az: 24, el: 9, ancho: 
 const vuelo = {};
 function planoEn(i, u) {
   const t = TRAMOS[i]; let f;
-  if (t.tipo === 'apertura') f = mezclaFoto(A0(), t.foto, suave(0.16, 0.92, u)); else { const k = quieto.matches ? 1 : suave(0, t.tipo === 'pausa' ? 0.62 : t.tipo === 'jugada' ? 0.5 : 0.62, u); f = k >= 1 ? mezclaFoto(t.foto, t.foto, 0) : mezclaFoto(TRAMOS[i - 1].foto, t.foto, k); }
+  if (t.tipo === 'apertura') f = mezclaFoto(A0(), { ...(vertical() ? { cx: 0, cy: -0.065 } : { cx: 0.07, cy: -0.02 }), ...t.foto }, suave(0.16, 0.92, u)); else { const k = quieto.matches ? 1 : suave(0, t.tipo === 'pausa' ? 0.62 : t.tipo === 'jugada' ? 0.5 : 0.62, u); f = k >= 1 ? mezclaFoto(t.foto, t.foto, 0) : mezclaFoto(TRAMOS[i - 1].foto, t.foto, k); }
   if (f.sigue && t.tipo === 'jugada') { P.pose(PARTIDA, tVista, PARTIDA.jugadas[t.n - 1].id, vuelo); f.mira = [mez(f.mira[0], vuelo.x, f.sigue), f.mira[1] + vuelo.y * f.sigue * 0.4, mez(f.mira[2], vuelo.z, f.sigue)]; }
   if (!quieto.matches && !(f.todo > 0.99)) { const s = y * 1.7; const v = 1 - f.todo; f.az += Math.sin(s) * 1.8 * v; f.el += Math.sin(s * 0.7 + 1) * 0.8 * v; }
   return f;
