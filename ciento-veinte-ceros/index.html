@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ciento veinte ceros</title>
+<meta name="description" content="Cuántas partidas de ajedrez son posibles, dibujadas a tinta hasta que no queda papel.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#efe7d5">
+<link rel="preload" href="fuentes/old-standard-tt-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="cargando">
+<canvas id="c" role="img" aria-label="Árbol de todas las partidas de ajedrez de cuatro jugadas, dibujado a tinta; una rama está en rojo"></canvas>
+<header><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a></header>
+<main><p id="frase" aria-live="polite"></p></main>
+<div id="recorrido" aria-hidden="true"></div>
+<output id="medidor" hidden></output>
+<p class="aviso">Tu navegador no puede dibujar el árbol.</p>
+<noscript><p class="aviso" style="display:block">Ciento veinte ceros necesita JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
