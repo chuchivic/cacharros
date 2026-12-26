@@ -22,7 +22,7 @@ h1,h2{font:400 1em/1 "Lilita One",Impact,sans-serif;margin:0}
 a{color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:4px solid var(--oro);outline-offset:3px;border-radius:6px}
-main{max-width:1280px;margin:auto;padding:12px 16px 56px;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
+main{max-width:1400px;margin:auto;padding:12px 16px 56px;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
 main>section{grid-column:1/-1}
 .volver{grid-area:1/2;justify-self:end;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:10px 0}
 h1{grid-area:1/1;font-size:min(13vw,60px)}
@@ -52,34 +52,36 @@ h1{grid-area:1/1;font-size:min(13vw,60px)}
 .hilo{min-height:46px;font-weight:600;text-decoration:underline;text-underline-offset:5px;display:inline-flex;align-items:center}
 .planilla{background:var(--papel);color:var(--tinta);box-shadow:0 6px 0 var(--sombra);margin:0 -4px}
 .planilla ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
-.planilla li{position:relative;display:flex;align-items:center;min-height:50px;padding:5px 26px 5px 12px;border:solid var(--raya);border-width:0 0 2px}
+.planilla li{position:relative;display:flex;align-items:center;gap:10px;min-height:66px;padding:5px 22px 5px 8px;border:solid var(--raya);border-width:0 0 2px}
 .planilla li:nth-child(odd){border-right-width:2px}.planilla li:nth-last-child(-n+2){border-bottom-width:0}
-.planilla li>a,.planilla li>button{font:400 18px/1.05 "Lilita One",Impact,sans-serif;text-align:left;text-decoration:none}
-.planilla li>*::after{content:"";position:absolute;inset:0}
+.planilla img{flex:none;width:56px;height:50px;object-fit:contain}
+.planilla li>a{font:400 18px/1.05 "Lilita One",Impact,sans-serif;text-align:left;text-decoration:none}
+.planilla li>a::after{content:"";position:absolute;inset:0}
 .planilla li>:focus-visible{outline:0}.planilla li:has(:focus-visible){outline:4px solid var(--oro);outline-offset:-2px;z-index:1}
 .planilla li span{display:none}
-.planilla li.hecho::after{content:"✓";position:absolute;right:9px;font:700 16px/1 system-ui,sans-serif}
-.planilla li[aria-current]{background:var(--oro);color:#14245f}
+.planilla li.hecho::after{content:"✓";position:absolute;right:9px;top:8px;right:8px;font:700 14px/1 system-ui,sans-serif}
+.planilla li:active{background:var(--oro);color:#14245f}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(min-width:560px) and (max-width:899px){.marco{margin:0;width:min(100%,calc(100svh - 430px));min-width:420px}}
+@media(max-width:379px){.planilla li{gap:8px;padding-left:6px;padding-right:6px}.planilla img{width:40px}.planilla li>a{font-size:16px}}
+@media(min-width:560px) and (max-width:899px){.marco{margin:0;width:min(100%,calc(100svh - 470px));min-width:420px}}
 @media(min-width:900px){
 main{grid-template-columns:auto minmax(340px,1fr);grid-template-rows:auto auto 1fr;gap:0 56px;padding:26px 4vw 60px;align-items:start}
 .volver{grid-area:1/2;justify-self:start;padding:0}
 h1{grid-area:2/2;font-size:clamp(80px,8.4vw,128px);margin:6px 0 20px}
 main>.planilla{grid-area:3/2;align-self:start;margin:0;rotate:-.6deg}
 .planilla ol{display:block}
-.planilla li{display:block;padding:12px 44px 13px 22px;border-width:0 0 2px!important}.planilla li:last-child{border-bottom-width:0!important}
-.planilla li>a,.planilla li>button{font-size:23px}.planilla li span{display:block;font-size:16px;margin-top:2px}
+.planilla li{display:grid;grid-template-columns:84px 1fr;gap:0 18px;align-content:center;min-height:84px;padding:7px 44px 7px 16px;border-width:0 0 2px!important}.planilla li:last-child{border-bottom-width:0!important}
+.planilla img{grid-row:1/3;width:84px;height:66px}.planilla li>a{font-size:23px;align-self:end}.planilla li span{display:block;font-size:16px;line-height:1.25;margin-top:2px}
 .planilla li.hecho::after{right:18px;top:50%;translate:0 -50%;font-size:20px}
-.planilla li:hover:not([aria-current]){background:light-dark(#e8edff,#1d2b60)}
+.planilla li:hover{background:var(--oro);color:#14245f}
 .js main>.reto{grid-area:1/1/4/2;width:min(50vw,calc(100svh - 250px),720px);min-width:430px}
 .dice{min-height:4.2em}.dice h2{font-size:34px}.dice p{font-size:19px}
 .marco{margin:0;padding:12px}}
-@media(min-width:900px) and (max-height:759px){h1{font-size:72px;margin-bottom:14px}.planilla li span{display:none}}
+@media(min-width:900px) and (max-height:759px){h1{font-size:72px;margin-bottom:14px}.planilla li{min-height:62px;padding-block:5px}.planilla li span{display:none}.planilla img{height:50px;grid-row:1}.planilla li>a{align-self:center}}
 @media(max-height:520px) and (min-width:560px){ /* móvil tumbado: tablero a un lado, lo demás al otro */
 .js main{grid-template:auto auto auto 1fr/auto minmax(0,1fr) auto;gap:6px 22px;padding:10px 20px 30px;align-items:start}
 .js h1{grid-area:1/2;font-size:36px;margin:0}.js .volver{grid-area:1/3;padding:4px 0}
-.js main>.planilla{grid-area:2/2/3/4;margin:0;rotate:none}.js .planilla ol{display:grid}.js .planilla li{display:flex;min-height:46px;padding:4px 26px 4px 12px}.js .planilla li>button{font-size:17px}.js .planilla li span{display:none}
+.js main>.planilla{grid-area:2/2/3/4;margin:0;rotate:none}.js .planilla ol{display:grid}.js .planilla li{display:flex;min-height:58px;padding:4px 20px 4px 8px}.js .planilla li>a{font-size:17px}.js .planilla li span{display:none}
 .js main>.reto{display:contents}.marco{grid-area:1/1/5/2;width:calc(100svh - 30px);min-width:0;margin:0;padding:6px}.dice{grid-area:3/2/4/4;min-height:0;margin-top:6px}.dice h2{font-size:24px}.dice p{font-size:16px}.manos{grid-area:4/2/5/4;margin:0}}
 @media(prefers-reduced-motion:reduce){.c.pista{animation:none}.c.caido svg{transition:none}}
 </style>
@@ -92,20 +94,20 @@ main>.planilla{grid-area:3/2;align-self:start;margin:0;rotate:-.6deg}
 <a class="volver" href="../">← Cacharros</a>
 <h1>Ajedrez</h1>
 <section class="planilla">
-  <h2 class="oculto">Elige partida o prueba</h2>
+  <h2 class="oculto">Seis demos de ajedrez</h2>
   <ol>
-    <li data-reto="inmortal"><a href="../inmortal/">La Inmortal</a><span>Londres, 1851. Entregó la dama y las dos torres. Y ganó.</span></li>
-    <li data-reto="opera"><a href="../opera/">Una noche en la Ópera</a><span>París, 1858. Diecisiete jugadas, de espaldas al escenario.</span></li>
-    <li data-reto="emboscada"><a href="../emboscada/">La emboscada</a><span>Nueva York, 1918. Le habían preparado una trampa.</span></li>
-    <li data-reto="orbita"><a href="../orbita/">Jaque desde la órbita</a><span>1970. Dos cosmonautas contra la Tierra, por radio.</span></li>
-    <li data-reto="cinco-segundos"><a href="../cinco-segundos/">Cinco segundos</a><span>Un tablero, cinco segundos y tu memoria.</span></li>
-    <li data-reto="ciento-veinte-ceros"><a href="../ciento-veinte-ceros/">Ciento veinte ceros</a><span>Todas las partidas posibles no caben en el papel.</span></li>
+    <li data-reto="inmortal"><img src="../portada/recortes/inmortal-p.webp" alt=""><a href="../inmortal/">La Inmortal</a><span>Londres, 1851. Entregó la dama y las dos torres. Y ganó.</span></li>
+    <li data-reto="opera"><img src="../portada/recortes/opera-p.webp" alt=""><a href="../opera/">Una noche en la Ópera</a><span>París, 1858. Diecisiete jugadas, de espaldas al escenario.</span></li>
+    <li data-reto="emboscada"><img src="../portada/recortes/emboscada-p.webp" alt=""><a href="../emboscada/">La emboscada</a><span>Nueva York, 1918. Le habían preparado una trampa.</span></li>
+    <li data-reto="orbita"><img src="../portada/recortes/orbita-p.webp" alt=""><a href="../orbita/">Jaque desde la órbita</a><span>1970. Dos cosmonautas contra la Tierra, por radio.</span></li>
+    <li data-reto="cinco-segundos"><img src="../portada/recortes/cinco-segundos-p.webp" alt=""><a href="../cinco-segundos/">Cinco segundos</a><span>Un tablero, cinco segundos y tu memoria.</span></li>
+    <li data-reto="ciento-veinte-ceros"><img src="../portada/recortes/ciento-veinte-ceros-p.webp" alt=""><a href="../ciento-veinte-ceros/">Ciento veinte ceros</a><span>Todas las partidas posibles no caben en el papel.</span></li>
   </ol>
 </section>
 <section class="reto" aria-label="El tablero">
   <div class="dice" aria-live="polite"><h2 id="tit"></h2><p id="txt"></p></div>
   <div class="marco"><div class="tablero" role="group" aria-label="Tablero. Muévete con las flechas y pulsa Intro para coger y soltar."></div></div>
-  <div class="manos"><a id="ver" href="../inmortal/"></a><button type="button" class="boton" id="mira" hidden>Mirar cinco segundos</button><button type="button" class="hilo" id="pista">Dame una pista</button><button type="button" class="hilo" id="sig">Siguiente</button></div>
+  <div class="manos"><a class="boton" id="ver" hidden></a><button type="button" class="boton" id="mira" hidden>Mirar cinco segundos</button><button type="button" class="hilo" id="pista">Dame una pista</button><button type="button" class="hilo" id="sig">Otra</button></div>
 </section>
 </main>
 <script type="module">
@@ -140,15 +142,15 @@ const dibujo = p => { const w = p.color === 'w', s = document.createElementNS(NS
 const pinta = (tapado = false) => { for (const n in casillas) { const p = ch.get(n), b = casillas[n]; b.className = b.className.split(' ').filter(x => x === 'c' || x === 'o').join(' '); b.replaceChildren(); if (p && !tapado) b.append(dibujo(p)); b.setAttribute('aria-label', n + (p && !tapado ? `, ${NOMBRE[p.type][0]} ${deColor(p)}` : '')); b.tabIndex = n === foco ? 0 : -1; } };
 const di = (t, x) => { $('#tit').textContent = t; $('#txt').textContent = x; };
 const limpia = (...k) => Object.values(casillas).forEach(b => b.classList.remove(...k));
-const marcaPlanilla = () => document.querySelectorAll('.planilla li').forEach(li => { const h = hechos.has(li.dataset.reto); li.classList.toggle('hecho', h); if (li.dataset.reto === id) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); $(`[data-reto="${li.dataset.reto}"] .oculto`)?.remove(); if (h) li.firstElementChild.insertAdjacentHTML('beforeend', '<em class="oculto">, hecho</em>'); });
+const marcaPlanilla = () => { const ab = [].concat(lee('cacharros.abiertos', [])); document.querySelectorAll('.planilla li').forEach(li => { if (!ab.includes(li.dataset.reto) || li.classList.contains('hecho')) return; li.classList.add('hecho'); li.querySelector('a').insertAdjacentHTML('beforeend', '<em class="oculto">, ya abierta</em>'); }); };
 
 function abre(k) {
   id = k; r = RETOS[k]; turno++; sel = null; fin = ocupado = false; pistas = 0; busca = null; hechas = [];
   ch = r.memoria ? new Chess(POSICIONES[Math.random() * POSICIONES.length | 0].f + ' w - - 0 1') : new Chess(r.fen);
   foco = 'e2'; pinta(r.memoria); di(r.tit, r.txt);
-  $('#ver').className = 'hilo'; $('#ver').textContent = 'Ir a la demo'; $('#sig').hidden = true; $('#ver').href = `../${k}/`; $('#mira').hidden = !r.memoria; $('#pista').hidden = !r.va; $('#pista').textContent = 'Dame una pista'; marcaPlanilla();
+  $('#ver').hidden = true; $('#ver').textContent = r.ver; $('#ver').href = `../${k}/`; $('#mira').hidden = !r.memoria; $('#pista').hidden = !r.va; $('#pista').textContent = 'Dame una pista';
 }
-const logra = (t, x) => { fin = true; hechos.add(id); guarda('cacharros.ajedrez', [...hechos]); marcaPlanilla(); di(t, x); $('#ver').className = 'boton'; $('#ver').textContent = r.ver; $('#sig').hidden = false; $('#pista').hidden = $('#mira').hidden = true; };
+const logra = (t, x) => { fin = true; hechos.add(id); guarda('cacharros.ajedrez', [...hechos]); di(t, x); $('#ver').hidden = false; $('#pista').hidden = $('#mira').hidden = true; };
 
 // Una pieza que se desliza de una casilla a otra
 async function desliza(de, a) { if (quieto.matches) return; const s = casillas[de].firstElementChild, A = casillas[de].getBoundingClientRect(), B = casillas[a].getBoundingClientRect(); if (!s) return; casillas[de].style.zIndex = 5; await s.animate([{ transform: 'none' }, { transform: `translate(${B.x - A.x}px,${B.y - A.y}px)` }], { duration: 300, easing: 'ease-in-out' }).finished; casillas[de].style.zIndex = ''; }
@@ -191,9 +193,9 @@ tab.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); 
 
 $('#pista').onclick = () => { if (!r.va || fin || ocupado) return; const de = r.va.slice(0, 2), a = r.va.slice(2); limpia('pista'); pistas++; const p = NOMBRE[ch.get(de).type][1]; casillas[pistas === 1 ? de : a].classList.add('pista'); if (pistas > 1) { coge(de); di(r.tit, `Lleva ${p} de ${de} a ${a}.`); pistas = 1.5; } else { di(r.tit, `Es cosa de ${p}.`.replace('de el ', 'del ')); $('#pista').textContent = '¿Y adónde va?'; } };
 $('#sig').onclick = () => { abre(ORDEN[(ORDEN.indexOf(id) + 1) % ORDEN.length]); };
-document.querySelectorAll('.planilla li').forEach(li => { const a = li.firstElementChild, b = document.createElement('button'); b.type = 'button'; b.textContent = a.textContent; b.onclick = () => abre(li.dataset.reto); a.replaceWith(b); });   // sin JS son enlaces a las demos
 // La portada marca con ✓ lo que se abre desde aquí
 document.addEventListener('click', e => { const m = e.target.closest?.('a')?.getAttribute('href')?.match(/^\.\.\/([a-z-]+)\//); if (m) guarda('cacharros.abiertos', [...new Set([...[].concat(lee('cacharros.abiertos', [])), m[1]])]); });
+addEventListener('pageshow', marcaPlanilla);
 abre(ORDEN.find(k => !hechos.has(k)) || ORDEN[0]);
 </script>
 </body>
