@@ -1,5 +1,66 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La emboscada</title>
-<style>@font-face{font-family:"League Gothic";src:url(fuentes/league-gothic-latin-400-normal.woff2)}@font-face{font-family:"Libre Franklin";src:url(fuentes/libre-franklin-latin-400-normal.woff2)}@font-face{font-family:"Libre Franklin";font-weight:600;src:url(fuentes/libre-franklin-latin-600-normal.woff2)}
-*{box-sizing:border-box}body{margin:0;background:#0a1012;color:#fbf1dc;font:400 18px/1.36 "Libre Franklin",sans-serif;overflow:hidden}canvas{position:fixed;inset:0;width:100vw;height:100vh}#s{position:fixed;inset:0;background:linear-gradient(#0000 68%,#0b0f12d0)}
-#titulo{position:fixed;left:20px;top:58px;margin:0;font:400 clamp(84px,24vw,250px)/.84 "League Gothic",sans-serif;text-transform:none;letter-spacing:-.005em}#p{position:fixed;left:20px;right:20px;bottom:34px}#jugada{font:400 68px/1 "League Gothic",sans-serif}#texto{max-width:20em}@media(min-aspect-ratio:5/4){#titulo{left:44px;top:50px}#p{left:44px;bottom:36px}}</style>
-<canvas></canvas><div id="s"></div><h1 id="titulo"></h1><div id="p"><div id="jugada"></div><div id="texto"></div></div><script type="module" src="js/prueba.js"></script></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La emboscada</title>
+<meta name="description" content="Capablanca contra Marshall, Nueva York, 1918: el rival trae una trampa y tú tienes que salir vivo. En 3D y movida con el scroll.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f12">
+<meta property="og:title" content="La emboscada">
+<meta property="og:description" content="Nueva York, 1918. Te han preparado una trampa.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/emboscada.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f08a2c'/%3E%3Cpath d='M14 5h4v3h3v4h-3v3l5 11H9l5-11v-3h-3V8h3z' fill='%23150c10'/%3E%3C/svg%3E">
+<link rel="preload" href="fuentes/league-gothic-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/libre-franklin-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="lib/three.min.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body class="cargando en-apertura">
+<canvas id="c" aria-label="Tablero de ajedrez en tres dimensiones"></canvas>
+<canvas id="fundido" aria-hidden="true"></canvas>
+<div id="sombra" aria-hidden="true"></div>
+
+<header>
+  <a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
+  <button id="bSonido" aria-pressed="false">Sonido</button>
+</header>
+
+<main>
+  <section id="portada">
+    <h1><span>La</span> <span>emboscada</span></h1>
+    <div class="pie"><p class="lema">Te han preparado una trampa. Sal vivo.</p>
+    <p class="quien">Capablanca contra Marshall. Nueva York, 1918</p>
+    <p class="baja"><span class="dedo">Desliza</span><span class="rueda">Baja</span> para mover las piezas</p></div>
+  </section>
+
+  <div id="texto">
+    <p id="nota"></p>
+    <p id="frase"></p>
+    <div id="pausa" hidden><button id="bPista">Pista</button><button id="bSaltar">Ver la jugada</button></div>
+  </div>
+
+  <section id="final" hidden aria-label="Tablero libre">
+    <p id="lectura" role="status"></p>
+    <div class="paso"><button id="bAntes" aria-label="Jugada anterior">‹</button><input id="rJugada" type="range" min="0" max="71" step="1" value="71" aria-label="Jugada"><button id="bLuego" aria-label="Jugada siguiente">›</button></div>
+    <div class="modos">
+      <fieldset id="calor"><legend>Casillas que controla cada bando</legend>
+        <label><input type="radio" name="calor" value="w"><span class="w">Blancas</span></label><label><input type="radio" name="calor" value="b"><span class="b">Negras</span></label><label><input type="radio" name="calor" value="wb" checked><span class="wb">Las dos</span></label><label><input type="radio" name="calor" value=""><span>Ninguna</span></label>
+      </fieldset>
+      <button id="bPartida" hidden>Deshacer variante</button><button id="bVolver">Volver a la partida</button>
+    </div>
+  </section>
+</main>
+
+<nav id="riel" aria-hidden="true"></nav>
+<button id="bLibre">Ir al tablero libre</button>
+<div id="recorrido" aria-hidden="true"></div>
+<p id="voz" class="oculto" aria-live="polite"></p>
+<div id="sin3d" hidden><h2>La emboscada</h2><p>Tu navegador no puede dibujar la escena en 3D, pero esta es la partida.</p><ol></ol></div>
+<noscript><p class="aviso">La emboscada necesita JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

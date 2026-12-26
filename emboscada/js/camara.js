@@ -3,7 +3,7 @@
 const mez = (a, b, t) => a + (b - a) * t, RAD = Math.PI / 180;
 /** Rellena el desplazamiento por defecto y, en vertical, lo que el plano pida aparte (`v`). */
 export const deForma = (f, W, H) => { const v = W / H < 0.8; return { cx: v ? 0 : 0.09, cy: 0, todo: 0, ...f, ...(v ? f.v || (f.todo ? null : { ancho: f.ancho * 0.84 }) : null) }; };
-export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx, b.cx, k), cy: mez(a.cy, b.cy, k), r: mez(a.r, b.r, k), b: mez(a.b, b.b, k), sigue: mez(a.sigue || 0, b.sigue || 0, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: k >= 0.5 ? b : a });
+export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx, b.cx, k), cy: mez(a.cy, b.cy, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: k >= 0.5 ? b : a });
 const BORDE = 6, lente = (W, H) => (W / H < 0.8 ? 54 : W / H < 1.25 ? 42 : 33);
 const PUNTOS = [[-5.05, -0.3, 5.05], [5.05, -0.3, 5.05], [-5.05, 0, -5.05], [5.05, 0, -5.05], [-3.5, 1.3, -3.6], [0.5, 1.85, -3.6], [3.5, 1.3, -3.6]];
 
