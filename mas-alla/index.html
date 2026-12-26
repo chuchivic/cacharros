@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¿Qué hay más allá del universo?</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../volver.css">
+  <script data-goatcounter="https://cacharros.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  <style>
+    /* Palette: deep space navy, violet, gold sparks, soft starlight */
+    :root {
+      --bg-deep: #060818;
+      --bg-section: #0a0e27;
+      --bg-card: rgba(255,255,255,0.06);
+      --text: #e0e0f8;
+      --text-soft: #a0a0cc;
+      --accent: #ffd556;
+      --accent-glow: #ffecab;
+      --violet: #7c5cbf;
+      --violet-soft: #b39ddb;
+      --pink: #e879a8;
+      --blue: #4fc3f7;
+      --door1: #4fc3f7;
+      --door2: #ce93d8;
+      --door3: #ffb74d;
+      --font-display: 'Fredoka One', 'Nunito', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      height: 100%;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-deep);
+      color: var(--text);
+      overflow-x: hidden;
+      height: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Stars canvas */
+    #stars-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Sections */
+    section {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.2rem;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 5vw, 3rem);
+      color: var(--accent);
+      text-wrap: balance;
+      line-height: 1.3;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 40px rgba(255,213,86,0.3);
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 4vw, 2.2rem);
+      color: var(--accent);
+      text-wrap: balance;
+      line-height: 1.3;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 30px rgba(255,213,86,0.25);
+    }
+
+    p, .narration {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      max-width: 38rem;
+      line-height: 1.7;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .narration {
+      color: var(--text-soft);
+      font-style: italic;
+    }
+
+    .highlight {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Navigation dots and arrows */
+    .nav-fixed {
+      position: fixed;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .nav-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      padding: 0;
+    }
+
+    .nav-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      transform: scale(1.3);
+    }
+
+    .btn-next {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding: 0.7rem 1.6rem;
+      border: 2px solid var(--accent);
+      border-radius: 2rem;
+      background: rgba(255,213,86,0.08);
+      color: var(--accent);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-decoration: none;
+    }
+
+    .btn-next:hover, .btn-next:focus-visible {
+      background: rgba(255,213,86,0.2);
+      box-shadow: 0 0 20px rgba(255,213,86,0.2);
+      outline: none;
+    }
+
+    .btn-next .arrow {
+      display: inline-block;
+      transition: transform 0.3s;
+    }
+
+    .btn-next:hover .arrow { transform: translateY(3px); }
+
+    /* ===== SECTION 1: INTRO ===== */
+    #intro .title-wrapper {
+      animation: fadeUp 1.5s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { text-shadow: 0 0 30px rgba(255,213,86,0.3); }
+      50% { text-shadow: 0 0 60px rgba(255,213,86,0.5), 0 0 100px rgba(255,213,86,0.2); }
+    }
+
+    #intro h1 { animation: pulse-glow 4s ease-in-out infinite; }
+
+    /* ===== SECTION 2: ZOOM OUT ===== */
+    .zoom-container {
+      position: relative;
+      width: min(90vw, 400px);
+      height: min(90vw, 400px);
+      margin: 1rem auto;
+    }
+
+    .zoom-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0;
+      transform: scale(0.3);
+    }
+
+    .zoom-ring.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .zoom-ring .label {
+      position: absolute;
+      bottom: -1.6rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .zoom-ring:nth-child(1) { width: 14%; height: 14%; top: 43%; left: 43%; border-color: #4fc3f7; }
+    .zoom-ring:nth-child(1) .label { color: #4fc3f7; }
+    .zoom-ring:nth-child(2) { width: 28%; height: 28%; top: 36%; left: 36%; border-color: #81c784; }
+    .zoom-ring:nth-child(2) .label { color: #81c784; }
+    .zoom-ring:nth-child(3) { width: 44%; height: 44%; top: 28%; left: 28%; border-color: #ffb74d; }
+    .zoom-ring:nth-child(3) .label { color: #ffb74d; }
+    .zoom-ring:nth-child(4) { width: 62%; height: 62%; top: 19%; left: 19%; border-color: #ce93d8; }
+    .zoom-ring:nth-child(4) .label { color: #ce93d8; }
+    .zoom-ring:nth-child(5) { width: 82%; height: 82%; top: 9%; left: 9%; border-color: #e879a8; }
+    .zoom-ring:nth-child(5) .label { color: #e879a8; }
+    .zoom-ring:nth-child(6) { width: 100%; height: 100%; top: 0; left: 0; border-color: var(--accent); border-width: 3px; }
+    .zoom-ring:nth-child(6) .label { color: var(--accent); font-size: 0.85rem; }
+
+    .zoom-ring .inner-dot {
+      width: 6px; height: 6px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+
+    .scale-note {
+      font-size: clamp(0.8rem, 2vw, 0.95rem);
+      color: var(--text-soft);
+      min-height: 1.6rem;
+      margin-top: 0.5rem;
+      transition: opacity 0.5s;
+      max-width: 30rem;
+    }
+
+    /* ===== SECTION 3: BALLOON ===== */
+    .balloon-wrapper {
+      position: relative;
+      margin: 1rem auto;
+    }
+
+    .balloon-canvas {
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,92,191,0.15), rgba(124,92,191,0.03));
+      border: 2px solid rgba(124,92,191,0.3);
+      transition: width 0.3s, height 0.3s;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1.2rem;
+      max-width: 20rem;
+    }
+
+    .slider-row label {
+      font-size: 0.9rem;
+      color: var(--text-soft);
+      white-space: nowrap;
+      min-width: 4rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(124,92,191,0.3);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--violet);
+      border: 3px solid var(--violet-soft);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(124,92,191,0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--violet);
+      border: 3px solid var(--violet-soft);
+      cursor: pointer;
+    }
+
+    .balloon-hint {
+      font-size: clamp(0.85rem, 2vw, 1rem);
+      color: var(--violet-soft);
+      margin-top: 0.8rem;
+      max-width: 28rem;
+      line-height: 1.6;
+    }
+
+    /* ===== SECTION 4: DOORS ===== */
+    .doors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: 1.2rem;
+      max-width: 56rem;
+      width: 100%;
+      margin-top: 1.5rem;
+    }
+
+    .door-card {
+      background: var(--bg-card);
+      border-radius: 1rem;
+      padding: 1.5rem 1.2rem;
+      cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.08);
+      transition: all 0.4s;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .door-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      border-radius: 1rem 1rem 0 0;
+    }
+
+    .door-card:nth-child(1)::before { background: var(--door1); }
+    .door-card:nth-child(2)::before { background: var(--door2); }
+    .door-card:nth-child(3)::before { background: var(--door3); }
+
+    .door-card:hover, .door-card:focus-visible {
+      border-color: rgba(255,255,255,0.2);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      outline: none;
+    }
+
+    .door-card .door-icon {
+      font-size: 2rem;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .door-card .door-title {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .door-card:nth-child(1) .door-title { color: var(--door1); }
+    .door-card:nth-child(2) .door-title { color: var(--door2); }
+    .door-card:nth-child(3) .door-title { color: var(--door3); }
+
+    .door-card .door-teaser {
+      font-size: 0.9rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .door-card .door-detail {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s ease, margin-top 0.3s, opacity 0.4s;
+      opacity: 0;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .door-card.open .door-detail {
+      max-height: 20rem;
+      margin-top: 0.8rem;
+      opacity: 1;
+    }
+
+    .door-card .tap-hint {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.3);
+      margin-top: 0.6rem;
+      transition: opacity 0.3s;
+    }
+
+    .door-card.open .tap-hint { opacity: 0; }
+
+    /* ===== SECTION 5: CLOSING ===== */
+    #closing {
+      background: radial-gradient(ellipse at center bottom, rgba(124,92,191,0.12) 0%, transparent 70%);
+    }
+
+    .closing-silhouette {
+      width: min(70vw, 300px);
+      height: min(50vw, 220px);
+      margin: 1.5rem auto;
+      position: relative;
+    }
+
+    #silhouette-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .closing-quote {
+      font-size: clamp(1rem, 2.8vw, 1.3rem);
+      max-width: 34rem;
+      line-height: 1.8;
+      color: var(--text);
+    }
+
+    .closing-quote .gold { color: var(--accent); font-weight: 700; }
+
+    /* Responsive */
+    @media (max-width: 500px) {
+      .doors-grid { grid-template-columns: 1fr; }
+      .nav-fixed { right: 0.4rem; }
+      .nav-dot { width: 8px; height: 8px; }
+      section { padding: 1.5rem 1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+
+    /* Focus visible */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <a class="volver" href="../">Cacharros</a>
+  <canvas id="stars-canvas"></canvas>
+
+  <nav class="nav-fixed" aria-label="Secciones">
+    <button class="nav-dot active" data-section="0" aria-label="Inicio"></button>
+    <button class="nav-dot" data-section="1" aria-label="El zoom"></button>
+    <button class="nav-dot" data-section="2" aria-label="El globo"></button>
+    <button class="nav-dot" data-section="3" aria-label="Las puertas"></button>
+    <button class="nav-dot" data-section="4" aria-label="Final"></button>
+  </nav>
+
+  <!-- SECTION 1: INTRO -->
+  <section id="intro">
+    <div class="title-wrapper">
+      <h1>¿Qué hay más allá del universo?</h1>
+      <p class="narration">Alguien hizo una de las preguntas más bonitas que existen.<br>Vamos a explorarla juntos.</p>
+      <p>Cierra los ojos un momento. Piensa en lo más grande que conozcas: el mar, las montañas, el cielo de noche lleno de estrellas...</p>
+      <p>Ahora <span class="highlight">abre los ojos</span> y prepárate, porque vamos a alejarnos <em>mucho</em> más.</p>
+      <button class="btn-next" onclick="scrollToSection(1)">Empezar el viaje <span class="arrow">↓</span></button>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ZOOM OUT -->
+  <section id="zoom">
+    <h2>Alejándonos... cada vez más</h2>
+    <p class="narration">Si la Tierra fuera una canica, el Sol sería una pelota de playa a un campo de fútbol de distancia.</p>
+    <div class="zoom-container" id="zoom-container">
+      <div class="zoom-ring"><div class="inner-dot" style="color:#4fc3f7"></div><span class="label">Tierra</span></div>
+      <div class="zoom-ring"><span class="label">Sistema Solar</span></div>
+      <div class="zoom-ring"><span class="label">Estrellas vecinas</span></div>
+      <div class="zoom-ring"><span class="label">Vía Láctea</span></div>
+      <div class="zoom-ring"><span class="label">Galaxias vecinas</span></div>
+      <div class="zoom-ring"><span class="label">Universo observable</span></div>
+    </div>
+    <p class="scale-note" id="scale-note"></p>
+    <button class="btn-next" onclick="scrollToSection(2)">¿Y si se expande? <span class="arrow">↓</span></button>
+  </section>
+
+  <!-- SECTION 3: BALLOON -->
+  <section id="balloon">
+    <h2>El espacio se estira</h2>
+    <p>Imagina un globo con puntitos pintados. Cuando lo inflas, <span class="highlight">los puntos se separan entre sí</span>... ¡pero ninguno se mueve por la superficie! Es el propio globo el que crece.</p>
+    <div class="balloon-wrapper">
+      <canvas class="balloon-canvas" id="balloon-canvas" width="280" height="280"></canvas>
+    </div>
+    <div class="slider-row">
+      <label for="inflate">Inflar:</label>
+      <input type="range" id="inflate" min="0" max="100" value="20">
+    </div>
+    <p class="balloon-hint" id="balloon-hint">Mueve el deslizador y observa cómo los puntos se separan.</p>
+    <p style="margin-top:0.6rem">El universo no se expande <em>hacia</em> ningún sitio. <span class="highlight">No hay un borde.</span> No hay un "fuera". El propio espacio entre todo se estira, como la masa de un bizcocho creciendo en el horno.</p>
+    <button class="btn-next" onclick="scrollToSection(3)">Entonces, ¿qué hay más allá? <span class="arrow">↓</span></button>
+  </section>
+
+  <!-- SECTION 4: THREE DOORS -->
+  <section id="doors">
+    <h2>Tres ideas que barajan los científicos</h2>
+    <p class="narration">Nadie lo sabe con certeza. Pero estas son las mejores ideas que tenemos. Toca cada una para abrirla.</p>
+    <div class="doors-grid">
+      <div class="door-card" tabindex="0" role="button" aria-expanded="false">
+        <span class="door-icon">🌊</span>
+        <div class="door-title">Más universo, invisible para nosotros</div>
+        <div class="door-teaser">Como estar en medio del océano...</div>
+        <div class="door-detail">
+          <p>Imagina que estás en un barco en medio del mar. Ves agua hasta el horizonte, pero <strong>sabes que hay más agua más allá</strong>, simplemente no la puedes ver.</p>
+          <p style="margin-top:0.5rem">Con el universo pasa algo parecido: solo podemos ver hasta donde la luz ha tenido tiempo de llegar desde el Big Bang (hace 13.800 millones de años). A eso lo llamamos <span class="highlight">universo observable</span>. Pero seguramente hay mucho más universo más allá de ese horizonte... ¡simplemente su luz no ha tenido tiempo de llegar hasta nosotros!</p>
+        </div>
+        <div class="tap-hint">Toca para abrir</div>
+      </div>
+
+      <div class="door-card" tabindex="0" role="button" aria-expanded="false">
+        <span class="door-icon">🫧</span>
+        <div class="door-title">Otros universos: el multiverso</div>
+        <div class="door-teaser">¿Y si hubiera más burbujas?</div>
+        <div class="door-detail">
+          <p>Algunos científicos piensan que nuestro universo podría ser como <strong>una burbuja de jabón flotando entre muchas otras</strong>. Cada burbuja sería un universo entero, con sus propias reglas.</p>
+          <p style="margin-top:0.5rem">En algunas la gravedad podría ser más fuerte. En otras, los átomos podrían ser diferentes. Es una idea fascinante, pero <span class="highlight">todavía no hemos podido comprobarla</span>. Los científicos están trabajando en ello. ¡Quién sabe si un día podremos!</p>
+        </div>
+        <div class="tap-hint">Toca para abrir</div>
+      </div>
+
+      <div class="door-card" tabindex="0" role="button" aria-expanded="false">
+        <span class="door-icon">🧭</span>
+        <div class="door-title">La pregunta no tiene sentido (¡y eso está bien!)</div>
+        <div class="door-teaser">¿Qué hay al norte del Polo Norte?</div>
+        <div class="door-detail">
+          <p>Piensa en esto: si estás en el Polo Norte y preguntas <em>"¿qué hay más al norte?"</em>... la pregunta no tiene respuesta, porque <strong>el norte se acaba ahí</strong>. No es que haya una pared: es que la dirección ya no existe.</p>
+          <p style="margin-top:0.5rem">Quizá con el universo pase algo parecido. Si el espacio y el tiempo empezaron con el Big Bang, preguntar qué hay "fuera" podría ser como preguntar qué hay al norte del Polo Norte. <span class="highlight">A veces el lenguaje se queda corto</span> para describir la realidad. ¡Y descubrir eso ya es un avance enorme!</p>
+        </div>
+        <div class="tap-hint">Toca para abrir</div>
+      </div>
+    </div>
+    <button class="btn-next" onclick="scrollToSection(4)" style="margin-top:1.5rem">Lo más increíble de todo <span class="arrow">↓</span></button>
+  </section>
+
+  <!-- SECTION 5: CLOSING -->
+  <section id="closing">
+    <h2>Lo más increíble</h2>
+    <div class="closing-silhouette">
+      <canvas id="silhouette-canvas"></canvas>
+    </div>
+    <p class="closing-quote">
+      Tú estás hecha de <span class="gold">átomos que nacieron dentro de estrellas</span> hace miles de millones de años.<br><br>
+      Y esos átomos se juntaron de una forma tan especial que pueden <span class="gold">hacerse preguntas sobre el propio universo</span>.<br><br>
+      Eso significa que, de alguna manera, <span class="gold">el universo se está conociendo a sí mismo... a través de ti</span>.
+    </p>
+    <p class="narration" style="margin-top:1.5rem">Y eso, es más alucinante que cualquier respuesta.</p>
+    <button class="btn-next" onclick="scrollToSection(0)">Volver al inicio <span class="arrow" style="transform:rotate(180deg)">↓</span></button>
+  </section>
+
+  <script>
+    // Stars background
+    (function() {
+      const c = document.getElementById('stars-canvas');
+      const ctx = c.getContext('2d');
+      let stars = [];
+      const STAR_COUNT = 200;
+
+      function resize() {
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
+        createStars();
+      }
+
+      function createStars() {
+        stars = [];
+        for (let i = 0; i < STAR_COUNT; i++) {
+          stars.push({
+            x: Math.random() * c.width,
+            y: Math.random() * c.height,
+            r: Math.random() * 1.8 + 0.3,
+            a: Math.random() * 0.7 + 0.3,
+            speed: Math.random() * 0.0008 + 0.0003,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function draw(t) {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const s of stars) {
+          const twinkle = 0.5 + 0.5 * Math.sin(t * s.speed * 1000 + s.phase);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(230,230,255,${s.a * twinkle})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(draw);
+    })();
+
+    // Section tracking
+    const sections = document.querySelectorAll('section');
+    const dots = document.querySelectorAll('.nav-dot');
+
+    function scrollToSection(i) {
+      sections[i].scrollIntoView({ behavior: 'smooth' });
+    }
+
+    dots.forEach(d => {
+      d.addEventListener('click', () => scrollToSection(+d.dataset.section));
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const i = [...sections].indexOf(e.target);
+          dots.forEach((d, j) => d.classList.toggle('active', j === i));
+          if (i === 1) startZoom();
+        }
+      });
+    }, { threshold: 0.5 });
+
+    sections.forEach(s => observer.observe(s));
+
+    // Zoom animation
+    let zoomStarted = false;
+    const rings = document.querySelectorAll('.zoom-ring');
+    const scaleNote = document.getElementById('scale-note');
+    const scaleTexts = [
+      '🌍  12.742 km de diámetro',
+      '☀️  Si la Tierra es una canica, el Sol está a 150 metros',
+      '✨  La estrella más cercana está a 4 años luz',
+      '🌌  100.000 millones de estrellas en nuestra galaxia',
+      '🔭  Miles de millones de galaxias a nuestro alrededor',
+      '💫  93.000 millones de años luz... lo que podemos ver'
+    ];
+
+    function startZoom() {
+      if (zoomStarted) return;
+      zoomStarted = true;
+      rings.forEach((r, i) => {
+        setTimeout(() => {
+          r.classList.add('visible');
+          scaleNote.style.opacity = '1';
+          scaleNote.textContent = scaleTexts[i];
+        }, i * 700);
+      });
+    }
+
+    // Balloon
+    (function() {
+      const canvas = document.getElementById('balloon-canvas');
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('inflate');
+      const hint = document.getElementById('balloon-hint');
+
+      const galaxyCount = 12;
+      const baseAngles = [];
+      const baseDists = [];
+      for (let i = 0; i < galaxyCount; i++) {
+        baseAngles.push(Math.random() * Math.PI * 2);
+        baseDists.push(0.2 + Math.random() * 0.55);
+      }
+
+      const colors = ['#4fc3f7','#ce93d8','#81c784','#ffb74d','#e879a8','#fff176','#4dd0e1','#f48fb1','#aed581','#90caf9','#ffcc80','#b39ddb'];
+
+      function draw() {
+        const val = +slider.value;
+        const t = val / 100;
+        const minSize = 180;
+        const maxSize = Math.min(380, window.innerWidth * 0.85);
+        const size = minSize + (maxSize - minSize) * t;
+
+        canvas.width = size;
+        canvas.height = size;
+        canvas.style.width = size + 'px';
+        canvas.style.height = size + 'px';
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = size / 2 - 8;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(124,92,191,0.08)';
+        ctx.lineWidth = 1;
+        for (let i = 0.2; i <= 0.8; i += 0.2) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * i, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Galaxies
+        for (let i = 0; i < galaxyCount; i++) {
+          const dist = baseDists[i] * radius;
+          const x = cx + Math.cos(baseAngles[i]) * dist;
+          const y = cy + Math.sin(baseAngles[i]) * dist;
+
+          ctx.beginPath();
+          ctx.arc(x, y, 4 + t * 2, 0, Math.PI * 2);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, y, 8 + t * 4, 0, Math.PI * 2);
+          ctx.fillStyle = colors[i % colors.length].replace(')', ',0.15)').replace('rgb', 'rgba');
+          ctx.fill();
+        }
+
+        // Lines between some pairs
+        ctx.lineWidth = 1;
+        for (let i = 0; i < galaxyCount - 1; i += 2) {
+          const d1 = baseDists[i] * radius;
+          const d2 = baseDists[i+1] * radius;
+          const x1 = cx + Math.cos(baseAngles[i]) * d1;
+          const y1 = cy + Math.sin(baseAngles[i]) * d1;
+          const x2 = cx + Math.cos(baseAngles[i+1]) * d2;
+          const y2 = cy + Math.sin(baseAngles[i+1]) * d2;
+          const dx = x2 - x1, dy = y2 - y1;
+          const len = Math.sqrt(dx*dx + dy*dy);
+          ctx.strokeStyle = `rgba(255,255,255,${0.08 + t * 0.07})`;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Distance label
+          ctx.fillStyle = `rgba(255,255,255,${0.3 + t * 0.2})`;
+          ctx.font = '10px Nunito';
+          ctx.textAlign = 'center';
+          ctx.fillText(Math.round(len) + '', (x1+x2)/2, (y1+y2)/2 - 5);
+        }
+
+        if (val > 60) {
+          hint.textContent = '¡Mira! Los puntos se alejan entre sí, pero ninguno se ha movido. Es el espacio el que crece.';
+        } else if (val > 30) {
+          hint.textContent = 'Fíjate en las distancias entre los puntos... van creciendo.';
+        } else {
+          hint.textContent = 'Mueve el deslizador y observa cómo los puntos se separan.';
+        }
+      }
+
+      slider.addEventListener('input', draw);
+      window.addEventListener('resize', draw);
+      draw();
+    })();
+
+    // Door cards
+    document.querySelectorAll('.door-card').forEach(card => {
+      function toggle() {
+        const wasOpen = card.classList.contains('open');
+        card.classList.toggle('open');
+        card.setAttribute('aria-expanded', !wasOpen);
+      }
+      card.addEventListener('click', toggle);
+      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }});
+    });
+
+    // Closing silhouette canvas
+    (function() {
+      const c = document.getElementById('silhouette-canvas');
+      const ctx = c.getContext('2d');
+      let w, h;
+      const particles = [];
+
+      function resize() {
+        const rect = c.parentElement.getBoundingClientRect();
+        w = c.width = rect.width;
+        h = c.height = rect.height;
+        createParticles();
+      }
+
+      function createParticles() {
+        particles.length = 0;
+        const count = 120;
+        // Girl silhouette: simple stick figure looking up
+        const cx = w * 0.5;
+        const baseY = h * 0.85;
+        const headY = h * 0.52;
+        const headR = w * 0.06;
+
+        // Head particles
+        for (let i = 0; i < 20; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = Math.random() * headR;
+          particles.push({
+            homeX: cx + Math.cos(a) * r,
+            homeY: headY + Math.sin(a) * r * 0.9,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.5 + 0.8,
+            arrived: false
+          });
+        }
+
+        // Body particles
+        for (let i = 0; i < 15; i++) {
+          const t = i / 14;
+          particles.push({
+            homeX: cx + (Math.random() - 0.5) * 4,
+            homeY: headY + headR + t * (baseY - headY - headR) * 0.55,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.3 + 0.7,
+            arrived: false
+          });
+        }
+
+        // Arms reaching up
+        for (let i = 0; i < 12; i++) {
+          const t = i / 11;
+          const armY = headY + headR + (baseY - headY) * 0.1;
+          // Left arm up
+          particles.push({
+            homeX: cx - t * w * 0.12 - 2,
+            homeY: armY - t * h * 0.12,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.2 + 0.6,
+            arrived: false
+          });
+          // Right arm up
+          particles.push({
+            homeX: cx + t * w * 0.12 + 2,
+            homeY: armY - t * h * 0.12,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.2 + 0.6,
+            arrived: false
+          });
+        }
+
+        // Legs
+        for (let i = 0; i < 10; i++) {
+          const t = i / 9;
+          const legTop = headY + headR + (baseY - headY - headR) * 0.55;
+          particles.push({
+            homeX: cx - 4 - t * w * 0.04,
+            homeY: legTop + t * (baseY - legTop),
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.2 + 0.6,
+            arrived: false
+          });
+          particles.push({
+            homeX: cx + 4 + t * w * 0.04,
+            homeY: legTop + t * (baseY - legTop),
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.2 + 0.6,
+            arrived: false
+          });
+        }
+
+        // Scattered stars above
+        for (let i = 0; i < count - particles.length; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h * 0.5;
+          particles.push({
+            homeX: x, homeY: y,
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.5 + 0.5,
+            arrived: false,
+            isStar: true
+          });
+        }
+      }
+
+      let inView = false;
+      const cObserver = new IntersectionObserver(entries => {
+        inView = entries[0].isIntersecting;
+      }, { threshold: 0.3 });
+      cObserver.observe(c.parentElement);
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of particles) {
+          if (inView) {
+            p.x += (p.homeX - p.x) * 0.03;
+            p.y += (p.homeY - p.y) * 0.03;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          if (p.isStar) {
+            ctx.fillStyle = `rgba(255,213,86,${0.6 + Math.sin(Date.now() * 0.002 + p.homeX) * 0.3})`;
+          } else {
+            ctx.fillStyle = `rgba(255,213,86,0.85)`;
+          }
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(draw);
+    })();
+
+    // Keyboard navigation
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        const current = [...dots].findIndex(d => d.classList.contains('active'));
+        if (current < sections.length - 1) scrollToSection(current + 1);
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        const current = [...dots].findIndex(d => d.classList.contains('active'));
+        if (current > 0) scrollToSection(current - 1);
+      }
+    });
+  </script>
+</body>
+</html>

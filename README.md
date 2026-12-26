@@ -16,17 +16,13 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
-| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
 | [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
 
 ### Para mirar
 
 | Demo | Qué es |
 |---|---|
-| [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [Jardín de la tortuga](https://chuchivic.github.io/cacharros/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
-| [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
-| [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
 | [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
 | [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
 | [Barrio](https://chuchivic.github.io/cacharros/barrio/) ([código](barrio/)) | San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera. |
@@ -67,6 +63,16 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 | [La emboscada](https://chuchivic.github.io/cacharros/emboscada/) ([código](emboscada/)) | Capablanca contra Marshall, Nueva York, 1918, en 3D. Te atacan, y en las pausas buscas la jugada que te salva mientras cae el sol. Se mueve con el scroll. |
 | [Jaque desde la órbita](https://chuchivic.github.io/cacharros/orbita/) ([código](orbita/)) | La partida de 1970 entre la Soyuz 9 y la Tierra, en 3D y desde dentro de la nave. Las jugadas van y vienen por radio, y al otro lado del planeta no hay señal. Se mueve con el scroll. |
 | [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
+
+### Espacio
+
+| Demo | Qué es |
+|---|---|
+| [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
+| [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
+| [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
+| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
+| [Más allá](https://chuchivic.github.io/cacharros/mas-alla/) ([código](mas-alla/)) | ¿Qué hay más allá del universo? Un viaje didáctico con scroll para descubrirlo. |
 
 ### Con la cámara
 
