@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La mesa de ajedrez</title>
+<meta name="description" content="Cuatro partidas famosas a falta del último golpe. Lo das tú, y luego ves cómo se llegó hasta ahí. No hace falta saber jugar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c4271d" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#8f1c15" media="(prefers-color-scheme:dark)">
+<meta property="og:title" content="La mesa de ajedrez">
+<meta property="og:description" content="Cuatro partidas famosas a falta del último golpe. Lo das tú.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/ajedrez.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231d3fae' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='M0 0h16v16H0zM16 16h16v16H16z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600&display=swap">
+<link rel="stylesheet" href="../volver.css">
+<style>
+:root{color-scheme:light dark;--mesa:light-dark(#c4271d,#8f1c15);--sombra:light-dark(#86150f,#5c0d08);--clara:light-dark(#f4f1e4,#c9d0ea);--oscura:light-dark(#2f55c8,#2c479f);--marco:light-dark(#142a78,#0b1538);--papel:light-dark(#fbfcf9,#111c44);--tinta:light-dark(#14245f,#eef1ff);--raya:light-dark(#b9c6ee,#33457f);--oro:#ffc42e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--mesa);color:#fff;font:400 18px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 1em/1 "Lilita One",Impact,sans-serif;margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--oro);outline-offset:3px;border-radius:6px}
+main{max-width:1280px;margin:auto;padding:12px 16px 56px;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
+main>section{grid-column:1/-1}
+.volver{grid-area:1/2;justify-self:end;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:10px 0}
+h1{grid-area:1/1;font-size:min(13vw,60px)}
+.reto{display:none}.js .reto{display:grid;gap:12px;align-content:start}
+.dice{min-height:4.6em}
+.dice h2{font-size:26px}
+.dice p{margin:4px 0 0;max-width:27em;text-wrap:pretty}
+.marco{position:relative;margin:0 -8px;padding:9px;background:var(--marco);border-radius:10px;box-shadow:0 9px 0 var(--sombra)}
+.tablero{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);touch-action:none;user-select:none;-webkit-user-select:none;border-radius:3px;overflow:hidden}
+.c{position:relative;display:block;aspect-ratio:1;border-radius:0;background:var(--clara);touch-action:none}
+.c.o{background:var(--oscura)}
+.c:focus-visible{outline-offset:-5px;border-radius:0;z-index:3}
+.c svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none;overflow:visible}
+.c.ult{box-shadow:inset 0 0 0 99px #ffc42e8c}
+.c.sel{box-shadow:inset 0 0 0 99px #ffc42ed9}
+.c.va::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#e0352b;box-shadow:0 0 0 2px #fff}
+.c.va:has(svg)::after{inset:5%;background:none;border:5px solid #e0352b;box-shadow:none}
+.c.pista{animation:late 1s infinite alternate}
+.c.pista{box-shadow:inset 0 0 0 6px var(--oro)}
+@keyframes late{to{box-shadow:inset 0 0 0 99px #ffc42ea0}}
+.c.bien{box-shadow:inset 0 0 0 99px #35b36ec0}.c.mal{box-shadow:inset 0 0 0 99px #e0352bb0}
+.c.caido svg{transform:rotate(78deg) translate(4%,-6%);transition:transform .5s .25s cubic-bezier(.5,0,.8,1.4)}
+.tapa .c svg{opacity:0}
+.vuela{position:fixed;z-index:9;pointer-events:none;filter:drop-shadow(0 8px 5px #0006)}
+.manos{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:10px;min-height:56px}
+.boton{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;border-radius:99px;background:#fff;color:#1d3fae;font:400 21px/1.05 "Lilita One",Impact,sans-serif;text-decoration:none}
+.hilo{min-height:46px;font-weight:600;text-decoration:underline;text-underline-offset:5px;display:inline-flex;align-items:center}
+.planilla{background:var(--papel);color:var(--tinta);box-shadow:0 6px 0 var(--sombra);margin:0 -4px}
+.planilla ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
+.planilla li{position:relative;display:flex;align-items:center;min-height:50px;padding:5px 26px 5px 12px;border:solid var(--raya);border-width:0 0 2px}
+.planilla li:nth-child(odd){border-right-width:2px}.planilla li:nth-last-child(-n+2){border-bottom-width:0}
+.planilla li>a,.planilla li>button{font:400 18px/1.05 "Lilita One",Impact,sans-serif;text-align:left;text-decoration:none}
+.planilla li>*::after{content:"";position:absolute;inset:0}
+.planilla li>:focus-visible{outline:0}.planilla li:has(:focus-visible){outline:4px solid var(--oro);outline-offset:-2px;z-index:1}
+.planilla li span{display:none}
+.planilla li.hecho::after{content:"✓";position:absolute;right:9px;font:700 16px/1 system-ui,sans-serif}
+.planilla li[aria-current]{background:var(--oro);color:#14245f}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:560px) and (max-width:899px){.marco{margin:0;width:min(100%,calc(100svh - 430px));min-width:420px}}
+@media(min-width:900px){
+main{grid-template-columns:auto minmax(340px,1fr);grid-template-rows:auto auto 1fr;gap:0 56px;padding:26px 4vw 60px;align-items:start}
+.volver{grid-area:1/2;justify-self:start;padding:0}
+h1{grid-area:2/2;font-size:clamp(80px,8.4vw,128px);margin:6px 0 20px}
+main>.planilla{grid-area:3/2;align-self:start;margin:0;rotate:-.6deg}
+.planilla ol{display:block}
+.planilla li{display:block;padding:12px 44px 13px 22px;border-width:0 0 2px!important}.planilla li:last-child{border-bottom-width:0!important}
+.planilla li>a,.planilla li>button{font-size:23px}.planilla li span{display:block;font-size:16px;margin-top:2px}
+.planilla li.hecho::after{right:18px;top:50%;translate:0 -50%;font-size:20px}
+.planilla li:hover:not([aria-current]){background:light-dark(#e8edff,#1d2b60)}
+.js main>.reto{grid-area:1/1/4/2;width:min(50vw,calc(100svh - 250px),720px);min-width:430px}
+.dice{min-height:4.2em}.dice h2{font-size:34px}.dice p{font-size:19px}
+.marco{margin:0;padding:12px}}
+@media(min-width:900px) and (max-height:759px){h1{font-size:72px;margin-bottom:14px}.planilla li span{display:none}}
+@media(max-height:520px) and (min-width:560px){ /* móvil tumbado: tablero a un lado, lo demás al otro */
+.js main{grid-template:auto auto auto 1fr/auto minmax(0,1fr) auto;gap:6px 22px;padding:10px 20px 30px;align-items:start}
+.js h1{grid-area:1/2;font-size:36px;margin:0}.js .volver{grid-area:1/3;padding:4px 0}
+.js main>.planilla{grid-area:2/2/3/4;margin:0;rotate:none}.js .planilla ol{display:grid}.js .planilla li{display:flex;min-height:46px;padding:4px 26px 4px 12px}.js .planilla li>button{font-size:17px}.js .planilla li span{display:none}
+.js main>.reto{display:contents}.marco{grid-area:1/1/5/2;width:calc(100svh - 30px);min-width:0;margin:0;padding:6px}.dice{grid-area:3/2/4/4;min-height:0;margin-top:6px}.dice h2{font-size:24px}.dice p{font-size:16px}.manos{grid-area:4/2/5/4;margin:0}}
+@media(prefers-reduced-motion:reduce){.c.pista{animation:none}.c.caido svg{transition:none}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main>
+<a class="volver" href="../">← Cacharros</a>
+<h1>Ajedrez</h1>
+<section class="planilla">
+  <h2 class="oculto">Elige partida o prueba</h2>
+  <ol>
+    <li data-reto="inmortal"><a href="../inmortal/">La Inmortal</a><span>Londres, 1851. Entregó la dama y las dos torres. Y ganó.</span></li>
+    <li data-reto="opera"><a href="../opera/">Una noche en la Ópera</a><span>París, 1858. Diecisiete jugadas, de espaldas al escenario.</span></li>
+    <li data-reto="emboscada"><a href="../emboscada/">La emboscada</a><span>Nueva York, 1918. Le habían preparado una trampa.</span></li>
+    <li data-reto="orbita"><a href="../orbita/">Jaque desde la órbita</a><span>1970. Dos cosmonautas contra la Tierra, por radio.</span></li>
+    <li data-reto="cinco-segundos"><a href="../cinco-segundos/">Cinco segundos</a><span>Un tablero, cinco segundos y tu memoria.</span></li>
+    <li data-reto="ciento-veinte-ceros"><a href="../ciento-veinte-ceros/">Ciento veinte ceros</a><span>Todas las partidas posibles no caben en el papel.</span></li>
+  </ol>
+</section>
+<section class="reto" aria-label="El tablero">
+  <div class="dice" aria-live="polite"><h2 id="tit"></h2><p id="txt"></p></div>
+  <div class="marco"><div class="tablero" role="group" aria-label="Tablero. Muévete con las flechas y pulsa Intro para coger y soltar."></div></div>
+  <div class="manos"><a id="ver" href="../inmortal/"></a><button type="button" class="boton" id="mira" hidden>Mirar cinco segundos</button><button type="button" class="hilo" id="pista">Dame una pista</button><button type="button" class="hilo" id="sig">Siguiente</button></div>
+</section>
+</main>
+<script type="module">
+// Reglas y piezas, prestadas de las demos: no se duplican.
+import { Chess } from '../inmortal/lib/chess.min.js';
+import { DIBUJO } from '../cinco-segundos/js/piezas.js';
+import { POSICIONES } from '../cinco-segundos/js/posiciones.js';
+
+const $ = s => document.querySelector(s), quieto = matchMedia('(prefers-reduced-motion:reduce)'), espera = ms => new Promise(r => setTimeout(r, quieto.matches ? 0 : ms));
+const NOMBRE = { k: ['rey', 'el rey'], q: ['dama', 'la dama'], r: ['torre', 'la torre'], b: ['alfil', 'el alfil'], n: ['caballo', 'el caballo'], p: ['peón', 'el peón'] };
+const deColor = p => 'qr'.includes(p.type) ? (p.color === 'w' ? 'blanca' : 'negra') : (p.color === 'w' ? 'blanco' : 'negro');
+
+// Las posiciones salen de las partidas reales, a falta de su última jugada buena (en la emboscada, el golpe con el que se rinde).
+const RETOS = {
+  inmortal: { tit: 'Londres, 1851', txt: 'Llevas las blancas y te queda una sola jugada: jaque mate.', fen: 'r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 23', va: 'd6e7', casi: 'Se puede, pero no es mate.', bien: 'Jaque mate', luego: 'Con un alfil y dos caballos. Las negras lo tienen casi todo y no les sirve de nada.', ver: 'Ver cómo llegó hasta aquí' },
+  opera: { tit: 'París, 1858', txt: 'Morphy ha regalado la dama para abrir camino. Remata tú: mate en una.', fen: '1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17', va: 'd1d8', casi: 'Se puede, pero el rey se escapa.', bien: 'Jaque mate', luego: 'Una torre y un alfil. Al otro lado, dos aristócratas que habían ido a oír ópera.', ver: 'Ver la noche entera' },
+  emboscada: { tit: 'Nueva York, 1918', txt: 'Has aguantado la trampa. Con blancas, da el jaque que acaba la partida.', fen: '5rk1/1P3pp1/R6p/3B4/6P1/2B1rQ2/2K3P1/6q1 w - - 1 36', va: 'd5f7', casi: 'Se puede, pero le das un respiro.', bien: 'Se acabó', luego: 'Es mate en cinco, haga lo que haga. Marshall no quiso verlo.', ver: 'Vivir la emboscada' },
+  orbita: { tit: 'En órbita, 1970', txt: 'Juegas con blancas contra la Tierra. Entrega una torre para ganar la suya.', fen: '3q3k/p6p/5rp1/3p4/2pP3Q/P1P2P1P/8/4R1K1 w - - 0 34', va: 'e1e8', sigue: ['d8e8', 'h4f6', 'h8g8'], casi: 'Se puede, pero hay algo mejor.', bien: 'Bien visto', luego: 'La dama tuvo que irse y su torre se quedó sola. Aun así, acabó en tablas.', ver: 'Subir a la nave' },
+  'cinco-segundos': { tit: 'Cinco segundos', txt: 'Te enseño un tablero cinco segundos y te pregunto por una pieza.', memoria: true, ver: 'Hacer la prueba entera' },
+  'ciento-veinte-ceros': { tit: 'Mueve lo que quieras', txt: 'Llevas los dos bandos. Empiezan las blancas: hay 20 jugadas para elegir.', libre: true, ver: 'Ver todas las partidas' },
+};
+const ORDEN = Object.keys(RETOS), CUENTA = [20, 400, 8902, 197281];
+const lee = (k, x) => { try { return JSON.parse(localStorage.getItem(k)) ?? x; } catch { return x; } }, guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin memoria también va */ } };
+const hechos = new Set([].concat(lee('cacharros.ajedrez', [])));
+
+// Tablero
+const tab = $('.tablero'), casillas = {}, NS = 'http://www.w3.org/2000/svg';
+let ch = new Chess(), id, r, sel = null, fin = false, ocupado = false, pistas = 0, foco = 'e4', turno = 0, busca = null, hechas = [];
+for (let f = 8; f; f--) for (const c of 'abcdefgh') { const b = document.createElement('button'), n = c + f; b.type = 'button'; b.className = 'c' + (('abcdefgh'.indexOf(c) + f) % 2 ? ' o' : ''); b.dataset.c = n; b.tabIndex = -1; casillas[n] = b; tab.append(b); }
+const dibujo = p => { const w = p.color === 'w', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 100 100'); const t = (d, a) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); for (const k in a) e.setAttribute(k, a[k]); s.append(e); };
+  t(DIBUJO[p.type].c, { fill: w ? '#fff' : '#101a40', stroke: w ? '#101a40' : '#fff', 'stroke-width': w ? 4.5 : 3, 'stroke-linejoin': 'round' }); t(DIBUJO[p.type].l, { fill: 'none', stroke: w ? '#101a40' : '#dfe6ff', 'stroke-width': 3.5, 'stroke-linecap': 'round' }); return s; };
+const pinta = (tapado = false) => { for (const n in casillas) { const p = ch.get(n), b = casillas[n]; b.className = b.className.split(' ').filter(x => x === 'c' || x === 'o').join(' '); b.replaceChildren(); if (p && !tapado) b.append(dibujo(p)); b.setAttribute('aria-label', n + (p && !tapado ? `, ${NOMBRE[p.type][0]} ${deColor(p)}` : '')); b.tabIndex = n === foco ? 0 : -1; } };
+const di = (t, x) => { $('#tit').textContent = t; $('#txt').textContent = x; };
+const limpia = (...k) => Object.values(casillas).forEach(b => b.classList.remove(...k));
+const marcaPlanilla = () => document.querySelectorAll('.planilla li').forEach(li => { const h = hechos.has(li.dataset.reto); li.classList.toggle('hecho', h); if (li.dataset.reto === id) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); $(`[data-reto="${li.dataset.reto}"] .oculto`)?.remove(); if (h) li.firstElementChild.insertAdjacentHTML('beforeend', '<em class="oculto">, hecho</em>'); });
+
+function abre(k) {
+  id = k; r = RETOS[k]; turno++; sel = null; fin = ocupado = false; pistas = 0; busca = null; hechas = [];
+  ch = r.memoria ? new Chess(POSICIONES[Math.random() * POSICIONES.length | 0].f + ' w - - 0 1') : new Chess(r.fen);
+  foco = 'e2'; pinta(r.memoria); di(r.tit, r.txt);
+  $('#ver').className = 'hilo'; $('#ver').textContent = 'Ir a la demo'; $('#sig').hidden = true; $('#ver').href = `../${k}/`; $('#mira').hidden = !r.memoria; $('#pista').hidden = !r.va; $('#pista').textContent = 'Dame una pista'; marcaPlanilla();
+}
+const logra = (t, x) => { fin = true; hechos.add(id); guarda('cacharros.ajedrez', [...hechos]); marcaPlanilla(); di(t, x); $('#ver').className = 'boton'; $('#ver').textContent = r.ver; $('#sig').hidden = false; $('#pista').hidden = $('#mira').hidden = true; };
+
+// Una pieza que se desliza de una casilla a otra
+async function desliza(de, a) { if (quieto.matches) return; const s = casillas[de].firstElementChild, A = casillas[de].getBoundingClientRect(), B = casillas[a].getBoundingClientRect(); if (!s) return; casillas[de].style.zIndex = 5; await s.animate([{ transform: 'none' }, { transform: `translate(${B.x - A.x}px,${B.y - A.y}px)` }], { duration: 300, easing: 'ease-in-out' }).finished; casillas[de].style.zIndex = ''; }
+const corona = (de, a) => ch.get(de)?.type === 'p' && '18'.includes(a[1]) ? 'q' : undefined;
+async function juega(de, a, arrastrada) {
+  const t = turno, legal = ch.moves({ square: de, verbose: true }).some(m => m.to === a); sel = null; limpia('sel', 'va', 'pista');
+  if (!legal) { di(r.tit, `Ahí no puede ir ${NOMBRE[ch.get(de).type][1]}.`); return; }
+  if (r.va && de + a !== r.va) { di(r.casi, `Prueba otra cosa. ${pistas ? '' : 'Si no la ves, pide una pista.'}`); casillas[a].classList.add('mal'); setTimeout(() => t === turno && limpia('mal'), 700); return; }
+  ocupado = true; if (!arrastrada) await desliza(de, a); if (t !== turno) return;
+  ch.move({ from: de, to: a, promotion: corona(de, a) }); hechas.push(de + a); foco = a; pinta(); casillas[de].classList.add('ult'); casillas[a].classList.add('ult'); ocupado = false;
+  if (r.libre) return cuenta();
+  if (r.sigue) { ocupado = true; for (const m of r.sigue) { await espera(650); if (t !== turno) return; const x = m.slice(0, 2), y = m.slice(2); await desliza(x, y); if (t !== turno) return; ch.move({ from: x, to: y }); pinta(); casillas[x].classList.add('ult'); casillas[y].classList.add('ult'); } ocupado = false; }
+  if (ch.isCheckmate()) for (const n in casillas) { const p = ch.get(n); if (p?.type === 'k' && p.color === 'b') { casillas[n].offsetWidth; casillas[n].classList.add('caido'); } }
+  logra(r.bien, r.luego);
+}
+function cuenta() { const n = hechas.length, c = CUENTA[n - 1].toLocaleString('es-ES', { useGrouping: 'always' });
+  if (n < 4) di(`Una de ${c}`, n === 1 ? 'Ahora contestan las negras. Muévelas tú también.' : `Cada jugada lo multiplica. ${n === 2 ? 'Otra vez blancas.' : 'La última, con negras.'}`);
+  else { $('#ver').href = `../ciento-veinte-ceros/?partida=${hechas.join('-')}`; logra(`Una de ${c}`, 'Y solo van cuatro jugadas. Mira dónde está la tuya entre todas las demás.'); $('#ver').textContent = 'Buscar mi partida'; } }
+
+// Memoria
+$('#mira').onclick = async () => { const t = turno; $('#mira').hidden = true; ocupado = true; pinta(); for (let s = 5; s; s--) { di(String(s), 'Mira bien.'); await new Promise(f => setTimeout(f, 1000)); if (t !== turno) return; }
+  const todas = Object.keys(casillas).map(n => [n, ch.get(n)]).filter(x => x[1]), una = todas.filter(([, p]) => 'qkrbn'.includes(p.type) && todas.filter(([, q]) => q.type === p.type && q.color === p.color).length === 1), dif = una.filter(([, p]) => p.type !== 'k'); busca = (dif.length ? dif : una)[Math.random() * (dif.length || una.length) | 0];
+  pinta(true); ocupado = false; di(`¿Dónde estaba ${NOMBRE[busca[1].type][1]} ${deColor(busca[1])}?`, 'Toca su casilla.'); };
+const responde = n => { const [b, p] = busca, bien = n === b; busca = null; pinta(); casillas[b].classList.add('bien'); if (!bien) casillas[n].classList.add('mal'); const l = Math.max(Math.abs(n.charCodeAt(0) - b.charCodeAt(0)), Math.abs(n[1] - b[1])); logra(bien ? '¡Ahí mismo!' : l === 1 ? 'Por una casilla' : 'No, estaba en la verde', 'Eso era una pieza. ¿Y si tuvieras que ponerlas todas?'); };
+
+// Tocar, arrastrar o teclado: las tres llegan aquí
+const puede = n => { const p = ch.get(n); return p && !fin && !ocupado && !r.memoria && p.color === ch.turn(); };
+const coge = n => { limpia('sel', 'va'); sel = n; casillas[n].classList.add('sel'); ch.moves({ square: n, verbose: true }).forEach(m => casillas[m.to].classList.add('va')); if (!ch.moves({ square: n }).length) di(r.tit, `${NOMBRE[ch.get(n).type][1].replace(/^./, c => c.toUpperCase())} no tiene adónde ir.`); };
+const toca = n => { if (busca) return responde(n); if (sel && sel !== n && !puede(n)) return juega(sel, n); if (sel === n) { sel = null; return limpia('sel', 'va'); } if (puede(n)) coge(n); };
+const bajo = e => document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList?.contains('c'))?.dataset.c;
+let mano = null;
+tab.addEventListener('pointerdown', e => { const n = bajo(e); if (!n || e.button || mano) return; mano = { n, x: e.clientX, y: e.clientY, ya: sel === n, puede: puede(n) }; tab.setPointerCapture(e.pointerId); if (mano.puede) coge(n); });
+tab.addEventListener('pointermove', e => { if (!mano?.puede) return; if (!mano.v) { if (Math.hypot(e.clientX - mano.x, e.clientY - mano.y) < 7) return; const b = casillas[mano.n].getBoundingClientRect(), v = mano.v = casillas[mano.n].firstElementChild.cloneNode(true); v.setAttribute('class', 'vuela'); v.style.width = v.style.height = b.width * 1.25 + 'px'; mano.l = b.width * 1.25; document.body.append(v); casillas[mano.n].firstElementChild.style.opacity = .25; } mano.v.style.left = e.clientX - mano.l / 2 + 'px'; mano.v.style.top = e.clientY - mano.l * .72 + 'px'; });
+const suelta = e => { if (!mano) return; const m = mano; mano = null; if (m.v) { m.v.remove(); const s = casillas[m.n].firstElementChild; if (s) s.style.opacity = ''; const a = e.type === 'pointerup' && bajo(e); if (a && a !== m.n) juega(m.n, a, true); return; } if (e.type !== 'pointerup') return; if (m.puede) { if (m.ya) toca(m.n); } else toca(m.n); };
+tab.addEventListener('pointerup', suelta); tab.addEventListener('pointercancel', suelta);
+tab.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; const n = document.activeElement.dataset.c; if (!n) return; if (e.key === 'Escape') { sel = null; limpia('sel', 'va'); } if (!d) return; e.preventDefault(); const c = String.fromCharCode(n.charCodeAt(0) + d[0]) + (+n[1] + d[1]); if (casillas[c]) { casillas[n].tabIndex = -1; casillas[c].tabIndex = 0; foco = c; casillas[c].focus(); } });
+tab.addEventListener('click', e => { if (e.detail === 0 && e.target.dataset.c) toca(e.target.dataset.c); });   // Intro y espacio
+tab.addEventListener('contextmenu', e => e.preventDefault());
+tab.addEventListener('touchmove', e => e.preventDefault(), { passive: false });   // sin inercia: si no, se come el toque siguiente
+
+$('#pista').onclick = () => { if (!r.va || fin || ocupado) return; const de = r.va.slice(0, 2), a = r.va.slice(2); limpia('pista'); pistas++; const p = NOMBRE[ch.get(de).type][1]; casillas[pistas === 1 ? de : a].classList.add('pista'); if (pistas > 1) { coge(de); di(r.tit, `Lleva ${p} de ${de} a ${a}.`); pistas = 1.5; } else { di(r.tit, `Es cosa de ${p}.`.replace('de el ', 'del ')); $('#pista').textContent = '¿Y adónde va?'; } };
+$('#sig').onclick = () => { abre(ORDEN[(ORDEN.indexOf(id) + 1) % ORDEN.length]); };
+document.querySelectorAll('.planilla li').forEach(li => { const a = li.firstElementChild, b = document.createElement('button'); b.type = 'button'; b.textContent = a.textContent; b.onclick = () => abre(li.dataset.reto); a.replaceWith(b); });   // sin JS son enlaces a las demos
+// La portada marca con ✓ lo que se abre desde aquí
+document.addEventListener('click', e => { const m = e.target.closest?.('a')?.getAttribute('href')?.match(/^\.\.\/([a-z-]+)\//); if (m) guarda('cacharros.abiertos', [...new Set([...[].concat(lee('cacharros.abiertos', [])), m[1]])]); });
+abre(ORDEN.find(k => !hechos.has(k)) || ORDEN[0]);
+</script>
+</body>
+</html>

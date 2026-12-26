@@ -60,6 +60,7 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 | Demo | Qué es |
 |---|---|
+| [La mesa de ajedrez](https://chuchivic.github.io/cacharros/ajedrez/) ([código](ajedrez/)) | La página de la sección, con las seis a la vista. Cuatro partidas reales a falta del último golpe, que das tú en el tablero, y una prueba corta de las otras dos demos. Usa las reglas (chess.js) de `inmortal/lib/` y las piezas de `cinco-segundos/js/`. |
 | [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
 | [La Inmortal](https://chuchivic.github.io/cacharros/inmortal/) ([código](inmortal/)) | La partida Anderssen–Kieseritzky de 1851 en 3D, a la luz de dos velas que se consumen con las piezas. Se mueve con el scroll. |
 | [Una noche en la Ópera](https://chuchivic.github.io/cacharros/opera/) ([código](opera/)) | La partida de Morphy en la ópera de París, 1858, vista desde el palco en 3D. Cada pieza blanca que sale suma un instrumento a la orquesta. Se mueve con el scroll. |
