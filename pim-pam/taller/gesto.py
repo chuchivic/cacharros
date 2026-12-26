@@ -280,18 +280,18 @@ def brazo(s, golpes, R0, X0, its=25):
         x9 = x9 + jn.array([o[0], 0, o[1]]); g14 = g9 @ ex(q[..., :3]); x14 = x9 + g9 @ s.OFF[14]; g17 = g14 @ ex(q[..., 3:6]); x17 = x14 + g14 @ s.OFF[17]; g19 = g17 @ ex((q[..., 6:7] - b['flex0D']) * bi); x19 = x17 + g17 @ s.OFF[19]; g21 = g19 @ ex(q[..., 7:8] * e) @ ex(q[..., 8:9] * s.dR + q[..., 9:] * s.dN); x21 = x19 + g19 @ s.OFF[21]; return g14, x14, g17, x17, g19, x19, g21, x21
     sp9 = [CubicSpline(s.tt, np.asarray(a)) for a in (G9, X9)]; P9 = [[(np.array(f(g['t'], k))) for f in sp9 for k in (0, 1)] for g in golpes]
     def res(x):
-        o = x[-2:]; C = x[:-2].reshape(-1, m); q = B @ C; oo = jn.array([o[0], 0, o[1]]); g14, x14, g17, x17, g19, x19, g21, x21 = cad(q, G9, X9, o); r = [o * .6]; cen = x21 + g21 @ s.dePala; ej = g21 @ s.AM
+        o = x[-2:]; C = x[:-2].reshape(-1, m); q = B @ C; oo = jn.array([o[0], 0, o[1]]); g14, x14, g17, x17, g19, x19, g21, x21 = cad(q, G9, X9, o); r = [o * 10]; cen = x21 + g21 @ s.dePala; ej = g21 @ s.AM
         for p, k, w in ((x19, 19, .7), (x21, 21, .8)): r.append(((p - X0[:, k] - oo) * wf * w).ravel())
-        r.append(((g21 - R0[:, 21]) * wf[..., None] * 1.2).ravel()); r.append(((q - Q0) * wf * .3).ravel()); r.append(((q[:, 3:7] - Q0[:, 3:7]) * .12).ravel())
+        r.append(((g21 - R0[:, 21]) * wf[..., None] * 1.2).ravel()); r.append(((q - Q0) * wf * .3).ravel()); r.append(((q[:, 3:7] - Q0[:, 3:7]) * .45).ravel())
         for p, w in ((x19, .9), (x21, .9), (cen, .45)): r.append(((p[2:] - 2 * p[1:-1] + p[:-2]) * hz * hz * .0011 * w).ravel())
         r.append((jn.diff(q, 2, axis=0) * hz * hz * cst * .0045).ravel()); r.append((jn.diff(q, 3, axis=0) * hz**3 * cst * .000054).ravel())
         for k, g in enumerate(golpes):
             def f(c, g9, x9): h = cad(c, g9, x9, o); return h[6] @ s.AM, h[7] + h[6] @ s.dePala + h[6] @ s.AM @ s.CL
             a = P9[k]; (E_, p), (_, vv) = jax.jvp(f, (s.Bg[k] @ C, a[0], a[2]), (s.Bd[k] @ C, a[1], a[3])); r += [((E_ - g['R']) * 42).ravel(), (p - g['p'] - g['R'] @ s.CL) * 60, (vv - g['V']) * .6]
-        d = (jn.swapaxes(g21, -1, -2) @ un(x21 - x19)[..., None])[..., 0]; ext = jn.arctan2(d @ s.dN, d @ s.dF); ra = jn.arctan2(-(d @ s.dR), d @ s.dF); r += [jn.minimum(ra + .5, 0) * 30, jn.maximum(ra - .25, 0) * 6, jn.maximum(ext - .95, 0) * 8, jn.minimum(ext + .15, 0) * 8]
-        for g in golpes: i = int(round((g['t'] - s.tt[0]) * hz)); r += [jn.array([(ra[i] + .42) * 8, (ext[i] - .5) * 4, (q[i, 6] - .55) * 3, q[i, 7] * 1.5])]
+        d = (jn.swapaxes(g21, -1, -2) @ un(x21 - x19)[..., None])[..., 0]; ext = jn.arctan2(d @ s.dN, d @ s.dF); ra = jn.arctan2(-(d @ s.dR), d @ s.dF); r += [jn.minimum(ra + .5, 0) * 30, jn.maximum(ra - .25, 0) * 6, jn.maximum(ext - .95, 0) * 8, jn.minimum(ext - .05, 0) * 10]
+        for g in golpes: i = int(round((g['t'] - s.tt[0]) * hz)); r += [jn.array([(ra[i] + .42) * 8, (ext[i] - .5) * 22, (q[i, 6] - Q0[i, 6]) * 6, q[i, 7] * 1.5])]
         tw = q[:, 3:6] @ b['eBD']; r += [jn.minimum(q[:, 6] - .25, 0) * 8, jn.maximum(jn.abs(q[:, 7]) - 1.2, 0) * 8, jn.maximum(jn.abs(tw) - .9, 0) * 4, tw * .1]
-        br = (jn.swapaxes(G9, -1, -2) @ un(x19 - x17)[..., None])[..., 0]; cr = jn.cross(jn.tile(brz0, (n, 1)), br); an = jn.arctan2(jn.sqrt((cr * cr).sum(-1) + 1e-9), br @ brz0); r.append(((q[:, :3] - un(cr) * an[:, None] * .20) * 1.5).ravel())
+        br = (jn.swapaxes(G9, -1, -2) @ un(x19 - x17)[..., None])[..., 0]; cr = jn.cross(jn.tile(brz0, (n, 1)), br); an = jn.arctan2(jn.sqrt((cr * cr).sum(-1) + 1e-9), br @ brz0); r.append(((q[:, :3] - Q0[:, :3]) * 5).ravel())
         X = jn.array(X0) + oo
         def cap(p, a, b_, R): u_ = b_ - a; t = jn.clip(((p - a) * u_).sum(-1) / ((u_ * u_).sum(-1) + 1e-9), 0, 1); di = p - a - u_ * t[:, None]; return jn.sqrt((di * di).sum(-1) + 1e-9) - R
         for p, x_ in ((cen, .55), (cen + ej[..., 1] * .8, .15), (cen - ej[..., 1] * .5, .4), (x21, .35), ((x21 + x19) / 2, .35)):
@@ -314,35 +314,17 @@ def brazo(s, golpes, R0, X0, its=25):
     R[:, 23] = R[:, 19] @ np.array(ex(.55 * q[:, 7:8] * e)); X[:, 23] = X[:, 19] + R[:, 19] @ s.OFF[23]; print('  brazo listo, coste %.1f; el jugador se corre' % c, o.round(2)); return R, X
 
 
-def despeja(s, R, X):
-    """si el brazo libre toca la mesa, se levanta desde el hombro lo justo"""
-    ix_ = (16, 18, 20, 22); falta = np.zeros(s.n); eje = np.zeros((s.n, 3))
-    def dist(P): e = np.abs(P - [-23.4, -3.82, 13.93]) - [13.7, .13, 7.63]; return np.linalg.norm(np.maximum(e, 0), axis=-1) + np.minimum(e.max(-1), 0)
-    for i in range(s.n):
-        a = np.cross(X[i, 18] - X[i, 16], [0, 1, 0]); eje[i] = a / np.linalg.norm(a)
-        for g in np.arange(0, .9, .03):
-            M = Rot.from_rotvec(eje[i] * g).as_matrix(); P = X[i, 16] + (X[i, list(ix_)] - X[i, 16]) @ M.T; L = np.concatenate([P[0] + (P[1] - P[0]) * np.linspace(.3, 1, 6)[:, None], P[1] + (P[2] - P[1]) * np.linspace(0, 1.35, 9)[:, None]])
-            if dist(L).min() > .45: break
-        falta[i] = g
-    k = np.maximum(gaussian_filter1d(maximum_filter1d(falta, 19), 7, mode='nearest'), 0)
-    for i in np.where(k > 1e-4)[0]:
-        M = Rot.from_rotvec(eje[i] * k[i]).as_matrix(); P = X[i, 16].copy()
-        for j in ix_: X[i, j] = P + M @ (X[i, j] - P); R[i, j] = M @ R[i, j]
-    print('  el brazo libre se levanta %.0f°' % np.degrees(k.max())); return R, X
-
-
 def calcula(E, bola, quien, its=60):
     """el movimiento de quien (0, el que ataca; 1, el que devuelve): giros de mundo sobre el reposo, y sitio de cada hueso.
-    Primero el cuerpo entero, con la pala girada 20° sobre su cara, que es como mejor empuja; luego el brazo solo, con la pala en su sitio"""
-    a = 20 * g2r; Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]); CL = np.array(bola['CL']); gR = E['gR'] @ Rz; gp = E['gp'] + E['gR'] @ CL - gR @ CL
+    El cuerpo es el del partido real (cuerpo.npz) y no se toca; solo se recoloca el brazo de la pala alrededor de cada golpe"""
+    a = 30 * g2r; Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]); CL = np.array(bola['CL']); gR = E['gR'] @ Rz; gp = E['gp'] + E['gR'] @ CL - gR @ CL
     s, golpes, cl, F0, FY, mira, x0 = prepara({**E, 'gR': gR, 'gp': gp}, bola, quien); f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cuerpo.npz')
-    if os.path.exists(f):  # el cuerpo elegido; sin este fichero se calcula otro parecido
+    if os.path.exists(f):  # el del partido; sin este fichero se calcula otro distinto
         z = np.load(f); G = Rot.from_quat(z['giros'][quien].reshape(-1, 4) / 32767).as_matrix().reshape(s.n, 24, 3, 3); X = np.zeros((s.n, 24, 3)); X[:, 0] = z['cadera'][quien]
         for j in range(1, 24): X[:, j] = X[:, s.PA[j]] + G[:, s.PA[j]] @ s.OFF[j]
     else: x = resuelve(s, golpes, cl, F0, FY, mira, its=its, x0=x0); G, X = map(np.array, s.fk(jn.array(s.B @ s.desarma(x)[0])))
     for g in golpes: k = int(np.argmin(abs(E['gt'] - g['t']))); g['R'], g['p'] = E['gR'][k], E['gp'][k]
     G, X = brazo(s, golpes, G, X)
-    if quien == 1: G, X = despeja(s, G, X)
     ej, cen = map(np.array, s.pala(G, X)); u = lambda v: v / np.linalg.norm(v)
     for g in golpes: i = int(round((g['t'] - s.tt[0]) * s.hz)); d = G[i, 21].T @ u(X[i, 21] - X[i, 19]); print('  golpe %.2f' % g['t'], 'la pala se va %.2f dm; muñeca %.0f° atrás y %.0f° caída, codo %.0f°' % (np.linalg.norm(cen[i] - g['p']), np.arctan2(d @ s.dN, d @ s.dF) / g2r, np.arctan2(d @ s.dR, d @ s.dF) / g2r, np.arccos(u(X[i, 19] - X[i, 17]) @ u(X[i, 21] - X[i, 19])) / g2r))
     print('  suela más honda %.2f dm' % (np.array(s.pies(jn.array(G), jn.array(X)))[..., 1].min() - s.SUE)); return G, X

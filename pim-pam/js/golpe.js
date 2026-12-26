@@ -22,13 +22,13 @@ const SIM = choca(), n = SIM.H.length - 1; export const CON = SIM.dura, SALE = v
 const lee = t => { const x = lim(t / SIM.dt, 0, n - .001), i = x | 0, f = x - i; return SIM.H[i].map((v, k) => v + (SIM.H[i + 1][k] - v) * f) };
 export const PARA = SIM.H.findIndex(h => h[3] > 0) * SIM.dt; const A0 = lee(PARA)[4], A1 = lee(CON)[4];
 /* ---- la pala: un giro que en el contacto lleva justo la velocidad que pide la simulación ---- */
-const Z = Nn, H = (() => { const h = [.05, .30, .95]; return v3.uni(v3.res(h, v3.esc(Z, v3.dot(h, Z)))) })(), K = v3.cruz(Z, H), fi = 60 * Math.PI / 180, c = Math.cos(fi), s = Math.sin(fi);
+const Z = Nn, H = (() => { const h = [.05, .30, .95]; return v3.uni(v3.res(h, v3.esc(Z, v3.dot(h, Z)))) })(), K = v3.cruz(Z, H), fi = 50 * Math.PI / 180, c = Math.cos(fi), s = Math.sin(fi);
 const X = v3.sum(v3.esc(H, c), v3.esc(K, s)), Y = v3.sum(v3.esc(H, -s), v3.esc(K, c));
 /* CL: dónde pega, en la hoja. Tl y Ml: hacia arriba y hacia el jugador, vistos desde la pala */
 export const CL = [-.10, .08, .072], Tl = [v3.dot(X, Tt), v3.dot(Y, Tt), 0], Ml = [X[2], Y[2], 0]; const R = .2;
 const P0 = v3.res(v3.esc(Z, -R), v3.sum(v3.sum(v3.esc(X, CL[0]), v3.esc(Y, CL[1])), v3.esc(Z, CL[2])));
 /* GIRA: cómo gira la mano al pegar (rad/s), de taller/gesto.py. De ahí sale el eje: el que da en la goma la velocidad de la simulación */
-const GIRA = [13.5, 35.6, 2.2], VP = v3.esc(SIM.pala, 10), w = v3.res(GIRA, v3.esc(VP, v3.dot(GIRA, VP) / v3.dot(VP, VP))), W = v3.lar(w), EJE = v3.uni(w), PIV = v3.res(v3.esc(Z, -R), v3.esc(v3.cruz(VP, w), 1 / (W * W))), AM = .8;
+const GIRA = [20.5, 41, 30.7], VP = v3.esc(SIM.pala, 10), w = v3.res(GIRA, v3.esc(VP, v3.dot(GIRA, VP) / v3.dot(VP, VP))), W = v3.lar(w), EJE = v3.uni(w), PIV = v3.res(v3.esc(Z, -R), v3.esc(v3.cruz(VP, w), 1 / (W * W))), AM = .8;
 export function pala(t) { const a = AM * Math.tanh(W * t / AM), G = mat.eje(EJE, a), g = v => mat.gira(G, v), x = g(X), y = g(Y), z = g(Z), p = v3.sum(PIV, g(v3.res(P0, PIV))); return { x, y, z, p, va: W * (1 - Math.tanh(W * t / AM) ** 2), en: q => v3.sum(p, v3.sum(v3.sum(v3.esc(x, q[0]), v3.esc(y, q[1])), v3.esc(z, q[2]))) } }
 const loc = (a, b) => [CL[0] + Tl[0] * a, CL[1] + Tl[1] * a, CL[2] + b];
 /* lo que se hunde la goma y lo que se aplasta la pelota; el resto lo cede la madera */

@@ -57,24 +57,20 @@ De pie, el móvil lleva otros planos al principio y al final.
 - La pelota entra a 5,3 m/s con 32 vueltas por segundo. El giro se para a los 0,44 ms y sale al revés, con 117, a 23 m/s. En el contacto solo da una décima de vuelta: el giro se ve justo después.
 - Las velocidades de entrada y salida son las del punto real, según el ajuste de `taller/punto.py` (los autores de TT4D estiman la salida en 20 m/s). El efecto de salida no: TT4D estima 55 vueltas por segundo, y aquí se usan las 117 que [Kidokoro y otros (2022)](https://katalog.lib.cas.cz/KNAV/EdsRecord/edsair,edsair.doi.dedup.....9a599a75e924c989a2c8cefc2f2c9f89) midieron de media en topspines de derecha. El vuelo sigue siendo el del punto real.
 - El ángulo de la pala es una elección. Con un contacto en un solo punto, esa velocidad y ese giro pedirían una pala menos tumbada, de unos 30°. Para que cuadre con 52°, parte del empuje viene del borde del hoyo que la pelota hace en la goma, y ese empuje no da giro. Esa parte, las constantes del muelle y la velocidad de la pala (20,4 m/s) están ajustadas: no son medidas.
-- Al tocar la pelota, la muñeca va doblada unos 31° hacia atrás y cae unos 24° hacia el meñique, con el codo a 40°. La pala sigue la línea del brazo y apunta hacia un lado. En siete jugadores de primer nivel, [Bańkosz y Winiarski (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7238326/) miden 48° de muñeca de media, entre 6° y 89° según quién, y 44° de codo.
+- Al tocar la pelota, la muñeca va doblada unos 31° hacia atrás y cae unos 30° hacia el meñique, con el codo a 50°. La pala va muy tumbada, con la punta hacia un lado y algo adelantada. En siete jugadores de primer nivel, [Bańkosz y Winiarski (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7238326/) miden 48° de muñeca de media, entre 6° y 89° según quién, y 44° de codo.
 - La caída hacia el meñique es más de lo medido: en [otro estudio](https://pmc.ncbi.nlm.nih.gov/articles/PMC7459798/) son unos 15°. Es lo que hace falta para que una pala tan tumbada llegue a este brazo.
-- El tronco también se inclina más que en ese estudio.
 - Cómo se reparte el hundimiento entre la goma, la pelota y la madera, el temblor de después y el polvo están puestos a ojo.
 - Los arcos que se abren desde el golpe son el sonido, a 343 m/s y en la misma escala de tiempo.
 - «Su cerebro todavía no lo sabe» sale entre 3,5 y 12 ms después del golpe. Un toque en la muñeca tarda unos 20 ms en llegar a la corteza ([potenciales evocados](https://en.wikipedia.org/wiki/Somatosensory_evoked_potential)).
 
 ## Los jugadores
 
-- Del punto real salen la pelota, cuándo y dónde le pega cada uno y por dónde anda. El cuerpo no: los datos vienen de un vídeo de una sola cámara, tiemblan y repiten fotogramas.
-- El cuerpo lo calcula `taller/gesto.py`. Busca el movimiento más suave en el que la pala pasa por la pelota con su inclinación y su velocidad, los pies pisan sin resbalar y nada se atraviesa.
-- Por el camino pasa por posturas medidas en jugadores de primer nivel: los ángulos y los tiempos del armado, el golpe y el final, de [Bańkosz y Winiarski (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7238326/) y de [otro estudio suyo](https://pmc.ncbi.nlm.nih.gov/articles/PMC7459798/). No los clava: son una guía. El reparto exacto entre ellos está ajustado a ojo.
-- El cuerpo elegido está guardado en `taller/cuerpo.npz`, y encima se calcula solo el brazo de la pala. Sin ese fichero sale un cuerpo parecido, pero no el mismo.
-- El golpe sube desde el suelo: primero la cadera, luego los hombros y al final el brazo y la muñeca. La clavícula acompaña al brazo.
-- La cabeza sigue la pelota, se queda quieta en el golpe y después sube la vista hacia la mesa. Es lo que [Shinkai y otros (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9152157/) vieron en jugadores expertos.
-- En los golpes, la pala lleva la velocidad y la inclinación que pide la pelota; los datos no traen la pala. El agarre es el clásico, sacado de fotos: el índice va por el borde de una goma y el pulgar se apoya en la otra. En cada golpe la muñeca se carga hacia atrás y se suelta.
+- El movimiento es el del punto: las rotaciones de 22 articulaciones por jugador, a 30 fotogramas por segundo, suavizadas y pasadas a 120.
+- Los datos salen de un vídeo de una sola cámara, y la posición del cuerpo baila hasta medio metro. Está corregida: los pies casi no resbalan y la mano llega a la pelota en cada golpe.
+- Ese cuerpo está guardado en `taller/cuerpo.npz` y no se toca. `taller/gesto.py` solo recoloca el brazo de la pala, para que en cada golpe la muñeca quede en un ángulo posible. Sin ese fichero calcula otro movimiento distinto.
+- En los golpes, la pala lleva la velocidad y la inclinación que pide la pelota; los datos no traen la pala. El agarre es el clásico, sacado de fotos: el índice va por el borde de una goma y el pulgar se apoya en la otra. Entre golpe y golpe, la hoja sigue al antebrazo (unos 20°); en cada golpe la muñeca se carga hacia atrás y se suelta.
 - El vuelo sigue las leyes del aire y del efecto, ajustado a la pelota vista: se aparta de ella unos 5 a 11 cm.
-- Los datos acaban medio segundo después del golpe. Lo que pasa luego, los botes y cómo se recogen los dos, es inventado, y también los pasos de cada uno.
+- Los datos acaban medio segundo después del golpe. Lo que pasa luego, los botes y cómo se recogen los dos, es inventado.
 
 ## Archivos
 
@@ -103,4 +99,4 @@ python3 taller/pinceladas.py mano.npz mano_cuerpo.npz
 ## Material ajeno
 
 - La mano y los cuerpos parten de la malla base de MakeHuman (CC0).
-- El punto sale de [TT4D](https://github.com/Nimsi123/tt4d) (Rahmanian y otros, 2026), con licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es): los últimos golpes del clip `32iAEvEyTmw_296410_297020`. `js/punto.js` son datos suyos modificados, y `datos/jugadores.*` se calcula a partir de ellos, así que llevan esa misma licencia: se pueden compartir citando la fuente, sin uso comercial.
+- El punto sale de [TT4D](https://github.com/Nimsi123/tt4d) (Rahmanian y otros, 2026), con licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es): los últimos golpes del clip `32iAEvEyTmw_296410_297020`. `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` son datos suyos modificados, así que llevan esa misma licencia: se pueden compartir citando la fuente, sin uso comercial.
