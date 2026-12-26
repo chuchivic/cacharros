@@ -4,69 +4,64 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 **Ver todas:** https://chuchivic.github.io/cacharros/
 
-### Ponte delante
-
-| Demo | Qué es |
-|---|---|
-| [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Un bicho de plastilina copia tu cara por la cámara, toma a toma. Tu imagen no sale del aparato. |
-| [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
-| [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
-| [Cuenco](https://chuchivic.github.io/cacharros/cuenco/) ([código](cuenco/)) | Pones la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta. |
-| [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
-| [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
-
-### Toca la materia
+### Para tocar
 
 | Demo | Qué es |
 |---|---|
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
-| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)). |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
+| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)). |
+| [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
-
-### Mundos en marcha
-
-| Demo | Qué es |
-|---|---|
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
-| [Barrio](https://chuchivic.github.io/cacharros/barrio/) ([código](barrio/)) | San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera. |
 | [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
 | [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
 
-### Míralo por dentro
+### Para mirar
+
+| Demo | Qué es |
+|---|---|
+| [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
+| [Jardín de la tortuga](https://chuchivic.github.io/cacharros/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
+| [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
+| [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
+| [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
+| [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
+| [Barrio](https://chuchivic.github.io/cacharros/barrio/) ([código](barrio/)) | San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera. |
+| [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
+
+### Para entender
 
 | Demo | Qué es |
 |---|---|
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
-| [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [Eolípila](https://chuchivic.github.io/cacharros/eolipila/) ([código](eolipila/)) | Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz. |
 | [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
+| [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Siete experiencias de dibujo y pintura, en su propio repositorio: Trazo, Sin línea, Pensar a mano, El color inocente, ¿De qué color es lo blanco?, ¿Dónde pongo el limón? y Quedarse. Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
 
-### Siéntate y mira
+### Ajedrez
 
 | Demo | Qué es |
 |---|---|
+| [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
 | [La Inmortal](https://chuchivic.github.io/cacharros/inmortal/) ([código](inmortal/)) | La partida Anderssen–Kieseritzky de 1851 en 3D, a la luz de dos velas que se consumen con las piezas. Se mueve con el scroll. |
 | [Una noche en la Ópera](https://chuchivic.github.io/cacharros/opera/) ([código](opera/)) | La partida de Morphy en la ópera de París, 1858, vista desde el palco en 3D. Cada pieza blanca que sale suma un instrumento a la orquesta. Se mueve con el scroll. |
 | [La emboscada](https://chuchivic.github.io/cacharros/emboscada/) ([código](emboscada/)) | Capablanca contra Marshall, Nueva York, 1918, en 3D. Te atacan, y en las pausas buscas la jugada que te salva mientras cae el sol. Se mueve con el scroll. |
 | [Jaque desde la órbita](https://chuchivic.github.io/cacharros/orbita/) ([código](orbita/)) | La partida de 1970 entre la Soyuz 9 y la Tierra, en 3D y desde dentro de la nave. Las jugadas van y vienen por radio, y al otro lado del planeta no hay señal. Se mueve con el scroll. |
-| [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
-| [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
-| [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
-| [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
-| [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
-| [Jardín de la tortuga](https://chuchivic.github.io/cacharros/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
+| [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
 
-### Lápiz y papel
+### Con la cámara
 
 | Demo | Qué es |
 |---|---|
+| [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Un bicho de plastilina copia tu cara por la cámara, toma a toma. Tu imagen no sale del aparato. |
+| [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
-| [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
-| [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Siete experiencias de dibujo y pintura, en su propio repositorio: Trazo, Sin línea, Pensar a mano, El color inocente, ¿De qué color es lo blanco?, ¿Dónde pongo el limón? y Quedarse. Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
-| [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
+| [Cuenco](https://chuchivic.github.io/cacharros/cuenco/) ([código](cuenco/)) | Pones la mano delante de la cámara y te cae agua encima. Si juntas los dedos, aguanta. |
+| [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
+| [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
 
 ## Versiones de Oleaje
 
@@ -110,11 +105,33 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 - Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) y Alguien estuvo aquí, que puede usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
 
+## La portada
+
+[`index.html`](index.html), a mano y sin librerías. La lista de demos está escrita en el HTML, así que se ve entera sin JavaScript. El script lee esa lista y saca de ella la mesa, los cajones, el buscador y los filtros.
+
+- **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
+- **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
+- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio caben cinco en la fila.
+
 ## Añadir otra demo
 
 1. Crea una carpeta con su `index.html`. Usa rutas relativas (`./main.js`, no `/main.js`).
-2. Guarda una captura en `portada/nombre.jpg`.
-3. Añade su enlace en la sección que le toque de `index.html` y su fila en la tabla de esa sección. Cambia también el número de demos en `index.html`.
+2. Guarda una captura en `portada/nombre.jpg`, con el mismo nombre que la carpeta. Con eso ya funciona. Para que pese menos, haz también las dos versiones pequeñas:
+
+   ```bash
+   mkdir -p portada/recortes
+   magick portada/nombre.jpg -resize 720x720 -quality 76 portada/recortes/nombre.webp
+   magick portada/nombre.jpg -resize 230x230 -quality 74 portada/recortes/nombre-p.webp
+   ```
+
+   Si es un objeto y le quitas el fondo, guárdalo con transparencia y pon `data-forma="suelto"`: saldrá sin marco.
+3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo:
+
+   ```html
+   <li data-para="minuto" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
+   ```
+
+   Pon también su fila en la tabla de ese cajón, en este README.
 4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`.
 5. Para contar sus visitas, copia antes de `</head>` el script de GoatCounter de otra demo. Si usa la cámara, copia de `nadie/index.html` la política de seguridad y la línea de `../visitas.js` (ver «Estadísticas»).
 
