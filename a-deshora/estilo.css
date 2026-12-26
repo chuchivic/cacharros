@@ -10,16 +10,24 @@ main{position:fixed;inset:0;height:100vh;height:100dvh;padding-top:var(--h);disp
 #cuadro{position:relative;flex:none;aspect-ratio:var(--ar);width:min(100%,calc((100dvh - var(--h) - var(--pie) - 40px)*var(--ar)))}
 #lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none;outline:none;-webkit-touch-callout:none}
 [data-tecla] #lienzo:focus-visible{outline:3px solid var(--a);outline-offset:-3px}
-#pincel{position:absolute;translate:-50% -50%;border:2px solid var(--t);box-shadow:0 0 0 1px #0a1c21a0,inset 0 0 0 1px #0a1c2170;border-radius:50%;opacity:.8;pointer-events:none;transition:width .18s,height .18s,opacity .2s}
-#pincel.pinta{opacity:.42;width:calc(var(--d)*.86)!important;height:calc(var(--d)*.86)!important}
-#hora{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:700;font-size:30px;line-height:1;padding:7px 13px 9px;border-radius:13px 10px 14px 9px/10px 14px 9px 13px;background:var(--t);color:#1d2b2c;box-shadow:0 3px 14px #0006;font-variant-numeric:tabular-nums}
-#hora small{font-size:17px;font-weight:400;margin-right:.4em}
-#pie{width:100%;max-width:max(760px,calc((100dvh - var(--h) - var(--pie) - 40px)*var(--ar) + 40px));height:var(--pie);flex:none;padding:0 var(--r) var(--b) var(--l);display:grid;grid-template-columns:1fr auto;grid-template-areas:"voz fila" "h volver";gap:8px 32px;align-content:center;align-items:center}
-#voz{grid-area:voz;font-size:clamp(25px,2.5vw,34px);line-height:1.16;text-wrap:balance;min-height:2.32em;display:flex;align-items:center}
+#pincel{position:absolute;translate:-50% -50%;border:3px solid var(--t);background:rgb(var(--ph)/.42);box-shadow:0 0 0 1px #0a1c21a0,inset 0 0 0 1px #0a1c2170;border-radius:50%;pointer-events:none;transition:background .2s}
+#pincel.pinta{background:none;opacity:.55}
+#hora{position:absolute;left:0;top:0;pointer-events:none;font-weight:700;font-size:24px;line-height:1;padding:6px 11px 8px;border-radius:13px 10px 14px 9px/10px 14px 9px 13px;background:var(--t);color:#1d2b2c;box-shadow:0 3px 14px #0006;font-variant-numeric:tabular-nums}
+#pie{width:100%;max-width:max(760px,calc((100dvh - var(--h) - var(--pie) - 40px)*var(--ar) + 40px));height:var(--pie);flex:none;padding:0 var(--r) var(--b) var(--l);display:grid;grid-template-columns:1fr auto;grid-template-areas:"voz fila" "tira tira" "busca pata";gap:8px 32px;align-content:center;align-items:center}
+#voz{grid-area:voz;font-size:clamp(23px,2.2vw,31px);line-height:1.16;text-wrap:balance;min-height:2.32em;display:flex;align-items:center}
 #voz.cambia{animation:entra .45s both}@keyframes entra{from{opacity:0;translate:0 7px}}
-h1{grid-area:h;font-size:18px;font-weight:700;color:var(--s)}
+/* la tira de las horas: --m es el margen de los lados, para que el pomo no se salga */
+#tira{--m:36px;grid-area:tira;position:relative;height:74px;touch-action:none;cursor:pointer;-webkit-touch-callout:none}
+#cielo{position:absolute;inset:32px 0 4px;border-radius:15px 12px 16px 11px/12px 16px 11px 15px;border:2px solid #f5e8cd8c}
+#pomo{position:absolute;top:26px;height:50px;width:74px;left:calc(var(--m) + (100% - 2*var(--m))*var(--v,.125));translate:-50%;display:grid;place-items:center;padding-bottom:3px;font-size:25px;font-variant-numeric:tabular-nums;background:var(--t);color:#1d2b2c;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;box-shadow:0 2px 10px #0007}
+#marcas i{position:absolute;top:0;left:calc(var(--m) + (100% - 2*var(--m))*var(--h));translate:-50%;color:var(--a);transition:opacity .4s,scale .25s}
+#marcas svg,#busca svg{display:block;width:25px;height:25px;fill:currentColor}
+#marcas .azul,#busca .azul{color:#86b6f0}#marcas .aqui{scale:1.22}#marcas .ya{opacity:.18}
+#busca{grid-area:busca;display:flex;gap:9px}#busca i{color:var(--a);transition:opacity .4s,scale .4s}#busca i:not(.ya){opacity:.28}#busca .ya{scale:1.12}
+#pata{grid-area:pata;justify-self:end;display:flex;align-items:center;gap:18px}
+h1{font-size:18px;font-weight:700;color:var(--s)}
 .fila{grid-area:fila;display:flex;gap:10px}
-.volver{grid-area:volver;justify-self:end;color:var(--s);text-decoration:underline;text-underline-offset:4px;padding:6px 2px}
+.volver{color:var(--s);text-decoration:underline;text-underline-offset:4px;padding:6px 2px}
 button{font:400 18px/1.2 Averia,Georgia,serif;color:var(--t);background:#0000;border:2px solid #f5e8cd8c;border-radius:14px 11px 15px 10px/11px 15px 10px 14px;min-height:48px;padding:9px 17px 11px;cursor:pointer;touch-action:manipulation;white-space:nowrap;transition:background .2s,color .2s,opacity .2s}
 @media(hover:hover){button:not(:disabled):hover{background:#f5e8cd1f}}button:not(:disabled):active{background:var(--t);color:#1d2b2c}
 button:disabled{opacity:.42;cursor:default}
@@ -28,16 +36,18 @@ button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:3px solid var(--a);outline-offset:3px}
 .solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* de pie: el texto debajo, en columna */
-[data-forma=pie] #pie{grid-template-columns:1fr auto;grid-template-areas:"voz voz" "fila fila" "h volver";gap:10px 12px;height:auto;min-height:var(--pie)}
-[data-forma=pie] main{justify-content:flex-start;gap:0}[data-forma=pie] #pie{flex:1;align-content:space-evenly;padding-top:10px}
-[data-forma=pie] #voz{font-size:clamp(24px,6.6vw,38px);min-height:3.48em}@media(min-width:600px){[data-forma=pie] #voz{font-size:32px;min-height:2.32em}}
-[data-forma=pie] .fila{flex-wrap:nowrap;gap:8px}[data-forma=pie] button{flex:1 1 auto;padding-inline:8px;font-size:clamp(15.5px,4.3vw,20px)}
+[data-forma=pie] #pie{grid-template-areas:"voz voz" "tira tira" "fila fila" "busca pata";gap:8px 12px;height:auto;min-height:var(--pie)}
+[data-forma=pie] main{justify-content:flex-start;gap:0}[data-forma=pie] #pie{flex:1;align-content:space-evenly;padding-top:8px}
+[data-forma=pie] #cuadro{width:min(100%,calc((100dvh - var(--h) - var(--pie))*var(--ar)))}
+[data-forma=pie] #voz{font-size:clamp(21px,5.7vw,30px);min-height:3.48em}@media(min-width:600px){[data-forma=pie] #voz{min-height:2.32em}}
+[data-forma=pie] .fila{gap:8px}[data-forma=pie] button{flex:1 1 auto;padding-inline:8px;font-size:clamp(15.5px,4.3vw,20px)}
 /* tumbado: el texto al lado */
 [data-forma=lado] main{flex-direction:row;justify-content:flex-start;gap:0;padding-left:env(safe-area-inset-left);padding-top:0}
-[data-forma=lado] #cuadro{width:min(calc(100dvh*var(--ar)),calc(100% - 208px - env(safe-area-inset-right)))}
-[data-forma=lado] #pie{flex:1;width:auto;height:100%;padding:12px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 16px;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;grid-template-areas:"h volver" "voz voz" "fila fila";gap:6px 8px;align-content:stretch}
-[data-forma=lado] #voz{font-size:clamp(20px,2.75vw,25px)}[data-forma=lado] :is(h1,.volver){font-size:16px}
-[data-forma=lado] .fila{flex-direction:column;gap:7px}[data-forma=lado] button{min-height:44px;padding:6px 10px 8px;font-size:17px}
-@media(max-height:620px){[data-forma=pie] #cuadro{width:min(100%,calc((100dvh - var(--h) - 196px)*var(--ar)))}[data-forma=pie] #pie{gap:4px 8px;padding-top:4px;padding-inline:14px}[data-forma=pie] #voz{font-size:20px;min-height:2.32em}[data-forma=pie] button{min-height:44px;padding:6px 6px 8px}}
+[data-forma=lado] #cuadro{width:min(calc(100dvh*var(--ar)),calc(100% - max(286px,36%) - env(safe-area-inset-right)))}
+[data-forma=lado] #pie{flex:1;width:auto;height:100%;padding:8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 14px;grid-template-rows:auto 1fr auto auto;grid-template-areas:"busca pata" "voz voz" "tira tira" "fila fila";gap:6px 8px;align-content:stretch}
+[data-forma=lado] #voz{font-size:clamp(18px,2.5vw,23px)}[data-forma=lado] h1{display:none}[data-forma=lado] .volver{font-size:16px}
+[data-forma=lado] .fila{gap:6px}[data-forma=lado] button{flex:1 1 auto;min-height:44px;padding:6px 4px 8px;font-size:15px}
+@media(max-width:480px){#pata h1{display:none}}
+@media(max-height:620px){[data-forma=pie] #cuadro{width:min(100%,calc((100dvh - var(--h) - 272px)*var(--ar)))}[data-forma=pie] #pie{gap:2px 8px;padding:4px 14px 8px}[data-forma=pie] #voz{font-size:18px}[data-forma=pie] button{min-height:44px;padding:6px 6px 8px}}
 @media(max-width:359px){[data-forma=pie] .fila{gap:6px}[data-forma=pie] button{font-size:14.5px;padding-inline:3px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

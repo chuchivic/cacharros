@@ -15,4 +15,5 @@ const Sonido=(()=>{const b=$('#sonido');let c=null,sale,ruido,gp,gg,gd,noche=0,a
   return{tic,roce(v){if(!c)return;const t=c.currentTime;gp.gain.cancelScheduledValues(t);gp.gain.setTargetAtTime(Math.min(.10,.012+v*.004),t,.03);gp.gain.setTargetAtTime(0,t+.08,.06)},
     ambiente(n,a,d){noche=n;alba=a;dia=d;if(c)gd.gain.setTargetAtTime(.05*d,c.currentTime,.4)},
     /* cuando está todo: cinco notas, como una cuchara en cinco tazas */
+    halla(n){if(c){const f=523.25*Math.pow(2,[0,2,4,7,9,12][n-1]/12);nota(f,.06,1.1);nota(f*2.76,.012,.35)}},
     todo(){if(c)[523.25,659.25,783.99,987.77,1174.66].forEach((f,i)=>{nota(f,.06,1.9,i*.19);nota(f*2.76,.012,.5,i*.19)})}}})();
