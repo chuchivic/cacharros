@@ -1,4 +1,4 @@
-# A deshora (prueba, sin enlazar)
+# A deshora
 
 Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Eliges una hora en la tira, pintas, y ahí es esa hora. No hay nadie, pero se nota quién ha pasado. El plan de la experiencia completa está en [PLAN.md](PLAN.md).
 

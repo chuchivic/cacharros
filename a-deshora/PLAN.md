@@ -1,4 +1,4 @@
-# A deshora (en obras, sin enlazar)
+# A deshora
 
 Cada pincelada lleva su propia hora. No mueves una luz: pintas tiempo. Eliges una hora en una tira con las 24 y pintas con ella. (La primera versión cambiaba la hora arrastrando a los lados: no se entendía y a veces no respondía.) La misma mesa puede tener media sombra de las ocho y media de las once.
 
