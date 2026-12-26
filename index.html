@@ -35,8 +35,8 @@ a{color:inherit}
 .marco img{border:var(--b,9px) solid #fff;border-radius:5px}
 .vaso img{border-radius:6% 6% 16% 16%/4% 4% 10% 10%;border:calc(var(--b,9px)*.6) solid #ffffffd0;border-top:0}
 
-/* La mesa */
-.escena{position:relative;background:var(--pared);height:100vh;height:100svh;min-height:600px;max-height:980px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+/* La mesa. No llena la pantalla a propósito: por abajo asoma el primer cajón, cortado, y se ve que hay más */
+.escena{position:relative;background:var(--pared);--deja:142px;height:calc(100vh - var(--deja));height:calc(100svh - var(--deja));min-height:426px;max-height:900px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 .sitio{position:relative;z-index:3;margin:14px auto -9px;width:min(82vw,350px);pointer-events:none}
 .sitio .cosa{position:absolute;inset:0;transform-origin:50% 100%}
@@ -44,9 +44,10 @@ h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 .mueble{position:relative;background:var(--mueble);padding:0 var(--margen) 24px}
 .tabla{position:relative;margin:0 calc(-1*var(--margen));height:26px;background:var(--canto);border-bottom:7px solid var(--sombra)}
 .tabla::after{content:"";position:absolute;left:calc(50% - 120px);top:4px;width:240px;height:13px;border-radius:50%;background:var(--sombra)}
-.rotulo{padding:16px 0 18px;display:grid;justify-items:start;gap:4px}
-.rotulo h2{font-size:33px}
-.rotulo p{margin:0 0 10px;font-size:18px;min-height:2.8em;max-width:23em;text-wrap:balance}
+.rotulo{position:relative;padding:12px 0 10px}
+.rotulo h2{font-size:30px;min-height:60px;padding-right:136px;align-content:center;text-wrap:balance}
+.rotulo p{margin:4px 0 0;font-size:18px;min-height:2.8em;max-width:23em;text-wrap:balance}
+.rotulo .abrir{position:absolute;right:0;top:15px;padding:0 24px}
 .abrir{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:99px;background:#fff;color:#1d3fae;font:400 23px/1 "Lilita One",Impact,sans-serif;text-decoration:none}
 .hueco{display:none;position:relative;height:104px;background:var(--fondo);border-radius:7px;box-shadow:inset 0 14px 0 #0005}
 .js .hueco{display:block}
@@ -95,29 +96,33 @@ h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 footer{background:var(--mueble);padding:26px 20px;text-align:center}
 footer a{text-underline-offset:4px}
 
-@media(max-width:899px){.escena{max-height:900px}h1{font-size:min(20.5vw,110px)}}
+@media(max-width:899px){.escena{max-height:820px}.hueco{height:88px}h1{font-size:min(20.5vw,110px)}}
+@media(max-width:350px){.rotulo h2{font-size:25px}.rotulo p{font-size:16px!important}}
 @media(max-width:760px){.grupos{columns:1}}
-@media(max-width:899px) and (max-height:700px){.sitio{margin-top:4px}h1{padding-top:12px;font-size:min(18vw,14vh)}.rotulo{padding:10px 0 12px}.rotulo p{min-height:0;margin-bottom:6px}.hueco{height:80px}.mueble{padding-bottom:18px}}
+@media(max-width:899px) and (max-height:700px){.sitio{margin-top:4px}h1{padding-top:12px;font-size:min(18vw,11vh)}.rotulo{padding:6px 0 8px}.rotulo .abrir{top:7px}.rotulo p{margin-top:0;font-size:17px;line-height:1.3;min-height:2.6em}.hueco{height:72px}#otro{font-size:22px;gap:6px}#otro::after{height:15px}.mueble{padding-bottom:14px}}
 @media(min-width:600px) and (max-width:899px){.dentro{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){
 :root{--margen:max(4vw,calc(50vw - 640px))}
-.escena{grid-template-rows:minmax(0,1fr) auto}
+.escena{--deja:156px;grid-template-rows:minmax(0,1fr) auto}
 h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,186px)}
 .sitio{width:min(39vw,540px);margin:9vh var(--margen) -9px auto}
 .mueble{padding-bottom:36px}
 .tabla::after{left:auto;width:min(29vw,400px);right:calc(var(--margen) + min(5vw,70px))}
-.rotulo{position:absolute;left:var(--margen);bottom:calc(100% + 44px);padding:0;max-width:44vw;gap:8px}
-.rotulo h2{font-size:clamp(44px,4.6vw,68px)}.rotulo p{font-size:23px;min-height:0;margin-bottom:16px}
-.abrir{background:light-dark(#c4271d,#fff);color:light-dark(#fff,#0f1b45);min-height:64px;padding:0 38px;font-size:28px}
+.rotulo{position:absolute;left:var(--margen);bottom:calc(100% + 44px);padding:0;max-width:44vw}
+.rotulo .abrir{position:static}
+.rotulo h2{min-height:0;padding:0;font-size:clamp(44px,4.6vw,68px)}.rotulo p{font-size:23px;min-height:0;margin:8px 0 20px}
+.rotulo .abrir{background:light-dark(#c4271d,#fff);color:light-dark(#fff,#0f1b45);min-height:64px;padding:0 38px;font-size:28px}
 .hueco{height:132px;margin-top:26px}#otro{font-size:34px}#otro::after{width:190px;height:24px}
 .cajones{grid-template-columns:repeat(3,1fr);gap:26px 22px;padding-top:20px}
 .caj{order:1}.caj.f2{order:3}.caj button{min-height:102px}
 .caj.ab{padding-top:56px;margin:0}.caj.ab .asoma{display:flex}.caj.ab button{translate:0 12px;border-radius:7px}
 .dentro{order:2;grid-column:1/-1;margin-top:6px;border-radius:7px;padding:22px 26px;grid-template-columns:repeat(3,1fr)}.dentro.f2{order:4}}
+@media(min-width:900px) and (max-height:820px){.escena{--deja:142px}h1{font-size:min(11vw,18vh)}.sitio{margin-top:5vh}.rotulo{bottom:calc(100% + 22px)}.rotulo h2{font-size:44px}.rotulo p{font-size:20px;margin:4px 0 12px}.rotulo .abrir{min-height:54px;font-size:24px}.mueble{padding-bottom:22px}.hueco{height:88px;margin-top:16px}#otro{font-size:26px}#otro::after{height:18px}.cajones{padding-top:14px}}
 @media(min-width:560px) and (max-width:899px) and (max-height:500px){ /* móvil tumbado */
-.escena{min-height:330px;grid-template-rows:minmax(0,1fr) auto}h1{position:absolute;padding:0;left:20px;top:10px;font-size:64px}.sitio{width:44vw;margin:8px 20px -9px auto}.tabla::after{left:auto;right:calc(22vw - 100px)}
-.rotulo{position:absolute;left:20px;bottom:calc(100% + 14px);padding:0;max-width:46vw}.mueble{padding-bottom:14px}.hueco{height:66px;margin-top:10px}#otro{font-size:22px;gap:5px}#otro::after{height:13px}}
-@media(prefers-reduced-motion:no-preference){.asoma .cosa{transition:translate .2s}.caj:not(.ab):hover .asoma .cosa{translate:0 -6px}}
+.escena{--deja:66px;min-height:320px;grid-template-rows:minmax(0,1fr) auto}h1{position:absolute;padding:0;left:20px;top:10px;font-size:64px}.sitio{width:44vw;margin:8px 20px -9px auto}.tabla::after{left:auto;right:calc(22vw - 100px)}
+.rotulo{position:absolute;left:20px;bottom:calc(100% + 12px);padding:0;max-width:46vw}.rotulo h2{padding:0;min-height:0;font-size:28px}.rotulo p{margin:2px 0 8px;min-height:0}.rotulo .abrir{position:static;min-height:46px}.mueble{padding-bottom:14px}.hueco{height:66px;margin-top:10px}#otro{font-size:22px;gap:5px}#otro::after{height:13px}}
+@keyframes sube{from{translate:0 100px}60%{translate:0 -12px}}
+@media(prefers-reduced-motion:no-preference){.asoma .cosa{animation:sube .6s .25s ease-out backwards}.asoma .cosa:nth-child(2){animation-delay:.4s}.asoma .cosa:nth-child(3){animation-delay:.55s}.asoma .cosa{transition:translate .2s}.caj:not(.ab):hover .asoma .cosa{translate:0 -6px}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
