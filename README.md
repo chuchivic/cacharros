@@ -109,7 +109,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 
 [`index.html`](index.html), a mano y sin librerías. La lista de demos está escrita en el HTML, así que se ve entera sin JavaScript. El script lee esa lista y saca de ella la mesa, los cajones, el buscador y los filtros.
 
-- **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas.
+- **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
 - **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
 - **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio caben cinco en la fila.
 
