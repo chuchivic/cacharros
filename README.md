@@ -40,7 +40,21 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [Eolípila](https://chuchivic.github.io/cacharros/eolipila/) ([código](eolipila/)) | Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz. |
 | [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
-| [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Siete experiencias de dibujo y pintura, en su propio repositorio: Trazo, Sin línea, Pensar a mano, El color inocente, ¿De qué color es lo blanco?, ¿Dónde pongo el limón? y Quedarse. Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
+
+### Aprender a mirar
+
+Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar). Aquí, las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí.
+
+| Demo | Qué es |
+|---|---|
+| [El recorrido entero](https://chuchivic.github.io/aprender-a-mirar/) | Un limón y una jarra, y cinco maneras de mirarlos, en orden. |
+| [¿De qué color es lo blanco?](https://chuchivic.github.io/aprender-a-mirar/blanco/) | Nueve luces, nueve pintores y un limón. Pintas al óleo y miras de qué color es una tela blanca. |
+| [Trazo](https://chuchivic.github.io/aprender-a-mirar/trazo/) | Cuatro siglos de dibujo en seis hojas originales. Prueba sus materiales y calca sus obras. |
+| [Sin línea](https://chuchivic.github.io/aprender-a-mirar/sin-linea/) | Mancha solo la sombra de una silueta, gírala y mira el volumen que le has puesto. |
+| [Pensar a mano](https://chuchivic.github.io/aprender-a-mirar/pensar-a-mano/) | Una sola hoja y seis verbos. Al final se redibuja sola y ves cómo has pensado. |
+| [El color inocente](https://chuchivic.github.io/aprender-a-mirar/color/) | Una hebra gris que nunca cambia te engaña en cada parada, del telar al óleo. |
+| [¿Dónde pongo el limón?](https://chuchivic.github.io/aprender-a-mirar/limon/) | Un limón, una mesa y una llama. Muévelos y mira cómo cambia el cuadro. |
+| [Quedarse](https://chuchivic.github.io/aprender-a-mirar/cuadro/) | Diez minutos ante un solo cuadro. |
 
 ### Ajedrez
 
@@ -112,7 +126,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 
 - **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
 - **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
-- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio caben cinco en la fila.
+- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio van en dos filas de tres.
 
 ## Añadir otra demo
 
