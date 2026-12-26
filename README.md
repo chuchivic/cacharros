@@ -39,12 +39,11 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
-| [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [Eolípila](https://chuchivic.github.io/cacharros/eolipila/) ([código](eolipila/)) | Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz. |
 | [Disipador NH-L12](https://chuchivic.github.io/cacharros/disipador-noctua/) ([código](disipador-noctua/)) | Desmóntalo pieza a pieza y enciende los ventiladores. |
 
-### Siéntate y mira
+### Ajedrez
 
 | Demo | Qué es |
 |---|---|
@@ -52,6 +51,13 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Una noche en la Ópera](https://chuchivic.github.io/cacharros/opera/) ([código](opera/)) | La partida de Morphy en la ópera de París, 1858, vista desde el palco en 3D. Cada pieza blanca que sale suma un instrumento a la orquesta. Se mueve con el scroll. |
 | [La emboscada](https://chuchivic.github.io/cacharros/emboscada/) ([código](emboscada/)) | Capablanca contra Marshall, Nueva York, 1918, en 3D. Te atacan, y en las pausas buscas la jugada que te salva mientras cae el sol. Se mueve con el scroll. |
 | [Jaque desde la órbita](https://chuchivic.github.io/cacharros/orbita/) ([código](orbita/)) | La partida de 1970 entre la Soyuz 9 y la Tierra, en 3D y desde dentro de la nave. Las jugadas van y vienen por radio, y al otro lado del planeta no hay señal. Se mueve con el scroll. |
+| [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
+| [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
+
+### Siéntate y mira
+
+| Demo | Qué es |
+|---|---|
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
 | [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
@@ -64,7 +70,6 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
-| [Ciento veinte ceros](https://chuchivic.github.io/cacharros/ciento-veinte-ceros/) ([código](ciento-veinte-ceros/)) | Cuatro jugadas de ajedrez tuyas y las 197.281 partidas posibles, dibujadas a tinta. El scroll se aleja hasta que las ramas dejan la página negra, y vuelve por la tuya. |
 | [Aprender a mirar](https://chuchivic.github.io/aprender-a-mirar/) ([código](https://github.com/chuchivic/aprender-a-mirar)) | Siete experiencias de dibujo y pintura, en su propio repositorio: Trazo, Sin línea, Pensar a mano, El color inocente, ¿De qué color es lo blanco?, ¿Dónde pongo el limón? y Quedarse. Las carpetas `trazo/`, `pensar-a-mano/`, `color/` y `blanco/` solo redirigen allí. |
 | [La Gioconda en ASCII](https://chuchivic.github.io/cacharros/gioconda-ascii/) ([código](gioconda-ascii/)) | Pintada con letras. Guiña un ojo y a veces pierde las formas. |
 
