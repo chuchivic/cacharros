@@ -3,136 +3,314 @@
 <head>
 <meta charset="utf-8">
 <title>Cacharros</title>
-<meta name="description" content="Treinta y cuatro demos interactivas para el navegador: física, 3D, agua, fuego, ajedrez, dibujo y un agujero negro.">
+<meta name="description" content="Demos interactivas para el navegador: física, 3D, agua, fuego, ajedrez, dibujo y un agujero negro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d3fae" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0f1b45" media="(prefers-color-scheme:dark)">
 <meta property="og:title" content="Cacharros">
-<meta property="og:description" content="Treinta y cuatro demos para tocar, romper y mirar.">
+<meta property="og:description" content="Demos para tocar, romper y mirar.">
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/caida.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 9h18v14a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5z' fill='%23fff' stroke='%231d3fae' stroke-width='3'/%3E%3Cpath d='M23 13h2a4 4 0 0 1 0 9h-2' fill='none' stroke='%231d3fae' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light dark;--blue:#1d3fae;--bg:light-dark(#fbfcf9,#0d1738);--tile:light-dark(#fff,#15235a);--ink:light-dark(#14245f,#eef1ff);--soft:light-dark(#44507a,#b9c3ec);--rim:light-dark(#1d3fae,#f4f6ff);--red:#e0352b}
+:root{color-scheme:light dark;
+--pared:light-dark(#1d3fae,#0f1b45);
+--mueble:light-dark(#c4271d,#8f1c15);--frente:light-dark(#d5342a,#a5261d);--canto:light-dark(#ee5a4f,#bf3a30);--sombra:light-dark(#86150f,#5c0d08);--fondo:light-dark(#4c0a06,#300503);
+--papel:light-dark(#fbfcf9,#111c44);--tinta:light-dark(#14245f,#eef1ff);--rojo:light-dark(#c4271d,#ff9187);
+--margen:max(20px,calc(50vw - 640px))}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif}
-header{background:var(--blue);color:#fff;padding:clamp(28px,5vw,64px) max(4vw,16px) clamp(24px,3vw,40px)}
-header>div,header>nav,section{max-width:1320px;margin:auto}
-header>div{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
-h1{font:400 clamp(60px,13vw,168px)/.86 "Lilita One",Impact,sans-serif;margin:0;letter-spacing:-.01em}
-header p{font-size:clamp(17px,1.6vw,21px);margin:0 0 18px;max-width:21em}
-button{font:600 17px Figtree,system-ui,sans-serif;color:#fff;background:var(--red);border:3px solid #fff;border-radius:99px;min-height:50px;padding:0 24px;cursor:pointer}
-button:hover{background:#fff;color:var(--red)}
-nav{display:flex;flex-wrap:wrap;gap:10px;padding-top:clamp(20px,3vw,36px)}
-nav a{color:#fff;font-weight:600;text-decoration:none;border:2px solid #ffffff80;border-radius:99px;padding:9px 17px}
-nav a:hover{background:#fff;color:var(--blue)}
-main{padding:0 max(4vw,16px) clamp(48px,6vw,88px)}
-section{padding-top:clamp(40px,5vw,72px)}
-h2{font:400 clamp(34px,4.6vw,60px)/1 "Lilita One",Impact,sans-serif;margin:0;text-wrap:balance}
-section>p{margin:8px 0 22px;font-size:clamp(16px,1.4vw,19px);color:var(--soft);max-width:38em}
-.rejilla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(250px,23vw,310px);gap:clamp(12px,1.4vw,20px)}
-.rejilla a{position:relative;display:flex;flex-direction:column;background:var(--tile);border:5px solid var(--rim);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .18s}
-.rejilla a:hover{transform:translateY(-5px) rotate(-.5deg)}
-.rejilla a:nth-child(even):hover{transform:translateY(-5px) rotate(.5deg)}
-:focus-visible{outline:4px solid var(--red);outline-offset:3px}
-img{display:block;width:100%;flex:1;min-height:0;object-fit:cover}
-span{display:block;padding:10px 14px 13px;font-size:15px;line-height:1.35;color:var(--soft);border-top:5px solid var(--rim)}
-i{position:absolute;top:10px;left:10px;font:600 13px/1 Figtree,system-ui,sans-serif;color:#14245f;background:#fff;border-radius:99px;padding:7px 11px}
-b{display:block;font:400 22px/1.15 "Lilita One",Impact,sans-serif;color:var(--ink);margin-bottom:3px}
-.big{grid-area:span 2/span 2}.wide{grid-column:span 2}.tall{grid-row:span 2}
-.big b{font-size:clamp(28px,3vw,40px)}.big span{font-size:17px}
-footer{background:var(--blue);color:#fff;padding:26px max(4vw,16px);text-align:center}
-footer a{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-@media(max-width:1000px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(270px,40vw,330px)}}
-@media(max-width:600px){.rejilla{grid-auto-rows:auto}.rejilla .tall{grid-row:auto}.big{grid-row:auto}img{flex:none;aspect-ratio:1}.big img,.wide img{aspect-ratio:4/3}.rejilla a:not(.big,.wide) b{font-size:19px}.rejilla a:not(.big,.wide) span{font-size:14px;padding:9px 11px 11px}}
-@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-@media(prefers-reduced-motion:reduce){.rejilla a{transition:none}.rejilla a:hover{transform:none!important}}
+[hidden]{display:none!important}
+body{margin:0;background:var(--papel);color:#fff;font:400 17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font:400 1em/1 "Lilita One",Impact,sans-serif;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:4px solid #ffc42e;outline-offset:3px;border-radius:8px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.visto{font-family:system-ui,sans-serif;font-size:.72em;font-weight:600;opacity:.8}
+
+/* Un cacharro: recorte suelto o, si es una escena, en marco, plato o vaso */
+.cosa{container-type:size;display:grid;grid-template:100%/100%;place-items:end center}
+.cosa img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.plato img{width:min(100cqw,100cqh);max-width:none;aspect-ratio:1;object-fit:cover;border-radius:50%;border:var(--b,9px) solid #fff}
+.marco img{border:var(--b,9px) solid #fff;border-radius:5px}
+.vaso img{border-radius:6% 6% 16% 16%/4% 4% 10% 10%;border:calc(var(--b,9px)*.6) solid #ffffffd0;border-top:0}
+
+/* La mesa */
+.escena{position:relative;background:var(--pared);height:100vh;height:100svh;min-height:600px;max-height:980px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
+.sitio{position:relative;z-index:3;margin:14px auto -9px;width:min(82vw,350px);pointer-events:none}
+.sitio .cosa{position:absolute;inset:0;transform-origin:50% 100%}
+.js .sitio .cosa img{pointer-events:auto;cursor:grab;touch-action:pan-y;touch-action:pan-down}
+.mueble{position:relative;background:var(--mueble);padding:0 var(--margen) 24px}
+.tabla{position:relative;margin:0 calc(-1*var(--margen));height:26px;background:var(--canto);border-bottom:7px solid var(--sombra)}
+.tabla::after{content:"";position:absolute;left:calc(50% - 120px);top:4px;width:240px;height:13px;border-radius:50%;background:var(--sombra)}
+.rotulo{padding:16px 0 18px;display:grid;justify-items:start;gap:4px}
+.rotulo h2{font-size:33px}
+.rotulo p{margin:0 0 10px;font-size:18px;min-height:2.8em;max-width:23em;text-wrap:balance}
+.abrir{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:99px;background:#fff;color:#1d3fae;font:400 23px/1 "Lilita One",Impact,sans-serif;text-decoration:none}
+.hueco{display:none;position:relative;height:104px;background:var(--fondo);border-radius:7px;box-shadow:inset 0 14px 0 #0005}
+.js .hueco{display:block}
+#otro{position:absolute;z-index:5;inset:0;width:100%;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);display:grid;justify-items:center;align-content:center;gap:8px;cursor:grab;font:400 25px/1 "Lilita One",Impact,sans-serif;touch-action:pan-y;touch-action:pan-down;user-select:none;-webkit-user-select:none}
+#otro::after{content:"";width:116px;height:19px;border-radius:4px 4px 14px 14px;background:#fff;box-shadow:0 6px 0 var(--sombra)}
+
+/* Los cajones */
+.cajones{background:var(--mueble);padding:12px var(--margen) 40px;display:grid;gap:30px 18px}
+.cajones:empty{display:none}
+.caj{position:relative;padding-top:56px}
+.asoma{position:absolute;left:4%;right:4%;top:0;height:92px;overflow:hidden;display:flex;justify-content:flex-end;gap:2%;padding-top:4px}
+.asoma .cosa{--b:5px;width:27%;height:118px;place-items:start center}
+.asoma .cosa:nth-child(1){transform:rotate(-7deg)}.asoma .cosa:nth-child(2){transform:translateY(5px)}.asoma .cosa:nth-child(3){transform:translateY(12px) rotate(8deg)}
+.caj button{position:relative;width:100%;min-height:96px;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra),0 -8px 0 var(--fondo);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 18px;text-align:left}
+.caj h2{font-size:27px;line-height:1.05}
+.caj small{font:400 16px/1.35 Figtree,system-ui,sans-serif;display:block;margin-top:5px}
+.caj button::after{content:"";flex:none;width:58px;height:17px;border-radius:4px 4px 12px 12px;background:#fff;box-shadow:0 5px 0 var(--sombra)}
+.caj.ab{padding-top:0;margin-bottom:-30px}
+.caj.ab .asoma{display:none}
+.caj.ab button{background:var(--sombra);box-shadow:none;border-radius:7px 7px 0 0}
+.dentro{background:var(--papel);color:var(--tinta);border-radius:0 0 7px 7px;padding:12px 16px 20px;margin:0;list-style:none;display:grid;gap:4px 28px}
+.dentro a{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;text-decoration:none;padding:9px 0}
+.dentro .cosa{height:96px;--b:0px}
+.dentro li:nth-child(even) .cosa{transform:rotate(4deg)}.dentro li:nth-child(odd) .cosa{transform:rotate(-3deg)}
+.dentro b{display:block;font:400 22px/1.15 "Lilita One",Impact,sans-serif}
+.dentro a>span:last-child{font-size:16px}
+.dentro a:hover b{text-decoration:underline;text-underline-offset:4px}
+
+/* La lista */
+#lista{background:var(--papel);color:var(--tinta);padding:64px max(20px,calc(50vw - 560px)) 72px}
+#lista>h2{font-size:clamp(34px,4vw,52px)}
+#lista>p{margin:6px 0 0}
+.filtros{display:none;flex-wrap:wrap;gap:8px 20px;margin:20px 0 6px;align-items:center}
+.js .filtros{display:flex}
+.filtros input{font:inherit;color:inherit;flex:1 1 280px;max-width:420px;min-height:48px;border:0;border-bottom:3px solid;background:none;border-radius:0;padding:0}
+.filtros input::placeholder{color:inherit;opacity:.75}
+.filtros button{min-height:44px;font-weight:600;text-decoration:underline 1px;text-underline-offset:5px}
+.filtros button[aria-pressed=true]{color:var(--rojo);text-decoration-thickness:4px}
+.grupos{columns:2;column-gap:60px;margin-top:10px}
+.grupo{break-inside:avoid;padding:18px 0 10px}
+.grupo h3{font-size:25px}
+.grupo p{margin:3px 0 4px;font-size:16px}
+.grupo ul{list-style:none;margin:0;padding:0}
+.grupo li{padding:8px 0;line-height:1.35}
+.grupo li a{font-weight:600;text-underline-offset:4px}
+footer{background:var(--mueble);padding:26px 20px;text-align:center}
+footer a{text-underline-offset:4px}
+
+@media(max-width:899px){.escena{max-height:900px}h1{font-size:min(20.5vw,110px)}}
+@media(max-width:760px){.grupos{columns:1}}
+@media(max-width:899px) and (max-height:700px){.sitio{margin-top:4px}h1{padding-top:12px;font-size:min(18vw,14vh)}.rotulo{padding:10px 0 12px}.rotulo p{min-height:0;margin-bottom:6px}.hueco{height:80px}.mueble{padding-bottom:18px}}
+@media(min-width:600px) and (max-width:899px){.dentro{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){
+:root{--margen:max(4vw,calc(50vw - 640px))}
+.escena{grid-template-rows:minmax(0,1fr) auto}
+h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,186px)}
+.sitio{width:min(39vw,540px);margin:9vh var(--margen) -9px auto}
+.mueble{padding-bottom:36px}
+.tabla::after{left:auto;width:min(29vw,400px);right:calc(var(--margen) + min(5vw,70px))}
+.rotulo{position:absolute;left:var(--margen);bottom:calc(100% + 44px);padding:0;max-width:44vw;gap:8px}
+.rotulo h2{font-size:clamp(44px,4.6vw,68px)}.rotulo p{font-size:23px;min-height:0;margin-bottom:16px}
+.abrir{background:light-dark(#c4271d,#fff);color:light-dark(#fff,#0f1b45);min-height:64px;padding:0 38px;font-size:28px}
+.hueco{height:132px;margin-top:26px}#otro{font-size:34px}#otro::after{width:190px;height:24px}
+.cajones{grid-template-columns:repeat(5,1fr);gap:0 18px;padding-top:20px}
+.caj button{display:block;height:196px;padding:18px}
+.caj button::after{position:absolute;left:18px;bottom:20px}
+.caj.ab{padding-top:56px;margin:0}.caj.ab .asoma{display:flex}.caj.ab button{translate:0 16px;border-radius:7px}
+.asoma{left:6%;right:6%}.asoma .cosa{width:32%}
+.dentro{order:9;grid-column:1/-1;margin-top:34px;border-radius:7px;padding:22px 26px;grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px) and (max-width:1150px){.caj h2{font-size:22px}.caj button{padding:14px;height:216px}.caj button::after{left:14px}}
+@media(min-width:560px) and (max-width:899px) and (max-height:500px){ /* móvil tumbado */
+.escena{min-height:330px;grid-template-rows:minmax(0,1fr) auto}h1{position:absolute;padding:0;left:20px;top:10px;font-size:64px}.sitio{width:44vw;margin:8px 20px -9px auto}.tabla::after{left:auto;right:calc(22vw - 100px)}
+.rotulo{position:absolute;left:20px;bottom:calc(100% + 14px);padding:0;max-width:46vw}.mueble{padding-bottom:14px}.hueco{height:66px;margin-top:10px}#otro{font-size:22px;gap:5px}#otro::after{height:13px}}
+@media(prefers-reduced-motion:no-preference){.asoma .cosa{transition:translate .2s}.caj:not(.ab):hover .asoma .cosa{translate:0 -6px}}
 </style>
+<script>document.documentElement.classList.add('js')</script>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<header><div><h1>Cacharros</h1><div><p>Treinta y cuatro demos para tocar, romper y mirar. Se abren en el navegador, sin instalar nada.</p><button id="azar">Abrir una al azar</button></div></div>
-<nav aria-label="Secciones"><a href="#camara">Ponte delante</a><a href="#materia">Toca la materia</a><a href="#mundos">Mundos en marcha</a><a href="#dentro">Míralo por dentro</a><a href="#ajedrez">Ajedrez</a><a href="#mira">Siéntate y mira</a><a href="#papel">Lápiz y papel</a></nav></header>
 <main>
-<section id="camara">
-  <h2>Ponte delante</h2>
-  <p>Tu cara, tu mano o tu móvil son el mando. La cámara se procesa en tu aparato, y todos se pueden probar sin ella.</p>
-  <div class="rejilla">
-    <a href="nadie/" class="big"><img src="portada/nadie.jpg" alt=""><i>Cámara</i><span><b>Nadie</b>Un bicho de plastilina copia tu cara por la cámara, a lo grande. Y se deja pellizcar.</span></a>
-    <a href="ajena/" class="big"><img src="portada/ajena.jpg" alt=""><i>Cámara</i><span><b>Ajena</b>Miras tu mano por la cámara y ya no es la tuya. Cierra el puño y ábrelo: relojería, hueso, madera, porcelana, raíces.</span></a>
-    <a href="brasa/"><img src="portada/brasa.jpg" alt=""><i>Cámara</i><span><b>Brasa</b>Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. Baja la voz.</span></a>
-    <a href="cuenco/"><img src="portada/cuenco.jpg" alt=""><i>Cámara</i><span><b>Cuenco</b>Pon la mano delante de la cámara y te cae agua encima. Junta los dedos o se te escapa.</span></a>
-    <a href="hueco/"><img src="portada/hueco.jpg" alt=""><i>Cámara</i><span><b>Hueco</b>La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes.</span></a>
-    <a href="trago/"><img src="portada/trago.jpg" alt=""><i>Mejor en móvil</i><span><b>Trago</b>Tu móvil es un vaso lleno. Inclínalo, agítalo, bébetelo. Y no lo tires.</span></a>
+<section class="escena" aria-label="Un cacharro sobre la mesa">
+  <h1>Cacharros</h1>
+  <div class="sitio"><span class="cosa"><img src="portada/recortes/tictac.webp" alt="" width="640" height="620" draggable="false"></span></div>
+  <div class="mueble">
+    <div class="tabla"></div>
+    <div class="rotulo"><div aria-live="polite"><h2>Tictac</h2><p>Dale cuerda y desmóntalo pieza a pieza.</p></div><a class="abrir" href="tictac/">Ábrelo</a></div>
+    <div class="hueco"><button id="otro" type="button">Saca otro</button></div>
   </div>
 </section>
-<section id="materia">
-  <h2>Toca la materia</h2>
-  <p>Ferrofluido, agua, tela, fuego y hormigón que responden cuando los tocas.</p>
-  <div class="rejilla">
-    <a href="puas/" class="big"><img src="portada/puas.jpg" alt="" loading="lazy"><span><b>Púas</b>Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo.</span></a>
-    <a href="humo-y-fuego/" class="big"><img src="portada/humo-y-fuego.jpg" alt="" loading="lazy"><span><b>Humo y fuego</b>Enciende hogueras, sopla las llamas y pinta obstáculos.</span></a>
-    <a href="oleaje/" class="wide"><img src="portada/oleaje.jpg" alt="" loading="lazy"><span><b>Oleaje</b>Mar abierto, una costa con rocas y una piscina que puedes volcar.</span></a>
-    <a href="tela/"><img src="portada/tela.jpg" alt="" loading="lazy"><span><b>Tela</b>Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. Tócalos.</span></a>
-    <a href="demolicion/"><img src="portada/demolicion.jpg" alt="" loading="lazy"><span><b>Demolición</b>Grúa, cañón y explosivos contra torres, puentes y castillos.</span></a>
+<section class="cajones" aria-label="Cajones"></section>
+
+<!-- AQUÍ SE DA DE ALTA CADA DEMO, y en ningún otro sitio de la portada: la mesa, los cajones y los filtros salen de esta lista.
+     <li>  data-para="minuto|rato"      cuánto pide
+           data-con="sonido camara"     lo que tenga; si no tiene nada, se quita
+           data-forma="plato|marco|vaso|suelto"   suelto = recorte con fondo transparente. Sin ponerla: marco
+           data-busca="…"               otras palabras con las que alguien la buscaría
+           data-primero="1"             solo si debe salir de las primeras en la mesa, y en qué puesto
+           data-asoma                   solo si asoma por su cajón: tres por cajón como mucho
+     La imagen es portada/recortes/carpeta.webp (y carpeta-p.webp, pequeña). Si no existe, se usa portada/carpeta.jpg. -->
+<section id="lista">
+  <h2>La lista entera</h2>
+  <div class="filtros" role="search">
+    <input type="search" placeholder="Busca: reloj, agua, dragón…" aria-label="Buscar en la lista">
+    <button type="button" aria-pressed="false" data-filtro="sonido">Con sonido</button>
+    <button type="button" aria-pressed="false" data-filtro="camara">Con cámara</button>
+    <button type="button" aria-pressed="false" data-filtro="minuto">Para un minuto</button>
+    <button type="button" aria-pressed="false" data-filtro="rato">Para un rato</button>
   </div>
-</section>
-<section id="mundos">
-  <h2>Mundos en marcha</h2>
-  <p>Funcionan solos. Puedes mirar o meter mano.</p>
-  <div class="rejilla">
-    <a href="cauce/" class="big"><img src="portada/cauce.jpg" alt="" loading="lazy"><span><b>Cauce</b>Un trozo de mundo sobre la mesa. Llueve, el río excava, el pueblo se moja. Mil años en un minuto.</span></a>
-    <a href="barrio/" class="wide"><img src="portada/barrio.jpg" alt="" loading="lazy"><span><b>Barrio</b>San Lorenzo de El Escorial en miniatura. Sus 300 vecinos tienen casa, trabajo y prisa: sigue a cualquiera.</span></a>
-    <a href="galaxias/"><img src="portada/galaxias.jpg" alt="" loading="lazy"><span><b>Choque de galaxias</b>Lanza una galaxia contra otra y mira cómo se despedazan.</span></a>
-    <a href="vida-artificial/"><img src="portada/vida-artificial.jpg" alt="" loading="lazy"><span><b>Vida artificial</b>Puntos con reglas sencillas que acaban pareciendo bichos.</span></a>
-  </div>
-</section>
-<section id="dentro">
-  <h2>Míralo por dentro</h2>
-  <p>Desmóntalos y entiende por qué funcionan.</p>
-  <div class="rejilla">
-    <a href="tictac/" class="big"><img src="portada/tictac.jpg" alt="" loading="lazy"><span><b>Tictac</b>Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es.</span></a>
-    <a href="mecanismo-maleta/" class="wide"><img src="portada/mecanismo-maleta.jpg" alt="" loading="lazy"><span><b>Cierre TSA007</b>Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7.</span></a>
-    <a href="eolipila/"><img src="portada/eolipila.jpg" alt="" loading="lazy"><span><b>Eolípila</b>Por qué gira la esfera de vapor de Herón, explicado con un boceto a lápiz.</span></a>
-    <a href="disipador-noctua/"><img src="portada/disipador-noctua.jpg" alt="" loading="lazy"><span><b>Disipador NH-L12</b>Desmóntalo pieza a pieza y enciende los ventiladores.</span></a>
-  </div>
-</section>
-<section id="ajedrez">
-  <h2>Ajedrez</h2>
-  <p>Cuatro partidas famosas que se mueven con el scroll, un reto para tu memoria y todas las partidas posibles. No hace falta saber jugar.</p>
-  <div class="rejilla">
-    <a href="inmortal/" class="big"><img src="portada/inmortal.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>La Inmortal</b>Londres, 1851. Las blancas entregan la dama y las dos torres, y ganan. Tú mueves las piezas con el scroll.</span></a>
-    <a href="opera/" class="big"><img src="portada/opera.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Una noche en la Ópera</b>París, 1858. Morphy gana en diecisiete jugadas de espaldas a la función. Cada pieza que saca es un instrumento.</span></a>
-    <a href="emboscada/" class="big"><img src="portada/emboscada.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>La emboscada</b>Nueva York, 1918. Marshall te ataca con una trampa. Busca la jugada que te salva antes de que caiga el sol.</span></a>
-    <a href="orbita/" class="big"><img src="portada/orbita.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Jaque desde la órbita</b>Junio de 1970. Dos cosmonautas juegan contra la Tierra por radio, y con cada jugada pasa medio país por la ventanilla.</span></a>
-    <a href="cinco-segundos/" class="big"><img src="portada/cinco-segundos.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Cinco segundos</b>Miras un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. No hace falta saber jugar, y acabas descubriendo algo sobre tu cabeza.</span></a>
-    <a href="ciento-veinte-ceros/" class="big"><img src="portada/ciento-veinte-ceros.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Ciento veinte ceros</b>Juega cuatro jugadas y aléjate. Todas las partidas posibles, a tinta, hasta que no queda papel.</span></a>
-  </div>
-</section>
-<section id="mira">
-  <h2>Siéntate y mira</h2>
-  <p>Un viaje sin vuelta, un golpe de ping-pong, una cueva, dos cortos y un jardín entre nubes. Mejor con tiempo.</p>
-  <div class="rejilla">
-    <a href="caida/" class="big"><img src="portada/caida.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Caída</b>Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás.</span></a>
-    <a href="pim-pam/" class="big"><img src="portada/pim-pam.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Pim, pam</b>Un golpe de ping-pong pintado al óleo. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya.</span></a>
-    <a href="cueva/" class="wide"><img src="portada/cueva.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Alguien estuvo aquí</b>Una cueva a oscuras y una antorcha. La pared esconde algo. Luego dejas tu mano en ella, y pasan los años.</span></a>
-    <a href="pupila/" class="wide"><img src="portada/pupila.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>Pupila</b>Otro niño, otro telescopio. Entras por su ojo, cruzas el universo entero y vuelves a salir. Dos minutos y medio, con sonido.</span></a>
-    <a href="telescopio/" class="wide"><img src="portada/telescopio.jpg" alt="" loading="lazy"><i>Con sonido</i><span><b>El niño del telescopio</b>Un corto de minuto y medio. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. Ponle sonido.</span></a>
-    <a href="jardin-tortuga/" class="wide"><img src="portada/jardin-tortuga.jpg" alt="" loading="lazy"><span><b>Jardín de la tortuga</b>Una tortuga gigante nada entre nubes con un jardín japonés a cuestas. Quédate hasta que enciendan las linternas.</span></a>
-  </div>
-</section>
-<section id="papel">
-  <h2>Lápiz y papel</h2>
-  <p>Dibujos que andan, un limón mirado de siete maneras y un cuadro hecho de letras.</p>
-  <div class="rejilla">
-    <a href="garabato/" class="big"><img src="portada/garabato.jpg" alt="" loading="lazy"><i>Cámara o dedo</i><span><b>Garabato</b>Dibuja un bicho en un papel, hazle una foto y mira cómo se despega de la hoja y echa a andar.</span></a>
-    <a href="https://chuchivic.github.io/aprender-a-mirar/" class="wide"><img src="portada/aprender-a-mirar.jpg" alt="" loading="lazy"><i>Siete en una</i><span><b>Aprender a mirar</b>Un limón y una jarra, mirados de siete maneras. Siete experiencias de dibujo y pintura que ahora tienen casa propia.</span></a>
-    <a href="gioconda-ascii/" class="wide"><img style="object-position:50% 12%" src="portada/gioconda-ascii.jpg" alt="" loading="lazy"><span><b>La Gioconda en ASCII</b>Pintada con letras. Guiña un ojo y a veces pierde las formas.</span></a>
+  <p id="cuantas" role="status"></p>
+  <div class="grupos">
+  <div class="grupo"><h3>Para tocar</h3><p>Agua, fuego, tela y hormigón.</p>
+  <ul>
+    <li data-para="minuto" data-con="sonido" data-forma="plato" data-primero="2" data-busca="ferrofluido imán" data-asoma><a href="puas/">Púas</a> <span>Acerca el dedo y verás cómo se eriza.</span></li>
+    <li data-para="minuto" data-primero="5" data-busca="humo llamas"><a href="humo-y-fuego/">Humo y fuego</a> <span>Sopla la hoguera con el dedo.</span></li>
+    <li data-para="minuto" data-con="sonido" data-forma="suelto" data-primero="8" data-busca="tejido ropa" data-asoma><a href="tela/">Tela</a> <span>Tira de la sábana hasta que se rasgue.</span></li>
+    <li data-para="minuto" data-con="sonido" data-busca="agua mar olas"><a href="oleaje/">Oleaje</a> <span>Un mar entero, y una piscina que puedes volcar.</span></li>
+    <li data-para="minuto" data-con="sonido" data-forma="vaso" data-busca="agua beber" data-asoma><a href="trago/">Trago</a> <span>Tu móvil es un vaso lleno. No lo tires.</span></li>
+    <li data-para="minuto" data-busca="romper explosivos"><a href="demolicion/">Demolición</a> <span>Una grúa, una bola y una torre que sobra.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="agua paisaje erosión"><a href="cauce/">Cauce</a> <span>Haz llover y mira cómo el río se come el monte.</span></li>
+    <li data-para="minuto" data-forma="plato" data-busca="espacio"><a href="galaxias/">Choque de galaxias</a> <span>Lanza una galaxia contra otra.</span></li>
+    <li data-para="minuto" data-forma="plato" data-busca="partículas"><a href="vida-artificial/">Vida artificial</a> <span>Son puntos, pero se comportan como bichos.</span></li>
+  </ul></div>
+  <div class="grupo"><h3>Para mirar</h3><p>Siéntate un rato.</p>
+  <ul>
+    <li data-para="rato" data-con="sonido" data-forma="plato" data-primero="3" data-busca="espacio"><a href="caida/">Caída</a> <span>Es un agujero negro. Tírate.</span></li>
+    <li data-para="rato" data-forma="suelto" data-primero="7" data-busca="japón vóxeles nubes" data-asoma><a href="jardin-tortuga/">Jardín de la tortuga</a> <span>Espera a que enciendan las linternas.</span></li>
+    <li data-para="minuto" data-con="sonido" data-forma="suelto" data-busca="corto animación espacio universo" data-asoma><a href="telescopio/">El niño del telescopio</a> <span>Mira por el telescopio hasta donde se acaba todo.</span></li>
+    <li data-para="rato" data-con="sonido" data-forma="plato" data-busca="corto animación ojo"><a href="pupila/">Pupila</a> <span>Entra por el ojo y sal por el universo.</span></li>
+    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="cueva manos prehistoria" data-asoma><a href="cueva/">Alguien estuvo aquí</a> <span>Coge la antorcha. La pared esconde algo.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="óleo pintura deporte"><a href="pim-pam/">Pim, pam</a> <span>Un golpe de ping-pong pintado al óleo.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="El Escorial pueblo ciudad"><a href="barrio/">Barrio</a> <span>300 vecinos con prisa. Sigue a uno.</span></li>
+    <li data-para="minuto" data-busca="cuadro pintura Leonardo"><a href="gioconda-ascii/">La Gioconda en ASCII</a> <span>Está hecha de letras. Y a veces pierde las formas.</span></li>
+  </ul></div>
+  <div class="grupo"><h3>Para entender</h3><p>Ábrelos y mira por qué funcionan.</p>
+  <ul>
+    <li data-para="rato" data-con="sonido" data-forma="suelto" data-primero="1" data-busca="reloj engranajes" data-asoma><a href="tictac/">Tictac</a> <span>Dale cuerda y desmóntalo pieza a pieza.</span></li>
+    <li data-para="minuto" data-forma="suelto" data-primero="6" data-busca="maleta candado cerradura" data-asoma><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
+    <li data-para="minuto" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
+    <li data-para="minuto" data-forma="suelto" data-busca="ordenador" data-asoma><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
+    <li data-para="rato" data-busca="dibujo pintura"><a href="https://chuchivic.github.io/aprender-a-mirar/">Aprender a mirar</a> <span>El mismo limón, mirado de siete maneras.</span></li>
+  </ul></div>
+  <div class="grupo"><h3>Ajedrez</h3><p>No hace falta saber jugar.</p>
+  <ul>
+    <li data-para="minuto" data-con="sonido" data-primero="4" data-busca="memoria"><a href="cinco-segundos/">Cinco segundos</a> <span>Mira el tablero cinco segundos. ¿Cuánto recuerdas?</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="partida"><a href="inmortal/">La Inmortal</a> <span>Entrega la dama y las dos torres. Y gana.</span></li>
+    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="partida música" data-asoma><a href="opera/">Una noche en la Ópera</a> <span>Cada pieza que sale es un instrumento más.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="partida Capablanca"><a href="emboscada/">La emboscada</a> <span>Te han tendido una trampa. Busca la salida.</span></li>
+    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="partida espacio" data-asoma><a href="orbita/">Jaque desde la órbita</a> <span>Dos cosmonautas juegan contra la Tierra por radio.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="dibujo tinta"><a href="ciento-veinte-ceros/">Ciento veinte ceros</a> <span>Todas las partidas posibles no caben en el papel.</span></li>
+  </ul></div>
+  <div class="grupo"><h3>Con la cámara</h3><p>Tu cara y tus manos son el mando. La imagen no sale de tu aparato.</p>
+  <ul>
+    <li data-para="minuto" data-con="sonido camara" data-forma="suelto" data-busca="plastilina bicho" data-asoma><a href="nadie/">Nadie</a> <span>Pon una cara. La que sea.</span></li>
+    <li data-para="minuto" data-con="sonido camara" data-forma="suelto" data-busca="manos" data-asoma><a href="ajena/">Ajena</a> <span>Mira tu mano: ya no es tuya.</span></li>
+    <li data-para="rato" data-con="sonido camara" data-forma="suelto" data-busca="dibujo papel" data-asoma><a href="garabato/">Garabato</a> <span>Dibuja un bicho, hazle una foto y echará a andar.</span></li>
+    <li data-para="minuto" data-con="sonido camara" data-forma="suelto" data-busca="manos"><a href="cuenco/">Cuenco</a> <span>Junta los dedos o se te escapa el agua.</span></li>
+    <li data-para="minuto" data-con="sonido camara" data-forma="plato" data-busca="manos"><a href="brasa/">Brasa</a> <span>Un dragón en la palma de tu mano. Baja la voz.</span></li>
+    <li data-para="minuto" data-con="sonido camara" data-busca="ventana acuario"><a href="hueco/">Hueco</a> <span>Asómate a la pantalla. Hay algo detrás del borde.</span></li>
+  </ul></div>
   </div>
 </section>
 </main>
 <footer>El código está en <a href="https://github.com/chuchivic/cacharros">GitHub</a>.</footer>
 <script>
-document.getElementById('azar').onclick = () => { const d = document.querySelectorAll('.rejilla a'); location.href = d[Math.floor(Math.random()*d.length)].href; };
+(() => {
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const quieto = matchMedia('(prefers-reduced-motion:reduce)');
+
+// Todo sale de la lista
+const grupos = $$('.grupo').map(g => ({ g, nombre: $('h3', g).textContent, frase: $('p', g).textContent, demos: [] }));
+const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = $('a', li), s = li.dataset; return {
+  li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
+  forma: s.forma || 'marco', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, asoma: 'asoma' in s }; }));
+const de = id => demos.find(d => d.id === id);
+
+// Memoria: qué se ha abierto y en qué orden van saliendo
+const lee = (k, x) => { try { return JSON.parse(localStorage.getItem('cacharros.' + k)) ?? x; } catch { return x; } };
+const guarda = (k, v) => { try { localStorage.setItem('cacharros.' + k, JSON.stringify(v)); } catch { /* sin memoria también va */ } };
+let abiertos = new Set([].concat(lee('abiertos', [])));
+const marca = d => abiertos.has(d.id) ? ' <span class="visto"><span aria-hidden="true">✓</span><span class="oculto">, ya abierto</span></span>' : '';
+
+const cosa = (d, peque) => { const s = document.createElement('span'), i = new Image(); s.className = 'cosa ' + d.forma; i.alt = ''; i.draggable = false; i.decoding = 'async';
+  i.onerror = () => { i.onerror = null; if (d.forma === 'suelto') s.className = 'cosa marco'; i.src = `portada/${d.id}.jpg`; };
+  i.src = `portada/recortes/${d.id}${peque ? '-p' : ''}.webp`; s.append(i); return s; };
+
+// Orden: primero las elegidas, luego el resto barajado y las de cámara al final. No se repite ninguna hasta agotarlas.
+const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const nuevas = () => { const r = baraja(demos.filter(d => !d.primero)), c = d => d.con.includes('camara'); return [...demos.filter(d => d.primero).sort((a, b) => a.primero - b.primero), ...r.filter(d => !c(d)), ...r.filter(c)].map(d => d.id); };
+let orden, n;
+{ const m = lee('mesa', null), ok = Array.isArray(m?.orden) ? [...new Set(m.orden)].filter(de) : [];
+  if (ok.length) { n = Math.max(0, ok.indexOf(m.orden[m.n])); orden = [...ok.slice(0, n + 1), ...nuevas().filter(id => !ok.includes(id)), ...ok.slice(n + 1)]; }   // las demos nuevas salen las siguientes
+  else { orden = nuevas(); n = 0; } }
+const avanza = () => { if (++n >= orden.length) { const ult = orden[orden.length - 1]; orden = baraja(demos.map(d => d.id)); if (orden[0] === ult) orden.push(orden.shift()); n = 0; } guarda('mesa', { orden, n }); };
+if (abiertos.has(orden[n])) avanza();
+
+// La mesa
+const sitio = $('.sitio'), otro = $('#otro'); let el, ocupado = false;
+const rotula = d => { $('.rotulo h2').innerHTML = ''; $('.rotulo h2').append(d.nombre); $('.rotulo h2').insertAdjacentHTML('beforeend', marca(d)); $('.rotulo p').textContent = d.frase; const a = $('.abrir'); a.href = d.url; a.setAttribute('aria-label', 'Ábrelo: ' + d.nombre); otro.textContent = n === orden.length - 1 ? 'Ya están todos. Otra vuelta' : 'Saca otro'; };
+const pon = e => { sitio.replaceChildren(el = e); rotula(de(orden[n])); };
+if (orden[n] === 'tictac') { el = $('.cosa', sitio); rotula(de('tictac')); } else pon(cosa(de(orden[n])));
+
+const tira = y => otro.style.transform = y ? `translateY(${y * .55}px) scale(${1 + y * .0004})` : '';
+const lista = e => Promise.race([$('img', e).decode().catch(() => new Promise(r => setTimeout(r, 250))), new Promise(r => setTimeout(r, 1500))]);
+async function saca() {
+  if (ocupado) return; ocupado = true; x = y = vx = vy = 0;
+  avanza(); const sig = cosa(de(orden[n])), llega = lista(sig);
+  if (quieto.matches) { await llega; pon(sig); tira(0); ocupado = false; return; }
+  const s = sitio.getBoundingClientRect(), h = otro.parentNode.getBoundingClientRect(), hondo = `translate(${h.x + h.width / 2 - s.x - s.width / 2}px,${h.y + 50 - s.bottom + s.height * .2}px)`;
+  otro.style.transition = 'transform .22s'; tira(90);
+  await el.animate([{ transform: el.style.transform || 'none' }, { transform: 'translate(0,-46px) rotate(-7deg)', offset: .35 }, { transform: hondo + ' rotate(16deg) scale(.28)' }], { duration: 430, easing: 'ease-in', fill: 'forwards' }).finished;
+  el.style.visibility = 'hidden'; await llega; pon(sig);
+  await el.animate([{ transform: hondo + ' rotate(-24deg) scale(.25)' }, { transform: 'translate(0,-54px) rotate(9deg) scale(1.03)', offset: .55, easing: 'ease-in' }, { transform: 'scale(1.06,.9)', offset: .78 }, { transform: 'scale(.98,1.03)', offset: .9 }, { transform: 'none' }], { duration: 680, easing: 'ease-out' }).finished;
+  tira(0); ocupado = false;
+}
+// Tirar del asa. Un toque o una tecla llegan como clic normal.
+let asa = null, tirado = false;
+otro.addEventListener('pointerdown', e => { tirado = false; if (!ocupado && e.button === 0) { asa = { y: e.clientY, m: 0 }; otro.setPointerCapture(e.pointerId); otro.style.transition = 'none'; } });
+otro.addEventListener('pointermove', e => { if (asa) { asa.m = Math.max(0, Math.min(110, e.clientY - asa.y)); tira(asa.m); } });
+const sueltaAsa = e => { if (!asa) return; const m = asa.m; asa = null; otro.style.transition = 'transform .25s'; if (e.type === 'pointerup' && m > 40) { tirado = true; saca(); } else tira(0); };
+otro.addEventListener('pointerup', sueltaAsa); otro.addEventListener('pointercancel', sueltaAsa);
+otro.addEventListener('click', () => { if (tirado) tirado = false; else saca(); });
+// El cacharro se coge, se estira y vuelve. Si se suelta abajo, cae al cajón.
+let mano = null, x = 0, y = 0, vx = 0, vy = 0;
+const dibuja = () => el.style.transform = x || y ? `translate(${x}px,${y}px) rotate(${x * .06}deg) skewX(${Math.max(-14, Math.min(14, -vx * .3))}deg)` : '';
+const muelle = () => { if (mano || ocupado) return; if (quieto.matches) x = y = vx = vy = 0; vx = (vx - x * .13) * .84; vy = (vy - y * .13) * .84; x += vx; y += vy; if (Math.abs(x) + Math.abs(y) + Math.abs(vx) + Math.abs(vy) < .4) x = y = vx = vy = 0; dibuja(); if (x || y || vx || vy) requestAnimationFrame(muelle); };
+sitio.addEventListener('pointerdown', e => { if (ocupado || e.button) return; mano = { x: e.clientX - x, y: e.clientY - y, t: 0 }; sitio.setPointerCapture(e.pointerId); });
+sitio.addEventListener('pointermove', e => { if (!mano) return; const a = e.clientX - mano.x, b = e.clientY - mano.y; vx = a - x; vy = b - y; x = a; y = b; mano.t += Math.abs(vx) + Math.abs(vy); dibuja(); });
+const suelta = e => { if (!mano) return; const t = mano.t; mano = null; if (e.type === 'pointerup' && y > 130) return saca(); if (e.type === 'pointerup' && t < 6) vy = -17; muelle(); };
+sitio.addEventListener('pointerup', suelta); sitio.addEventListener('pointercancel', suelta);
+
+// Los cajones: uno abierto como mucho. Lo que asoma se carga al verse.
+const cajones = $('.cajones');
+const cierra = () => { $('.dentro', cajones)?.remove(); $$('.caj.ab', cajones).forEach(c => { c.classList.remove('ab'); $('button', c).setAttribute('aria-expanded', 'false'); }); };
+const llena = (c, ul) => ul.replaceChildren(...c.demos.map(d => { const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span'); a.href = d.url; t.innerHTML = `<b></b>`; $('b', t).append(d.nombre); $('b', t).insertAdjacentHTML('beforeend', marca(d)); t.append(d.frase); a.append(cosa(d, true), t); li.append(a); return li; }));
+grupos.forEach((c, i) => {
+  const caja = document.createElement('div'); caja.className = 'caj';
+  caja.innerHTML = '<div class="asoma" aria-hidden="true"></div><h2><button type="button" aria-expanded="false"><span><span class="nom"></span><small></small></span></button></h2>';
+  $('.nom', caja).textContent = c.nombre; $('small', caja).textContent = c.frase; const b = $('button', caja);
+  b.addEventListener('click', () => { const ya = caja.classList.contains('ab'), antes = b.getBoundingClientRect().top; cierra();
+    if (!ya) { const ul = document.createElement('ul'); ul.className = 'dentro'; ul.id = 'dentro'; ul.setAttribute('aria-label', c.nombre); llena(c, ul); c.ul = ul; caja.classList.add('ab'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dentro'); caja.after(ul); }
+    scrollBy({ top: b.getBoundingClientRect().top - antes, behavior: 'instant' });   // el cajón no se mueve de debajo del dedo
+    if (!ya) { const falta = Math.min(c.ul.getBoundingClientRect().bottom + 14 - innerHeight, b.getBoundingClientRect().top - 14); if (falta > 0) scrollBy({ top: falta, behavior: quieto.matches ? 'instant' : 'smooth' }); } });
+  cajones.append(caja);
+  new IntersectionObserver((v, o) => { if (v.some(z => z.isIntersecting)) { o.disconnect(); $('.asoma', caja).append(...c.demos.filter(d => d.asoma).slice(0, 3).map(d => cosa(d, true))); } }, { rootMargin: '0px' }).observe(caja);
+});
+
+// Buscador y filtros
+const caja = $('.filtros input'), activos = new Set, llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const filtra = () => { const p = llano(caja.value).split(/\s+/).filter(Boolean); let k = 0;
+  for (const d of demos) { const t = llano([d.nombre, d.frase, d.cajon, d.busca].join(' ')); const v = p.every(q => t.includes(q)) && [...activos].every(f => d.con.includes(f)); d.li.hidden = !v; k += v; }
+  grupos.forEach(c => c.g.hidden = c.demos.every(d => d.li.hidden));
+  $('#cuantas').textContent = k === demos.length ? `Hay ${k}.` : k ? `${k} de ${demos.length}.` : 'No hay ninguno así. Prueba con otra palabra o quita un filtro.'; };
+caja.addEventListener('input', filtra);
+$$('.filtros button').forEach(b => b.addEventListener('click', () => { const f = b.dataset.filtro, contrario = { minuto: 'rato', rato: 'minuto' }[f]; if (!activos.delete(f)) { activos.add(f); activos.delete(contrario); } $$('.filtros button').forEach(z => z.setAttribute('aria-pressed', activos.has(z.dataset.filtro))); filtra(); }));
+filtra();
+
+// Marca discreta de lo ya abierto
+const pinta = () => { demos.forEach(d => { $('.visto', d.li)?.remove(); d.a.insertAdjacentHTML('afterend', marca(d)); }); if (!ocupado) rotula(de(orden[n])); const c = grupos.find(c => c.ul?.isConnected); if (c) llena(c, c.ul); };
+const apunta = e => { const a = e.target.closest?.('a'); const d = a && demos.find(d => d.url === a.href); if (d && e.button < 2) { abiertos.add(d.id); guarda('abiertos', [...abiertos]); setTimeout(pinta, 400); } };
+document.addEventListener('click', apunta); document.addEventListener('auxclick', apunta);
+addEventListener('pageshow', e => { if (e.persisted) { abiertos = new Set([].concat(lee('abiertos', []))); pinta(); } });
+pinta();
+})();
 </script>
 </body>
 </html>
