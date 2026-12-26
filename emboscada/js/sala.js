@@ -29,8 +29,9 @@ export function crearSala(lienzo, calidad) {
   sol.castShadow = true; sol.shadow.mapSize.set(fino ? 3072 : 1536, fino ? 3072 : 1536); { const c = sol.shadow.camera; c.left = -13; c.right = 13; c.bottom = -7; c.top = 13; c.near = 1; c.far = 80; } sol.shadow.radius = fino ? 3 : 2; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.03;
   lamp.castShadow = true; lamp.shadow.mapSize.set(fino ? 2048 : 1024, fino ? 2048 : 1024); lamp.shadow.radius = 3.5; lamp.shadow.bias = -0.0008; lamp.shadow.normalBias = 0.03; lamp.shadow.camera.near = 3; lamp.shadow.camera.far = 60;
   // El sol directo de cualquier material pasa además por la ventana calculada
-  const conVentana = (m) => { const antes = m.onBeforeCompile; m.onBeforeCompile = (s, ren) => { antes?.call(m, s, ren); s.uniforms.uSol = uSol; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu;').replace('#include <project_vertex>', '#include <project_vertex>\nvMu=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; ${SOL}`).replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=porVentana(vMu);')); }; return m; };
+  // `brillo` rebaja el reflejo directo: a contraluz, el barniz del tablero y de la mesa deslumbra
+  const conVentana = (m, brillo = 1) => { m.customProgramCacheKey = () => 'ventana' + brillo; const antes = m.onBeforeCompile; m.onBeforeCompile = (s, ren) => { antes?.call(m, s, ren); s.uniforms.uSol = uSol; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu;').replace('#include <project_vertex>', '#include <project_vertex>\nvMu=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; ${SOL}`).replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=porVentana(vMu);')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.directSpecular*=${brillo.toFixed(2)};`); }; return m; };
 
   // ---------- sala pintada: planos de color con el sol calculado ----------
   const plano = (g, p, giro, zocalo) => { const o = pon(g, new T.ShaderMaterial({ uniforms: { uSol, uColor, uAire, uLamp, a: { value: new T.Color(zocalo[0]) }, b: { value: new T.Color(zocalo[1]) }, y0: { value: zocalo[2] } }, vertexShader: 'varying vec3 w; varying vec3 n; void main(){ vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; n=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*q; }',
@@ -66,7 +67,7 @@ export function crearSala(lienzo, calidad) {
       }` }), [0, 34, MURO - 110], false);
 
   // ---------- mesa y tablero ----------
-  const mMesa = conVentana(new T.MeshStandardMaterial({ map: tex.mesa, roughnessMap: tex.mesaR, roughness: 1, envMapIntensity: 0.6 }));
+  const mMesa = conVentana(new T.MeshStandardMaterial({ map: tex.mesa, roughnessMap: tex.mesaR, roughness: 1, envMapIntensity: 0.6 }), 0.2);
   { const g = new T.BoxGeometry(24, 0.7, 13.5), u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) * 2.4 + 0.31, u.getY(k) * 1.2 + 0.2); pon(g, mMesa, [1.2, MESA - 0.35, 0]); }
   const datos = new Uint8Array(8 * 16 * 4), marcas = new T.DataTexture(datos, 8, 16, T.RGBAFormat); marcas.magFilter = marcas.minFilter = T.NearestFilter; marcas.needsUpdate = true;
   const reloj = { value: 0 }, uAmbas = { value: 0 }, mTab = new T.MeshStandardMaterial({ map: tex.tablero, roughnessMap: tex.tableroR, metalnessMap: tex.tableroR, roughness: 1, metalness: 1, envMapIntensity: 0.55 });
@@ -91,7 +92,7 @@ export function crearSala(lienzo, calidad) {
         float rr=length(f); totalEmissiveRadiance+=vec3(1.,.7,.34)*b.g*smoothstep(.135+aw,.135-aw,rr)*.7;
         totalEmissiveRadiance+=vec3(1.,.86,.62)*b.b*smoothstep(.40-aw,.40,d)*smoothstep(.465+aw,.465,d)*1.1;
       }`); };
-  conVentana(mTab); mTab.customProgramCacheKey = () => 'tablero';
+  conVentana(mTab, 0.12); mTab.customProgramCacheKey = () => 'tablero';
   { const g = new T.PlaneGeometry(9.1, 9.1); g.rotateX(-Math.PI / 2); pon(g, mTab, [0, 0, 0]).castShadow = false; pon(new T.BoxGeometry(9.1, -MESA - 0.02, 9.1), conVentana(new T.MeshStandardMaterial({ map: tex.pieza, color: 0x5a2010, roughness: 0.4 })), [0, MESA / 2 - 0.02, 0]); }
 
   // ---------- el rival: no se le ve nunca, solo su silla vacía y su sombra ----------
@@ -130,9 +131,10 @@ export function crearSala(lienzo, calidad) {
   function ambiente(e) {
     const fl = [e.alto, e.lado, e.tarde, e.noche, e.lampara, ...e.rival].map((v) => v.toFixed(3)).join(); if (fl === firmaLuz) return false; firmaLuz = fl;
     const a = e.alto * Math.PI / 180, b = e.lado * Math.PI / 180, d = V(Math.sin(b) * Math.cos(a), Math.sin(a), -Math.cos(b) * Math.cos(a)), n = e.noche, ba = e.tarde; uSol.value.copy(d); sol.position.copy(d).multiplyScalar(40); sol.target.position.set(0, 0, 0);
-    sol.color.setRGB(1, mez(0.74, 0.36, ba), mez(0.40, 0.08, ba)); sol.intensity = 11 * (1 - n); uColor.value.copy(sol.color).multiplyScalar(2.4 * (1 - n));
+    sol.color.setRGB(1, mez(0.74, 0.36, ba), mez(0.40, 0.08, ba)); sol.intensity = Math.min(9.5, 2.7 / Math.sin(a)) * (1 - n);   // con el sol alto, menos fuerza: si no, las casillas claras se queman
+    uColor.value.copy(sol.color).multiplyScalar(2.4 * (1 - n));
     uAire.value.setRGB(mez(mez(0.27, 0.30, ba), 0.05, n), mez(mez(0.33, 0.17, ba), 0.075, n), mez(mez(0.33, 0.22, ba), 0.13, n)); cielo.color.setRGB(mez(mez(0.55, 0.62, ba), 0.3, n), mez(mez(0.86, 0.5, ba), 0.42, n), mez(mez(1, 0.9, ba), 0.8, n)); cielo.groundColor.setRGB(0.4, 0.2, 0.12); cielo.intensity = mez(mez(0.6, 0.5, ba), 0.2, n); esc.environmentIntensity = mez(mez(0.4, 0.34, ba), 0.08, n);
-    lamp.position.set(5.5, 9.5, 10); lamp.target.position.set(-0.3, 0, -1); lamp.intensity = 260 * e.lampara; uLamp.value = e.lampara; uNoche.value = n; ciudad.material.uniforms.uTarde.value = ba; ciudad.material.uniforms.uAlto.value = Math.tan(a); ciudad.material.uniforms.uX.value = Math.tan(b) * 144;
+    lamp.position.set(5.5, 9.5, 10); lamp.target.position.set(-0.3, 0, -1); lamp.intensity = 205 * e.lampara; uLamp.value = e.lampara; uNoche.value = n; ciudad.material.uniforms.uTarde.value = ba; ciudad.material.uniforms.uAlto.value = Math.tan(a); ciudad.material.uniforms.uX.value = Math.tan(b) * 144;
     rival.position.set(e.rival[0], MESA, e.rival[1]); rival.rotation.set(e.rival[2], e.rival[3], 0); return true;
   }
   let escala = 1, W = 1, H = 1, primera = 2; const TOPE = [1.25, 1.75, 2];
