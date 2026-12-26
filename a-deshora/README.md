@@ -1,13 +1,14 @@
 # A deshora (prueba, sin enlazar)
 
-Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Arrastras a la derecha y ahí se hace más tarde; a la izquierda, más temprano. No hay nadie, pero se nota quién ha pasado. El plan de la experiencia completa está en [PLAN.md](PLAN.md).
+Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Eliges una hora en la tira, pintas, y ahí es esa hora. No hay nadie, pero se nota quién ha pasado. El plan de la experiencia completa está en [PLAN.md](PLAN.md).
 
 - **Se abre a la hora de tu reloj.** Lo que no tocas sigue en hora solo.
-- **El trazo coge la hora que hay donde empieza y la estira.** Al subir o bajar, pinta con la que lleva. Un paseo de lado a lado son unas 15 horas.
+- **El pincel lleva la hora de la tira.** Al entrar lleva la más distinta a la tuya: la noche si es de día, y al revés. Tocar basta; frotar no deshace.
+- **Primera parte:** el gato tiene seis sitios. Las huellas de la tira dicen a qué hora está en cada uno. No hace falta verlos a la vez.
+- **Segunda parte:** dos abrigos, dos tazas, una nota y un plato tapado, de dos personas que casi no coinciden. Hay que tener los seis a la vista a la vez. Lo pequeño, una vez encontrado, no se borra al pintar al lado.
 - **El reloj de la pared** marca la hora que haya en el reloj.
-- **El gato** tiene seis sitios. Con paciencia salen los seis a la vez en apaisado y cinco en vertical, donde dos casi se tocan.
-- **Tres parejas**: los abrigos, las tazas, y la nota y el plato tapado. Son de dos personas que casi no coinciden. Si están las tres a la vez, pasa algo.
-- **Mandos**: dedo, lápiz o ratón; la rueda; y con teclado, flechas, Espacio y Mayúsculas+Espacio (Control+Z deshace).
+- **Si pintas mucho y no sale nada**, una pista.
+- **Mandos**: dedo, lápiz o ratón; la rueda cambia la hora; con teclado, flechas y Espacio pintan, más y menos cambian la hora (Control+Z deshace).
 - **Sonido** apagado al entrar. Grillos o pájaros, según cuánta cocina esté de noche o amaneciendo.
 - Si nadie toca nada, una pincelada enseña cómo va y se deshace sola. Con «reducir movimiento» no sale, y los cambios son al momento.
 
@@ -15,7 +16,7 @@ Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Arras
 
 ## Por dentro
 
-- `js/cocina.js`: el mapa de horas, los gestos y los textos (todos en `mira`, `NG`, `PAR` y `FALTA`).
+- `js/cocina.js`: el mapa de horas, los gestos y los textos (casi todos en `GATOS`, `COSAS` y `mira`).
 - `js/cuadro.js`: el dibujo, en WebGL2. Una pasada pequeña guarda por dónde va cada pincelada; la otra pinta.
 - `js/sonido.js`: el sonido, sintetizado.
 - `pintura/`: las pinceladas de cada formato (`ancha` y `alta`), hechas por el taller. No se editan a mano.
@@ -36,3 +37,5 @@ Y lo mismo con `alta`. Para probar cambios, `CHICO=.5 MU=4` tarda un segundo por
 ## Pruebas
 
 `node pruebas/pagina.cjs http://localhost:8000/a-deshora/ [carpeta para capturas]` (con Playwright). Dedo, ratón, rueda y teclado, en seis tamaños de pantalla. Sin carpeta va más deprisa: no hace capturas y pinta con menos puntos.
+
+Con `TANDA=1/2` y `TANDA=2/2` se parten en dos.
