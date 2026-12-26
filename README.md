@@ -148,7 +148,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
    ```
 
    Pon también su fila en la tabla de ese cajón, en este README.
-4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`.
+4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`. Si es de ajedrez, vuelve a su página (`href="../ajedrez/"`) y añade también su `<li>` en la lista de `ajedrez/index.html`.
 5. Para contar sus visitas, copia antes de `</head>` el script de GoatCounter de otra demo. Si usa la cámara, copia de `nadie/index.html` la política de seguridad y la línea de `../visitas.js` (ver «Estadísticas»).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
