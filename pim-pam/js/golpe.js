@@ -10,11 +10,11 @@ export const FIS = { m: .0027, R: .02, cierre: 52, palaN: 6.0654, palaT: 19.5261
 const ce = FIS.cierre * Math.PI / 180, Nn = [-Math.cos(ce), -Math.sin(ce), 0], Tt = [-Math.sin(ce), Math.cos(ce), 0];
 export function choca(f = FIS) {
   const I = 2 / 3 * f.m * f.R ** 2, rb = f.R * f.brazo, dt = 1e-6, V = v3.sum(v3.esc(Nn, f.palaN), v3.esc(Tt, f.palaT)), u = v3.res([...f.entra, 0], V), H = [];
-  let vn = v3.dot(u, Nn), vt = v3.dot(u, Tt), w = f.giro, z = 0, x = 0, s = 0, a = 0, t = 0;
+  let vn = v3.dot(u, Nn), vt = v3.dot(u, Tt), w = f.giro, z = 0, x = 0, s = 0, a = 0, t = 0, Fa = 0, Ta = 0;
   while (t < .004) {
-    H.push([z, x, s, w, a]); const d = -z, F = d > 0 ? f.kn * d ** 1.35 * (1 - f.cn * vn) : 0; if (t > 2e-5 && (d <= 0 || F <= 0 && vn > 0)) break;
+    H.push([z, x, s, w, a, Fa, Ta]); const d = -z, F = d > 0 ? f.kn * d ** 1.35 * (1 - f.cn * vn) : 0; if (t > 2e-5 && (d <= 0 || F <= 0 && vn > 0)) break;
     const vs = vt + rb * w, L = f.mu * Math.max(F, 0); let T = -f.kt * s - f.ct * vs; if (Math.abs(T) > L) { T = Math.sign(T) * L; s = lim(-(T + f.ct * vs) / f.kt, -.004, .004) } else s += vs * dt;
-    vn += F / f.m * dt; vt += T / f.m * dt; w += rb * T / I * dt; z += vn * dt; x += vt * dt; a += w * dt; t += dt;
+    vn += F / f.m * dt; vt += T / f.m * dt; w += rb * T / I * dt; z += vn * dt; x += vt * dt; a += w * dt; t += dt; Fa = F; Ta = T;
   }
   return { H, dura: t, sale: v3.sum(V, v3.sum(v3.esc(Nn, vn), v3.esc(Tt, vt))), giro: w, pala: V, dt };
 }
@@ -59,6 +59,9 @@ export function pelota(t) {
 export const angulo = t => t < 0 ? FIS.giro * t - A0 : t < CON ? lee(t)[4] - A0 : A1 - A0 + SIM.giro * (t - CON);
 /* el brochazo que la goma le deja a la pelota: entre qué ángulos, vistos desde la pelota, la ha rozado hasta ahora */
 export function roce(t) { if (t <= 0) return [0, 0, 0]; const b = Math.min(t, CON); let m = 9, M = -9; for (let i = 0; i <= 12; i++) { const k = b * i / 12, z = pala(k).z, a = Math.atan2(-z[1], -z[0]) - angulo(k); m = Math.min(m, a); M = Math.max(M, a) } return [m, M, sua(0, .0005, t)] }
+/* el roce, de 0 a 1: cuánto aprieta la pelota, cuánto tira la goma de ella (con signo) y a qué giro va (1, el de salida) */
+const FM = Math.max(...SIM.H.map(h => h[5])), TM = Math.max(...SIM.H.map(h => Math.abs(h[6])));
+export const fuerzas = t => { const h = lee(t), k = t > 0 && t < CON ? 1 : 0; return [k * h[5] / FM, k * h[6] / TM, (t < 0 ? FIS.giro : t < CON ? h[3] : SIM.giro) / SIM.giro] };
 export const vueltas = t => (t < 0 ? FIS.giro : t < CON ? lee(t)[3] : SIM.giro) / PI2;
 export function estado(t, q = pala(t)) {
   const p = pelota(t), h = 2e-6, v = v3.esc(v3.res(pelota(t + h), pelota(t - h)), 1 / (2 * h)), B = mat.eje([0, 0, 1], angulo(t));
@@ -75,7 +78,7 @@ export const camino = t => { const x = lim((t - T0) / (T1 - T0) * NN, 0, NN - .0
 /* ---- el tiempo: cuánto corre en cada instante. 1 es de verdad ---- */
 export const INI = -1.4, FIN = 1.3;
 /* arranca casi parado, mientras se enciende la luz, y al final se va parando */
-const NUD = [[0, 1750], [CON / 2, 1750], [.0024, 700], [.005, 300], [.0095, 170], [.018, 55], [.036, 14], [.075, 4.5], [.15, 1], [9, 1]];
+const NUD = [[0, 2700], [CON / 2, 2700], [.0024, 700], [.005, 300], [.0095, 170], [.018, 55], [.036, 14], [.075, 4.5], [.15, 1], [9, 1]];
 export function ritmo(t) {
   const u = Math.abs(t - CON / 2); let i = 1; while (NUD[i][0] < u) i++; const [a, x] = NUD[i - 1], [b, y] = NUD[i], k = a ? lim(Math.log(u / a) / Math.log(b / a), 0, 1) : 0;
   /* el viaje con la pelota, de una pala a la otra, y el cometa que cruza la mesa van unas cinco y ocho veces más lentos */

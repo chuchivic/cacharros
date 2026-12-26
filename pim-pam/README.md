@@ -1,6 +1,6 @@
 # Pim, pam
 
-Un punto de ping-pong de tres segundos contado en 30, pintado al óleo en 3D. Al acabar, la cámara es tuya.
+Un punto de ping-pong de tres segundos contado en 34, pintado al óleo en 3D. Al acabar, la cámara es tuya.
 
 **Verlo:** https://chuchivic.github.io/cacharros/pim-pam/
 
@@ -29,7 +29,7 @@ Empieza sola al terminar la película, o cuando arrastras o pulsas «Cámara lib
 | 1,5 s | 0,7 s | Bota y el rival golpea: pim |
 | 3 s | 0,55 s | La cámara viaja pegada a la pelota, de una pala a la otra |
 | 6 s | 0,1 s | El tiempo se frena. Las pinceladas de la sala se sueltan y las lámparas se apagan |
-| 3,5 s | 1,6 ms | El golpe: la pala pasa casi plana por encima. El remolino gira azul, se congela y sale al revés, encendido. Es la única luz |
+| 5,5 s | 1,6 ms | El golpe, por dentro: la pala y la pelota se abren solas y la cámara entra hasta el roce. Todo gira azul, se congela y sale al revés, encendido |
 | 7,5 s | 0,3 s | La pelota sale dando vueltas y se lleva el fuego: el cometa cruza la mesa y la sala se repinta a su paso |
 | 1,5 s | 1 s | El rival no llega. Vuelve la luz y quedan huellas de oro |
 | 5 s | 2,7 s | Se apaga y se repite entero, a su velocidad y en un solo plano |
@@ -45,7 +45,8 @@ De pie, el móvil lleva otros planos al principio y al final.
 - Los dos jugadores son el mismo cuerpo, con 30.000 pinceladas colgadas de sus huesos. Cada uno lo tiñe de sus colores.
 - Hay dos lámparas, una sobre cada mitad de la pista, y cada una da su sombra.
 - El remolino está hecho con pinceladas de la propia sala: casi la mitad se suelta y vuela hasta el golpe. Gira en el sentido de la pelota, exagerado, y se para cuando ella se para. Solo sale con el tiempo frenado.
-- El giro se lee en dos cosas: el brochazo rojo que la goma le deja a la pelota, que da vueltas con ella, y los hilos que la rodean, más largos cuanto más gira.
+- En el golpe, las pinceladas se parten en otras cada vez más finas cuanto más cerca del contacto: 15.000 de más, diminutas.
+- Fuera del corte, el giro se lee en dos cosas: el brochazo rojo que la goma le deja a la pelota, que da vueltas con ella, y los hilos que la rodean, más largos cuanto más gira.
 - El cometa son esas mismas pinceladas: parte se va detrás de la pelota y cada una cae en su sitio cuando la pelota pasa por allí. Las huellas de oro también son pinceladas de la mesa y del suelo.
 - El remolino y la pelota encendida alumbran de verdad: tiñen la pelota, la pala, el brazo y el suelo.
 - De cerca, el cuerpo se queda en penumbra para que manden la mano y la pelota.
@@ -53,6 +54,7 @@ De pie, el móvil lleva otros planos al principio y al final.
 ## El contacto
 
 - `golpe.js` lo simula a pasos de una millonésima de segundo: un muelle con amortiguador hacia dentro y otro a lo largo de la goma, que agarra hasta donde da el rozamiento.
+- Lo que se ve por dentro sale de ahí. La goma se tumba y se enciende según la fuerza con que tira de la pelota. Las pinceladas de la pelota son más largas cuanto más gira, y puntos cuando se para. El giro está exagerado, y el fuego que se abre desde el roce es una licencia: la pelota cambia de giro toda a la vez, y por dentro está hueca.
 - Es un topspin: la pala va muy tumbada, 52° pasada la vertical, y barre hacia delante y hacia arriba por encima de la pelota. Se sigue cerrando mientras roza.
 - La pelota entra a 5,3 m/s con 32 vueltas por segundo. El giro se para a los 0,44 ms y sale al revés, con 117, a 23 m/s. En el contacto solo da una décima de vuelta: el giro se ve justo después.
 - Las velocidades de entrada y salida son las del punto real, según el ajuste de `taller/punto.py` (los autores de TT4D estiman la salida en 20 m/s). El efecto de salida no: TT4D estima 55 vueltas por segundo, y aquí se usan las 117 que [Kidokoro y otros (2022)](https://katalog.lib.cas.cz/KNAV/EdsRecord/edsair,edsair.doi.dedup.....9a599a75e924c989a2c8cefc2f2c9f89) midieron de media en topspines de derecha. El vuelo sigue siendo el del punto real.
@@ -61,7 +63,6 @@ De pie, el móvil lleva otros planos al principio y al final.
 - La caída hacia el meñique es más de lo medido: en [otro estudio](https://pmc.ncbi.nlm.nih.gov/articles/PMC7459798/) son unos 15°. Es lo que hace falta para que una pala tan tumbada llegue a este brazo.
 - Cómo se reparte el hundimiento entre la goma, la pelota y la madera, el temblor de después y el polvo están puestos a ojo.
 - Los arcos que se abren desde el golpe son el sonido, a 343 m/s y en la misma escala de tiempo.
-- «Su cerebro todavía no lo sabe» sale entre 3,5 y 12 ms después del golpe. Un toque en la muñeca tarda unos 20 ms en llegar a la corteza ([potenciales evocados](https://en.wikipedia.org/wiki/Somatosensory_evoked_potential)).
 
 ## Los jugadores
 
@@ -81,7 +82,7 @@ De pie, el móvil lleva otros planos al principio y al final.
 - `js/cuerpos.js`: dónde está cada hueso en el instante `t`.
 - `js/boceto.js`: el visor en gris de `jugadores.html`.
 - `js/sonido.js`: el sonido, sintetizado.
-- `js/obra.js`: el reloj, la película, la cámara libre, los mandos y las frases.
+- `js/obra.js`: el reloj, la película, la cámara libre y los mandos.
 - `datos/`: mallas, pinceladas y movimiento. Los hace el taller, que necesita Python con numpy, scipy, numba y jax, Node, una copia de [MakeHuman](https://github.com/makehumancommunity/makehuman) y la muestra de TT4D:
 
 ```
