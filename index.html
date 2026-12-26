@@ -110,13 +110,10 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
 .rotulo h2{font-size:clamp(44px,4.6vw,68px)}.rotulo p{font-size:23px;min-height:0;margin-bottom:16px}
 .abrir{background:light-dark(#c4271d,#fff);color:light-dark(#fff,#0f1b45);min-height:64px;padding:0 38px;font-size:28px}
 .hueco{height:132px;margin-top:26px}#otro{font-size:34px}#otro::after{width:190px;height:24px}
-.cajones{grid-template-columns:repeat(5,1fr);gap:0 18px;padding-top:20px}
-.caj button{display:block;height:196px;padding:18px}
-.caj button::after{position:absolute;left:18px;bottom:20px}
-.caj.ab{padding-top:56px;margin:0}.caj.ab .asoma{display:flex}.caj.ab button{translate:0 16px;border-radius:7px}
-.asoma{left:6%;right:6%}.asoma .cosa{width:32%}
-.dentro{order:9;grid-column:1/-1;margin-top:34px;border-radius:7px;padding:22px 26px;grid-template-columns:repeat(3,1fr)}}
-@media(min-width:900px) and (max-width:1150px){.caj h2{font-size:22px}.caj button{padding:14px;height:216px}.caj button::after{left:14px}}
+.cajones{grid-template-columns:repeat(3,1fr);gap:26px 22px;padding-top:20px}
+.caj{order:1}.caj.f2{order:3}.caj button{min-height:102px}
+.caj.ab{padding-top:56px;margin:0}.caj.ab .asoma{display:flex}.caj.ab button{translate:0 12px;border-radius:7px}
+.dentro{order:2;grid-column:1/-1;margin-top:6px;border-radius:7px;padding:22px 26px;grid-template-columns:repeat(3,1fr)}.dentro.f2{order:4}}
 @media(min-width:560px) and (max-width:899px) and (max-height:500px){ /* móvil tumbado */
 .escena{min-height:330px;grid-template-rows:minmax(0,1fr) auto}h1{position:absolute;padding:0;left:20px;top:10px;font-size:64px}.sitio{width:44vw;margin:8px 20px -9px auto}.tabla::after{left:auto;right:calc(22vw - 100px)}
 .rotulo{position:absolute;left:20px;bottom:calc(100% + 14px);padding:0;max-width:46vw}.mueble{padding-bottom:14px}.hueco{height:66px;margin-top:10px}#otro{font-size:22px;gap:5px}#otro::after{height:13px}}
@@ -188,7 +185,17 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
     <li data-para="minuto" data-primero="8" data-forma="suelto" data-busca="maleta candado cerradura" data-asoma><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
     <li data-para="minuto" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
     <li data-para="minuto" data-forma="suelto" data-busca="ordenador" data-asoma><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
-    <li data-para="rato" data-busca="dibujo pintura"><a href="https://chuchivic.github.io/aprender-a-mirar/">Aprender a mirar</a> <span>El mismo limón, mirado de siete maneras.</span></li>
+  </ul></div>
+  <div class="grupo"><h3>Aprender a mirar</h3><p>Dibujo, pintura y un limón.</p>
+  <ul>
+    <li data-para="rato" data-forma="suelto" data-busca="limón curso" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/">El recorrido entero</a> <span>Un limón y cinco maneras de mirarlo, en orden.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="limón óleo luz" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/blanco/">¿De qué color es lo blanco?</a> <span>Una tela blanca y nueve luces. Nunca es blanca.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="lápiz Leonardo Van Gogh"><a href="https://chuchivic.github.io/aprender-a-mirar/trazo/">Trazo</a> <span>Calca a Leonardo y a Van Gogh con sus materiales.</span></li>
+    <li data-para="minuto" data-busca="sombra volumen"><a href="https://chuchivic.github.io/aprender-a-mirar/sin-linea/">Sin línea</a> <span>Mancha solo la sombra y gírala: tiene volumen.</span></li>
+    <li data-para="rato" data-con="sonido" data-busca="lápiz papel"><a href="https://chuchivic.github.io/aprender-a-mirar/pensar-a-mano/">Pensar a mano</a> <span>Una hoja y seis verbos. Al final se redibuja sola.</span></li>
+    <li data-para="rato" data-busca="colores"><a href="https://chuchivic.github.io/aprender-a-mirar/color/">El color inocente</a> <span>Este gris no cambia. Tus ojos dirán que sí.</span></li>
+    <li data-para="minuto" data-busca="cuadro composición Cézanne Hokusai Degas" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/limon/">¿Dónde pongo el limón?</a> <span>Muévelo y cambia el cuadro entero.</span></li>
+    <li data-para="rato" data-busca="cuadro museo"><a href="https://chuchivic.github.io/aprender-a-mirar/cuadro/">Quedarse</a> <span>Diez minutos ante un solo cuadro. ¿Aguantas?</span></li>
   </ul></div>
   <div class="grupo"><h3>Ajedrez</h3><p>No hace falta saber jugar.</p>
   <ul>
@@ -286,11 +293,12 @@ const cajones = $('.cajones');
 const cierra = () => { $('.dentro', cajones)?.remove(); $$('.caj.ab', cajones).forEach(c => { c.classList.remove('ab'); $('button', c).setAttribute('aria-expanded', 'false'); }); };
 const llena = (c, ul) => ul.replaceChildren(...c.demos.map(d => { const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span'); a.href = d.url; t.innerHTML = `<b></b>`; $('b', t).append(d.nombre); $('b', t).insertAdjacentHTML('beforeend', marca(d)); t.append(d.frase); a.append(cosa(d, true), t); li.append(a); return li; }));
 grupos.forEach((c, i) => {
-  const caja = document.createElement('div'); caja.className = 'caj';
+  const caja = document.createElement('div'); caja.className = 'caj' + (i > 2 ? ' f2' : '');   // en escritorio van de tres en tres, y lo de dentro sale bajo su fila
+ 
   caja.innerHTML = '<div class="asoma" aria-hidden="true"></div><h2><button type="button" aria-expanded="false"><span><span class="nom"></span><small></small></span></button></h2>';
   $('.nom', caja).textContent = c.nombre; $('small', caja).textContent = c.frase; const b = $('button', caja);
   b.addEventListener('click', () => { const ya = caja.classList.contains('ab'), antes = b.getBoundingClientRect().top; cierra();
-    if (!ya) { const ul = document.createElement('ul'); ul.className = 'dentro'; ul.id = 'dentro'; ul.setAttribute('aria-label', c.nombre); llena(c, ul); c.ul = ul; caja.classList.add('ab'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dentro'); caja.after(ul); }
+    if (!ya) { const ul = document.createElement('ul'); ul.className = 'dentro' + (i > 2 ? ' f2' : ''); ul.id = 'dentro'; ul.setAttribute('aria-label', c.nombre); llena(c, ul); c.ul = ul; caja.classList.add('ab'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dentro'); caja.after(ul); }
     scrollBy({ top: b.getBoundingClientRect().top - antes, behavior: 'instant' });   // el cajón no se mueve de debajo del dedo
     if (!ya) { const falta = Math.min(c.ul.getBoundingClientRect().bottom + 14 - innerHeight, b.getBoundingClientRect().top - 14); if (falta > 0) scrollBy({ top: falta, behavior: quieto.matches ? 'instant' : 'smooth' }); } });
   cajones.append(caja);
