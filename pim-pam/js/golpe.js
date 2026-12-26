@@ -81,7 +81,7 @@ export const INI = -1.4, FIN = 1.3;
 const NUD = [[0, 2700], [CON / 2, 2700], [.0024, 700], [.005, 300], [.0095, 170], [.018, 55], [.036, 14], [.075, 4.5], [.15, 1], [9, 1]];
 export function ritmo(t) {
   const u = Math.abs(t - CON / 2); let i = 1; while (NUD[i][0] < u) i++; const [a, x] = NUD[i - 1], [b, y] = NUD[i], k = a ? lim(Math.log(u / a) / Math.log(b / a), 0, 1) : 0;
-  /* el viaje con la pelota, de una pala a la otra, y el cometa que cruza la mesa van unas cinco y ocho veces más lentos */
+  /* el viaje con la pelota, de una pala a la otra, y la vuelta por encima de la mesa van unas cinco y ocho veces más lentos */
   const ex = t < 0 ? 1.65 * sua(-.80, -.655, t) : 2.6 * (1 - sua(.14, .36, t));
   return Math.exp(-3 * (1 - sua(INI, INI + .11, t)) - 1.6 * sua(FIN - .14, FIN, t) - Math.max(ex, Math.log(x) + (Math.log(y) - Math.log(x)) * k) - 1.5 * Math.exp(-(((t - PARA) / .00009) ** 2)));
 }

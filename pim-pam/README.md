@@ -30,8 +30,8 @@ Empieza sola al terminar la película, o cuando arrastras o pulsas «Cámara lib
 | 3 s | 0,55 s | La cámara viaja pegada a la pelota, de una pala a la otra |
 | 6 s | 0,1 s | El tiempo se frena. Las pinceladas de la sala se sueltan y las lámparas se apagan |
 | 5,5 s | 1,6 ms | El golpe, por dentro: la pala y la pelota se abren solas y la cámara entra hasta el roce. Todo gira azul, se congela y sale al revés, encendido |
-| 7,5 s | 0,3 s | La pelota sale dando vueltas y se lleva el fuego: el cometa cruza la mesa y la sala se repinta a su paso |
-| 1,5 s | 1 s | El rival no llega. Vuelve la luz y quedan huellas de oro |
+| 7,5 s | 0,3 s | El remolino se deshace y cada pincelada vuelve a su sitio. La pelota cruza la mesa dando vueltas, con una estela corta |
+| 1,5 s | 1 s | El rival no llega. Vuelve la luz |
 | 5 s | 2,7 s | Se apaga y se repite entero, a su velocidad y en un solo plano |
 
 De pie, el móvil lleva otros planos al principio y al final.
@@ -47,7 +47,6 @@ De pie, el móvil lleva otros planos al principio y al final.
 - El remolino está hecho con pinceladas de la propia sala: casi la mitad se suelta y vuela hasta el golpe. Gira en el sentido de la pelota, exagerado, y se para cuando ella se para. Solo sale con el tiempo frenado.
 - En el golpe, las pinceladas se parten en otras cada vez más finas cuanto más cerca del contacto: 15.000 de más, diminutas.
 - Fuera del corte, el giro se lee en dos cosas: el brochazo rojo que la goma le deja a la pelota, que da vueltas con ella, y los hilos que la rodean, más largos cuanto más gira.
-- El cometa son esas mismas pinceladas: parte se va detrás de la pelota y cada una cae en su sitio cuando la pelota pasa por allí. Las huellas de oro también son pinceladas de la mesa y del suelo.
 - El remolino y la pelota encendida alumbran de verdad: tiñen la pelota, la pala, el brazo y el suelo.
 - De cerca, el cuerpo se queda en penumbra para que manden la mano y la pelota.
 

@@ -76,7 +76,7 @@ layout(location=6)in vec4 aj;layout(location=7)in vec4 aw;uniform vec4 Ha[72],Hb
 `;
 const V_TRAZO = CAB + LUZ + GOMA + `
 layout(location=0)in vec3 ap;layout(location=1)in vec4 an;layout(location=2)in vec4 at;layout(location=3)in vec4 ah;layout(location=4)in vec4 ac;layout(location=5)in vec4 ae;
-uniform mat4 VP,M;uniform vec3 vel,giro,cen,roce;uniform float pix,gordo,obtura,corte;uniform vec4 come;uniform vec3 via[24];uniform float fino;
+uniform mat4 VP,M;uniform vec3 vel,giro,cen,roce;uniform float pix,gordo,obtura,corte;uniform float vuelta;uniform float fino;
 /* cerca del contacto la pincelada se afina poco a poco */
 float afina(float r){return mix(1.,.24+.76*smoothstep(.04,1.5,r),fino);}
 float az(float n){return fract(sin(dot(ap,vec3(12.9,78.2,37.7))+n*4.13)*43758.5453);}
@@ -89,23 +89,21 @@ void main(){gl_Position=vec4(2,2,2,1);col=vec3(0);u=vec2(0);q=vec4(0);fu=-1.;
 #endif
 #ifndef PIEL
   /* el remolino: parte de las pinceladas de la sala se suelta y gira alrededor del golpe, en embudo, con unos cuantos ojos.
-     Después, la mitad estalla y la otra mitad se va detrás de la pelota, como la cola de un cometa, y cada una cae en su sitio cuando la pelota pasa por allí.
-     come: cuánto se ha estirado el remolino en cola, por dónde va la pelota y cuánto queda de las huellas */
-  if(obj==2&&remo.x>0.&&az(0.)<.46){float h=az(1.),cola=az(8.)<.40?1.:0.,m1=cola*smoothstep(h*.5,h*.5+.5,come.x),ret=mix(smoothstep(h*.6,h*.6+.4,come.x),smoothstep(0.,9.,come.y-max(-ap.x,0.)-h*16.),cola),k=smoothstep(h*.6,h*.6+.4,remo.x)*(1.-ret);if(k>0.){
+     Después, cada una vuelve a su sitio, cada vez más pequeña. vuelta: cuánto han vuelto */
+  if(obj==2&&remo.x>0.&&az(0.)<.46){float h=az(1.),ret=smoothstep(h*.6,h*.6+.4,vuelta),k=smoothstep(h*.6,h*.6+.4,remo.x)*(1.-ret);if(k>0.){
     float h1=az(2.),h2=az(3.),h3=az(4.),h4=az(5.),ro=.34*exp(h1*2.75),fi=h2*6.2832,ba=.5+.5*sin(fi*2.+5.5*log(ro)+h4*1.1),gi=1.5/(.55+ro),luzo=0.,cu=ro;vec2 c,ta;
     if(h3<.40){float e=floor(h3/.40*11.),Rc=.34*exp((.20+.070*e)*2.75),f2=e*2.4+2.6+remo.y*1.5/(.55+Rc)+(1.-k)*2.2,r=sqrt(h1);cu=Rc*.27*r+.02;float a=fi+remo.y*2.6*(1.3-r);c=Rc*(1.+remo.w)*vec2(cos(f2),sin(f2))+cu*vec2(cos(a),sin(a));ta=vec2(-sin(a),cos(a));luzo=1.-smoothstep(.12,.62,r+h4*.14);ba=.35+.6*step(.5,fract(r*2.6+h4*.25));}
     else{float a=fi+remo.y*gi+(1.-k)*2.2;c=ro*(1.+remo.w)*vec2(cos(a),sin(a));ta=vec2(-sin(a),cos(a));}
-    float ra=length(c);vec3 T=dC+vec3(c,.30+.50*ra+(h4-.5)*.22*ra),ho=p,ej=vec3(0);
-    if(m1>0.){float g=pow(h1,1.4),f=g*22.98;int j=int(f);vec3 q=mix(via[j],via[j+1],f-float(j));ej=normalize(via[0]-via[23]+vec3(-1e-3,0,0));vec3 e1=normalize(cross(ej,vec3(0,1,.01))),e2=cross(ej,e1);float an=fi+g*11.+remo.y*1.2,rr=(.13+.95*g*(1.-.35*g))*(.30+.70*h4);T=mix(T,q-ej*.24+(e1*cos(an)+e2*sin(an))*rr,m1);ba=mix(ba,1.-g*1.15,m1);luzo*=1.-m1;luzo=max(luzo,m1*(1.-smoothstep(.0,.22,g)));}
+    float ra=length(c);vec3 T=dC+vec3(c,.30+.50*ra+(h4-.5)*.22*ra),ho=p;
 p=mix(p,T,k*k*(3.-2.*k));vec3 V=ojo-p;float D=length(V);V/=D;
-    float vu=4.*k*(1.-k)*(1.-.5*m1);t=mix(vec3(ta,0),normalize(T-ho),smoothstep(.1,.7,vu));t=mix(t,ej,m1*(1.-.6*vu));t=normalize(t-V*dot(t,V)+vec3(1e-4));vec3 b=cross(V,t),de=vec3(-c/max(ra,.01),0);
-    float s2=ae.w,W=min(D*pix*gordo*(.30+.42*h4*h4),.30*cu+.02),L=min(W*(3.4+3.2*s2)*(1.+1.4*vu+1.2*m1),mix(.95*cu,1.6,m1)+vu*D*.2),x=s*L;W*=1.-.38*m1;if(m1>0.)W=min(W,mix(1.,.035+.16*pow(h1,1.4),m1));
+    float vu=4.*k*(1.-k),me=mix(1.,.2,smoothstep(0.,.22,ret));t=mix(vec3(ta,0),normalize(T-ho),smoothstep(.1,.7,vu));t=normalize(t-V*dot(t,V)+vec3(1e-4));vec3 b=cross(V,t),de=vec3(-c/max(ra,.01),0);
+    float s2=ae.w,W=min(D*pix*gordo*(.30+.42*h4*h4),.30*cu+.02),L=min(W*(3.4+3.2*s2)*(1.+1.4*vu),.95*cu+vu*D*.2)*me,x=s*L;W*=me;
     if(h3<.40){float a=atan(ta.y,ta.x);de=vec3(-sin(a),cos(a),0);}
-    vec3 P=p+t*x+de*(x*x/(2.*max(cu,.05)))*(1.-smoothstep(.1,.6,vu))*(1.-m1)+b*w*W;gl_Position=VP*vec4(P,1);u=vec2(s*.5+.5,w*.5+.5);
+    vec3 P=p+t*x+de*(x*x/(2.*max(cu,.05)))*(1.-smoothstep(.1,.6,vu))+b*w*W;gl_Position=VP*vec4(P,1);u=vec2(s*.5+.5,w*.5+.5);
     vec3 fr=mix(vec3(.006,.013,.070),vec3(.014,.085,.290),smoothstep(.1,.65,ba));fr=mix(fr,vec3(.085,.36,.44),smoothstep(.74,1.,ba)*.85);fr=mix(fr,vec3(1.,.72,.24),luzo);
     vec3 ca=mix(vec3(.085,.008,.012),vec3(.48,.060,.012),smoothstep(.05,.5,ba));ca=mix(ca,vec3(.95,.30,.030),smoothstep(.5,.85,ba));ca=mix(ca,vec3(1.,.60,.13),smoothstep(.86,1.,ba));ca=mix(ca,vec3(1.,.86,.50),luzo);if(h1*h2>.52&&luzo<.2)ca=vec3(.012,.050,.15);
-    float fu2=max(m1,smoothstep(remo.z*1.02+.001,remo.z*.72,ra+h4*.12)),fre=exp(-pow((ra-remo.z*.86)/(.05+.06*ra),2.))*step(.001,remo.z)*(1.-m1);
-    vec3 a=ac.rgb*ac.rgb*.5;a=mix(a,mix(fr,ca,fu2)*1.2*mix(mix(1.,.45,smoothstep(1.2,4.5,ra)),1.5,m1)+vec3(1.,.62,.20)*fre*.8,smoothstep(.0,.55,k))*(.82+.36*s2);col=tono(a);q=vec4(floor(h2*7.99),.10+.25*(1.-smoothstep(0.,.2,k)),1.,1.);return;}}
+    float fu2=smoothstep(remo.z*1.02+.001,remo.z*.72,ra+h4*.12),fre=exp(-pow((ra-remo.z*.86)/(.05+.06*ra),2.))*step(.001,remo.z);
+    vec3 a=ac.rgb*ac.rgb*.5;a=mix(a,mix(fr,ca,fu2)*1.2*mix(1.,.45,smoothstep(1.2,4.5,ra))+vec3(1.,.62,.20)*fre*.8,smoothstep(.0,.55,k))*(.82+.36*s2);col=tono(a);q=vec4(floor(h2*7.99),.10+.25*(1.-smoothstep(0.,.2,k)),1.,1.);return;}}
 #endif
   if(obj==3&&ap.y>.5){if(abs(plano-dA.y)>.195)return;vec3 z=n;p=aplasta(cascara(ap),z)-dM*.001;n=-dM;t=normalize(dT*at.x+dN*at.z);}
   else if(obj==3){if(hoja(ap.x)>.985)return;p=dobla(encorte(ap));n=-dM;t=normalize(dT*at.x+dN*at.z);vec2 q=vec2(ap.x,plano);if(ap.z>-.018&&abs(at.z)>.5)t=normalize(t+dT*dQ.x*60.*exp(-max(length(q-dA.xy)-.09,0.)/.05));}
@@ -141,13 +139,8 @@ p=mix(p,T,k*k*(3.-2.*k));vec3 V=ojo-p;float D=length(V);V/=D;
 #ifdef PIEL
   a*=(m==0?tinte[0]:tinte[m-14]*1.8)*PENUMBRA(p);
 #endif
-  vec3 oro=vec3(0);
-#ifndef PIEL
-  /* la huella: por donde pasó la pelota quedan pinceladas de oro */
-  if(obj==2&&come.z>0.&&m!=8&&n.y>.8&&ap.y<${f(MESA.y + .1)}&&mesa(ap-vec3(0,.2,0),ap+vec3(0,24,0))+step(${f(MESA.y - .1)},ap.y)>.5){float g=-ap.x,q=come.y-g,ca=(ap.z-(g<0.?0.:g*g*.0022))/(3.2+g*.05);if(q>0.&&g>-9.&&az(9.)<(ap.y>${f(MESA.y - .1)}?.42:.22)*exp(-ca*ca)){oro=mix(vec3(.80,.26,.03),vec3(1.,.66,.20),az(10.))*come.z*smoothstep(0.,2.,q)*(.42+1.5*exp(-q/16.));a*=.4;}}
-#endif
   float j=(se-.5)*.34,h=(s2-.5);a*=(1.+j)*vec3(1.+.16*h,1.,1.-.34*h);
-  col=tono((ilumina(a,p,n,ao,m)+a*luzr+oro)*mix(.35,1.,smoothstep(.1,.9,ae.z)));
+  col=tono((ilumina(a,p,n,ao,m)+a*luzr)*mix(.35,1.,smoothstep(.1,.9,ae.z)));
   q=vec4(floor(fract(se*3.7+s2*5.1)*8.),clamp(.8-ae.z,0.,1.)*1.05+corte+mo*.12,m==8?.3:1.,clamp(W/(D*pix*7.),.3,1.15));
 }`;
 const F_TRAZO = CAB + `
@@ -328,7 +321,7 @@ export class Pintor {
     for (const [k, c, o] of cosas) { const p = o === 4 ? this.pBh : this.pB; usa(p); luz(p, k); g.uniform1i(p.u('obj'), o); if (o === 4) hue(p, c); g.uniformMatrix4fv(p.u('M'), false, c.M || I); g.uniform1f(p.u('hunde'), k === 'brazo' ? .012 : k === 'cuerpo' ? .02 : k === 'pelota' && e.plano < -.21 ? .006 : 0); g.bindVertexArray(this.O[k].vb); g.drawElements(g.TRIANGLES, this.O[k].tris, g.UNSIGNED_SHORT, 0) }
     g.disable(g.POLYGON_OFFSET_FILL); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
     for (const [k, c, o] of cosas) {
-      const p = o === 4 ? this.pTh : this.pT; if (en !== p) { usa(p); g.uniform1f(p.u('pix'), pix); g.uniform1f(p.u('obtura'), e.obtura); g.uniform1f(p.u('corte'), 0); g.uniform1f(p.u('fino'), e.fino || 0); if (o !== 4) { g.uniform3fv(p.u('roce'), e.roce); g.uniform4fv(p.u('come'), e.come); g.uniform3fv(p.u('via'), e.via) } }
+      const p = o === 4 ? this.pTh : this.pT; if (en !== p) { usa(p); g.uniform1f(p.u('pix'), pix); g.uniform1f(p.u('obtura'), e.obtura); g.uniform1f(p.u('corte'), 0); g.uniform1f(p.u('fino'), e.fino || 0); if (o !== 4) { g.uniform3fv(p.u('roce'), e.roce); g.uniform1f(p.u('vuelta'), e.vuelta) } }
       luz(p, k); g.uniform1i(p.u('obj'), o); g.uniform1f(p.u('gordo'), e.gordo * (k === 'sala' ? 2.1 : k === 'quieto' ? 1.35 : k === 'pelota' ? .72 : 1)); g.uniformMatrix4fv(p.u('M'), false, c.M || I); if (o === 4) hue(p, c); else { g.uniform3fv(p.u('vel'), c.vel); g.uniform3fv(p.u('giro'), c.giro); g.uniform3fv(p.u('cen'), c.cen) } g.bindVertexArray(this.O[k].vt); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, (SEG + 1) * 2, Math.min(cuantas(k, c), Math.round(this.O[k].n * this.tope)));
     }
     if (e.estela && e.estela.fuerza > .02) {
