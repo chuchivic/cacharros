@@ -33,7 +33,6 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html {
-      scroll-snap-type: y mandatory;
       scroll-behavior: smooth;
       height: 100%;
     }
@@ -46,6 +45,9 @@
       height: 100%;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Sube con la página: fijo taparía los textos al desplazarse */
+    .volver.suelto { position: absolute; }
 
     /* Stars canvas */
     #stars-canvas {
@@ -61,7 +63,7 @@
       position: relative;
       z-index: 1;
       min-height: 100vh;
-      scroll-snap-align: start;
+      min-height: 100svh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -128,7 +130,11 @@
       cursor: pointer;
       transition: all 0.3s;
       padding: 0;
+      position: relative;
     }
+
+    /* Zona de toque mayor que el punto */
+    .nav-dot::after { content: ''; position: absolute; inset: -5px -10px; }
 
     .nav-dot.active {
       background: var(--accent);
@@ -187,9 +193,9 @@
     /* ===== SECTION 2: ZOOM OUT ===== */
     .zoom-container {
       position: relative;
-      width: min(90vw, 400px);
-      height: min(90vw, 400px);
-      margin: 1rem auto;
+      width: min(100%, 400px, max(52vh, 280px));
+      aspect-ratio: 1;
+      margin: 0.5rem auto 1.2rem;
     }
 
     .zoom-ring {
@@ -211,7 +217,12 @@
 
     .zoom-ring .label {
       position: absolute;
-      bottom: -1.6rem;
+      bottom: 0;
+      transform: translateY(50%);
+      padding: 0 0.5em;
+      border-radius: 1em;
+      background: var(--bg-deep);
+      line-height: 1.3;
       font-size: 0.75rem;
       font-weight: 700;
       white-space: nowrap;
@@ -219,17 +230,17 @@
       text-transform: uppercase;
     }
 
-    .zoom-ring:nth-child(1) { width: 14%; height: 14%; top: 43%; left: 43%; border-color: #4fc3f7; }
+    .zoom-ring:nth-child(1) { z-index: 6; width: 14%; height: 14%; top: 43%; left: 43%; border-color: #4fc3f7; }
     .zoom-ring:nth-child(1) .label { color: #4fc3f7; }
-    .zoom-ring:nth-child(2) { width: 28%; height: 28%; top: 36%; left: 36%; border-color: #81c784; }
+    .zoom-ring:nth-child(2) { z-index: 5; width: 28%; height: 28%; top: 36%; left: 36%; border-color: #81c784; }
     .zoom-ring:nth-child(2) .label { color: #81c784; }
-    .zoom-ring:nth-child(3) { width: 44%; height: 44%; top: 28%; left: 28%; border-color: #ffb74d; }
+    .zoom-ring:nth-child(3) { z-index: 4; width: 44%; height: 44%; top: 28%; left: 28%; border-color: #ffb74d; }
     .zoom-ring:nth-child(3) .label { color: #ffb74d; }
-    .zoom-ring:nth-child(4) { width: 62%; height: 62%; top: 19%; left: 19%; border-color: #ce93d8; }
+    .zoom-ring:nth-child(4) { z-index: 3; width: 62%; height: 62%; top: 19%; left: 19%; border-color: #ce93d8; }
     .zoom-ring:nth-child(4) .label { color: #ce93d8; }
-    .zoom-ring:nth-child(5) { width: 82%; height: 82%; top: 9%; left: 9%; border-color: #e879a8; }
+    .zoom-ring:nth-child(5) { z-index: 2; width: 82%; height: 82%; top: 9%; left: 9%; border-color: #e879a8; }
     .zoom-ring:nth-child(5) .label { color: #e879a8; }
-    .zoom-ring:nth-child(6) { width: 100%; height: 100%; top: 0; left: 0; border-color: var(--accent); border-width: 3px; }
+    .zoom-ring:nth-child(6) { z-index: 1; width: 100%; height: 100%; top: 0; left: 0; border-color: var(--accent); border-width: 3px; }
     .zoom-ring:nth-child(6) .label { color: var(--accent); font-size: 0.85rem; }
 
     .zoom-ring .inner-dot {
@@ -253,18 +264,14 @@
       margin: 1rem auto;
     }
 
-    .balloon-canvas {
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(124,92,191,0.15), rgba(124,92,191,0.03));
-      border: 2px solid rgba(124,92,191,0.3);
-      transition: width 0.3s, height 0.3s;
-    }
+    .balloon-canvas { display: block; }
 
     .slider-row {
       display: flex;
       align-items: center;
       gap: 1rem;
       margin-top: 1.2rem;
+      width: 100%;
       max-width: 20rem;
     }
 
@@ -279,6 +286,7 @@
       -webkit-appearance: none;
       appearance: none;
       flex: 1;
+      min-width: 0;
       height: 6px;
       border-radius: 3px;
       background: rgba(124,92,191,0.3);
@@ -315,6 +323,7 @@
     .doors-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      align-items: start;
       gap: 1.2rem;
       max-width: 56rem;
       width: 100%;
@@ -375,29 +384,33 @@
     }
 
     .door-card .door-detail {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.5s ease, margin-top 0.3s, opacity 0.4s;
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
       opacity: 0;
+      transition: grid-template-rows 0.5s ease, margin-top 0.3s, opacity 0.4s, visibility 0.5s;
+    }
+
+    .door-card .door-detail > div { min-height: 0; overflow: hidden; }
+
+    .door-card .door-detail p {
       font-size: 0.95rem;
       line-height: 1.6;
-      color: var(--text);
+      margin-bottom: 0;
     }
 
     .door-card.open .door-detail {
-      max-height: 20rem;
+      grid-template-rows: 1fr;
+      visibility: visible;
       margin-top: 0.8rem;
       opacity: 1;
     }
 
     .door-card .tap-hint {
       font-size: 0.75rem;
-      color: rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.55);
       margin-top: 0.6rem;
-      transition: opacity 0.3s;
     }
-
-    .door-card.open .tap-hint { opacity: 0; }
 
     /* ===== SECTION 5: CLOSING ===== */
     #closing {
@@ -430,7 +443,7 @@
       .doors-grid { grid-template-columns: 1fr; }
       .nav-fixed { right: 0.4rem; }
       .nav-dot { width: 8px; height: 8px; }
-      section { padding: 1.5rem 1rem; }
+      section { padding: 1.5rem 1.6rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -449,7 +462,7 @@
   </style>
 </head>
 <body>
-  <a class="volver" href="../">Cacharros</a>
+  <a class="volver suelto" href="../">Cacharros</a>
   <canvas id="stars-canvas"></canvas>
 
   <nav class="nav-fixed" aria-label="Secciones">
@@ -512,10 +525,10 @@
         <span class="door-icon">🌊</span>
         <div class="door-title">Más universo, invisible para nosotros</div>
         <div class="door-teaser">Como estar en medio del océano...</div>
-        <div class="door-detail">
+        <div class="door-detail"><div>
           <p>Imagina que estás en un barco en medio del mar. Ves agua hasta el horizonte, pero <strong>sabes que hay más agua más allá</strong>, simplemente no la puedes ver.</p>
           <p style="margin-top:0.5rem">Con el universo pasa algo parecido: solo podemos ver hasta donde la luz ha tenido tiempo de llegar desde el Big Bang (hace 13.800 millones de años). A eso lo llamamos <span class="highlight">universo observable</span>. Pero seguramente hay mucho más universo más allá de ese horizonte... ¡simplemente su luz no ha tenido tiempo de llegar hasta nosotros!</p>
-        </div>
+        </div></div>
         <div class="tap-hint">Toca para abrir</div>
       </div>
 
@@ -523,10 +536,10 @@
         <span class="door-icon">🫧</span>
         <div class="door-title">Otros universos: el multiverso</div>
         <div class="door-teaser">¿Y si hubiera más burbujas?</div>
-        <div class="door-detail">
+        <div class="door-detail"><div>
           <p>Algunos científicos piensan que nuestro universo podría ser como <strong>una burbuja de jabón flotando entre muchas otras</strong>. Cada burbuja sería un universo entero, con sus propias reglas.</p>
           <p style="margin-top:0.5rem">En algunas la gravedad podría ser más fuerte. En otras, los átomos podrían ser diferentes. Es una idea fascinante, pero <span class="highlight">todavía no hemos podido comprobarla</span>. Los científicos están trabajando en ello. ¡Quién sabe si un día podremos!</p>
-        </div>
+        </div></div>
         <div class="tap-hint">Toca para abrir</div>
       </div>
 
@@ -534,10 +547,10 @@
         <span class="door-icon">🧭</span>
         <div class="door-title">La pregunta no tiene sentido (¡y eso está bien!)</div>
         <div class="door-teaser">¿Qué hay al norte del Polo Norte?</div>
-        <div class="door-detail">
+        <div class="door-detail"><div>
           <p>Piensa en esto: si estás en el Polo Norte y preguntas <em>"¿qué hay más al norte?"</em>... la pregunta no tiene respuesta, porque <strong>el norte se acaba ahí</strong>. No es que haya una pared: es que la dirección ya no existe.</p>
           <p style="margin-top:0.5rem">Quizá con el universo pase algo parecido. Si el espacio y el tiempo empezaron con el Big Bang, preguntar qué hay "fuera" podría ser como preguntar qué hay al norte del Polo Norte. <span class="highlight">A veces el lenguaje se queda corto</span> para describir la realidad. ¡Y descubrir eso ya es un avance enorme!</p>
-        </div>
+        </div></div>
         <div class="tap-hint">Toca para abrir</div>
       </div>
     </div>
@@ -560,48 +573,57 @@
   </section>
 
   <script>
+    const calma = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Ajusta un canvas a su tamaño en pantalla, nítido en pantallas densas
+    function ajustar(c, w, h) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
     // Stars background
     (function() {
       const c = document.getElementById('stars-canvas');
       const ctx = c.getContext('2d');
-      let stars = [];
-      const STAR_COUNT = 200;
+      let w, h;
+      // Posiciones de 0 a 1: al cambiar el tamaño de la ventana no se barajan
+      const stars = Array.from({ length: 200 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.8 + 0.3,
+        a: Math.random() * 0.7 + 0.3,
+        speed: Math.random() * 0.0008 + 0.0003, // radianes por milisegundo
+        phase: Math.random() * Math.PI * 2
+      }));
 
       function resize() {
-        c.width = window.innerWidth;
-        c.height = window.innerHeight;
-        createStars();
+        w = c.clientWidth;
+        h = c.clientHeight;
+        ajustar(c, w, h);
+        if (calma.matches) paint(0);
       }
 
-      function createStars() {
-        stars = [];
-        for (let i = 0; i < STAR_COUNT; i++) {
-          stars.push({
-            x: Math.random() * c.width,
-            y: Math.random() * c.height,
-            r: Math.random() * 1.8 + 0.3,
-            a: Math.random() * 0.7 + 0.3,
-            speed: Math.random() * 0.0008 + 0.0003,
-            phase: Math.random() * Math.PI * 2
-          });
-        }
-      }
-
-      function draw(t) {
-        ctx.clearRect(0, 0, c.width, c.height);
+      function paint(t) {
+        ctx.clearRect(0, 0, w, h);
         for (const s of stars) {
-          const twinkle = 0.5 + 0.5 * Math.sin(t * s.speed * 1000 + s.phase);
+          const twinkle = 0.6 + 0.4 * Math.sin(t * s.speed + s.phase);
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(230,230,255,${s.a * twinkle})`;
           ctx.fill();
         }
-        requestAnimationFrame(draw);
+      }
+
+      function loop(t) {
+        if (!calma.matches) paint(t);
+        requestAnimationFrame(loop);
       }
 
       window.addEventListener('resize', resize);
       resize();
-      requestAnimationFrame(draw);
+      requestAnimationFrame(loop);
     })();
 
     // Section tracking
@@ -609,13 +631,14 @@
     const dots = document.querySelectorAll('.nav-dot');
 
     function scrollToSection(i) {
-      sections[i].scrollIntoView({ behavior: 'smooth' });
+      sections[i].scrollIntoView({ behavior: calma.matches ? 'auto' : 'smooth' });
     }
 
     dots.forEach(d => {
       d.addEventListener('click', () => scrollToSection(+d.dataset.section));
     });
 
+    // Activa la sección que cruza el centro de la pantalla, mida lo que mida
     const observer = new IntersectionObserver(entries => {
       entries.forEach(e => {
         if (e.isIntersecting) {
@@ -624,7 +647,7 @@
           if (i === 1) startZoom();
         }
       });
-    }, { threshold: 0.5 });
+    }, { rootMargin: '-50% 0px -50% 0px' });
 
     sections.forEach(s => observer.observe(s));
 
@@ -649,7 +672,7 @@
           r.classList.add('visible');
           scaleNote.style.opacity = '1';
           scaleNote.textContent = scaleTexts[i];
-        }, i * 700);
+        }, i * 2200); // da tiempo a leer cada dato
       });
     }
 
@@ -660,80 +683,88 @@
       const slider = document.getElementById('inflate');
       const hint = document.getElementById('balloon-hint');
 
-      const galaxyCount = 12;
-      const baseAngles = [];
-      const baseDists = [];
-      for (let i = 0; i < galaxyCount; i++) {
-        baseAngles.push(Math.random() * Math.PI * 2);
-        baseDists.push(0.2 + Math.random() * 0.55);
-      }
-
       const colors = ['#4fc3f7','#ce93d8','#81c784','#ffb74d','#e879a8','#fff176','#4dd0e1','#f48fb1','#aed581','#90caf9','#ffcc80','#b39ddb'];
+
+      // Reparto en espiral: ningún punto cae encima de otro
+      const giro = Math.random() * Math.PI * 2;
+      const galaxies = colors.map((color, i) => {
+        const a = giro + i * 2.39996;
+        const d = 0.86 * Math.sqrt((i + 0.5) / colors.length);
+        return { x: Math.cos(a) * d, y: Math.sin(a) * d, color };
+      });
+
+      // Cada punto se mide con su vecino libre más cercano
+      const pairs = [];
+      const libres = [...galaxies];
+      while (libres.length > 1) {
+        const a = libres.shift();
+        const dist = b => Math.hypot(a.x - b.x, a.y - b.y);
+        const b = libres.reduce((m, g) => dist(g) < dist(m) ? g : m);
+        libres.splice(libres.indexOf(b), 1);
+        if (dist(b) < 0.8) pairs.push([a, b]);
+      }
 
       function draw() {
         const val = +slider.value;
         const t = val / 100;
-        const minSize = 180;
-        const maxSize = Math.min(380, window.innerWidth * 0.85);
-        const size = minSize + (maxSize - minSize) * t;
+        // El canvas no cambia de tamaño; crece el globo dentro. Así el deslizador no se mueve bajo el dedo.
+        const size = Math.max(200, Math.min(360, canvas.closest('section').clientWidth * 0.85, window.innerHeight * 0.46));
+        if (canvas.clientWidth !== Math.round(size) || !canvas.style.width) {
+          canvas.style.width = canvas.style.height = Math.round(size) + 'px';
+          ajustar(canvas, Math.round(size), Math.round(size));
+        }
 
-        canvas.width = size;
-        canvas.height = size;
-        canvas.style.width = size + 'px';
-        canvas.style.height = size + 'px';
-
-        const cx = size / 2;
-        const cy = size / 2;
-        const radius = size / 2 - 8;
+        const c = size / 2;
+        const radius = (c - 2) * (0.45 + 0.55 * t);
 
         ctx.clearRect(0, 0, size, size);
 
-        // Subtle grid
-        ctx.strokeStyle = 'rgba(124,92,191,0.08)';
+        const piel = ctx.createRadialGradient(c, c, 0, c, c, radius);
+        piel.addColorStop(0, 'rgba(124,92,191,0.28)');
+        piel.addColorStop(1, 'rgba(124,92,191,0.08)');
+        ctx.beginPath();
+        ctx.arc(c, c, radius, 0, Math.PI * 2);
+        ctx.fillStyle = piel;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(179,157,219,0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Líneas entre vecinos
         ctx.lineWidth = 1;
-        for (let i = 0.2; i <= 0.8; i += 0.2) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.setLineDash([3, 4]);
+        for (const [a, b] of pairs) {
           ctx.beginPath();
-          ctx.arc(cx, cy, radius * i, 0, Math.PI * 2);
+          ctx.moveTo(c + a.x * radius, c + a.y * radius);
+          ctx.lineTo(c + b.x * radius, c + b.y * radius);
           ctx.stroke();
         }
+        ctx.setLineDash([]);
 
-        // Galaxies
-        for (let i = 0; i < galaxyCount; i++) {
-          const dist = baseDists[i] * radius;
-          const x = cx + Math.cos(baseAngles[i]) * dist;
-          const y = cy + Math.sin(baseAngles[i]) * dist;
-
-          ctx.beginPath();
-          ctx.arc(x, y, 4 + t * 2, 0, Math.PI * 2);
-          ctx.fillStyle = colors[i % colors.length];
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(x, y, 8 + t * 4, 0, Math.PI * 2);
-          ctx.fillStyle = colors[i % colors.length].replace(')', ',0.15)').replace('rgb', 'rgba');
-          ctx.fill();
+        // Galaxias: se separan, pero no crecen
+        for (const g of galaxies) {
+          const x = c + g.x * radius, y = c + g.y * radius;
+          ctx.fillStyle = g.color;
+          ctx.globalAlpha = 0.2;
+          ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Lines between some pairs
-        ctx.lineWidth = 1;
-        for (let i = 0; i < galaxyCount - 1; i += 2) {
-          const d1 = baseDists[i] * radius;
-          const d2 = baseDists[i+1] * radius;
-          const x1 = cx + Math.cos(baseAngles[i]) * d1;
-          const y1 = cy + Math.sin(baseAngles[i]) * d1;
-          const x2 = cx + Math.cos(baseAngles[i+1]) * d2;
-          const y2 = cy + Math.sin(baseAngles[i+1]) * d2;
-          const dx = x2 - x1, dy = y2 - y1;
-          const len = Math.sqrt(dx*dx + dy*dy);
-          ctx.strokeStyle = `rgba(255,255,255,${0.08 + t * 0.07})`;
-          ctx.setLineDash([3, 4]);
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Distance label
-          ctx.fillStyle = `rgba(255,255,255,${0.3 + t * 0.2})`;
-          ctx.font = '10px Nunito';
-          ctx.textAlign = 'center';
-          ctx.fillText(Math.round(len) + '', (x1+x2)/2, (y1+y2)/2 - 5);
+        // Distancias, solo cuando caben entre los puntos
+        ctx.font = '700 12px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#0f0f28';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (const [a, b] of pairs) {
+          const len = Math.hypot(a.x - b.x, a.y - b.y) * radius;
+          if (len < 34) continue;
+          const x = c + (a.x + b.x) / 2 * radius, y = c + (a.y + b.y) / 2 * radius;
+          ctx.strokeText(Math.round(len), x, y);
+          ctx.fillText(Math.round(len), x, y);
         }
 
         if (val > 60) {
@@ -748,6 +779,7 @@
       slider.addEventListener('input', draw);
       window.addEventListener('resize', draw);
       draw();
+      document.fonts.load('700 12px Nunito').then(draw, () => {}); // los números, con su letra
     })();
 
     // Door cards
@@ -756,6 +788,7 @@
         const wasOpen = card.classList.contains('open');
         card.classList.toggle('open');
         card.setAttribute('aria-expanded', !wasOpen);
+        card.querySelector('.tap-hint').textContent = wasOpen ? 'Toca para abrir' : 'Toca para cerrar';
       }
       card.addEventListener('click', toggle);
       card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }});
@@ -769,9 +802,12 @@
       const particles = [];
 
       function resize() {
-        const rect = c.parentElement.getBoundingClientRect();
-        w = c.width = rect.width;
-        h = c.height = rect.height;
+        const { clientWidth, clientHeight } = c.parentElement;
+        // En el móvil la barra del navegador dispara resize: si el hueco no cambia, no se toca
+        if (clientWidth === w && clientHeight === h) return;
+        w = clientWidth;
+        h = clientHeight;
+        ajustar(c, w, h);
         createParticles();
       }
 
@@ -786,15 +822,14 @@
 
         // Head particles
         for (let i = 0; i < 20; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = Math.random() * headR;
+          const a = i / 20 * Math.PI * 2;
+          const r = headR;
           particles.push({
             homeX: cx + Math.cos(a) * r,
-            homeY: headY + Math.sin(a) * r * 0.9,
+            homeY: headY + Math.sin(a) * r,
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.5 + 0.8,
-            arrived: false
+            r: Math.random() * 1.5 + 0.8
           });
         }
 
@@ -806,8 +841,7 @@
             homeY: headY + headR + t * (baseY - headY - headR) * 0.55,
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.3 + 0.7,
-            arrived: false
+            r: Math.random() * 1.3 + 0.7
           });
         }
 
@@ -821,8 +855,7 @@
             homeY: armY - t * h * 0.12,
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.2 + 0.6,
-            arrived: false
+            r: Math.random() * 1.2 + 0.6
           });
           // Right arm up
           particles.push({
@@ -830,8 +863,7 @@
             homeY: armY - t * h * 0.12,
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.2 + 0.6,
-            arrived: false
+            r: Math.random() * 1.2 + 0.6
           });
         }
 
@@ -844,29 +876,26 @@
             homeY: legTop + t * (baseY - legTop),
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.2 + 0.6,
-            arrived: false
+            r: Math.random() * 1.2 + 0.6
           });
           particles.push({
             homeX: cx + 4 + t * w * 0.04,
             homeY: legTop + t * (baseY - legTop),
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.2 + 0.6,
-            arrived: false
+            r: Math.random() * 1.2 + 0.6
           });
         }
 
         // Scattered stars above
-        for (let i = 0; i < count - particles.length; i++) {
+        while (particles.length < count) {
           const x = Math.random() * w;
-          const y = Math.random() * h * 0.5;
+          const y = Math.random() * h * 0.36;
           particles.push({
             homeX: x, homeY: y,
             x: Math.random() * w,
             y: Math.random() * h,
             r: Math.random() * 1.5 + 0.5,
-            arrived: false,
             isStar: true
           });
         }
@@ -878,23 +907,26 @@
       }, { threshold: 0.3 });
       cObserver.observe(c.parentElement);
 
-      function draw() {
+      let antes = 0;
+      function draw(ahora) {
+        requestAnimationFrame(draw);
+        // Mismo ritmo en pantallas de 60 y de 120 Hz
+        const k = calma.matches ? 1 : 1 - Math.pow(0.97, Math.min(ahora - antes, 100) / 16.7);
+        antes = ahora;
+        if (!inView) return;
         ctx.clearRect(0, 0, w, h);
         for (const p of particles) {
-          if (inView) {
-            p.x += (p.homeX - p.x) * 0.03;
-            p.y += (p.homeY - p.y) * 0.03;
-          }
+          p.x += (p.homeX - p.x) * k;
+          p.y += (p.homeY - p.y) * k;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           if (p.isStar) {
-            ctx.fillStyle = `rgba(255,213,86,${0.6 + Math.sin(Date.now() * 0.002 + p.homeX) * 0.3})`;
+            ctx.fillStyle = `rgba(255,213,86,${0.6 + Math.sin((calma.matches ? 0 : ahora * 0.002) + p.homeX) * 0.3})`;
           } else {
             ctx.fillStyle = `rgba(255,213,86,0.85)`;
           }
           ctx.fill();
         }
-        requestAnimationFrame(draw);
       }
 
       window.addEventListener('resize', resize);
@@ -904,14 +936,18 @@
 
     // Keyboard navigation
     document.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        const current = [...dots].findIndex(d => d.classList.contains('active'));
-        if (current < sections.length - 1) scrollToSection(current + 1);
-      }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        const current = [...dots].findIndex(d => d.classList.contains('active'));
-        if (current > 0) scrollToSection(current - 1);
-      }
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      if (e.target.matches('input')) return; // las flechas son del deslizador
+      const paso = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!paso) return;
+      const current = [...dots].findIndex(d => d.classList.contains('active'));
+      // Arriba y abajo: si la sección no cabe entera, primero se lee con el desplazamiento normal
+      const r = sections[current].getBoundingClientRect();
+      if (e.key === 'ArrowDown' && r.bottom > window.innerHeight + 4) return;
+      if (e.key === 'ArrowUp' && r.top < -4) return;
+      if (!sections[current + paso]) return;
+      e.preventDefault();
+      scrollToSection(current + paso);
     });
   </script>
 </body>
