@@ -207,20 +207,16 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 - **El cambio**: la vista se funde, se queda el objeto en la mano mientras carga lo siguiente y se abre ya sentado y centrado. Se conserva «Con calma» si se había elegido.
 - **Parar**: mientras se elige, el viaje frena suave y se para. Nunca se cambia sin que se pida, ni empieza otra sola.
 
-**La duda técnica, lo primero.** Al cambiar de página, el navegador suele cerrar la realidad virtual. Hay un aviso, `sessiongranted`, pensado para seguir dentro, pero en 2021 el navegador de Quest lo tenía [tras un ajuste oculto](https://github.com/mrdoob/three.js/pull/23110), y en 2023 [a unos les funcionaba y a otros no](https://forum.needle.tools/t/transition-between-webxr-apps-on-quest-browser/377?page=2). No se ha encontrado nada más reciente que lo aclare, así que hay que probarlo en las gafas.
+**Cómo se cambia.** Cambiando de página, sin más: cada experiencia sigue siendo independiente. Probado en las gafas el 27 de diciembre de 2026 con [`virtual/prueba/`](https://chuchivic.github.io/cacharros/virtual/prueba/) ([código](virtual/prueba/)): el navegador no saca de la realidad virtual, ni siquiera si la página siguiente tarda cuatro segundos, y el sonido arranca solo al llegar.
 
-| Camino | A favor | En contra |
-|---|---|---|
-| **A. Seguir dentro al cambiar de página** | Cada demo sigue siendo independiente | Depende del navegador |
-| **B. Una página común que no se cierra** y va montando cada experiencia | No depende de ese aviso | Cada demo tiene que saber montarse y desmontarse sin dejar memoria ni sonido detrás |
-| **C. Salir y volver a entrar con un toque** | Funciona seguro | Se ve la página un momento |
-
-Se prueba A. Si falla, se hace B. C queda siempre como red: si la sesión se cierra, la página nueva abre con un solo botón grande, «Seguir».
+- La página que llega escucha `sessiongranted` nada más cargar, antes que los módulos, y entonces pide la sesión.
+- Cuatro segundos de espera se hacen muy largos: la siguiente se empieza a descargar en cuanto salen los objetos.
+- Si algún navegador cierra la sesión, la página nueva abre con un solo botón grande, «Seguir».
 
 **Pasos**
 
-1. **Prueba en las gafas.** Está en [`virtual/prueba/`](https://chuchivic.github.io/cacharros/virtual/prueba/) ([código](virtual/prueba/)), sin enlazar desde la portada: dos salas mínimas que prueban A y B, y dicen si el sonido arranca al llegar. Probada con emulador; falta en las gafas. *Hecho cuando* se sabe qué camino se toma.
-2. **La red (C).** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». Sirve pase lo que pase con el paso 1. *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
+1. **Prueba en las gafas.** Hecha: vale cambiar de página.
+2. **La red.** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
 3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho cuando* se va de una a otra y se vuelve sin quitarse las gafas y sin tirones.
 4. **En las ocho.** Doce campanadas, Susto, No te muevas, Último aviso y Surco; Parquesol al final, porque ya usa B e Y: el toque corto seguirá haciendo lo de ahora, al soltar. *Hecho cuando* el gesto es el mismo en todas.
 5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
