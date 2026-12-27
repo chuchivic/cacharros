@@ -133,7 +133,7 @@ En un móvil Android (Brave), cámara frontal, 720×1280 y con la batería al 2 
 
 - **Instrucciones en pantalla:** al entrar no se ve nada que diga qué hacer. Falta una línea corta con lo básico (la palma para medirte, el puño para cambiar de mano, un toque en un hueso) que se quite sola.
 - **Saber qué se puede hacer:** los gestos están escritos aquí, pero no en la página. Haría falta una ayuda visible, con «?» o en la barra de abajo, que enumere las cosas que responden.
-- **Contraste de la mano de hueso:** se ve muy tenue, sobre todo con mucha luz. Subir el contraste de los huesos y del fondo.
+- **Contraste en toda la experiencia:** se ve muy tenue, sobre todo con mucha luz, y no solo en la mano de hueso: pasa en todos los modos. Subir el contraste de la mano y del fondo en general.
 
 ## Pruebas
 
