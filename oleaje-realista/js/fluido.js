@@ -2,20 +2,22 @@
 // Viene de un prototipo ya borrado (ver ../docs/LABORATORIO.md), con una rejilla genérica que sirve para las tres escenas de Oleaje.
 // Todo va en celdas dentro del shader; Fluido.crear() recibe el dominio ya convertido (ver agua3d.js).
 // Cada fotograma devuelve, de forma asíncrona, un campo 2D (altura, velocidad y espuma de la superficie) y la lista de partículas despegadas del agua.
+const NOLA = 10;   // trenes de olas de entrada
 const FLUIDO_WGSL = /* wgsl */`
 struct Part { pos: vec4f, vel: vec4f, cx: vec4f, cy: vec4f, cz: vec4f };   // pos.w: 0 en la rejilla, −2 en el aire por fuera de la rejilla; vel.w: número fijo de la partícula (0–4095); cx.w: espuma
 struct Par {
   g: vec4u,    // celdas x, y, z; nº de partículas
   d: vec4u,    // nodos x, y, z; total
   s: vec4f,    // dt, |g| en celdas/s², mezcla FLIP, aceleración (en g) donde nace la espuma
-  e: vec4f,    // corrección de densidad (1/s), partículas por celda, 0, vida de la espuma (s)
+  e: vec4f,    // corrección de densidad (1/s), partículas por celda, tope de altura de las olas de entrada (celdas), vida de la espuma (s)
   ge: vec4f,   // gravedad efectiva (celdas/s²); w = escena: 0 rocas, 1 piscina, 2 mar abierto
   m: vec4f,    // nivel del agua en reposo, borde del vaso, suelo donde se recicla lo derramado, tamaño de la celda (m)
-  z: vec4f,    // entrada de olas: z donde empieza y donde es total, ritmo (1/s), profundidad
+  z: vec4f,    // entrada de olas por +x y +z: coordenada donde empieza y donde es total (la misma en los dos lados), ritmo (1/s), profundidad
   q: vec4f,    // esponja: ancho (celdas), ritmo (1/s); nº de impulsos, nº de frentes
-  t: vec4f,    // tiempo, semilla, corriente de retorno en la entrada de olas (celdas/s, hacia +z), 0
-  wa: array<vec4f, 4>,   // olas de entrada: kx, kz, amplitud, fase (ya con −ωt)
-  wb: array<vec4f, 4>,   // ω, k, dirección x, dirección z
+  t: vec4f,    // tiempo, semilla; bajío: z donde las olas de entrada aún no existen y donde ya son enteras
+  r: vec4f,    // corriente de retorno en la entrada (celdas/s): la que compensa el arrastre de las olas (x, z) y la corrección medida en cada lado (+x, +z)
+  wa: array<vec4f, ${NOLA}>,   // olas de entrada: kx, kz, amplitud, fase (ya con −ωt)
+  wb: array<vec4f, ${NOLA}>,   // ω/senh(kH), k, dirección x, dirección z
   im: array<vec4f, 16>,  // impulsos: (x, y, z, radio) (velocidad que se suma, 0)
   fr: array<vec4f, 12>,  // frentes de rompiente: (cx, cz, dx, dz) (medio largo, medio ancho, velocidad, fuerza 1/s) (grueso de la capa, subida, 0, 0)
 };
@@ -68,26 +70,36 @@ fn compOff(c: u32) -> vec3f {
 }
 fn rowOf(p: Part, c: u32) -> vec3f { if (c == 0u) { return p.cx.xyz; } if (c == 1u) { return p.cy.xyz; } return p.cz.xyz; }
 
+// Entrada de olas en L por los dos lados abiertos (+x, +z): cuánto manda cada uno. Ahí el agua se lleva hacia la ola que toca, lo que
+// a la vez hace entrar las olas y absorbe las que vuelven rebotadas
+fn lados(p: vec3f) -> vec2f { return select(vec2f(0.0), smoothstep(vec2f(P.z.x), vec2f(P.z.y), p.xz), P.ge.w < 0.5); }
+fn pesoEntrada(p: vec3f) -> f32 { let l = lados(p); return max(l.x, l.y); }
 // olas de entrada (teoría lineal a profundidad finita): velocidad y altura
-fn ola(p: vec3f) -> vec4f {
+fn ola(p: vec3f, l: vec2f) -> vec4f {
   let H = P.z.w;
   let s = clamp(p.y - (P.m.x - H), 0.0, H * 1.15);
   var r = vec4f(0.0);
-  for (var i = 0u; i < 4u; i++) {
+  let m = max(max(l.x, l.y), 1e-4);
+  for (var i = 0u; i < ${NOLA}u; i++) {
     let a = P.wa[i]; let b = P.wb[i];
+    // cada tren entra sólo por los lados por los que viene de fuera; en el otro, se le deja salir
+    let e = l * smoothstep(vec2f(0.0), vec2f(0.2), -b.zw);
+    let q = a.z * max(e.x, e.y) / m;
+    if (q == 0.0) { continue; }
     let f = a.x * p.x + a.y * p.z + a.w;
-    let sh = sinh(b.y * H);
-    let aw = a.z * b.x;
-    r += vec4f(b.z * aw * cosh(b.y * s) / sh * sin(f), -aw * sinh(b.y * s) / sh * cos(f), b.w * aw * cosh(b.y * s) / sh * sin(f), a.z * sin(f));
+    let ex = exp(b.y * s); let ch = 0.5 * (ex + 1.0 / ex); let sh = 0.5 * (ex - 1.0 / ex);
+    let sf = sin(f); let aw = q * b.x;
+    r += vec4f(b.z * aw * ch * sf, -aw * sh * cos(f), b.w * aw * ch * sf, q * sf);
   }
-  return r;
+  r *= smoothstep(P.t.z, P.t.w, p.z);          // sobre el bajío del fondo de la cala no caben: han roto antes
+  let t = r.w / P.e.z;                          // cuando muchas crestas coinciden, tope suave
+  return r * pow(1.0 + t * t * t * t, -0.25);
 }
-fn pesoEntrada(z: f32) -> f32 { return select(0.0, smoothstep(P.z.x, P.z.y, z), P.ge.w < 0.5); }
 // esponja: amortigua las ondas junto a los bordes abiertos para que no reboten
 fn esponja(p: vec3f) -> f32 {
   if (P.q.x <= 0.0) { return 0.0; }
-  var e = min(p.x, min(f32(P.g.x) - p.x, p.z));
-  if (P.ge.w > 1.5) { e = min(e, f32(P.g.z) - p.z); }
+  var e = min(p.x, p.z);                        // en las rocas, +x y +z son la entrada de olas, que ya absorbe
+  if (P.ge.w > 1.5) { e = min(e, min(f32(P.g.x) - p.x, f32(P.g.z) - p.z)); }
   let k = 1.0 - clamp((e - 1.0) / P.q.x, 0.0, 1.0);
   return k * k;
 }
@@ -162,10 +174,11 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   var dens = 0.0; var rv = 0.0;
   let gdt = P.ge.xyz * dt;
   let ip = vec3f(id);
-  let pe = pesoEntrada(ip.z);
+  let la = lados(ip); let pe = max(la.x, la.y);
   let es = esponja(ip);
   var wv = vec4f(0.0);
-  if (pe > 0.0) { wv = ola(ip); }
+  var ret = vec3f(0.0);
+  if (pe > 0.0) { wv = ola(ip, la); let b = smoothstep(P.t.z, P.t.w, ip.z); ret = vec3f(P.r.x * b * b + P.r.z * la.x, 0.0, P.r.y * b * b + P.r.w * la.y); }
   for (var c = 0u; c < 3u; c++) {
     let m = atomicLoad(&acc[n * 6u + c * 2u]);
     let w = f32(atomicLoad(&acc[n * 6u + c * 2u + 1u])) / FP;
@@ -197,7 +210,7 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
     // la gravedad ya está sumada, así que el objetivo la lleva también: si no, se anularía y el reposo sería inestable
     if (pe > 0.0) {
       let k = clamp(dt * P.z.z, 0.0, 1.0) * pe;
-      if (pc.y <= P.m.x + wv.w + 0.5) { x = mix(x, wv[c] + gdt[c] + select(0.0, P.t.z, c == 2u), k); } else { x = mix(x, gdt[c], 0.5 * k); }
+      if (pc.y <= P.m.x + wv.w + 0.5) { x = mix(x, wv[c] + gdt[c] + ret[c], k); } else { x = mix(x, gdt[c], 0.5 * k); }
     }
     if (es > 0.0) { x = mix(x, gdt[c], clamp(dt * P.q.y, 0.0, 1.0) * es * (1.0 - pe)); }
     v[c] = x;
@@ -206,11 +219,14 @@ fn grid_update(@builtin(global_invocation_id) id: vec3u) {
   let aqui = esSolida(ic);
   ctype[n] = select(select(0u, 1u, atomicLoad(&marker[n]) > 0u), 2u, aqui);
   atomicStore(&marker[n], 0u);
-  if (aqui || esSolida(ic - vec3i(1, 0, 0))) { v.x = 0.0; v0.x = 0.0; }
+  let bajoOla = P.ge.w < 0.5 && ip.y + 0.5 <= P.m.x + wv.w + 0.5;     // en las dos paredes abiertas de las rocas entran y salen las olas
+  if (aqui || esSolida(ic - vec3i(1, 0, 0))) {
+    let vw = select(0.0, wv.x, bajoOla && id.x == P.g.x - 1u && !esSolida(ic - vec3i(1, 0, 0)));
+    v.x = vw; v0.x = vw;
+  }
   if (aqui || esSolida(ic - vec3i(0, 1, 0))) { v.y = 0.0; v0.y = 0.0; }
   if (aqui || esSolida(ic - vec3i(0, 0, 1))) {
-    var vw = 0.0;
-    if (P.ge.w < 0.5 && id.z == P.g.z - 1u && !esSolida(ic - vec3i(0, 0, 1)) && ip.y + 0.5 <= P.m.x + wv.w + 0.5) { vw = wv.z; }   // por aquí entran las olas
+    let vw = select(0.0, wv.z, bajoOla && id.z == P.g.z - 1u && !esSolida(ic - vec3i(0, 0, 1)));
     v.z = vw; v0.z = vw;
   }
   grid[n] = vec4f(v, rv);
@@ -286,7 +302,10 @@ fn recicla(i: u32) {
   let r = azar3(i);
   let g = vec3f(P.g.xyz);
   var p = vec3f(1.5 + r.x * (g.x - 3.0), 1.3 + r.y * (P.m.x - 1.6) * 0.6, 1.5 + r.z * (g.z - 3.0));
-  if (P.ge.w < 0.5) { p.x = g.x * 0.5 + r.x * (g.x * 0.5 - 3.0); p.z = g.z - 2.0 - r.z * 5.0; }
+  if (P.ge.w < 0.5) {   // en la entrada de olas, la mitad por cada lado
+    let a = g.x - 2.0 - r.z * 5.0; let b = g.x * 0.5 + r.x * (g.x * 0.5 - 3.0);
+    if ((i & 1u) == 0u) { p.x = b; p.z = a; } else { p.x = a; p.z = b; }
+  }
   p.y = max(p.y, terrH(p.x, p.z).x + 0.3);
   parts[i] = Part(vec4f(p, 0.0), vec4f(0.0, 0.0, 0.0, parts[i].vel.w), vec4f(0.0), vec4f(0.0), vec4f(0.0));
 }
@@ -342,7 +361,7 @@ fn g2p(@builtin(global_invocation_id) gid: vec3u) {
   let src = smoothstep(P.s.w, P.s.w * 2.5, ag) * (0.3 + 0.7 * aer);
   let rocio = 1.0 - smoothstep(0.12, 0.3, rho);
   var foam = max(max(pa.cx.w * exp(-dt / mix(P.e.w * 0.25, P.e.w, aer)), src), rocio);
-  foam *= 1.0 - max(pesoEntrada(xp.z), esponja(xp));
+  foam *= 1.0 - max(pesoEntrada(xp), esponja(xp));
   let vmag = length(v); let vmax = 2.5 / dt;
   if (vmag > vmax) { v *= vmax / vmag; }
   var x = xp + v * dt;
@@ -424,7 +443,7 @@ fn espuma(@builtin(global_invocation_id) id: vec3u) {
 `;
 
 const Fluido = {
-  dev: null, PL: {}, error: null, TOPE: 24000, DT: 1 / 60,
+  dev: null, PL: {}, error: null, TOPE: 24000, DT: 1 / 60, NOLA,
   // pide la GPU y compila; lanza un error si no hay WebGPU
   async init(alPerderse) {
     if (!navigator.gpu) throw new Error('sin WebGPU');
@@ -445,12 +464,13 @@ const Fluido = {
       this.qb = dev.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
     }
   },
-  // c: { esc, gx, gy, gz, nivel, borde, suelo, celda, sol: Uint32Array(nodos), terr: Float32Array((gx+1)(gz+1)), part: Float32Array(n·20), entrada: [z0, z1, ritmo, prof], esponja: [ancho, ritmo], pres, gEsp: aceleración (g) donde nace la espuma, tEsp: su vida (s) }
+  // c: { esc, gx, gy, gz, nivel, borde, suelo, celda, sol: Uint32Array(nodos), terr: Float32Array((gx+1)(gz+1)), part: Float32Array(n·20), entrada: [z0, z1, ritmo, prof], bajio: [z0, z1], topeOla, esponja: [ancho, ritmo], pres, gEsp: aceleración (g) donde nace la espuma, tEsp: su vida (s) }
   crear(c) {
     const dev = this.dev, n = c.part.length / 20, D = [c.gx + 1, c.gy + 1, c.gz + 1], N3 = D[0] * D[1] * D[2], U = GPUBufferUsage, bufs = [];
     const mk = (size, usage = U.STORAGE | U.COPY_DST | U.COPY_SRC) => { const b = dev.createBuffer({ size: Math.max(16, Math.ceil(size / 4) * 4), usage }); bufs.push(b); return b; };
     const nc = c.gx * c.gz, tam = { cab: 16, campo: nc * 16, lista: this.TOPE * 32 };
-    const B = { par: mk(16 * 45, U.UNIFORM | U.COPY_DST), A: mk(n * 80), B: mk(n * 80), acc: mk(N3 * 24), marker: mk(N3 * 4), grid: mk(N3 * 16), old: mk(N3 * 16), ctype: mk(N3 * 4), sol: mk(N3 * 4), pr: mk(N3 * 4), coef: mk(N3 * 8),
+    const WA = 40, WB = WA + 4 * NOLA, IM = WB + 4 * NOLA, FR = IM + 64, NPAR = FR + 48;   // dónde empieza cada tabla de Par, en floats
+    const B = { par: mk(4 * NPAR, U.UNIFORM | U.COPY_DST), A: mk(n * 80), B: mk(n * 80), acc: mk(N3 * 24), marker: mk(N3 * 4), grid: mk(N3 * 16), old: mk(N3 * 16), ctype: mk(N3 * 4), sol: mk(N3 * 4), pr: mk(N3 * 4), coef: mk(N3 * 8),
       terr: mk(c.terr.byteLength), cnt: mk(N3 * 4), start: mk(N3 * 4), rank: mk(n * 4), campo: mk(tam.campo), colF: mk(nc * 8), cab: mk(16), lista: mk(tam.lista) };
     dev.queue.writeBuffer(B.A, 0, c.part); dev.queue.writeBuffer(B.sol, 0, c.sol); dev.queue.writeBuffer(B.terr, 0, c.terr);
     const bg = (e, m) => dev.createBindGroup({ layout: this.PL[e].getBindGroupLayout(0), entries: Object.entries(m).map(([b, buffer]) => ({ binding: +b, resource: { buffer } })) });
@@ -463,25 +483,25 @@ const Fluido = {
       project: bg('project', { 0: B.par, 4: B.grid, 6: B.ctype, 8: B.pr }), superficie: bg('superficie', { 0: B.par, 4: B.grid, 9: B.terr, 20: B.campo, 21: B.colF }), espuma: bg('espuma', { 0: B.par, 20: B.campo, 21: B.colF }) };
     const total = tam.cab + tam.campo + tam.lista + 16;
     const anillo = Array.from({ length: 4 }, () => ({ b: mk(total, U.COPY_DST | U.MAP_READ), libre: true }));
-    const pd = new ArrayBuffer(16 * 45), F = new Float32Array(pd), I = new Uint32Array(pd), PL = this.PL, TOPE = this.TOPE, DT = this.DT, self = this;
+    const pd = new ArrayBuffer(4 * NPAR), F = new Float32Array(pd), I = new Uint32Array(pd), PL = this.PL, TOPE = this.TOPE, DT = this.DT, self = this;
     I.set([c.gx, c.gy, c.gz, n, ...D, N3], 0);
     const G = 9.81 / c.celda;
-    F.set([DT, G, 0.95, c.gEsp || 1.6, 3, 8, 0, c.tEsp || 4], 8); F.set([0, -G, 0, c.esc], 16); F.set([c.nivel, c.borde, c.suelo, c.celda], 20);
-    F.set(c.entrada || [1e6, 1e6 + 1, 0, 8], 24); F.set(c.esponja || [0, 0], 28);
+    F.set([DT, G, 0.95, c.gEsp || 1.6, 3, 8, c.topeOla || 1e6, c.tEsp || 4], 8); F.set([0, -G, 0, c.esc], 16); F.set([c.nivel, c.borde, c.suelo, c.celda], 20);
+    F.set(c.entrada || [1e6, 1e6 + 1, 0, 8], 24); F.set(c.esponja || [0, 0], 28); F.set(c.bajio || [-2, -1], 34);
     let pasos = 0, cur = 0, vivo = true;
     const sim = {
       n, c, F, ms: 0,
       get pasos() { return pasos; }, get tiempo() { return pasos * DT; },
       // ¿hay hueco para otra lectura? Si no, la GPU va retrasada y es mejor no encolar más
       get libre() { return anillo.some(a => a.libre); },
-      // un paso; o = { g: [x,y,z] en celdas/s², olas: [[kx,kz,A,fase,ω,k,dx,dz]…], impulsos: [[x,y,z,r,vx,vy,vz]…], frentes: [[…10]…] }
+      // un paso; o = { g: [x,y,z] en celdas/s², olas: [[kx,kz,A,fase,ω/senh(kH),k,dx,dz]…], retorno: [x, z, lado +x, lado +z], impulsos: [[x,y,z,r,vx,vy,vz]…], frentes: [[…10]…] }
       paso(o) {
         F.set(o.g || [0, -G, 0], 16);
-        (o.olas || []).forEach((w, i) => { F.set(w.slice(0, 4), 36 + i * 4); F.set(w.slice(4, 8), 52 + i * 4); });
+        (o.olas || []).forEach((w, i) => { F.set(w.slice(0, 4), WA + i * 4); F.set(w.slice(4, 8), WB + i * 4); });
         const im = (o.impulsos || []).slice(0, 8), fr = (o.frentes || []).slice(0, 4);
-        im.forEach((v, i) => { F.set(v.slice(0, 4), 68 + i * 8); F.set([v[4], v[5], v[6], 0], 72 + i * 8); });
-        fr.forEach((v, i) => { F.set(v, 132 + i * 12); });
-        F[30] = im.length; F[31] = fr.length; F[32] = pasos * DT; F[33] = 1 + (pasos % 4096); F[34] = o.retorno || 0;
+        im.forEach((v, i) => { F.set(v.slice(0, 4), IM + i * 8); F.set([v[4], v[5], v[6], 0], IM + 4 + i * 8); });
+        fr.forEach((v, i) => { F.set(v, FR + i * 12); });
+        F[30] = im.length; F[31] = fr.length; F[32] = pasos * DT; F[33] = 1 + (pasos % 4096); F.set(o.retorno || [0, 0, 0, 0], 36);
         dev.queue.writeBuffer(B.par, 0, pd);
         const enc = dev.createCommandEncoder(), dp = Math.ceil(n / 64), dg = [Math.ceil(D[0] / 8), Math.ceil(D[1] / 4), Math.ceil(D[2] / 2)];
         const ordena = pasos % 24 == 0;

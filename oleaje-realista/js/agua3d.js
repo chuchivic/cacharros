@@ -9,7 +9,14 @@ window.AGUA3D = (() => {
   const CELDA = { mar: [0.4, 0.3125, 0.25], rocas: [0.4, 0.3125, 0.25], piscina: [0.4 / 3, 0.1, 0.08] }, LADO = [28, 32.5, 32], FONDO_MAR = 2;
   const MICRO = [6, 10, 14];                  // gotas dibujadas por partícula despegada
   const DT = Fluido.DT;
-  let M, sim = null, dom = null, esc = '', acumulado = 0, tVe = 0, cola = [], fase = [0, 0, 0, 0], frentes = [], proxFrente = 1, impulsos = [], aire = 0, retorno = 0, fallo = '';
+  // Trenes de olas de la cala (los de Malla son otros, WM): longitud de onda (m), abanico (−1…1 = de un extremo al otro alrededor de la dirección
+  // principal), amplitud (m), fase. Van por parejas de longitud y rumbo parecidos, que se refuerzan y se anulan: grupos de crestas cortas en vez de
+  // filas rectas. Los dos penúltimos cruzan de lado.
+  // Medida en la cala, la altura de ola es casi la que daban los cuatro trenes de Malla (1,32 m frente a 1,36).
+  const TRENES = [[11, 0, 0.19, 0.3], [12.3, 0.25, 0.16, 2.1], [9.8, -0.35, 0.16, 4.0], [14.5, -0.6, 0.145, 5.2], [16.5, 0.1, 0.115, 1.2], [8.6, 0.55, 0.145, 3.3], [7.6, -0.9, 0.12, 0.9], [10.4, 1, 0.2, 2.7], [9.2, 0.85, 0.14, 5.9], [6.2, -0.1, 0.075, 4.6]];
+  // Rumbos en grados respecto a −z (negativo = hacia −x): el acantilado está en −x y −z, así que el mar sólo puede venir de +x y +z
+  const RUMBO = { min: -60, max: 5 }, TREN = { min: -95, max: 25 }, ABANICO = 75, BAJIO = [-9, 2];
+  let M, sim = null, dom = null, esc = '', acumulado = 0, tVe = 0, cola = [], trenes = [], frentes = [], proxFrente = 1, impulsos = [], aire = 0, retorno = [0, 0], fallo = '';
   let texs = [], pasa, copia, rts = [], cur = 0, gotas = null, primera = true;
 
   // ---------------- dominios (en celdas) ----------------
@@ -20,7 +27,7 @@ window.AGUA3D = (() => {
       c.nivel = 1 + M.SIM.H / h; c.borde = c.nivel + M.POOL.free / h; c.gy = Math.ceil(c.borde + 0.7 / h) + 2; c.suelo = c.nivel + M.POOL.ground / h; c.gEsp = 1.7; c.tEsp = 2.5;
     } else if (name == 'rocas') {
       c.gx = c.gz = Math.round(M.ROCK.L / h) + 2; c.nivel = 1.2 + 2.75 / h; c.gy = Math.ceil(c.nivel + 4.6 / h) + 2;
-      c.entrada = [c.gz - 1 - 8 / h, c.gz - 1 - 2.5 / h, 40, M.ROCK.hd / h]; c.esponja = [3.5 / h, 5]; c.gEsp = 0.85; c.tEsp = 7;
+      c.entrada = [c.gz - 1 - 8 / h, c.gz - 1 - 2.5 / h, 40, M.ROCK.hd / h]; c.bajio = BAJIO.map(z => z / h + c.gz / 2); c.topeOla = 1.35 / h; c.esponja = [3.5 / h, 5]; c.gEsp = 0.85; c.tEsp = 7;
     } else {
       c.gx = c.gz = Math.round(LADO[q] / h) + 2; c.nivel = 1 + FONDO_MAR / h; c.gy = Math.ceil(c.nivel + 3.4 / h) + 2; c.esponja = [3.5 / h, 5]; c.gEsp = 1.3; c.tEsp = 6;
     }
@@ -97,7 +104,7 @@ void main(){
 attribute vec4 aP, aV; attribute vec3 aQ; uniform vec3 uOrg; uniform float uCel, uAdel, uHalfH, uMar; uniform mat4 uMod;
 uniform sampler2D tC0D, tTer, tSim; uniform float uTime, uCascOn; uniform vec2 uCL, uSimL; uniform vec4 uW[6];
 varying vec2 vQ; varying float vF, vA, vK, vH, vN; varying vec3 vView, vWorld;
-` + M.WATER_V.slice(M.WATER_V.indexOf('float fuera('), M.WATER_V.indexOf('void main')) + `
+` + M.WATER_V.slice(M.WATER_V.indexOf('#ifdef FLUIDO3D'), M.WATER_V.indexOf('void main')) + `
 vec3 h3(float n){ vec3 p = fract(vec3(n * 0.1031, n * 0.1030, n * 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.xxy + p.yzz) * p.zyx); }
 void main(){
   float id = floor(aV.w), esp = fract(aV.w) / 0.98; vec3 vel = aV.xyz * uCel, p = (aP.xyz - uOrg) * uCel + vel * uAdel;
@@ -106,8 +113,8 @@ void main(){
   bool niebla = aQ.z < 0.5;                                        // la primera es el velo de rocío que rellena entre gotas
   if (!niebla) p += (r - 0.5) * uCel * mix(1.1, 2.2, suelta) + vel * (r2.y - 0.5) * 0.03;
   if (uMar > -0.5) {                                              // la misma ola que lleva debajo la superficie
-    float hs; vec3 d = gerstner(p.xz, hs); if (uMar < 0.5) d *= fuera(p.xz / uSimL + 0.5); if (uCascOn > 0.5) d += texture2D(tC0D, p.xz / uCL.x).xyz;
-    if (uMar < 0.5) { vec2 su = p.xz / uSimL + 0.5; d *= clamp((texture2D(tSim, su).x - texture2D(tTer, su).x) * 1.5, 0.0, 1.0); }
+    float hs; vec3 d = gerstner(p.xz, hs); if (uMar < 0.5) d *= lejos(p.xz); if (uCascOn > 0.5) d += texture2D(tC0D, p.xz / uCL.x).xyz;
+    if (uMar < 0.5) { vec2 su = p.xz / uSimL + 0.5; float y = texture2D(tSim, su).x; d *= clamp((y - texture2D(tTer, su).x) * 1.5, 0.0, 1.0); d.y += (trenes(p.xz).y - y) * (1.0 - dentro(su)); }
     p += d;
   }
   float tam = niebla ? uCel * mix(1.15, 0.8, suelta) : uCel * mix(0.025, 0.08, r2.x * r2.x * r2.x);
@@ -115,6 +122,7 @@ void main(){
   if (pv.z > -0.3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float px = tam * projectionMatrix[1][1] / -pv.z * uHalfH;        // radio en píxeles
   vA = min(1.0, px * px); tam *= max(1.0, 1.0 / px);               // lo que no llega a un píxel se apaga en vez de parpadear
+  if (uMar > -0.5 && uMar < 0.5) vA *= smoothstep(0.5, 1.0, dentro((aP.xz - uOrg.xz) * uCel / uSimL + 0.5));   // en el borde de la cala ya manda el mar de fuera, que no tiene gotas
   vA *= niebla ? smoothstep(1.0, 6.0, -pv.z) : smoothstep(0.8, 4.0, -pv.z);          // pegadas a la cámara se desvanecen: no se verían enfocadas
   if (vA < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 ve = mat3(viewMatrix) * (mat3(uMod) * vel) * 0.009; vec2 dir = length(ve.xy) > 1e-5 ? normalize(ve.xy) : vec2(1.0, 0.0);
@@ -147,7 +155,7 @@ void main(){
     const buf = new T3.InstancedInterleavedBuffer(new Float32Array(Fluido.TOPE * 8), 8, 1); buf.setUsage(T3.DynamicDrawUsage);
     g.setAttribute('aP', new T3.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('aV', new T3.InterleavedBufferAttribute(buf, 4, 4)); g.instanceCount = 0;
     const mat = new T3.ShaderMaterial({ uniforms: Object.assign({}, M.U, { uOrg: { value: new T3.Vector3() }, uCel: { value: 1 }, uAdel: { value: 0 }, uHalfH: { value: 400 }, uMar: { value: 0 }, uMod: { value: new T3.Matrix4() },
-      tC0D: U.tC0D, tTer: U.tTer, tSim: U.tSim, uCascOn: U.uCascOn, uCL: U.uCL, uSimL: U.uSimL, uW: U.uW, uRain: U.uRain }), vertexShader: GOTA_V(), fragmentShader: GOTA_F(), transparent: true, depthWrite: false });
+      tC0D: U.tC0D, tTer: U.tTer, tSim: U.tSim, uCascOn: U.uCascOn, uCL: U.uCL, uSimL: U.uSimL, uW: U.uW, uTr: U.uTr, uRain: U.uRain }), defines: { FLUIDO3D: 1 }, vertexShader: GOTA_V(), fragmentShader: GOTA_F(), transparent: true, depthWrite: false });
     gotas = new T3.Mesh(g, mat); gotas.frustumCulled = false; gotas.renderOrder = 19; gotas.buf = buf; M.scene.add(gotas);
   }
 
@@ -178,16 +186,31 @@ void main(){
       return [f.x / h + dom.gx / 2, f.z / h + dom.gz / 2, f.dx, f.dz, f.lar / h, f.an / h, f.v / h, f.k * Math.max(0, e), f.gr / h, f.up / h * Math.max(0, 1 - f.t / f.T * 1.4), 0, 0];
     });
   }
-  // las olas que entran en la cala: los mismos trenes que en Malla, con la frecuencia que les toca a esa profundidad
-  function olasRocas(dt) {
-    const S = M.S, h = dom.celda, H = M.ROCK.hd, sube = M.ROCK.surge > 0 ? Math.sin(Math.PI * (1 - M.ROCK.surge / 14)) : 0;
+  // Rumbo de las olas en la cala según el mando de dirección (los dos en grados; 270 = hacia −z). Dentro de lo que deja el acantilado, el mismo;
+  // si apunta desde tierra, el extremo más cercano, y si viene justo de detrás del acantilado, el centro de la boca (así nunca da un salto)
+  function dirRocas(dir) {
+    const c = (RUMBO.min + RUMBO.max) / 2, m = (RUMBO.max - RUMBO.min) / 2, d = ((dir - 270 - c) % 360 + 540) % 360 - 180, a = Math.abs(d);
+    return 270 + c + Math.sign(d) * (a < m ? a : a < 110 ? m : m * (180 - a) / 70);
+  }
+  // las olas que entran en la cala, con la frecuencia que les toca a esa profundidad. El mar que la rodea dibuja estos mismos trenes (uTr)
+  function olasRocas() {
+    const S = M.S, h = dom.celda, H = M.ROCK.hd, a0 = dirRocas(S.dir) - 270, sube = M.ROCK.surge > 0 ? Math.sin(Math.PI * (1 - M.ROCK.surge / 14)) : 0;
+    // «Ola gigante»: una serie que crece y se va, sobre todo en el rumbo principal
     let amp = S.swell * (S.light == 'tormenta' ? 1.4 : 1) * (1 + 1.1 * sube); const arranque = Math.min(1, sim.tiempo / 3);
     amp *= Math.min(1, 1.35 / Math.max(0.01, amp * 0.9)) * arranque;
-    return M.WM.map((w, i) => {
-      const k = 2 * Math.PI / w.lam, om = Math.sqrt(9.81 * k * Math.tanh(k * H)), kx = k * Math.sin(w.a), kz = -k * Math.cos(w.a); fase[i] = (fase[i] + om * dt) % (2 * Math.PI);
-      return [kx * h, kz * h, w.A * amp / h, (w.ph - fase[i] - (kx * dom.gx + kz * dom.gz) * h / 2) % (2 * Math.PI), om, k * h, kx / k, kz / k];
+    const t = sim.tiempo, ret = [0, 0];
+    trenes = TRENES.map(([lam, ab, A, ph]) => {
+      const a = (a0 + ab * Math.min(ABANICO, ab < 0 ? a0 - TREN.min : TREN.max - a0)) * Math.PI / 180, k = 2 * Math.PI / lam, om = Math.sqrt(9.81 * k * Math.tanh(k * H));
+      const x = { kx: k * Math.sin(a), kz: -k * Math.cos(a), k, om, ph, A: A * amp * (1 + sube * (Math.abs(ab) < 0.5 ? 0.2 : -0.25)) };
+      // una ola arrastra agua hacia donde va (a²ω/2·coth kH por metro de frente): en la entrada se le resta esa corriente, o la cala se llenaría por un lado.
+      // El 0,65 está medido: con 1 el agua se amontona en la esquina abierta (+0,17 m) y con 0,5 falta (−0,09 m)
+      const q = 0.65 * x.A * x.A * om / (2 * H * Math.tanh(k * H) * k * h); ret[0] -= q * x.kx; ret[1] -= q * x.kz;
+      return x;
     });
+    return { retorno: [...ret, ...retorno], olas: trenes.map(w => [w.kx * h, w.kz * h, w.A / h, (w.ph - w.om * t - (w.kx * dom.gx + w.kz * dom.gz) * h / 2) % (2 * Math.PI), w.om / Math.sinh(w.k * H), w.k * h, w.kx / w.k, w.kz / w.k]) };
   }
+  // los mismos trenes en el instante que se dibuja, para el mar de fuera
+  function trenesFuera(t) { M.waterU.uTr.value.forEach((v, i) => { const w = trenes[i]; if (w) v.set(w.kx, w.kz, w.A, (w.ph - w.om * t) % (2 * Math.PI)); else v.set(0, 0, 0, 0); }); }
 
   // ---------------- lecturas de la GPU ----------------
   function llega(campo, lista, m, t) {
@@ -198,16 +221,19 @@ void main(){
     // la piscina y el mar no ganan ni pierden agua: el nivel medio tiene que ser 0
     if (dom.esc > 0) { let s = 0, c = 0; for (let i = 0; i < n; i++) if (campo[i * 4] > -500) { s += campo[i * 4]; c++; } e.off = c ? (s / c - dom.nivel) * dom.celda : 0; } else {
       e.off = 0;
-      // las olas empujan agua hacia la cala y junto a la entrada el nivel baja: se compensa con una corriente de vuelta proporcional a lo que falta
-      let s = 0, c = 0; for (let k = Math.floor(dom.entrada[0]); k < dom.gz - 2; k += 2) for (let i = 2; i < dom.gx - 2; i += 2) { const y = campo[(i + dom.gx * k) * 4]; if (y > -500) { s += y - dom.nivel; c++; } }
-      if (c) retorno = Math.max(-6, Math.min(6, retorno + (-(s / c) * 2.2 - retorno) * 0.01));
+      // lo que no compensa la corriente calculada en olasRocas se corrige midiendo: en cada lado de la entrada, una corriente hacia fuera proporcional a lo que falta de nivel
+      const z0 = Math.floor(dom.entrada[0]), g = dom.gx; // el dominio es cuadrado
+      for (let l = 0; l < 2; l++) {
+        let s = 0, c = 0; for (let a = z0; a < g - 2; a += 2) for (let b = Math.floor(l ? 2 : dom.bajio[0]); b < z0; b += 2) { const y = campo[(l ? b + g * a : a + g * b) * 4]; if (y > -500) { s += y - dom.nivel; c++; } }
+        if (c) retorno[l] = Math.max(-6, Math.min(6, retorno[l] + (-(s / c) * 2.2 - retorno[l]) * 0.01));
+      }
     }
     cola.push(e);
   }
 
   const A = {
     listo: null, get fallo() { return fallo; }, get sim() { return sim; }, get dom() { return dom; }, get aire() { return aire; }, get cola() { return cola; }, get gotas() { return gotas; }, get retorno() { return retorno; }, Fluido, frentes: () => frentes,
-    ladoMar: q => LADO[q],
+    ladoMar: q => LADO[q], dirRocas, get trenes() { return trenes; },
     // altura del fluido (m) sobre el nivel de reposo en un punto de la escena, según la última lectura
     altura(x, z) {
       const e = cola[cola.length - 1]; if (!e) return 0; const i = Math.floor(x / dom.celda + dom.gx / 2), k = Math.floor(z / dom.celda + dom.gz / 2);
@@ -216,7 +242,7 @@ void main(){
     monta(m) { M = m; preparaPasada(); },
     // (re)hace el fluido para la escena; lo llama setScene, también al cambiar de calidad
     escena(name) {
-      if (sim) sim.destruye(); texs.forEach(t => t.dispose()); texs = []; cola = []; frentes = []; impulsos = []; proxFrente = 0.6; acumulado = 0; tVe = 0; aire = 0; retorno = 0; fase = [0, 0, 0, 0]; primera = true;
+      if (sim) sim.destruye(); texs.forEach(t => t.dispose()); texs = []; cola = []; frentes = []; impulsos = []; proxFrente = 0.6; acumulado = 0; tVe = 0; aire = 0; retorno = [0, 0]; trenes = []; primera = true; trenesFuera(0);
       esc = name; dom = dominio(name, M.S.quality); dom.pres = [6, 8, 9][M.S.quality]; sim = Fluido.crear(dom); dom.part = null;
       rts.forEach(r => r.dispose()); const T3 = M.THREE, N = M.SIM.N;
       rts = [0, 1].map(() => new T3.WebGLRenderTarget(N, N, { type: T3.HalfFloatType, format: T3.RGBAFormat, minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, depthBuffer: false, stencilBuffer: false }));
@@ -236,7 +262,7 @@ void main(){
       if (sim.libre) while (acumulado >= DT - 1e-6 && n < 2) {
         const o = { impulsos: impulsos.splice(0, 8) };
         if (esc == 'piscina') { const g = M.T.gEff; o.g = [g.x / h, g.y / h, g.z / h]; }
-        if (esc == 'rocas') { o.olas = olasRocas(DT); o.retorno = retorno; }
+        if (esc == 'rocas') Object.assign(o, olasRocas());
         if (esc == 'mar') o.frentes = pasoFrentes(DT);
         sim.paso(o); acumulado -= DT; n++;
       }
@@ -246,6 +272,7 @@ void main(){
       const ult = cola[cola.length - 1]; if (!ult) return;
       const meta = ult.t - DT; tVe += dt; const err = meta - tVe; if (Math.abs(err) > 0.2) tVe = meta; else tVe += err * 0.12;
       let b = cola.findIndex(e => e.t >= tVe); if (b < 0) b = cola.length - 1; const eb = cola[b], ea = cola[Math.max(0, b - 1)];
+      if (esc == 'rocas') trenesFuera(tVe);
       const pu = pasa.uniforms, k = eb.t > ea.t ? Math.min(1, Math.max(0, (tVe - ea.t) / (eb.t - ea.t))) : 1;
       pu.tA.value = ea.tex; pu.tB.value = eb.tex; pu.uMix.value = k; pu.uOff.value = ea.off + (eb.off - ea.off) * k; pu.uDt.value = dt; pu.uDec.value = Math.exp(-dt / (esc == 'piscina' ? 1.2 : 3)); pu.tPrev.value = primera ? null : rts[cur].texture;
       primera = false; cur ^= 1; pinta(pasa, rts[cur]); copia.uniforms.t.value = rts[cur].texture; pinta(copia, M.destino); M.renderer.setRenderTarget(null);

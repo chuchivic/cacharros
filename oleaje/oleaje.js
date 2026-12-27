@@ -68,6 +68,8 @@ if (MOB) S.quality = 0;
 const Q0 = S.quality; // calidad de partida en este aparato
 const REAL = window.AGUA3D || null; // fluido 3D (sólo en la versión Realista)
 let A3 = REAL;                      // null también si el aparato no tiene WebGPU: entonces el agua es la de Malla
+// rumbo del mar (radianes): el del mando; en las rocas de Realista, sin salirse de lo que deja el acantilado, para que dentro y fuera de la cala vaya igual
+const rumbo = () => (A3 && S.scene == 'rocas' ? A3.dirRocas(S.dir) : S.dir) * Math.PI / 180;
 // Los ajustes van en la URL (scene, light, wind, swell, foam, dir, rain, sound, mode, q, cam): los comparten todas las versiones de
 // Oleaje, los lee y escribe ../versiones-oleaje.js y están explicados en ../README.md. Además, para pruebas reproducibles:
 //   ?t=segundos (congela el tiempo)  ?ui=0 (sin panel)
@@ -559,7 +561,7 @@ function cascInit() {
 function cascSpectrum() {
   if (!CASC.on) return;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const wind = S.wind * (S.light == 'tormenta' ? 1.4 : 1), wa = S.dir * Math.PI / 180;
+  const wind = S.wind * (S.light == 'tormenta' ? 1.4 : 1), wa = rumbo(), abre = A3 && S.scene == 'rocas' ? [0.8, 1.05] : [0.55, 0.55]; // abanico: en la cala, rizo de muchas direcciones
   const lp = 4 + 18 * Math.min(wind, 1.6);                    // longitud de onda del pico (m)
   const sigma = Math.min(0.3, 0.025 + 0.12 * wind);           // pendiente media buscada (Cox y Munk, a ojo)
   const ranges = [[2.4, 45], [0.25, 2.4]], nTot = CASC.nw * 2;
@@ -568,7 +570,7 @@ function cascSpectrum() {
     while (out.length < CASC.nw && tries++ < 2000) {
       const [a, b] = ranges[c], lam = a * Math.pow(b / a, rnd());
       const g = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
-      const th = wa + g * 0.55;
+      const th = wa + g * abre[c];
       let m = Math.round(L * Math.cos(th) / lam), n = Math.round(L * Math.sin(th) / lam);
       if (!m && !n) m = 1;
       const key = m + ',' + n; if (used.has(key)) continue; used.add(key);
@@ -707,8 +709,30 @@ float sunUnder(vec3 p, vec3 n, vec3 r0, vec3 L){
   return ndl * lit * I;
 }
 `;
-const FUERA = `// Realista: dentro de la cala las olas son las del fluido; el mar de fondo de fuera entra apagándose por el borde (0 dentro, 1 fuera)
-float fuera(vec2 s){ float e = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y)); return 1.0 - smoothstep(0.02, 0.22, e); }
+// Realista: en la cala el agua es el fluido, y el mar que la rodea por +x y +z son los mismos trenes de olas que le entran (uTr: kx, kz, amplitud, fase),
+// así que en el borde coinciden. El mar de fondo largo aparece al alejarse: sumado junto a la roca dejaba picos blancos en la pared
+const NTR = REAL ? REAL.Fluido.NOLA : 1;
+// el terreno por fuera del mapa repite su borde y a la derecha se hunde; en Realista, además, las piedras del borde no se estiran mar adentro
+const FONDO_FUERA = `float fondoFuera(float h, vec2 p, float L){
+#ifdef FLUIDO3D
+  h = mix(h, min(h, -2.4*pow(clamp((p.y + 14.0)/21.0, 0.0, 1.0), 0.85)), smoothstep(-10.5, -9.0, p.y) * smoothstep(0.5*L - 0.5, 0.5*L + 1.5, p.x));
+#endif
+  return mix(h, -2.4, smoothstep(L*0.5, L*0.5 + 12.0, p.x)); }
+`;
+const FUERA = `#ifdef FLUIDO3D
+uniform vec4 uTr[${NTR}];
+float dentro(vec2 s){ return smoothstep(0.015, 0.1, min(1.0 - s.x, 1.0 - s.y)); }                        // 1 = manda el fluido, 0 = los trenes
+float hastaCala(vec2 p){ return max(max(p.x, p.y) - 0.5*uSimL.x, 0.0); }                                 // metros mar adentro
+float lejos(vec2 p){ return smoothstep(0.0, 70.0, hastaCala(p)); }
+` + FONDO_FUERA + `float terFuera(vec2 s){ return fondoFuera(texture2D(tTer, clamp(s, 0.0, 1.0)).x, (s - 0.5)*uSimL.x, uSimL.x); }
+// altura (y) y pendiente (x, z) de los trenes; los cortos se apagan antes de que la malla y los píxeles dejen de poder con ellos
+vec3 trenes(vec2 p){
+  vec3 o = vec3(0.0); float d = hastaCala(p);
+  for (int i=0;i<${NTR};i++){ vec4 w = uTr[i]; float ph = dot(w.xy, p) + w.w, A = w.z * (1.0 - smoothstep(0.4, 1.1, d*length(w.xy)*0.0159)); o += A * vec3(w.x*cos(ph), sin(ph), w.y*cos(ph)); }
+  float t = o.y / 1.35; t *= t;
+  return o * pow(1.0 + t*t, -0.25) * max(smoothstep(-9.0, 2.0, p.y), smoothstep(20.0, 32.0, p.x));       // mismo tope y mismo bajío que en fluido.js
+}
+#endif
 `;
 const WATER_V = `
 uniform sampler2D tSim, tC0D; uniform float uSimOn, uPool, uFree, uCascOn; uniform vec2 uSimL, uSimC, uCL; uniform vec4 uW[6]; uniform float uTime;
@@ -730,7 +754,7 @@ void main(){
   vec3 disp = vec3(0.0); float hs = 0.0;
   if (uPool < 0.5) disp = gerstner(g, hs);
 #ifdef FLUIDO3D
-  disp *= fuera((g - uSimC)/uSimL + 0.5);
+  disp *= lejos(g);
 #endif
   if (uPool < 0.5 && uCascOn > 0.5) disp += texture2D(tC0D, g / uCL.x).xyz; // mar de viento (cascada grande)
   vec2 suv = uPool > 0.5 ? uv : (g - uSimC)/uSimL + 0.5;
@@ -738,7 +762,9 @@ void main(){
   float sh = 0.0;
   if (uSimOn > 0.5 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
     float e = min(min(suv.x,1.0-suv.x), min(suv.y,1.0-suv.y));
-#ifdef ROCKS
+#ifdef FLUIDO3D
+    sh = texture2D(tSim, suv).x * smoothstep(0.0, 0.08, min(suv.x, suv.y)) * dentro(suv);
+#elif defined(ROCKS)
     e = min(min(suv.x, 1.0 - suv.x), suv.y); // el borde de entrada de las olas (+z) no se aplana, sólo en el último 5 %
     sh = texture2D(tSim, suv).x * smoothstep(0.0, 0.08, e) * (1.0 - smoothstep(0.95, 1.0, suv.y));
 #else
@@ -748,7 +774,13 @@ void main(){
 #ifdef ROCKS
   { // sobre poco fondo no hay oleaje de fondo ni de viento
     float dep = 9.0; if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) dep = sh - texture2D(tTer, suv).x;
+#ifdef FLUIDO3D
+    dep = sh - terFuera(suv);
+#endif
     disp *= clamp(dep * 1.5, 0.0, 1.0); }
+#endif
+#ifdef FLUIDO3D
+  sh += trenes(g).y * (1.0 - dentro(suv));
 #endif
   // el agua no asoma por encima del muro; el tope es suave para que la ola que choca no forme láminas verticales
   if (uPool > 0.5) { float a = uFree*0.45, b = uFree - 0.05; if (sh > a) sh = a + (b - a)*(1.0 - exp(-(sh - a)/(b - a))); }
@@ -812,8 +844,14 @@ void main(){
   float rDepth = 9.0;
   if (vSimUv.x > 0.0 && vSimUv.x < 1.0 && vSimUv.y > 0.0 && vSimUv.y < 1.0) {
     rDepth = texture2D(tSim, vSimUv).x - texture2D(tTer, vSimUv).x;
+#ifdef FLUIDO3D
+    rDepth = mix(vH - terFuera(vSimUv), rDepth, dentro(vSimUv));
+#endif
     if (rDepth < 0.012) discard;
   }
+#ifdef FLUIDO3D
+  else rDepth = max(mix(vH - terFuera(vSimUv), 9.0, smoothstep(0.0, 45.0, hastaCala(vGrid))), 0.02); // el fondo se va perdiendo mar adentro, sin escalón en el borde
+#endif
 #endif
   vec3 V = normalize(uCam - vWorld);
   float dist = length(uCam - vWorld);
@@ -822,7 +860,8 @@ void main(){
   float J = 1.0; vec3 n = vec3(0.0, 1.0, 0.0);
   if (uPool < 0.5) n = gerstnerN(vGrid, J);
 #ifdef FLUIDO3D
-  { float k = fuera(vSimUv); n = mix(vec3(0.0, 1.0, 0.0), n, k); J = mix(1.0, J, k); }
+  float den = dentro(vSimUv);
+  { float k = lejos(vGrid); n = mix(vec3(0.0, 1.0, 0.0), n, k); J = mix(1.0, J, k); vec3 tr = trenes(vGrid) * (1.0 - den); n.xz -= tr.xz; }
 #endif
   vec2 sg = vec2(0.0); float sf = 0.0;
   if (uSimOn > 0.5 && vSimUv.x > 0.0 && vSimUv.x < 1.0 && vSimUv.y > 0.0 && vSimUv.y < 1.0) {
@@ -838,7 +877,12 @@ void main(){
     sg = vec2(simH(vSimUv+vec2(s,0.))-simH(vSimUv-vec2(s,0.)), simH(vSimUv+vec2(0.,s))-simH(vSimUv-vec2(0.,s))) / (2.0*s*L);
 #endif
     float e = min(min(vSimUv.x,1.0-vSimUv.x), min(vSimUv.y,1.0-vSimUv.y)); float ef = uPool > 0.5 ? 1.0 : smoothstep(0.0, 0.08, e);
-    sg *= ef; if (uPool > 0.5) sg.y = -sg.y; sf = texture2D(tSim, vSimUv).w * ef;
+#ifdef FLUIDO3D
+    sg *= smoothstep(0.0, 0.08, min(vSimUv.x, vSimUv.y)) * den;
+#else
+    sg *= ef;
+#endif
+    if (uPool > 0.5) sg.y = -sg.y; sf = texture2D(tSim, vSimUv).w * ef;
   }
   float fp = max(length(fwidth(vGrid)), 1e-4), lost;
   vec2 rg;
@@ -1000,7 +1044,7 @@ void main(){
   }
   gl_FragColor = vec4(toScreen(col), 1.0);
 }`;
-const waterMat = new THREE.ShaderMaterial({ uniforms: Object.assign(waterU, { uPoolInv: { value: new THREE.Matrix4() } }), vertexShader: WATER_V, fragmentShader: WATER_F });
+const waterMat = new THREE.ShaderMaterial({ uniforms: Object.assign(waterU, { uPoolInv: { value: new THREE.Matrix4() }, uTr: { value: Array.from({ length: NTR }, () => new THREE.Vector4()) } }), vertexShader: WATER_V, fragmentShader: WATER_F });
 waterMat.extensions = { derivatives: true };
 // el mismo agua con el fondo de rocas: misma luz y mismos uniformes, otro programa
 const waterRockMat = new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: WATER_V, fragmentShader: WATER_F, defines: { ROCKS: 1 } });
@@ -1741,7 +1785,7 @@ function applyQuality() {
   const Q = QUAL[S.quality];
   waterMat.defines = { RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }; waterMat.needsUpdate = true;
   waterRockMat.defines = Object.assign({ ROCKS: 1, RIP: Q.RIP, FBM_OCT: Q.FBM_OCT }, A3 ? { FLUIDO3D: 1 } : {}); waterRockMat.needsUpdate = true;
-  rockMat.defines = { SH: Q.SH, FBM_OCT: Q.FBM_OCT }; rockMat.needsUpdate = true;
+  rockMat.defines = Object.assign({ SH: Q.SH, FBM_OCT: Q.FBM_OCT }, A3 ? { FLUIDO3D: 1 } : {}); rockMat.needsUpdate = true;
   sky.material.defines = { FBM_OCT: Q.FBM_OCT }; sky.material.needsUpdate = true;
   CASC.res = Q.cres; CASC.nw = Q.nw; waterU.uCRes.value = Q.cres; cascInit(); causInit(); splInit(); rainInit();
   DYN.k = 1; setScale();
@@ -1848,9 +1892,9 @@ function cutHole(g, half) {
   g.setIndex(keep); return g;
 }
 const ROCK_V = `uniform sampler2D tTer; uniform float uL; varying vec3 vW;
-void main(){ float h = texture2D(tTer, position.xz / uL + 0.5).x;
+` + FONDO_FUERA + `void main(){ float h = texture2D(tTer, position.xz / uL + 0.5).x;
   // fuera del parche el borde se repite; a la derecha (mar abierto) se hunde en rampa hasta el fondo en vez de seguir el farallón
-  h = mix(h, -2.4, smoothstep(uL*0.5, uL*0.5 + 12.0, position.x)); vW = vec3(position.x, h, position.z); gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.0); }`;
+  h = fondoFuera(h, position.xz, uL); vW = vec3(position.x, h, position.z); gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.0); }`;
 const ROCK_F = COMMON + `
 uniform sampler2D tTer, tSim; uniform float uL; uniform vec3 uCam, uTur; varying vec3 vW;
 float cellEdge(vec2 p){
@@ -1994,6 +2038,7 @@ function setScene(name) {
   camBase = camKey();
   waterU.uSimTexel.value = 1 / SIM.N;
   T.p.set(0, 0, 0); T.v.set(0, 0, 0); T.tgt.set(0, 0, 0); T.ang.set(0, 0, 0); T.angV.set(0, 0, 0); T.angT.set(0, 0, 0);
+  if (REAL) setWaves(); // en las rocas de Realista el rumbo del mar es otro
   simInit(); splClear(); if (A3) A3.escena(name); fit(); snap();
 }
 function fit() {
@@ -2036,7 +2081,7 @@ function tankStep(dt) {
 
 // ----------------------- olas del mar (Gerstner) -----------------------
 function setWaves() {
-  const base = S.dir * Math.PI / 180, sw = S.swell * (S.light == 'tormenta' ? 1.5 : 1);
+  const base = rumbo(), sw = S.swell * (S.light == 'tormenta' ? 1.5 : 1);
   const L = [62, 37, 24, 15, 9.5, 6.2], sp = [0, 0.35, -0.42, 0.6, -0.75, 0.95], st = [0.075, 0.085, 0.09, 0.085, 0.075, 0.065];
   waterU.uW.value.forEach((v, i) => {
     // con cascadas, las tres olas cortas de Gerstner las sustituye el mar de viento en textura
