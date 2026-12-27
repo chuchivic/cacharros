@@ -203,7 +203,7 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 | Seguir donde estabas | Soltar, o no coger nada | Igual |
 
 - **Los objetos**: una silla de oficina, una maleta, un sillón, una uva, un glóbulo rojo, un reloj de sol, un quinqué y un vinilo. Con el nombre debajo y, si marea, dicho.
-- **Cuáles salen**: primero las que no se han abierto (`cacharros.abiertos`, lo que ya usa la portada). Tras una rápida, siempre una tranquila: Faro o Parquesol. Las otras cinco, en «Más».
+- **Cuáles salen**: primero las que no se han abierto (`cacharros.abiertos`, lo que ya usa la portada). Tras una rápida, siempre una tranquila: Faro o Parquesol. Las otras cuatro, en «Más».
 - **El cambio**: la vista se funde, se queda el objeto en la mano mientras carga lo siguiente y se abre ya sentado y centrado. Se conserva «Con calma» si se había elegido.
 - **Parar**: mientras se elige, el viaje frena suave y se para. Nunca se cambia sin que se pida, ni empieza otra sola.
 
