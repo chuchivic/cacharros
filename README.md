@@ -234,6 +234,16 @@ Al arrancar, el techo del monasterio parpadea un poco durante los primeros insta
 
 Hay que añadir cuatro amigos a Barrio, cada uno con su descripción, y un minijuego pensado para ellos que no moleste a la exploración. Está pendiente de las descripciones: sin ellas no se empieza. Si se hace, no se escriben datos personales de nadie en el repositorio, que es público.
 
+### Ideas de realidad virtual tranquilas para niños (10 años)
+
+Para niños de 10 años, sin prisa.
+
+1. **Jardín de luciérnagas.** Se recogen con las manos y se dibujan constelaciones con su luz.
+2. **Fondo del mar.** Se baja en campana de cristal y, con la linterna, se despiertan animales que brillan. *La recomendada.*
+3. **Acuario del sistema solar.** Se cogen los planetas, se ordenan y se ven girar.
+4. **Huerto del tiempo.** Se planta, se da cuerda al sol y se ven pasar las estaciones.
+5. **Nacimiento de una estrella.** Se juntan nubes de gas con las manos hasta que se enciende.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
