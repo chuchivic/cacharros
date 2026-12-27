@@ -129,6 +129,12 @@ En un móvil Android (Brave), cámara frontal, 720×1280 y con la batería al 2 
 - Con manga larga del color del fondo, el puño puede no encontrar los cantos del brazo y quedar descentrado.
 - El encaje mide las proporciones en una sola vista: si la palma no está de frente al calibrar, salen cortas.
 
+## Próximas mejoras
+
+- **Instrucciones en pantalla:** al entrar no se ve nada que diga qué hacer. Falta una línea corta con lo básico (la palma para medirte, el puño para cambiar de mano, un toque en un hueso) que se quite sola.
+- **Saber qué se puede hacer:** los gestos están escritos aquí, pero no en la página. Haría falta una ayuda visible, con «?» o en la barra de abajo, que enumere las cosas que responden.
+- **Contraste de la mano de hueso:** se ve muy tenue, sobre todo con mucha luz. Subir el contraste de los huesos y del fondo.
+
 ## Pruebas
 
 Necesitan Node y Playwright. Desde esta carpeta:
