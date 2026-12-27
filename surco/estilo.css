@@ -1,0 +1,29 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(vendor/fuentes/BarlowCondensed-Bold.ttf); font-display: block; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(vendor/fuentes/BarlowCondensed-Medium.ttf); font-display: block; }
+:root { --vinilo: #1a1215; --crema: #fff0d8; --brasa: #ff6a34; --botella: #12332f; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--vinilo); color: var(--crema); font: 500 1.25rem/1.35 "Barlow Condensed", "Arial Narrow", sans-serif; }
+#vista { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; outline: none; touch-action: none; }
+.listo #vista { opacity: 1; } .dentro #vista { cursor: grab; } .dentro #vista:active { cursor: grabbing; }
+#portada { position: fixed; inset: 0; z-index: 1; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2rem; padding: clamp(1.25rem, 4.5vw, 4rem); background: linear-gradient(90deg, #1a1215f2, #1a1215c4 36%, #1a121500 68%); }
+#portada > :first-child { margin-top: auto; }
+h1 { font-size: clamp(5.5rem, 17vw, 13rem); font-weight: 700; line-height: .74; letter-spacing: -.035em; color: var(--brasa); }
+.lema { max-width: 25ch; font-size: 1.7rem; line-height: 1.2; }
+.modos { display: flex; flex-wrap: wrap; gap: .8rem; }
+button, .boton { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.modos button { width: 17rem; max-width: 100%; padding: .9rem 1.1rem 1rem; border-radius: 4px; background: var(--crema); color: var(--vinilo); transition: transform .15s; }
+.modos button:first-child { background: var(--brasa); }
+.modos b { display: block; font-size: 2rem; line-height: 1.1; font-weight: 700; } .modos span { display: block; line-height: 1.25; }
+.boton { position: relative; width: min(34.8rem, 100%); padding: .7rem 1.1rem .8rem; border: 2px solid #fff0d866; border-radius: 4px; } .boton b { font-size: 1.5rem; font-weight: 700; margin-right: .6rem; } .boton input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .boton input::file-selector-button { cursor: pointer; } .boton:hover { border-color: var(--crema); } .boton:has(:disabled) { opacity: .45; }
+.modos button:hover:not(:disabled) { transform: translateY(-3px); }
+button:disabled { opacity: .45; cursor: default; } button:focus-visible, .boton:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
+/* el disco cortándose: el surco avanza hacia la derecha mientras se analiza la canción */
+#corte { --va: 0; width: min(34.8rem, 100%); height: 4px; background: linear-gradient(90deg, var(--brasa) calc(var(--va) * 100%), #fff0d82e 0); transition: opacity .6s; } .listo #corte:not(.trabaja) { opacity: 0; }
+#sin-gafas { text-decoration: underline; text-underline-offset: .2em; padding: .3rem 0; }
+.ayuda { max-width: 56ch; display: none; } [data-vr=si] .en-gafas, [data-vr=no] .en-pantalla, [data-vr=inseguro] :is(.en-pantalla, .inseguro) { display: block; }
+#aviso:empty { display: none; } #aviso { max-width: 56ch; padding: .5rem .8rem; background: var(--botella); border-radius: 4px; }
+#fps { position: fixed; top: .6rem; right: .6rem; z-index: 5; padding: .5rem .7rem; background: #0e0b0cd9; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+#aviso-js { position: fixed; inset: auto 1rem 1rem; }
+@media (max-width: 640px) { #portada { background: linear-gradient(0deg, #1a1215f7, #1a1215c8 60%, #1a121540); } .lema { font-size: 1.4rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
