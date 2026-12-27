@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Oleaje</title>
+<meta property="og:title" content="Oleaje">
+<meta property="og:description" content="Un mar entero, una costa con rocas y una piscina que puedes volcar.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/oleaje.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304232b'/%3E%3Cpath d='M0 21c5 0 6-9 13-9 5 0 7 4 5 7 5 0 8-2 14-2v8a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%236fe0d6'/%3E%3C/svg%3E">
 <meta name="claude:search" content="Simulador de agua hiperrealista en el navegador con WebGL: mar abierto con oleaje, crestas turquesa al trasluz, espuma, reflejos del cielo y destellos de sol, y una piscina que se puede mover e inclinar para ver cómo chapotea el agua con cáusticas en el fondo. Se puede tocar el agua para hacer ondas, provocar una ola gigante, lluvia o tormenta y cambiar la luz del día. Parecido a una demo de océano en tiempo real.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -1806,6 +1810,8 @@ function sndStep() {
 // el primer gesto del usuario despierta el audio (el navegador lo exige); mientras suene o no, el botón sólo conmuta S.sound
 function sndWake() { if (!S.sound) return; sndInit(); if (SND.ctx && SND.ctx.state == 'suspended') SND.ctx.resume(); }
 ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, sndWake, { passive: true }));
+// con la pestaña oculta se calla todo; al volver sigue donde estaba
+document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else if (S.sound) SND.ctx.resume(); });
 // ----------------------- lluvia: estrías en GPU -----------------------
 // Un volumen de gotas alrededor de la cámara: cada estría cae sola en el sombreador de vértices (sin coste en CPU)
 // y se recoloca con fract() para repetirse sin fin. Se ve más cerca y se funde con la distancia.

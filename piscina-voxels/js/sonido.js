@@ -277,3 +277,5 @@ function sndStep() {
 // el primer gesto del usuario despierta el audio (el navegador lo exige); mientras suene o no, el botón sólo conmuta S.sound
 function sndWake() { if (!S.sound) return; sndInit(); if (SND.ctx && SND.ctx.state == 'suspended') SND.ctx.resume(); }
 ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, sndWake, { passive: true }));
+// con la pestaña oculta se calla todo; al volver sigue donde estaba
+document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else if (S.sound) SND.ctx.resume(); });
