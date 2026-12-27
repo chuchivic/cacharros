@@ -133,18 +133,25 @@ const ponTeclas = () => teclas.replaceChildren(...cosas.map(k => { const li = do
 const inclina = $('#inclina'), pide = window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer:coarse)').matches;
 let sx = 0, sy = 1, salto = 0;
 const alInclinar = e => { if (e.beta === null || e.gamma === null || cogida || document.hidden) return;
-  const r = Math.PI / 180, x = Math.cos(e.beta * r) * Math.sin(e.gamma * r), y = Math.sin(e.beta * r), a = (screen.orientation?.angle ?? window.orientation ?? 0) * r;   // la gravedad, en el plano de la pantalla
-  sx += (x * Math.cos(a) + y * Math.sin(a) - sx) * .3; sy += (y * Math.cos(a) - x * Math.sin(a) - sy) * .3;
-  const gx = Math.max(-1, Math.min(1, sx * 1.5)), gy = Math.max(.35, Math.min(1, sy * 1.4)), cambio = Math.hypot(gx - peso.x, gy - peso.y);   // siempre caen algo hacia abajo: con el móvil plano sobre la mesa no flotan
+  // Cuánto está inclinada la pantalla a un lado, en grados: depende de si el móvil está de pie o tumbado. Con 25° ya van del todo.
+  const a = screen.orientation?.angle ?? window.orientation ?? 0, lado = a === 90 ? e.beta : a === -90 || a === 270 ? -e.beta : a === 180 ? -e.gamma : e.gamma, alzado = a % 180 ? Math.abs(e.gamma) : Math.abs(e.beta);
+  sx += (Math.max(-1, Math.min(1, lado / 25)) - sx) * .3; sy += (Math.max(.35, Math.min(1, alzado / 45)) - sy) * .3;   // siempre caen algo hacia abajo: con el móvil plano sobre la mesa no flotan
+  const gx = sx * 1.3, gy = sy * .9, dx = gx - peso.x, cambio = Math.hypot(dx, gy - peso.y);
   if (cambio < .07) return;   // el pulso de la mano no cuenta, y así el montón puede quedarse quieto
-  peso.x = gx; peso.y = gy; Object.assign(motor.gravity, peso); tocado = performance.now(); despierta(); };
+  peso.x = gx; peso.y = gy; Object.assign(motor.gravity, peso); tocado = performance.now(); despierta();
+  // El rozamiento del montón se come una inclinación suave: cada cambio les da además un empujón y un saltito
+  for (const k of cosas) { const v = k.cuerpo.velocity; M.Body.setVelocity(k.cuerpo, { x: v.x + dx * (6 + Math.random() * 4), y: v.y - Math.abs(dx) * (4 + Math.random() * 6) }); } };
 const alAgitar = e => { const v = e.acceleration, t = performance.now(); if (!v || v.x === null || cogida || document.hidden || t - salto < 260) return; const f = Math.hypot(v.x, v.y, v.z); if (f < 13) return;
   salto = tocado = t; const q = Math.min(1, f / 32); for (const k of cosas) { M.Sleeping.set(k.cuerpo, false); M.Body.setVelocity(k.cuerpo, { x: (Math.random() - .5) * 16 * q, y: -(6 + Math.random() * 11) * q }); M.Body.setAngularVelocity(k.cuerpo, (Math.random() - .5) * .3 * q); } arranca(); };
-const permiso = async () => { inclina.hidden = true; const p = await Promise.allSettled([DeviceOrientationEvent, window.DeviceMotionEvent].map(async s => s?.requestPermission?.())); guarda('giro', p.some(r => r.value === 'granted'), 'sessionStorage'); };
+const permiso = async () => { inclina.hidden = true; const p = await Promise.allSettled([DeviceOrientationEvent, window.DeviceMotionEvent].map(async s => s?.requestPermission?.())); const si = p.some(r => r.value === 'granted'); if (si) activo = true; guarda('giro', si, 'sessionStorage'); };
 // No se mira la marca del móvil, sino si llegan datos: en Android llegan solos. Si no llegan y hay a quien pedir permiso, sale el botón.
-if (!quieto.matches) { let llegan = false; addEventListener('deviceorientation', e => { if (e.beta === null) return; llegan = true; inclina.hidden = true; alInclinar(e); }); addEventListener('devicemotion', alAgitar);
+// Con «reducir movimiento» no se mueven solas: hay que pedirlo con el botón. Con ?giro en la dirección se ve lo que dice el sensor.
+const diag = new URLSearchParams(location.search).has('giro') && document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'diag' }));
+let llegan = 0, activo = !quieto.matches; const dato = { beta: '-', gamma: '-' };
+const informa = () => { if (diag) diag.textContent = `sensor: ${llegan ? llegan + ' datos' : 'sin datos'}\nbeta ${dato.beta}  gamma ${dato.gamma}\nreducir movimiento: ${quieto.matches ? 'sí' : 'no'}${activo ? '' : ' (pulsa el botón)'}\ngravedad ${peso.x.toFixed(2)} ${peso.y.toFixed(2)}\n${navigator.userAgent}`; };
+{ addEventListener('deviceorientation', e => { if (e.beta === null) return informa(); llegan++; dato.beta = Math.round(e.beta); dato.gamma = Math.round(e.gamma); if (activo) { inclina.hidden = true; alInclinar(e); } else if (llegan === 1 && matchMedia('(pointer:coarse)').matches) inclina.hidden = false; informa(); }); addEventListener('devicemotion', e => { if (activo) alAgitar(e); }); informa();
   if (pide) setTimeout(() => { if (llegan) return; const antes = lee('giro', null, 'sessionStorage'); if (antes) addEventListener('click', permiso, { once: true }); else if (antes === null) inclina.hidden = false; }, 1500); }
-inclina.addEventListener('click', () => { abreSonido(); permiso(); });
+inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide) permiso(); else inclina.hidden = true; });
 
 // ── En la mano: la cosa en grande, su frase y la puerta para entrar ──
 const palma = $('#palma'), pieza = $('.pieza', palma); let cogida = null;
