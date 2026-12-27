@@ -226,6 +226,10 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
 
+### Aviso de realidad virtual en el móvil
+
+En el móvil, las experiencias de realidad virtual deben indicar que son de RV (algo como «Este es de RV»). Como esta es de RV.
+
 ### Barrio: el techo del monasterio titila al iniciarse
 
 Al arrancar, el techo del monasterio parpadea un poco durante los primeros instantes. Hay que revisarlo: si es el material que carga tarde o el orden en que se pinta, y arreglarlo solo si se confirma.
