@@ -151,7 +151,15 @@ let llegan = 0, activo = !quieto.matches; const dato = { beta: '-', gamma: '-' }
 const informa = () => { if (diag) diag.textContent = `sensor: ${llegan ? llegan + ' datos' : 'sin datos'}\nbeta ${dato.beta}  gamma ${dato.gamma}\nreducir movimiento: ${quieto.matches ? 'sí' : 'no'}${activo ? '' : ' (pulsa el botón)'}\ngravedad ${peso.x.toFixed(2)} ${peso.y.toFixed(2)}\n${navigator.userAgent}`; };
 { addEventListener('deviceorientation', e => { if (e.beta === null) return informa(); llegan++; dato.beta = Math.round(e.beta); dato.gamma = Math.round(e.gamma); if (activo) { inclina.hidden = true; alInclinar(e); } else if (llegan === 1 && matchMedia('(pointer:coarse)').matches) inclina.hidden = false; informa(); }); addEventListener('devicemotion', e => { if (activo) alAgitar(e); }); informa();
   if (pide) setTimeout(() => { if (llegan) return; const antes = lee('giro', null, 'sessionStorage'); if (antes) addEventListener('click', permiso, { once: true }); else if (antes === null) inclina.hidden = false; }, 1500); }
-inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide) permiso(); else inclina.hidden = true; });
+// En un móvil sin datos del sensor, lo normal es que el navegador los tenga bloqueados (Brave lo hace de serie). La página no puede cambiarlo, solo decirlo.
+const singiro = $('#singiro');
+// Sale cuando no llega nada y tampoco queda botón que pulsar. En iPhone no: allí la única llave es el botón.
+let atento = false;
+const revisa = () => { if (llegan || !activo || !inclina.hidden || !matchMedia('(pointer:coarse)').matches || /iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+  $('p', singiro).textContent = (navigator.brave ? 'Brave bloquea de serie los sensores de movimiento. ' : 'Puede que tu navegador tenga bloqueados los sensores de movimiento. ') + 'Permite «Sensores de movimiento» en Ajustes, dentro de la configuración de sitios, y recarga la página.';
+  singiro.hidden = false; if (!atento) { atento = true; addEventListener('deviceorientation', e => { if (e.beta !== null) singiro.hidden = true; }); } };
+setTimeout(revisa, 2500);
+inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide) permiso(); else inclina.hidden = true; setTimeout(revisa, 1500); });
 
 // ── En la mano: la cosa en grande, su frase y la puerta para entrar ──
 const palma = $('#palma'), pieza = $('.pieza', palma); let cogida = null;

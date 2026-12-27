@@ -37,7 +37,8 @@ h1{font-size:min(21.4vw,32svh);line-height:.86;padding:.13em 0 0;text-align:cent
 .conBalda .balda{display:flex}.balda::before,.balda::after{content:"";margin:auto}
 .balda a{flex:none;display:block;min-width:36px;line-height:0;text-align:center;border-radius:4px}.balda a:focus-visible{outline-offset:-4px}
 #monton{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.pared{z-index:1;pointer-events:none}.balda,#inclina{pointer-events:auto}
+.pared{z-index:1;pointer-events:none}.balda,#inclina,#singiro{pointer-events:auto}
+#singiro{width:fit-content;max-width:30em;margin:6px auto 0;text-align:center;font-size:15px}#singiro summary{cursor:pointer;list-style:none;text-decoration:underline 1px;text-underline-offset:4px;min-height:44px;display:grid;place-content:center}#singiro summary::-webkit-details-marker{display:none}#singiro p{margin:0;padding:10px 14px;border-radius:7px;background:#fff;color:#14245f}
 #inclina{display:block;margin:16px auto 0;min-height:48px;padding:0 24px;border-radius:99px;background:#fff;color:#1d3fae;font:400 20px/1 "Lilita One",Impact,sans-serif}
 #diag{position:fixed;z-index:9;left:8px;bottom:8px;right:8px;margin:0;padding:8px;background:#000c;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none}
 .nombre{position:absolute;z-index:2;left:0;top:0;pointer-events:none;background:#fff;color:#14245f;border-radius:7px;padding:7px 13px 8px;font:400 21px/1 "Lilita One",Impact,sans-serif;white-space:nowrap}
@@ -111,7 +112,7 @@ footer a{text-underline-offset:4px}
 <main>
 <section class="escena" aria-label="Un cajón lleno de cacharros">
   <h1>Cacharros</h1>
-  <div class="pared"><p class="aviso" role="status"></p><div class="balda" aria-label="Lo que ya has abierto" role="group"></div><button id="inclina" type="button" hidden>Muévelos con el móvil</button></div>
+  <div class="pared"><p class="aviso" role="status"></p><div class="balda" aria-label="Lo que ya has abierto" role="group"></div><button id="inclina" type="button" hidden>Muévelos con el móvil</button><details id="singiro" hidden><summary>¿No se mueven al inclinar?</summary><p></p></details></div>
   <canvas id="monton" aria-hidden="true"></canvas>
   <ul class="teclas" aria-label="En el cajón"></ul>
   <div class="nombre" aria-hidden="true" hidden></div>
