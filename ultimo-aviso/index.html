@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Llegas tarde al avión, te sientas en un carrito de maletas y te traga la cinta de equipajes. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#24282c">
+<title>Último aviso</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='2' width='10' height='7' rx='2' fill='none' stroke='%2324282c' stroke-width='3'/%3E%3Crect x='3' y='8' width='26' height='21' rx='4' fill='%23e2603c'/%3E%3Cpath d='M10 8v21M22 8v21' stroke='%23fff6e6' stroke-width='2.5'/%3E%3C/svg%3E">
+<meta property="og:title" content="Último aviso">
+<meta property="og:description" content="La cola no avanza. Tu avión, sí. Y el carrito tiene ruedas.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/ultimo-aviso.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="La nave de equipajes de un aeropuerto, cruzada por ríos de maletas de colores"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>Último <b>aviso</b></h1>
+  <p class="lema">La cola no avanza. Tu avión, sí. Y el carrito tiene ruedas.</p>
+  <div class="modos">
+    <button type="button" data-modo="tope" disabled><b>A tope</b><span>Hasta 270 km/h por las tripas del aeropuerto.</span></button>
+    <button type="button" data-modo="frenetico" disabled><b>Frenético</b><span>Dos vueltas a la nave, hasta 320 km/h y con maletas por todas partes. No para la primera vez.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>La mitad de rápido y con la vista más cerrada. Para la primera vez.</span></button>
+  </div>
+  <p id="sin-gafas" hidden>Sin gafas, en esta pantalla: <button type="button" data-pantalla="tope">a tope</button>, <button type="button" data-pantalla="frenetico">frenético</button> o <button type="button" data-pantalla="calma">con calma</button></p>
+  <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. Inclina el cuerpo para girar, baja las manos junto al carrito para frenar y abre los brazos en los saltos. Las maletas amarillas, de un manotazo. Con el sonido puesto, mejor. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas.</p>
+  <p class="ayuda en-pantalla">Sin gafas: A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Q y E dan un manotazo a la izquierda o a la derecha. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

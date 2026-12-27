@@ -1,0 +1,28 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(vendor/fuentes/BarlowCondensed-Bold.ttf); font-display: block; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(vendor/fuentes/BarlowCondensed-Medium.ttf); font-display: block; }
+:root { --fondo: #24282c; --papel: #fff6e6; --coral: #d9542f; --tinta: #14242f; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #24282c; color: var(--papel); font: 500 1.25rem/1.35 "Barlow Condensed", "Arial Narrow", sans-serif; }
+#vista { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; outline: none; touch-action: none; }
+.listo #vista { opacity: 1; } .dentro #vista { cursor: grab; } .dentro #vista:active { cursor: grabbing; }
+#portada { position: fixed; inset: 0; z-index: 1; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2rem; padding: clamp(1.25rem, 4.5vw, 4rem); background: linear-gradient(90deg, #24282cf0, #24282cc0 38%, #24282c00 72%); }
+#portada > :first-child { margin-top: auto; }
+h1 { font-size: clamp(4rem, 12vw, 9rem); font-weight: 700; line-height: .82; letter-spacing: -.02em; }
+h1 b { display: block; color: #ff8a5c; font-variant-numeric: tabular-nums; }
+.lema { max-width: 24ch; font-size: 1.7rem; line-height: 1.2; }
+.modos { display: flex; flex-wrap: wrap; gap: .8rem; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.modos button { width: 17rem; max-width: 100%; padding: .9rem 1.1rem 1rem; border-radius: 6px; background: var(--papel); color: var(--tinta); transition: transform .15s; }
+.modos button:first-child { background: var(--coral); color: #fff; }
+.modos [data-modo=frenetico] { background: #ffc50a; }
+.modos b { display: block; font-size: 2rem; line-height: 1.1; font-weight: 700; } .modos span { display: block; line-height: 1.25; }
+.modos button:hover:not(:disabled) { transform: translateY(-3px); }
+button:disabled { opacity: .5; cursor: default; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#sin-gafas button { text-decoration: underline; text-underline-offset: .2em; padding: .3rem 0; }
+.ayuda { max-width: 56ch; display: none; } [data-vr=si] .en-gafas, [data-vr=no] .en-pantalla, [data-vr=inseguro] :is(.en-pantalla, .inseguro) { display: block; }
+#aviso:empty { display: none; } #aviso { padding: .5rem .8rem; background: var(--tinta); border-radius: 6px; }
+#fps { position: fixed; top: .6rem; right: .6rem; z-index: 5; padding: .5rem .7rem; background: #0e1318d9; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+#aviso-js { position: fixed; inset: auto 1rem 1rem; }
+@media (max-width: 640px) { #portada { background: linear-gradient(0deg, #24282cf5, #24282cc8 60%, #24282c40); } .lema { font-size: 1.4rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
