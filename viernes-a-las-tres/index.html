@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sales de trabajar un viernes a las tres por la fachada del rascacielos, sentado en tu silla. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#1b5f9e">
+<title>Viernes, 15:00</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f2502e'/%3E%3Ccircle cx='16' cy='16' r='11.5' fill='%23fff6e6'/%3E%3Cpath d='M16 8v8h6' fill='none' stroke='%2320262a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="Viernes, 15:00">
+<meta property="og:description" content="Se acabó la semana. El ascensor tarda. Tu silla tiene ruedas.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/viernes-a-las-tres.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Un rascacielos en forma de tobogán sobre una ciudad junto al mar"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>Viernes, <b>15:00</b></h1>
+  <p class="lema">Se acabó la semana. El ascensor tarda. Tu silla tiene ruedas.</p>
+  <div class="modos">
+    <button type="button" data-modo="gas" disabled><b>A tope</b><span>Casi 300 km/h por la fachada.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>La mitad de rápido y con la vista más cerrada. Para la primera vez.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. Inclina el cuerpo para girar, baja las manos junto a la silla para frenar y abre los brazos en los saltos. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas.</p>
+  <p class="ayuda en-pantalla">Sin gafas: A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez, M quita la música y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

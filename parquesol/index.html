@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Un paseo por Parquesol (Valladolid) a tamaño real, para Meta Quest 2 y para el navegador.">
+<meta name="theme-color" content="#17386e">
+<title>Parquesol, a pie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317386e'/%3E%3Ccircle cx='16' cy='20' r='8' fill='none' stroke='%23f6f4ec' stroke-width='2'/%3E%3Cpath d='M16 20 24 5' stroke='%23f2b84b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="Parquesol, a pie">
+<meta property="og:description" content="Un barrio de Valladolid a tamaño real. Recórrelo a pie o hazte gigante, con gafas de realidad virtual o sin ellas.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/parquesol.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{justify-self:start;align-self:start;padding:.3rem 0;font-size:.95rem;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Las calles de Parquesol en tres dimensiones"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>Parquesol</h1>
+  <p class="lema">El barrio a tamaño real, para recorrerlo a pie o mirarlo desde arriba como una maqueta.</p>
+  <div class="entrar">
+    <button type="button" id="gafas" disabled>Entrar con las gafas</button>
+    <button type="button" id="andar" disabled>Pasear en esta pantalla</button>
+  </div>
+  <div class="horas" role="group" aria-label="Hora del día">
+    <button type="button" data-hora="dia">Mediodía</button><button type="button" data-hora="tarde">Atardecer</button><button type="button" data-hora="noche">Noche</button>
+  </div>
+  <dl class="ayuda en-gafas">
+    <div><dt>Andar</dt><dd>Palanca izquierda. Si la pulsas, corres.</dd></div>
+    <div><dt>Saltar a un sitio</dt><dd>Gatillo derecho o palanca derecha hacia delante: señala el suelo y suelta.</dd></div>
+    <div><dt>Girar</dt><dd>Palanca derecha a los lados.</dd></div>
+    <div><dt>Plano</dt><dd>X, Y o gatillo izquierdo. Señala un lugar con la derecha y aprieta el gatillo.</dd></div>
+    <div><dt>Gigante</dt><dd>B. El barrio se queda en maqueta.</dd></div>
+    <div><dt>Cambiar la hora</dt><dd>A.</dd></div>
+  </dl>
+  <dl class="ayuda en-pantalla">
+    <div><dt>Mirar</dt><dd>Arrastra.</dd></div>
+    <div><dt>Andar</dt><dd><span class="con-raton">WASD o flechas; con Mayús, corres.</span><span class="con-dedo">Desliza el dedo desde abajo a la izquierda.</span></dd></div>
+    <div class="con-raton"><dt>Atajos</dt><dd>M plano, G gigante, H hora, Esc portada.</dd></div>
+  </dl>
+  <p class="inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+  <div class="carga" aria-hidden="true"><i id="avance"></i></div>
+  <p class="creditos">Calles y edificios: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL). Relieve y color del suelo: MDT y PNOA, © Instituto Geográfico Nacional (CC BY 4.0). Las fachadas y los comercios son inventados.</p>
+</main>
+<p id="calle" role="status" aria-label="Calle"></p>
+<nav id="barra" hidden aria-label="Paseo">
+  <button type="button" id="b-plano">Plano</button><button type="button" id="b-gigante">Gigante</button><span class="horas" role="group" aria-label="Hora del día"><button type="button" data-hora="dia">Mediodía</button><button type="button" data-hora="tarde">Atardecer</button><button type="button" data-hora="noche">Noche</button></span><button type="button" id="b-sonido" aria-pressed="true">Sonido</button><button type="button" id="b-salir">Portada</button>
+</nav>
+<dialog id="plano" aria-label="Plano del barrio"><div class="hoja"><canvas></canvas><div id="lugares"></div></div><form method="dialog"><button>Cerrar</button></form></dialog>
+<noscript><p>Hace falta JavaScript para levantar el barrio.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

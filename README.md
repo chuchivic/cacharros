@@ -87,6 +87,15 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 | [Brasa](https://chuchivic.github.io/cacharros/brasa/) ([código](brasa/)) | Un dragón del tamaño de una nuez que vive en la palma de tu mano, visto por la cámara. |
 | [Hueco](https://chuchivic.github.io/cacharros/hueco/) ([código](hueco/)) | La pantalla es un agujero en la pared. Mueve la cabeza y mira detrás de los bordes. |
 
+### Virtual
+
+Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, sin instalar nada). También se ven en una pantalla normal.
+
+| Demo | Qué es |
+|---|---|
+| [Viernes, 15:00](https://chuchivic.github.io/cacharros/viernes-a-las-tres/) ([código](viernes-a-las-tres/)) | Sales de trabajar un viernes por la fachada del rascacielos, sentado en tu silla de oficina, a casi 300 km/h. |
+| [Parquesol, a pie](https://chuchivic.github.io/cacharros/parquesol/) ([código](parquesol/)) | Un barrio de Valladolid a tamaño real, levantado con datos abiertos. Se recorre a pie o, hecho un gigante, como una maqueta. |
+
 ## Versiones de Oleaje
 
 La misma experiencia dibujada de varias maneras, cada una en su carpeta. [`oleaje/`](oleaje/) es la referencia.
@@ -139,7 +148,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 - **La primera pantalla** no llena el móvil a propósito: por abajo asoma el primer cajón, cortado, para que se vea que se puede bajar. Lo que asoma se regula con `--deja`.
 - **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
 - **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
-- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio van en dos filas de tres.
+- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio van en filas de tres, y lo de dentro sale bajo su fila.
 
 ## Añadir otra demo
 
