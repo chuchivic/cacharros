@@ -36,8 +36,9 @@ input[type=checkbox]{accent-color:var(--red);width:16px;height:16px;margin:0}
 button,select{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:0 9px;height:32px;cursor:pointer}select option{background:#1a1622}.views button:hover,#reset:hover,select:hover{border-color:var(--ink)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}#tog:focus-visible{outline-offset:-4px;border-radius:10px}
 #fail{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:17px;background:#161a35;max-width:none}#fail[hidden]{display:none}
+#sonido{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:10px;background:var(--bg)}#sonido svg{width:18px}#sonido .on,#sonido[aria-pressed=true] .off{display:none}#sonido[aria-pressed=true] .on{display:inline}
 @media(pointer:coarse){input[type=range]{height:36px}button,select{height:44px}}
-@media(max-width:600px){#panel.open{left:16px;width:auto;top:auto;bottom:16px;max-height:46%}#panel:not(.open){top:auto;bottom:16px}}
+@media(max-width:600px){#sonido{left:auto;bottom:auto;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}#panel.open{left:16px;width:auto;top:auto;bottom:16px;max-height:46%}#panel:not(.open){top:auto;bottom:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="../volver.css">
@@ -46,14 +47,14 @@ button,select{font:inherit;color:var(--ink);background:none;border:1px solid var
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Escena 3D: jardín japonés de vóxeles sobre una tortuga gigante entre nubes. Arrastra para girar, rueda o pellizco para acercar."></canvas>
-<a class="volver suelto" href="../">Cacharros</a><section id="panel" aria-label="Ajustes de la escena">
+<a class="volver suelto" href="../">Cacharros</a><button id="sonido" type="button" aria-pressed="false" title="Poner o quitar el sonido (M)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path class="on" d="M10.5 6a3 3 0 0 1 0 4M12.5 4a6 6 0 0 1 0 8"/><path class="off" d="M10.5 6l4 4M14.5 6l-4 4"/></svg><span>Poner sonido</span></button><section id="panel" aria-label="Ajustes de la escena">
   <button id="tog" type="button" aria-expanded="false" aria-controls="body" title="Abrir o cerrar los ajustes"><output id="o-hour">06:42</output><span>Ajustes</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l5 5 5-5"/></svg></button>
   <div id="body">
     <input type="range" id="s-hour" min="4.4" max="20.6" step="0.01" aria-label="Hora del día">
     <div class="row"><label for="s-auto"><input type="checkbox" id="s-auto">Avance del día</label></div>
     <div id="groups"></div>
     <fieldset><div class="row"><label for="s-quality">Calidad</label><select id="s-quality"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option><option value="minima">Mínima</option></select></div>
-    <div class="row"><span style="color:var(--soft)">Espacio pausa, H oculta</span><button id="reset" type="button">Restablecer</button></div></fieldset>
+    <div class="row"><span style="color:var(--soft)">Espacio pausa, H oculta, M suena</span><button id="reset" type="button">Restablecer</button></div></fieldset>
   </div>
 </section>
 <div id="load"><h1>Jardín de la tortuga</h1><div><i></i></div><p role="status">Preparando la escena</p></div>
@@ -5498,9 +5499,10 @@ function loop(t) {
 await build(); ui(); setView('General', true); resize(); addEventListener('resize', resize);
 if (!TEST) requestAnimationFrame(t => { tPrev = t; loop(t + 16); });
 $('#load').classList.add('gone'); setTimeout(() => $('#load').remove(), 1500);
-window.jardin = { S, tick, setView, setTier, camera, controls, world, VIEWS, renderer, get tier() { return tier; } };
+window.jardin = { get anim() { return anim; }, S, tick, setView, setTier, camera, controls, world, VIEWS, renderer, get tier() { return tier; } };
 
 </script>
+<script src="sonido.js" defer></script>
 <script src="../compartir.js" defer data-en="section#panel"></script>
 </body>
 </html>
