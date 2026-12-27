@@ -94,7 +94,7 @@ La misma experiencia dibujada de varias maneras, cada una en su carpeta. [`oleaj
 |---|---|---|
 | Malla | [`oleaje/`](oleaje/) | Mar abierto, piscina y rocas |
 | Voxels | [`piscina-voxels/`](piscina-voxels/) | Mar abierto, piscina y rocas |
-| Realista | [`oleaje-realista/`](oleaje-realista/) | Presa, piscina y costa. Necesita WebGPU |
+| Realista | [`oleaje-realista/`](oleaje-realista/) | Mar abierto, piscina y rocas, con fluido 3D. Necesita WebGPU |
 
 El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la escena ni los ajustes, que viajan en la dirección. También sirve para compartir un enlace: `oleaje/?scene=rocas&light=tormenta&wind=1.2`.
 
@@ -116,14 +116,7 @@ El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la esc
 - La dirección se actualiza sola al tocar el menú o la cámara, sin llenar el historial. `rain`, `sound`, `q` y `cam` sólo se escriben cuando no valen lo de siempre.
 - Las acciones (ola gigante, agitar) y los controles que sólo tiene una versión no se guardan.
 
-Realista traduce a lo suyo lo que recibe:
-
-- `mar` y `rocas` abren su costa. La presa sólo existe ahí: al pasar a otra versión se abre el mar.
-- `swell` y `foam` multiplican la altura de ola y la espuma de la escena.
-- `cam` se aplica como giro y acercamiento respecto a la cámara de partida, porque los escenarios no miden lo mismo.
-- No tiene viento, dirección ni sonido, y sólo llueve con tormenta, pero conserva esos ajustes para las otras.
-- Sus calidades Ultra y Enorme van por nombre (`q=ultra`) y las otras versiones las ignoran.
-- Sin WebGPU enseña un aviso y el selector sigue sirviendo para salir.
+Realista es la misma página que Malla (carga [`oleaje/oleaje.js`](oleaje/oleaje.js) y `oleaje/estilo.css`) con otra agua, así que entiende todos los parámetros igual. Sin WebGPU avisa y enseña el agua de Malla.
 
 Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas las versiones. Para sumar otra:
 
