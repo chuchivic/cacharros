@@ -144,7 +144,7 @@ Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas
 Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https://cacharros.goatcounter.com. En local no cuenta nada.
 
 - Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) y Alguien estuvo aquí, que puede usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
-- Surco tampoco lo carga, porque lee la canción de quien juega. Cuenta la visita igual que esas. Su carpeta se genera con `node publica.mjs ../cacharros` desde su propio repositorio.
+- Surco tampoco lo carga, porque lee la canción de quien juega. Cuenta la visita igual que esas.
 - Más allá de tu ventana no cuenta visitas, a propósito: es para niños y promete no enviar ningún dato. Su `index.html` se genera con `./une.sh cacharros` desde su propio repositorio.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
 
