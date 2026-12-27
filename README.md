@@ -256,6 +256,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
+| Cartel «¡VR!»: `fuentes/bangers.woff2` | [Bangers](https://github.com/googlefonts/bangers), de The Bangers Project Authors | SIL OFL 1.1 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |
 | Nadie: `modelo/interpretacion.bin` | Vídeos de Intel y *Tears of Steel*, de Blender Foundation, adaptados | CC BY 4.0 y CC BY 3.0 |
