@@ -22,4 +22,4 @@ La versión de Oleaje con fluido 3D. **Es la misma página que Malla**: interfaz
 ## Probar
 - Servir desde la raíz de cacharros. `window.AGUA3D` da el estado del fluido (`sim.ms`, `aire`, `retorno`, `Fluido.error`) y `__oleaje`, el resto.
 - Sin WebGPU: abrir por la IP de la red en vez de `localhost` (en un contexto no seguro `navigator.gpu` no existe).
-- El prototipo y su banco (`laboratorio.html?bench=…`): `docs/LABORATORIO-notas.md`.
+- El prototipo y su banco se borraron; sus medidas y notas siguen en `docs/LABORATORIO-notas.md` y la página, en el commit `432921b`.

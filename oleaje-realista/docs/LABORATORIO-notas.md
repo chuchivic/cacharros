@@ -1,6 +1,6 @@
 # Laboratorio de Oleaje realista: notas para trabajar en él
 
-> Es el prototipo del que salió el fluido de Oleaje realista, con su banco de pruebas y sus cifras. Vive en [`../laboratorio.html`](../laboratorio.html) y ya no es una versión del selector. Donde este texto dice `index.html` hay que leer `laboratorio.html`, y las rutas `docs/` son esta carpeta.
+> Es el prototipo del que salió el fluido de Oleaje realista, con su banco de pruebas y sus cifras. **La página ya no existe**: se borró al entrar Realista en Oleaje y queda en el historial (`git show 432921b:oleaje-realista/laboratorio.html`). Estas notas se guardan por las medidas y las decisiones del fluido. Donde este texto dice `index.html` se refiere a esa página, y las rutas `docs/` son esta carpeta.
 
 Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** (no un campo de alturas): las olas rompen, vuelcan y salpican, y las gotas, el rocío y la espuma salen del mismo fluido. Todo en un `index.html` sin compilación, desplegable en GitHub Pages (https://chuchivic.github.io/cacharros/oleaje-realista/). Sucesor de https://github.com/chuchivic/cacharros/tree/main/oleaje (versión 2.5D con three.js r128, aguas someras).
 

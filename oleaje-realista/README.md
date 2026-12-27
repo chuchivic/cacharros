@@ -15,7 +15,7 @@ La versión con fluido 3D de [Oleaje](../oleaje/): las mismas escenas, rocas, c�
 | `index.html` | La página de Malla con otro título; carga `../oleaje/estilo.css` y `../oleaje/oleaje.js` |
 | `js/fluido.js` | El fluido en WebGPU (FLIP/APIC en rejilla MAC). Sólo calcula |
 | `js/agua3d.js` | El puente con Oleaje: dominios de cada escena, olas de entrada, rompientes, y dibujo de las gotas |
-| `laboratorio.html` | El prototipo, con la escena de la presa y el banco de pruebas. Ver [docs/LABORATORIO.md](docs/LABORATORIO.md) |
+| `docs/` | Medidas y notas del prototipo del que salió el fluido (la página ya no está). Ver [docs/LABORATORIO.md](docs/LABORATORIO.md) |
 
 En cada fotograma el fluido devuelve la altura, la velocidad y la espuma de su superficie, y `agua3d.js` las escribe en la misma textura que llenaba la simulación de Malla. El material del agua, la roca mojada, las cáusticas, el detector de choques y el sonido no saben que ha cambiado nada. Lo que se despega de la superficie se dibuja aparte: cada partícula suelta son varias gotas y un velo de espuma.
 

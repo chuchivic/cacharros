@@ -1,6 +1,6 @@
 # Laboratorio de Oleaje realista
 
-> Es el prototipo del que salió el fluido de Oleaje realista, con su banco de pruebas y sus cifras. Vive en [`../laboratorio.html`](../laboratorio.html) y ya no es una versión del selector. Donde este texto dice `index.html` hay que leer `laboratorio.html`, y las rutas `docs/` son esta carpeta.
+> Es el prototipo del que salió el fluido de Oleaje realista, con su banco de pruebas y sus cifras. **La página ya no existe**: se borró al entrar Realista en Oleaje y queda en el historial (`git show 432921b:oleaje-realista/laboratorio.html`). Estas notas se guardan por las medidas y las decisiones del fluido. Donde este texto dice `index.html` se refiere a esa página, y las rutas `docs/` son esta carpeta.
 
 Simulador de agua en tiempo real en el navegador con **fluido 3D volumétrico** (WebGPU): el agua es un fluido de verdad (FLIP en rejilla de voxels, dibujado en espacio de pantalla), no un campo de alturas, de modo que las olas pueden romper, volcar y salpicar, y las gotas, el rocío y la espuma saldrán del mismo fluido. Todo en un `index.html`, sin compilación.
 

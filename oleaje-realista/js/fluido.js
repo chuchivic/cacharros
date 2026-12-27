@@ -1,5 +1,5 @@
 // Fluido 3D de partículas (FLIP/APIC en rejilla MAC) en WebGPU: sólo cómputo, no dibuja nada.
-// Viene del laboratorio (../laboratorio.html), con una rejilla genérica que sirve para las tres escenas de Oleaje.
+// Viene de un prototipo ya borrado (ver ../docs/LABORATORIO.md), con una rejilla genérica que sirve para las tres escenas de Oleaje.
 // Todo va en celdas dentro del shader; Fluido.crear() recibe el dominio ya convertido (ver agua3d.js).
 // Cada fotograma devuelve, de forma asíncrona, un campo 2D (altura, velocidad y espuma de la superficie) y la lista de partículas despegadas del agua.
 const FLUIDO_WGSL = /* wgsl */`
