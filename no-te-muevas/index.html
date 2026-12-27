@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="La Tierra gira a 1.250 km/h. Tú te quedas quieto en el sillón y ella sigue sin ti. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#0d3a5c">
+<title>No te muevas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3a5c'/%3E%3Cpath d='M9 7h14v9h3v9H6v-9h3z' fill='%23e39a24'/%3E%3Cpath d='M11 17h10v4H11z' fill='%23fff6e6'/%3E%3C/svg%3E">
+<meta property="og:title" content="No te muevas">
+<meta property="og:description" content="La Tierra gira a 1.250 km/h. Tú quédate en el sillón: que siga ella.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/no-te-muevas.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Un sillón en mitad del océano, a ras de agua"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>No te <b>muevas</b></h1>
+  <p class="lema">La Tierra gira a 1.250 km/h. Tú quédate en el sillón: que siga ella.</p>
+  <div class="modos">
+    <button type="button" data-modo="tope" disabled><b>A tope</b><span>La vuelta al mundo en dos minutos, más rápido que el sonido.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>La mitad de rápido y con la vista más cerrada. Para la primera vez.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate y quédate quieto: cuanto menos te muevas, más deprisa pasa el mundo. Puedes mirar a todas partes. Para frenarlo, mueve el cuerpo o los brazos. A o X te centra. Si te mareas, muévete, cierra los ojos o quítate las gafas.</p>
+  <p class="ayuda en-pantalla">Sin gafas: arrastra para mirar y no toques nada más. Las flechas son moverse, y frenan el mundo. Espacio adelanta la espera, R empieza otra vez, M quita la música y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
