@@ -42,6 +42,7 @@ El botón «Poner mi canción» de la portada, antes de entrar en las gafas; en 
 | Ir de lado en los saltos | Inclinar el cuerpo (o la palanca) | A y D, o flechas |
 | Repetir, al acabar | Gatillo, o pellizco sin mandos (si ya estaba apretado, soltar y volver a pulsar) | Intro. R, en cualquier momento |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Mantener B o Y · sin mandos, un dedo en la otra muñeca | |
 | Salir | Botón Meta | Esc |
 
 Funciona con mandos o con las manos, si las gafas las siguen. Sin mandos no hay vibración.

@@ -43,6 +43,7 @@ En el frenético, la trampilla está tapada la primera vez: al acabar el clasifi
 | Adelantar la espera | Gatillo | Espacio |
 | Repetir, al final | Tocar el botón «Nuevo aviso» (o el gatillo) | Espacio |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Mantener B o Y | |
 | Empezar otra vez / salir | | R / Esc |
 
 La etiqueta de equipaje de la muñeca izquierda da la hora y los km/h. Las maletas que no se apartan rebotan y quitan algo de velocidad, igual que las bandejas del clasificador; la partida no se pierde nunca.

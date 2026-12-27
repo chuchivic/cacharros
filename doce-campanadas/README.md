@@ -26,6 +26,7 @@ Los fps, el mareo, la vibración y el volumen **no están comprobados en el disp
 | Comerse la uva de cada campanada | Llevarse la mano a la boca, cualquiera de las dos | Espacio o un toque |
 | Mirar | Mover la cabeza | Arrastrar |
 | Repetir al final | Gatillo | Espacio o un toque |
+| Ir a otra experiencia | Mantener B o Y | |
 | Empezar otra vez / música / salir | | R / M / Esc |
 
 No hay que conducir nada. Si se deja pasar una uva, queda pendiente. El reloj de la muñeca izquierda da la hora y los km/h.

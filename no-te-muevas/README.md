@@ -28,6 +28,7 @@ Los fps, el mareo, la vibración, el volumen y la sensibilidad al movimiento **n
 | Mirar | Mirar | Arrastrar |
 | Adelantar la espera, o repetir al final | Gatillo | Espacio |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Mantener B o Y | |
 | Empezar otra vez / música / salir | | R / M / Esc |
 
 Los mandos no hacen falta. El reloj de la muñeca izquierda da la hora (siempre las 15:00), los km/h y por dónde vas.

@@ -10,6 +10,7 @@ import { Plano, dibuja } from './plano.js';
 import { Sonido } from './sonido.js';
 import { Medidor } from './fps.js';
 import { Sombra } from './sombra.js';
+import { Siguiente, viene, botonSeguir, deMano } from '../../virtual/siguiente.js';
 
 const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search), raiz = document.documentElement, avisa = (t) => { $('#aviso').textContent = t; };
 let hechos = 0; const avance = (n) => { hechos = Math.max(hechos, n); $('#avance').style.transform = `scaleX(${hechos})`; };
@@ -55,16 +56,26 @@ async function arranca() {
   $('#andar').addEventListener('click', () => { son.enciende(); portada(false); }); document.querySelectorAll('[data-hora]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.hora !== hora) cambia(b.dataset.hora); }));
   $('#b-plano').addEventListener('click', abrePlano); $('#b-gigante').addEventListener('click', () => j.cambiaTamaño()); $('#b-sonido').addEventListener('click', (e) => { const s = son.alterna(); e.currentTarget.setAttribute('aria-pressed', s); }); $('#b-salir').addEventListener('click', () => portada(true));
   const xr = navigator.xr, puede = globalThis.isSecureContext && xr ? await xr.isSessionSupported('immersive-vr').catch(() => false) : false; raiz.dataset.vr = puede ? 'si' : globalThis.isSecureContext ? 'no' : 'inseguro';
-  $('#gafas').addEventListener('click', async () => { try { son.enciende(); avisa(''); const s = await xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] }); await renderer.xr.setSession(s); portada(false); $('#barra').hidden = true; s.addEventListener('end', () => { plano.g.visible = false; portada(true); }); } catch (e) { avisa('No se ha podido entrar en las gafas: ' + e.message); } });
+  const enGafas = async () => { try { son.enciende(); avisa(''); const s = await xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] }); await renderer.xr.setSession(s); portada(false); $('#barra').hidden = true; s.addEventListener('select', () => son.c?.resume()); s.addEventListener('end', () => { sig.guarda(true); plano.g.visible = false; portada(true); }); return true; } catch (e) { avisa('No se ha podido entrar en las gafas: ' + e.message); return false; } };
+  $('#gafas').addEventListener('click', enGafas);
+
+  // ir a otra experiencia: cuelga del jugador, así que mide lo mismo a pie que de gigante
+  const vibra = (h, f, ms) => { const g = j.lados.find((L) => L.fuente?.handedness === h)?.fuente?.gamepad, m = g?.hapticActuators?.[0] ?? g?.vibrationActuator; m?.pulse?.(Math.min(1, f), ms)?.catch?.(() => {}); };
+  const sig = new Siguiente({ yo: 'parquesol', padre: j.rig, vibra, sonido: () => (son.activo ? [son.sal?.gain, 0.8] : []), alIr: () => { son.sal?.gain.setTargetAtTime(0, son.c.currentTime, 0.12); j.fundido.a_(1, 0.5); return new Promise((r) => setTimeout(r, 550)); } });
+  j.ocupa = (id) => (id === 'boton' ? sig.abierto : sig.ocupa(id, 0.06));
+  const aMano = () => j.lados.flatMap((L) => { const f = L.fuente; if (!f) return []; if (f.hand) { const m = deMano(f.handedness, L.mano, j.lados.find((o) => o !== L && o.fuente?.hand)?.mano, camara); return m ? [m] : []; } const b = f.gamepad?.buttons; return b ? [{ id: f.handedness, agarre: L.puño, punto: [0, -0.05, 0], aprieta: (b[0]?.value ?? 0) > 0.5 || (b[1]?.value ?? 0) > 0.5, boton: !!b[5]?.pressed }] : []; });
+  const cab = new THREE.Vector3(), fr = new THREE.Vector3();
+  const elegir = (dt) => { const p = renderer.xr.isPresenting && j.pendiente <= 0 && j.postura(); if (p) sig.actualiza(dt, aMano(), cab.set(p.x, p.y, p.z), fr.set(-Math.sin(p.giro), 0, -Math.cos(p.giro))); };
 
   const med = Q.has('fps') ? new Medidor(renderer, { lado: (l) => { const L = j.lados.find((k) => k.fuente && k.lado === l); return L && { agarre: L.puño }; } }, () => ['todo', j.gigante ? 'gigante' : 'a pie', hora]) : null;
   const mide = () => { renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }; addEventListener('resize', () => { if (!renderer.xr.isPresenting) mide(); }); mide(); renderer.xr.addEventListener('sessionend', () => setTimeout(mide));
   const [sx, sz, sg] = (Q.get('en') ?? '').split(',').map(Number), ini = Number.isFinite(sz) ? { x: sx, z: sz, g: sg || 0 } : { ...B.lugares[0] }; j.pon(ini.x, ini.z, ini.g); if (Q.has('gigante')) { j.escala = 45; j.pon(ini.x, ini.z, ini.g); j.avisos.escala(); }
   let antes = 0, seg = 0; const cuadro = (t) => {
-    const t0 = performance.now(), ms = t - antes, dt = Math.min(0.05, ms / 1000 || 0); antes = t; U.uT.value = Q.has('t') ? +Q.get('t') : U.uT.value + dt; j.actualiza(dt); alrededor(false); plano.actualiza(j, hora === 'noche' ? 0.5 : 0.95); son.actualiza(dt, j, lee(AC, j.cabeza.x, j.cabeza.z) > 0); if ((seg += dt) > 0.4) { seg = 0; rotula(); }
+    const t0 = performance.now(), ms = t - antes, dt = Math.min(0.05, ms / 1000 || 0); antes = t; U.uT.value = Q.has('t') ? +Q.get('t') : U.uT.value + dt; j.actualiza(dt); elegir(dt); alrededor(false); plano.actualiza(j, hora === 'noche' ? 0.5 : 0.95); son.actualiza(dt, j, lee(AC, j.cabeza.x, j.cabeza.z) > 0); if ((seg += dt) > 0.4) { seg = 0; rotula(); }
     renderer.info.reset(); renderer.render(escena, camara); med?.cuadro(ms, performance.now() - t0);
   };
   C.retrata(); renderer.compile(escena, camara); renderer.setAnimationLoop(cuadro); avance(1); raiz.classList.add('listo'); for (const b of ['#gafas', '#andar']) $(b).disabled = false; if (Q.has('ya')) portada(false);
-  window.__barrio = { listo: true, THREE, U, renderer, escena, camara, jugador: j, mundo, B, plano, pon, alrededor, tris: E.tris };
+  if (puede && await viene('parquesol') && !await enGafas()) { avisa(''); botonSeguir(enGafas); }
+  window.__barrio = { listo: true, sig, THREE, U, renderer, escena, camara, jugador: j, mundo, B, plano, pon, alrededor, tris: E.tris };
 }
 arranca().catch((e) => { console.error(e); avisa('No se ha podido levantar el barrio: ' + e.message); });

@@ -30,6 +30,7 @@ Segunda versión: misma geografía, con modelos y luz más realistas. Se puede a
 | Girar | Palanca derecha a los lados, de 30 en 30 grados | Arrastrar |
 | Plano | X, Y o gatillo izquierdo; se señala con la derecha y se aprieta el gatillo | M |
 | Gigante | B | G |
+| Ir a otra experiencia | Mantener B o Y · sin mandos, un dedo en la otra muñeca | |
 | Cambiar la hora | A | H |
 | Sin mandos | Pinza derecha, saltar; pinza izquierda, plano | |
 

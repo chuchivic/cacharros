@@ -14,6 +14,7 @@ import { morro, punto, AZOTEA } from './pista.js';
 import { CASA, dS0, dS1 } from './plano.js';
 import { Sonido } from './sonido.js';
 import { Medidor } from './fps.js';
+import { Siguiente, viene, botonSeguir, aMandos, vibraMandos } from '../../virtual/siguiente.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), num = (k, d) => (Q.has(k) && Number.isFinite(parseFloat(Q.get(k))) ? parseFloat(Q.get(k)) : d), aviso = (x) => { $('#aviso').textContent = x; };
 const ORDINAL = ['', 'Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima', 'Undécima', 'Duodécima'];
@@ -46,7 +47,7 @@ async function arranca() {
     const e = c > 0 ? 11 * suave(0, 0.12, c) * suave(5, 0, c) + 2.5 * suave(16, 4, c) : 0; U.uChispa.value = viaje.fase === 'azotea' ? 0.9 * suave(0, 0.05, viaje.mecha) : c > 0 ? e : fuerza * (4.2 + 0.35 * Math.sin(t * 5)); if (viaje.fase === 'azotea') U.uCohete.value.copy(q); else if (c > 0) U.uCohete.value.set(p.x, p.y + 2.2, p.z - 1); else U.uCohete.value.copy(cola);
     if (viaje.fase === 'caida' && c < 11 && Math.random() < dt * 34 * suave(11, 6, c)) vuelo.puñado(q.set(p.x + (Math.random() - 0.5) * 0.7, p.y + 0.1, p.z + (Math.random() - 0.5) * 0.5), t, [V[0], V[1] + 2.0, V[2]], 1, [1, 0.7, 0.28], 1.2);
     // uvas
-    boca.copy(jugador.cabeza); const f = jugador.frente; boca.x += f.x * 0.08; boca.y += f.y * 0.08 - 0.09; boca.z += f.z * 0.08; if (jugando && jugador.enVR) { const L = manos.aLaBoca(boca, viaje.pendientes); if (L) { come(); manos.vibra(L, 0.8, 60); } } else if (!jugador.enVR) manos.uva.left.visible = viaje.pendientes > 0; S.uvas.count = 12 - viaje.uvas; S.uvas.visible = S.uvas.count > 0;
+    boca.copy(jugador.cabeza); const f = jugador.frente; boca.x += f.x * 0.08; boca.y += f.y * 0.08 - 0.09; boca.z += f.z * 0.08; if (jugando && jugador.enVR && !sig.abierto) { const L = manos.aLaBoca(boca, viaje.pendientes); if (L) { come(); manos.vibra(L, 0.8, 60); } } else if (!jugador.enVR) manos.uva.left.visible = viaje.pendientes > 0; S.uvas.count = 12 - viaje.uvas; S.uvas.visible = S.uvas.count > 0;
     tuva += dt; S.suelta.visible = !jugador.enVR && tuva < 0.28; if (S.suelta.visible) { const k = tuva / 0.28; S.suelta.position.set(-0.335 * (1 - k), 0.72 + 0.36 * k + 0.12 * Math.sin(k * 3), -0.2 - 0.35 * Math.sin(k * 2.6)); }
     vuelo.actualiza(dt, t, viaje, V); if (t > lejano && vuelo.fuegos.malla.visible && t > vuelo.fuegos.u.uDesde.value) { lejano = t + CADENCIA; suena((s) => s.pasa('lejano', 0, viaje)); }
     const meta = viaje.fase === 'mesa' ? 0.25 + 0.75 * suave(0.9, 1.6, viaje.sentado) * suave(4.6, 3.0, viaje.sentado) : 0; brinda += (meta - brinda) * Math.min(1, dt * 6); familia.uBrindis.value = brinda;
@@ -54,6 +55,7 @@ async function arranca() {
     const h = viaje.hora, n = Math.floor(h), s = ((n % 86400) + 86400) % 86400, dd = (x) => String(x).padStart(2, '0'), fin = viaje.acabado; manos.reloj.pon(`${dd(Math.floor(s / 3600))}:${dd(Math.floor(s / 60) % 60)}:${dd(s % 60)}`, fin ? 'OTRA' : String(Math.round(viaje.v * 3.6 / 2) * 2), fin ? (jugador.enVR ? 'pulsa el gatillo' : 'pulsa Espacio') : 'km/h');
   }
   const tGolpe = () => t - (viaje.t - viaje.sonada), come = () => viaje.come();
+  const sig = new Siguiente({ yo: 'doce-campanadas', padre: jugador.montura, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.8], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const vista = { portada: true }; function pinta() {
     const enP = vista.portada && !renderer.xr.isPresenting; S.grupo.visible = !enP; manos.mallas.left.visible = !enP;
     if (enP) { const p = punto(16.1), a = Math.sin(t * 0.12); jugador.montura.position.set(0, 0, 0); jugador.rig.position.set(0, 0, 0); jugador.rig.rotation.set(0, 0, 0); camara.position.set(p.x - 6 + a, 13.5, p.z + 46); camara.lookAt(p.x - 13, 9.5, p.z - 60); jugador.montura.updateMatrixWorld(true); U.uJugador.value.set(p.x, 3, p.z + 30); U.uFrente.value = 6000; U.uFiesta.value = 0.5; U.uChispa.value = 0; calle.mira(p.d, 60); casa.visible = tejado.visible = familia.grupo.visible = false; vuelo.fuegos.malla.visible = true; if (vuelo.fuegos.u.uDesde.value > 1e8) vuelo.fuegos.u.uDesde.value = t - 9; vuelo.fuegos.u.uSitio.value.set(p.x - 40, -40, p.z + 130); }
@@ -61,12 +63,14 @@ async function arranca() {
   }
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.fov = camara.aspect < 1 ? 88 : 78; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.velo.hacia(0, 1);
   let gat = false; renderer.setAnimationLoop((ahora) => {
-    const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), dt = Math.min(0.05, ms / 1000); manos.actualiza(); jugador.actualiza(dt, manos, MODO[viaje.modo].viñeta * suave(3, 14, viaje.v) * (viaje.fase === 'vuelo' ? 1 : 0.45));
-    const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && viaje.acabado) repite(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
+    const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000); let dt = real; manos.actualiza(); jugador.actualiza(real, manos, MODO[viaje.modo].viñeta * suave(3, 14, viaje.v) * (viaje.fase === 'vuelo' ? 1 : 0.45));
+    if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.acabado) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMandos(manos), jugador.cabeza, jugador.frente); }
+    dt = sig.frena(real, renderer.xr.isPresenting); const elige = sig.abierto && !sig.fin;
+    const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && viaje.acabado && !sig.suyo(manos)) repite(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
   });
 
   // ---- entrar, repetir y salir ----
-  function reinicia() { viaje.reinicia(); esfera.pon(-1); tele.pon('23:59', 'Preparen las uvas'); vuelo.vacia(); vuelo.fuegos.u.uSitio.value.set(CASA.x, 0, -CASA.d); S.cohete.visible = true; fuerza = brinda = 0; if (Q.has('u')) salta(num('u', 0)); jugador.situa(viaje.p); }
+  function reinicia() { sig.guarda(true); viaje.reinicia(); esfera.pon(-1); tele.pon('23:59', 'Preparen las uvas'); vuelo.vacia(); vuelo.fuegos.u.uSitio.value.set(CASA.x, 0, -CASA.d); S.cohete.visible = true; fuerza = brinda = 0; if (Q.has('u')) salta(num('u', 0)); jugador.situa(viaje.p); }
   /** Lleva el viaje hasta el segundo de vuelo u, sin sonido ni vibración. uvas: cuántas se han comido. */
   function salta(u, uvas = 12) { const al = viaje.al; viaje.al = (q, d) => { if (q === 'campanada') { esfera.pon(0); tele.pon(String(d), `${ORDINAL[d]} campanada`, d); if (viaje.uvas < uvas) viaje.uvas++; } if (q === 'revienta') al(q, d); }; while (viaje.u < Math.min(u, LLEGA) && viaje.fase !== 'mesa') viaje.actualiza(1 / 60); viaje.al = al; jugador.situa(viaje.p); }
   function repite() { jugador.velo.a = 1; jugador.velo.hacia(0, 1.4); reinicia(); }
@@ -74,11 +78,11 @@ async function arranca() {
   function empieza(modo) { viaje.modo = MODO[modo] ? modo : 'tope'; reinicia(); jugando = true; vista.portada = false; }
   function manoEnPantalla(si) { const m = manos.mallas.left; if (si) { m.position.set(-0.30, 0.80, -0.50); m.rotation.set(0, Math.PI / 2, 0); m.rotateX(-1.25 + Math.PI); jugador.montura.add(m); } else jugador.montura.remove(m); } // sin gafas, el antebrazo enseña el reloj
   function enPantalla(modo) { oido(); jugador.coloca(); empieza(modo); escritorio.activo = true; manoEnPantalla(true); jugador.velo.a = 1; jugador.velo.hacia(0, 1.2); $('#portada').hidden = true; document.body.classList.add('dentro'); lienzo.focus(); }
-  function aPortada() { sonido?.ctx.suspend(); jugando = false; escritorio.activo = false; manoEnPantalla(false); vista.portada = true; reinicia(); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
+  function aPortada() { sig.guarda(true); sonido?.ctx.suspend(); jugando = false; escritorio.activo = false; manoEnPantalla(false); vista.portada = true; reinicia(); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
   let entrando = false; async function enGafas(modo) {
     if (entrando) return; entrando = true; aviso(''); oido();
-    try { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers'] }); s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? sonido.ctx.suspend() : sonido.ctx.resume())); await renderer.xr.setSession(s); empieza(modo); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true; }
-    catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); } finally { entrando = false; }
+    try { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers'] }); s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? sonido.ctx.suspend() : sonido.ctx.resume())); await renderer.xr.setSession(s); empieza(modo); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true; s.addEventListener('select', () => sonido.ctx.resume()); return true; }
+    catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); return false; } finally { entrando = false; }
   }
   const accion = () => { if (viaje.acabado) repite(); else come(); }; escritorio.toque = accion;
   document.addEventListener('visibilitychange', () => { if (jugando && !renderer.xr.isPresenting) document.hidden ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
@@ -88,6 +92,7 @@ async function arranca() {
     const L = []; escena.add(manos.mallas.left, manos.mallas.right); escena.traverse((o) => { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); renderer.render(escena, camara); for (const [o, v, c] of L) { o.visible = v; o.frustumCulled = c; } escena.remove(manos.mallas.left, manos.mallas.right);
   }
   for (const b of document.querySelectorAll('[data-modo]')) { b.disabled = false; b.addEventListener('click', () => (hayVR ? enGafas : enPantalla)(b.dataset.modo)); } $('#sin-gafas').hidden = !hayVR; $('#sin-gafas').addEventListener('click', () => enPantalla('tope')); document.body.classList.add('listo'); if (Q.has('modo')) enPantalla(Q.get('modo'));
-  window.__doce = { THREE, renderer, escena, camara, jugador, manos, viaje, vuelo, silla: S, U, vista, salta, reinicia, empieza, mundo, pinta, manoEnPantalla, come, get sonido() { return sonido; }, listo: true };
+  if (hayVR) { const v = await viene('doce-campanadas'); if (v && !await enGafas(v.ritmo ?? 'calma')) { aviso(''); botonSeguir(() => enGafas(v.ritmo ?? 'calma')); } }
+  window.__doce = { THREE, renderer, escena, camara, jugador, manos, sig, viaje, vuelo, silla: S, U, vista, salta, reinicia, empieza, mundo, pinta, manoEnPantalla, come, get sonido() { return sonido; }, listo: true };
 }
 arranca().catch((e) => { console.error(e); aviso(/webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él no hay ciudad.' : `Algo ha fallado al preparar la ciudad: ${e.message}`); });

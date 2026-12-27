@@ -12,6 +12,7 @@ import { Jugador, Escritorio, Quietud } from './jugador.js';
 import { Z, LARGO, HONDO, FIN, sitio, base, suave } from './ruta.js';
 import { Sonido } from './sonido.js';
 import { Medidor } from './fps.js';
+import { Siguiente, viene, botonSeguir, aMandos, vibraMandos } from '../../virtual/siguiente.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), num = (k, d) => (Q.has(k) && Number.isFinite(parseFloat(Q.get(k))) ? parseFloat(Q.get(k)) : d), aviso = (x) => { $('#aviso').textContent = x; };
 const enMar = (s) => +((s > Z.mar && s < Z.ny) || (s > Z.pacifico && s < Z.muralla) || (s > Z.estambul && s < Z.roma));
@@ -38,6 +39,7 @@ async function arranca() {
   function mundo(dt) {
     t += dt; U.uT.value = t; if (jugando) viaje.actualiza(dt, mueve); pon(); const mar = enMar(viaje.s); if (mar && viaje.v > 60) { tEst += dt * 60; while (tEst > 1) { tEst--; vuelo.estela(viaje.v, t - Math.random() * dt, 2); } } vuelo.actualiza(dt, t, viaje.v); return mar;
   }
+  const sig = new Siguiente({ yo: 'no-te-muevas', padre: jugador.montura, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const vista = { portada: true }; function pinta() {
     if (vista.portada && !renderer.xr.isPresenting) { // el sillón, visto desde fuera, sobre el Atlántico
       const s = sitio(41.4) + (t * 26) % 1400, k = Math.min(1, camara.aspect / 1.5); viaje.s = s; viaje.v = 60; viaje.dentro = 0; pon(); U.uVel.value = 40; jugador.rig.position.set(0, 0, 0); camara.position.set(-2.7 - 0.25 * Math.sin(t * 0.3), 1.75, 2.9 + (1 - k) * 1.5); camara.lookAt(-0.55 * k - 0.2, 1.25 - (1 - k) * 1.6, -4); jugador.montura.updateMatrixWorld(true);
@@ -45,24 +47,26 @@ async function arranca() {
   }
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.fov = camara.aspect < 1 ? 88 : 78; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.velo.hacia(0, 1);
   let gat = false; renderer.setAnimationLoop((ahora) => {
-    const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), dt = Math.min(0.05, ms / 1000);
-    manos.actualiza(); jugador.actualiza(dt, manos, MODO[viaje.modo].vineta * suave(8, 60, viaje.v)); mueve = renderer.xr.isPresenting ? quietud.mide(dt, jugador, manos) : escritorio.mueve(dt);
-    const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting) accion(); gat = g; if (jugador.pendiente > 0) { quietud.olvida(); pinta(); return; } const mar = mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x, mar)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
+    const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000);
+    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, MODO[viaje.modo].vineta * suave(8, 60, viaje.v)); mueve = renderer.xr.isPresenting ? quietud.mide(real, jugador, manos) : escritorio.mueve(real);
+    if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.fase === 'vuelta' && viaje.parado > 3) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMandos(manos), jugador.cabeza, jugador.frente); }
+    dt = sig.frena(real, renderer.xr.isPresenting); const elige = sig.abierto && !sig.fin; if (sig.abierto) { quietud.olvida(); mueve = 0; } // alargar la mano para elegir no frena el mundo
+    const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; if (jugador.pendiente > 0) { quietud.olvida(); pinta(); return; } const mar = mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x, mar)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
   });
 
   // ---- entrar, repetir y salir ----
-  function reinicia() { viaje.reinicia(); A.salon.pinta('antes'); vuelo.vacia(); nPared = 0; quietud.olvida(); sonido?.fuera.gain.setTargetAtTime(1, sonido.ctx.currentTime, 0.1); if (Q.has('t')) salta(num('t', 0)); pon(); }
+  function reinicia() { sig.guarda(true); viaje.reinicia(); A.salon.pinta('antes'); vuelo.vacia(); nPared = 0; quietud.olvida(); sonido?.fuera.gain.setTargetAtTime(1, sonido.ctx.currentTime, 0.1); if (Q.has('t')) salta(num('t', 0)); pon(); }
   /** Al segundo q del viaje, ya en marcha (para probar). */
   function salta(q) { viaje.adelanta(); viaje.actualiza(0, 0); const al = viaje.al; viaje.al = () => {}; while (viaje.tau < Math.min(q, FIN - 0.1)) viaje.actualiza(1 / 60, 0); viaje.al = al; }
   function accion() { if (viaje.fase === 'salon' && viaje.t > 1) viaje.adelanta(); else if (viaje.fase === 'vuelta' && viaje.parado > 3) { jugador.velo.a = 1; jugador.velo.hacia(0, 1.4); reinicia(); } }
   function oido() { sonido ??= new Sonido(new AudioContext({ latencyHint: 'interactive' }), { musica: Q.get('musica') !== '0' }); sonido.ctx.resume(); }
   function empieza(modo) { viaje.modo = MODO[modo] ? modo : 'tope'; reinicia(); jugando = true; vista.portada = false; }
   function enPantalla(modo) { oido(); jugador.coloca(); empieza(modo); escritorio.activo = true; jugador.velo.a = 1; jugador.velo.hacia(0, 1.2); $('#portada').hidden = true; document.body.classList.add('dentro'); lienzo.focus(); }
-  function aPortada() { sonido?.ctx.suspend(); jugando = false; escritorio.activo = false; vista.portada = true; viaje.reinicia(); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
+  function aPortada() { sig.guarda(true); sonido?.ctx.suspend(); jugando = false; escritorio.activo = false; vista.portada = true; viaje.reinicia(); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
   let entrando = false; async function enGafas(modo) {
     if (entrando) return; entrando = true; aviso(''); oido();
-    try { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers'] }); s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? sonido.ctx.suspend() : sonido.ctx.resume())); await renderer.xr.setSession(s); empieza(modo); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true; }
-    catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); } finally { entrando = false; }
+    try { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers'] }); s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? sonido.ctx.suspend() : sonido.ctx.resume())); await renderer.xr.setSession(s); empieza(modo); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true; s.addEventListener('select', () => sonido.ctx.resume()); return true; }
+    catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); return false; } finally { entrando = false; }
   }
   document.addEventListener('visibilitychange', () => { if (jugando && !renderer.xr.isPresenting) document.hidden ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
   addEventListener('keydown', (e) => { if (!escritorio.activo || e.repeat || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') aPortada(); else if (e.code === 'Space' || e.code === 'Enter') accion(); else if (e.code === 'KeyR') reinicia(); else if (e.code === 'KeyM' && sonido) sonido.con = !sonido.con; });
@@ -71,6 +75,7 @@ async function arranca() {
     const L = []; escena.add(manos.mallas.left, manos.mallas.right); escena.traverse((o) => { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); renderer.render(escena, camara); for (const [o, v, c] of L) { o.visible = v; o.frustumCulled = c; } escena.remove(manos.mallas.left, manos.mallas.right);
   }
   for (const b of document.querySelectorAll('[data-modo]')) { b.disabled = false; b.addEventListener('click', () => (hayVR ? enGafas : enPantalla)(b.dataset.modo)); } $('#sin-gafas').hidden = !hayVR; $('#sin-gafas').addEventListener('click', () => enPantalla('tope')); document.body.classList.add('listo'); if (Q.has('modo')) enPantalla(Q.get('modo'));
-  window.__quieto = { THREE, renderer, escena, camara, jugador, manos, viaje, mundo_, vuelo, quietud, U, vista, salta, reinicia, empieza, mundo, pinta, Z, LARGO, HONDO, sitio, base, get sonido() { return sonido; }, get mueve() { return mueve; }, listo: true };
+  if (hayVR) { const v = await viene('no-te-muevas'); if (v && !await enGafas(v.ritmo ?? 'calma')) { aviso(''); botonSeguir(() => enGafas(v.ritmo ?? 'calma')); } }
+  window.__quieto = { THREE, renderer, escena, camara, jugador, manos, sig, viaje, mundo_, vuelo, quietud, U, vista, salta, reinicia, empieza, mundo, pinta, Z, LARGO, HONDO, sitio, base, get sonido() { return sonido; }, get mueve() { return mueve; }, listo: true };
 }
 arranca().catch((e) => { console.error(e); aviso(/webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él la Tierra no gira.' : `Algo ha fallado al preparar el viaje: ${e.message}`); });

@@ -14,10 +14,23 @@ const FORMAS = {
   silla: () => { const l = [pieza(caja(0.095, 0.018, 0.09), 0x2f5f8f, [0, 0, 0]), pieza(caja(0.088, 0.095, 0.014), 0x2f5f8f, [0, 0.068, 0.046], [0.14, 0, 0]), pieza(tubo(0.006, 0.006, 0.05, 10), 0xc4ccd0, [0, -0.034, 0])]; for (const x of [-1, 1]) l.push(pieza(caja(0.013, 0.007, 0.055), 0x23282d, [x * 0.056, 0.042, 0.003]), pieza(caja(0.007, 0.04, 0.009), 0xc4ccd0, [x * 0.056, 0.02, 0.012])); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3, x = Math.sin(a), z = Math.cos(a); l.push(pieza(caja(0.008, 0.007, 0.052), 0xc4ccd0, [x * 0.026, -0.06, z * 0.026], [0, a, 0]), pieza(new THREE.SphereGeometry(0.009, 10, 8), 0xf2502e, [x * 0.052, -0.069, z * 0.052])); } return l; },
   quinque: () => [pieza(tubo(0.04, 0.047, 0.012), 0xc9973f, [0, -0.079, 0]), pieza(tubo(0.012, 0.03, 0.02), 0xc9973f, [0, -0.063, 0]), pieza(new THREE.SphereGeometry(0.039, 24, 14).scale(1, 0.72, 1), 0xb5462f, [0, -0.029, 0]), pieza(tubo(0.021, 0.025, 0.018), 0xc9973f, [0, 0.005, 0]), pieza(tubo(0.004, 0.004, 0.03, 8), 0xc9973f, [0.034, 0.005, 0], [0, 0, Math.PI / 2]), pieza(tubo(0.008, 0.008, 0.005, 12), 0xe8c06a, [0.05, 0.005, 0], [0, 0, Math.PI / 2]),
     pieza(new THREE.SphereGeometry(0.011, 14, 12).scale(1, 2.1, 1), 0xffd68a, [0, 0.038, 0], [0, 0, 0], 1), ...[0, 1, 2, 3].map((i) => { const a = i * Math.PI / 2 + 0.78; return pieza(tubo(0.0022, 0.0022, 0.074, 6), 0xe8c06a, [Math.sin(a) * 0.026, 0.05, Math.cos(a) * 0.026]); }), pieza(new THREE.TorusGeometry(0.026, 0.003, 8, 28), 0xe8c06a, [0, 0.087, 0], [Math.PI / 2, 0, 0])],
+  maleta: () => [pieza(caja(0.12, 0.13, 0.055), 0xe2603c), pieza(caja(0.124, 0.012, 0.059), 0x8c3a24), pieza(caja(0.006, 0.03, 0.006), 0x3a3f44, [-0.022, 0.08, 0]), pieza(caja(0.006, 0.03, 0.006), 0x3a3f44, [0.022, 0.08, 0]), pieza(caja(0.05, 0.01, 0.014), 0x3a3f44, [0, 0.097, 0]), ...[-0.04, 0.04].map((x) => pieza(tubo(0.012, 0.012, 0.012, 14), 0x3a3f44, [x, -0.077, 0], [Math.PI / 2, 0, 0])), pieza(caja(0.03, 0.022, 0.002), 0xfff6e6, [0.028, 0.028, 0.029])],
+  sillon: () => [pieza(caja(0.12, 0.04, 0.09), 0x3f7a5c, [0, -0.03, 0]), pieza(caja(0.09, 0.018, 0.075), 0x57a37c, [0, -0.002, -0.004]), pieza(caja(0.12, 0.09, 0.028), 0x3f7a5c, [0, 0.03, 0.042], [0.12, 0, 0]), ...[-0.066, 0.066].map((x) => pieza(caja(0.028, 0.065, 0.095), 0x356a4f, [x, -0.012, 0])), ...[[-0.06, -0.035], [0.06, -0.035], [-0.06, 0.035], [0.06, 0.035]].map(([x, z]) => pieza(tubo(0.006, 0.004, 0.022, 8), 0xc9973f, [x, -0.061, z]))],
+  uva: () => [pieza(new THREE.SphereGeometry(0.055, 24, 18).scale(0.92, 1.12, 0.92), 0x9fd04a), pieza(tubo(0.005, 0.006, 0.032, 8), 0x7a5a2a, [0.004, 0.074, 0], [0, 0, -0.25]), pieza(new THREE.SphereGeometry(0.022, 12, 8).scale(1.4, 0.18, 0.8), 0x4f8a35, [0.032, 0.074, 0], [0, 0, 0.3])],
+  globulo: () => [pieza(new THREE.TorusGeometry(0.044, 0.028, 16, 32), 0xc8243c), pieza(new THREE.SphereGeometry(0.044, 24, 12).scale(1, 1, 0.28), 0xa61c33)],
+  reloj: () => [pieza(tubo(0.07, 0.074, 0.016, 32), 0xd8cfbb, [0, -0.04, 0]), pieza(new THREE.TorusGeometry(0.058, 0.003, 8, 40), 0x8a6a35, [0, -0.031, 0], [Math.PI / 2, 0, 0]), pieza(tubo(0.002, 0.009, 0.1, 10), 0x6b4a22, [0, 0.008, 0.012], [-0.55, 0, 0]), ...[0, 1, 2, 3, 4].map((i) => { const a = (i - 2) * 0.6; return pieza(caja(0.004, 0.003, 0.012), 0x4a3a1c, [Math.sin(a) * 0.046, -0.031, -Math.cos(a) * 0.046], [0, -a, 0]); })],
+  vinilo: () => [pieza(tubo(0.075, 0.075, 0.006, 48), 0x222226, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.052, 0.0015, 6, 48), 0x55555c, [0, 0, 0.004]), pieza(tubo(0.028, 0.028, 0.008, 32), 0xf2502e, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(caja(0.014, 0.014, 0.011), 0xfff6e6, [0.012, 0.008, 0])],
 };
+const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
 export const DEMOS = {
-  'viernes-a-las-tres': { nombre: 'Viernes, 15:00', dice: 'Rápida: puede marear', forma: 'silla' },
-  faro: { nombre: 'Faro', dice: 'Tranquila', forma: 'quinque', tambien: ['datos/luz.bin'] },
+  'viernes-a-las-tres': { nombre: 'Viernes, 15:00', forma: 'silla' },
+  'ultimo-aviso': { nombre: 'Último aviso', forma: 'maleta' },
+  'no-te-muevas': { nombre: 'No te muevas', forma: 'sillon' },
+  'doce-campanadas': { nombre: 'Doce campanadas', forma: 'uva' },
+  susto: { nombre: 'Susto', forma: 'globulo' },
+  parquesol: { nombre: 'Parquesol', forma: 'reloj', tranquila: true, tambien: ['barrio.json', 'relieve.bin', 'lejos.bin', 'suelo.png', 'luz.png', 'noche.png', 'tinte.jpg', 'lejos.jpg', 'choque.png'].map((x) => 'datos/' + x) },
+  faro: { nombre: 'Faro', forma: 'quinque', tranquila: true, tambien: ['datos/luz.bin'] },
+  surco: { nombre: 'Surco', forma: 'vinilo', tambien: ['js/obrero.js', 'js/plato.js'] },
 };
 
 function junta(piezas) { // todo en una malla: una sola llamada de dibujo por objeto
@@ -35,20 +48,38 @@ function letrero(ancho, lineas) { // [texto, px, peso]
 const CERCA = 0.15, LLENA = 1.3, PIDE = 1, SOLO = 14; // m a los que se llega; s con el objeto en la mano; s de botón o de muñeca; s sin hacer caso, y se van
 export class Siguiente {
   /** yo: la carpeta. padre: de dónde cuelgan. alIr(): funde la vista; al acabar se cambia de página. lleva(): el ritmo elegido. vibra(id, f, ms). cabe(p): mete el sitio dentro de la sala. */
-  constructor({ yo, padre, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1 }) {
+  constructor({ yo, padre, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1, sonido = null }) {
+    this.son = sonido; this.marcha = 1;
     Object.assign(this, { yo, padre, alIr, lleva, vibra, cabe }); uLuz.value = luz; this.abierto = false; this.a = 0; this.yendo = false; this.manos = new Map(); this.solo = 0; this.t = 0; this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
     this.grupo = new THREE.Group(); this.grupo.name = 'siguiente'; this.grupo.visible = false; padre.add(this.grupo); const mat = materia(), vistas = new Set(lee(ABIERTOS, []));
-    const van = Object.entries(DEMOS).filter(([id]) => id !== yo).sort((a, b) => vistas.has(a[0]) - vistas.has(b[0])).slice(0, 3); // primero, las que no se han abierto
-    this.cosas = van.map(([id, d], i) => { const G = new THREE.Group(), m = new THREE.Mesh(junta(FORMAS[d.forma]()), mat), n = letrero(0.21, [[d.nombre, 150, 700], [d.dice, 92, 500]]), aro = new THREE.Mesh(new THREE.RingGeometry(0.108, 0.119, 60, 1), new THREE.MeshBasicMaterial({ color: 0xffb02e, toneMapped: false, side: THREE.DoubleSide })); n.position.set(0, -0.14, 0.02); aro.visible = false; G.position.x = (i - (van.length - 1) / 2) * 0.27; G.add(m, n, aro); this.grupo.add(G); m.name = id; return { id, d, G, m, aro, hacia: 1, llena: 0, mano: null }; });
+    const van = Object.entries(DEMOS).filter(([id]) => id !== yo).sort((a, b) => vistas.has(a[0]) - vistas.has(b[0])); // primero, las que no se han abierto
+    if (!DEMOS[yo]?.tranquila && !van.slice(0, 3).some(([, d]) => d.tranquila)) { const i = van.findIndex(([, d]) => d.tranquila); if (i >= 3) van.splice(2, 0, ...van.splice(i, 1)); } // tras una rápida, siempre hay una tranquila a la vista
+    const crea = (id, d, forma, lineas, ancho) => { const G = new THREE.Group(), m = new THREE.Mesh(junta(forma()), mat), n = letrero(ancho, lineas), aro = new THREE.Mesh(new THREE.RingGeometry(0.108, 0.119, 60, 1), new THREE.MeshBasicMaterial({ color: 0xffb02e, toneMapped: false, side: THREE.DoubleSide })); n.position.set(0, d ? -0.14 : -0.048, 0.02); aro.visible = false; if (!d) aro.scale.setScalar(0.6); G.add(m, n, aro); G.visible = false; this.grupo.add(G); m.name = id; return { id, d, G, m, aro, hacia: 1, llena: 0, mano: null }; };
+    this.todas = van.map(([id, d]) => crea(id, d, FORMAS[d.forma], [[d.nombre, 150, 700], [d.tranquila ? 'Tranquila' : 'Rápida: puede marear', 92, 500]], 0.21));
+    this.mas = van.length > 3 ? crea('mas', null, puntos3, [['Más', 300, 700]], 0.1) : null; this.pagina = 0; this.#pon();
     this.pies = { medio: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Un toque a B o Y para seguir aquí', 66, 500]]), manos: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Si no lo tocas, sigues aquí', 66, 500]]), fin: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Gatillo: otra vez', 66, 500]]) }; for (const p of Object.values(this.pies)) { p.position.set(0, 0.19, -0.02); p.visible = false; this.grupo.add(p); } this.grupo.traverse((o) => { o.renderOrder = 2; }); // el mar y el cielo de algunas se pintan sin mirar la profundidad
   }
   /** Los enseña delante de quien mira. fin: el viaje ha acabado y no se van solos. */
   saca({ cabeza, frente, fin = false, sinMandos = false }) {
     if (this.abierto || this.yendo || !this.cosas.length) return; this.abierto = true; this.fin = fin; this.solo = 0; const f = this.v.set(frente.x, 0, frente.z); if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
     this.grupo.position.copy(cabeza).addScaledVector(f, 0.48); this.grupo.position.y -= 0.17; this.cabe?.(this.grupo.position); this.grupo.rotation.set(0, Math.atan2(cabeza.x - this.grupo.position.x, cabeza.z - this.grupo.position.z), 0);
-    for (const [k, p] of Object.entries(this.pies)) p.visible = k === (fin ? 'fin' : sinMandos ? 'manos' : 'medio'); for (const c of this.cosas) { c.mano = null; c.llena = 0; } for (const c of this.cosas) this.#descarga(c.id);
+    for (const [k, p] of Object.entries(this.pies)) p.visible = k === (fin ? 'fin' : sinMandos ? 'manos' : 'medio'); this.pagina = 0; this.#pon();
   }
-  guarda(ya = false) { this.abierto = false; for (const c of this.cosas) { c.mano = null; c.llena = 0; } if (ya) { this.a = 0; this.grupo.visible = false; this.manos.clear(); this.yendo = false; } }
+  /** Los tres de esta página, y «Más». */
+  #pon() {
+    for (const c of [...this.todas, this.mas].filter(Boolean)) { c.G.visible = false; c.mano = null; c.llena = 0; c.m.position.set(0, 0, 0); }
+    const v = this.todas.slice(this.pagina * 3, this.pagina * 3 + 3); v.forEach((c, i) => { c.G.visible = true; c.G.position.set((i - (v.length - 1) / 2) * 0.27, 0, 0); if (this.abierto) this.#descarga(c.id); });
+    this.cosas = [...v]; if (this.mas) { this.mas.G.visible = true; this.mas.G.position.set(0, -0.23, 0.04); this.cosas.push(this.mas); }
+  }
+  /** Frena el viaje mientras se elige a medias. Devuelve cuánto avanza el tiempo en este fotograma. */
+  frena(real, enVR) {
+    const para = enVR && this.abierto && !this.fin, antes = this.marcha; this.marcha = acota(this.marcha + (para ? -real : real) / 1.6);
+    if (this.marcha !== antes && this.son && !this.yendo) this.#volumen(); const k = this.marcha; return real * k * k * (3 - 2 * k);
+  }
+  #volumen() { const [g, base] = this.son?.() ?? []; if (g) g.value = base * this.marcha; }
+  /** ¿Alguna mano con el gatillo apretado está con los objetos? Entonces ese gatillo no repite el viaje. */
+  suyo(manos) { return manos.lados.some((L) => L.fuente?.gamepad?.buttons[0]?.pressed && this.ocupa(L.fuente.handedness, 0.12)); }
+  guarda(ya = false) { this.abierto = false; for (const c of this.cosas) { c.mano = null; c.llena = 0; } if (ya) { this.a = 0; this.grupo.visible = false; this.manos.clear(); this.yendo = false; this.marcha = 1; this.#volumen(); } }
   /** ¿Está esta mano a lo suyo con los objetos? Mientras, su gatillo no hace nada más. margen: para no repetir por fallar por poco. */
   ocupa(id, margen = 0) { return this.yendo || (this.abierto && this.a > 0.3 && (this.cosas.some((c) => c.mano === id) || (this.manos.get(id)?.d ?? 9) < CERCA + margen)); }
   /** manos: [{ id, agarre (Object3D), punto [x, y, z] en su espacio, aprieta, boton (B o Y), muneca (el dedo en la otra muñeca), sinMandos }] */
@@ -66,14 +97,14 @@ export class Siguiente {
       const cogida = this.cosas.find((c) => c.mano === M.id); if (cogida && !M.aprieta) { cogida.mano = null; this.vibra(M.id, 0.2, 30); } if (this.abierto && M.aprieta && !e.ap && !cogida && q < CERCA && mejor.mano === null) { mejor.mano = M.id; this.vibra(M.id, 0.7, 50); } if (cogida || (q < CERCA && !e.roza)) alguna = true; /* una mano parada al lado no cuenta */ if (q < CERCA && !e.roza && this.abierto && !cogida) this.vibra(M.id, 0.25, 25); e.roza = q < CERCA; e.ap = M.aprieta;
     }
     for (const c of this.cosas) {
-      const M = c.mano !== null && manos.find((m) => m.id === c.mano); if (c.mano !== null && !M) c.mano = null; if (M) { this.w.copy(M.p).sub(c.G.position); c.llena += dt / LLENA; } else { this.w.set(0, 0.006 * Math.sin(this.t * 1.7), 0); c.llena = Math.max(0, c.llena - dt * 3); }
+      const M = c.mano !== null && manos.find((m) => m.id === c.mano); if (c.mano !== null && !M) c.mano = null; if (M) { this.w.copy(M.p).sub(c.G.position); c.llena += dt / (c.d ? LLENA : 0.4); } else { this.w.set(0, 0.006 * Math.sin(this.t * 1.7), 0); c.llena = Math.max(0, c.llena - dt * 3); }
       c.m.position.lerp(this.w, 1 - Math.exp(-dt * (M ? 30 : 9))); const toca = manos.some((m) => this.manos.get(m.id).roza && m.p.distanceTo(c.G.position) < CERCA); c.hacia += ((toca ? 1.18 : 1) - c.hacia) * Math.min(1, dt * 12); c.m.scale.setScalar(c.hacia); c.m.rotation.y = 0.45 + 0.25 * Math.sin(this.t * 0.6); c.G.scale.setScalar(Math.max(0.001, k));
-      c.aro.visible = c.llena > 0.02; c.aro.position.copy(c.m.position); c.aro.geometry.setDrawRange(0, Math.ceil(acota(c.llena) * 60) * 6); if (c.llena >= 1) { this.#va(c); return; }
+      c.aro.visible = c.llena > 0.02; c.aro.position.copy(c.m.position); c.aro.geometry.setDrawRange(0, Math.ceil(acota(c.llena) * 60) * 6); if (c.llena >= 1) { if (c.d) { this.#va(c); return; } this.vibra(c.mano, 0.6, 50); this.pagina = (this.pagina + 1) % Math.ceil(this.todas.length / 3); this.#pon(); return; }
     }
     for (const p of Object.values(this.pies)) p.scale.setScalar(Math.max(0.001, k)); this.solo = alguna ? 0 : this.solo + dt; if (this.abierto && !this.fin && this.solo > SOLO) this.guarda();
   }
   async #va(c) {
-    this.yendo = true; if (c.mano !== null) this.vibra(c.mano, 1, 90); const l = lee(ABIERTOS, []); if (Array.isArray(l) && !l.includes(c.id)) guarda(ABIERTOS, [...l, c.id]); const r = this.lleva(); if (r) guarda(RITMO, r);
+    this.yendo = true; if (c.mano !== null) this.vibra(c.mano, 1, 90); const l = lee(ABIERTOS, []); if (Array.isArray(l) && !l.includes(c.id)) guarda(ABIERTOS, [...l, c.id]); const r = this.lleva(); if (r) guarda(RITMO, r === 'calma' ? 'calma' : 'tope');
     guarda(IDA, { de: this.yo, a: c.id, t: Date.now() }, 'sessionStorage'); await this.alIr(); location.href = new URL(`${c.id}/`, base).href;
   }
   /** Va trayendo la siguiente mientras se elige: su página, sus módulos y sus datos. Si falla, ya se traerá al llegar. */
@@ -83,6 +114,18 @@ export class Siguiente {
   }
 }
 
+// ---- cómo dan la mano las distintas experiencias ----
+/** Las que solo usan mandos (su clase Manos: lados con grupo y fuente). */
+export const aMandos = (manos) => manos.lados.flatMap((L) => { const b = L.fuente?.gamepad?.buttons; return !b || !L.viva ? [] : [{ id: L.fuente.handedness, agarre: L.grupo, punto: [0, -0.05, 0], aprieta: (b[0]?.value ?? 0) > 0.5 || (b[1]?.value ?? 0) > 0.5, boton: !!b[5]?.pressed }]; });
+export const vibraMandos = (manos) => (h, f, ms) => { const L = manos.lados.find((l) => l.fuente?.handedness === h); if (L) manos.vibra(L, f, ms); };
+/** Una mano sin mando. yo y otra: los grupos de renderer.xr.getHand. Coge con la pinza; el índice derecho en la muñeca izquierda, mirándola, es el botón. */
+const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+export function deMano(id, yo, otra, camara) {
+  const J = yo.joints ?? {}, i = J['index-finger-tip'], p = J['thumb-tip'], w = otra?.joints?.wrist; if (!i?.visible || !p?.visible) return null;
+  const muneca = id === 'right' && !!w?.visible && i.position.distanceTo(w.position) < 0.055 && w.getWorldPosition(va).sub(camara.getWorldPosition(vb)).normalize().dot(camara.getWorldDirection(vc)) > 0.8;
+  return { id, agarre: i, punto: [0, 0, 0], aprieta: i.position.distanceTo(p.position) < 0.025, muneca, sinMandos: true };
+}
+
 /** Se llega de otra experiencia: { ritmo }, o null si se ha entrado por la puerta. Espera a que el navegador diga si deja seguir dentro. */
 export async function viene(yo) {
   const i = lee(IDA, null, 'sessionStorage'); if (!i) return null; try { sessionStorage.removeItem(IDA); } catch { /* da igual */ } if (i.a !== yo || Date.now() - i.t > 90000) return null;
@@ -90,5 +133,5 @@ export async function viene(yo) {
 }
 /** Si el navegador ha cerrado la sesión, un solo botón grande para volver a entrar. */
 export function botonSeguir(entra) {
-  if (document.querySelector('#seguir')) return; const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.id = 'seguir'; n.textContent = 'Seguir'; s.textContent = 'Las gafas se han salido al cambiar. Toca para volver dentro.'; b.append(n, s); document.querySelector('.modos').prepend(b); b.addEventListener('click', () => { b.remove(); entra(); }); b.focus();
+  if (document.querySelector('#seguir')) return; const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.id = 'seguir'; n.textContent = 'Seguir'; s.textContent = 'Las gafas se han salido al cambiar. Toca para volver dentro.'; b.append(n, s); document.querySelector('.modos, .entrar').prepend(b); b.addEventListener('click', () => { b.remove(); entra(); }); b.focus();
 }

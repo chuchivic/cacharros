@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { U, ruido, boveda, pintaSala } from './mundo.js'; import { Canon } from './canon.js'; import { Sueltos } from './sueltos.js'; import { Gato } from './gato.js'; import { Aguja } from './aguja.js'; import { Manos } from './manos.js'; import { Vuelo } from './particulas.js';
 import { Jugador, Escritorio, cuerpo } from './jugador.js'; import { Surco, MUSICA } from './surco.js'; import { Viaje } from './viaje.js'; import { Sonido } from './sonido.js'; import { Medidor } from './fps.js'; import { NOMBRE } from './demo.js'; import { carga, titulo, Pega } from './cargar.js'; import { acota, suave } from './util.js';
+import { Siguiente, viene, botonSeguir, aMandos, vibraMandos, deMano } from '../../virtual/siguiente.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), num = (k, d) => (Q.has(k) && Number.isFinite(parseFloat(Q.get(k))) ? parseFloat(Q.get(k)) : d), aviso = (x) => { $('#aviso').textContent = x; };
 
@@ -35,6 +36,9 @@ async function arranca() {
   }
   prepara('gas');
 
+  const sig = new Siguiente({ yo: 'surco', padre: jugador.montura, lleva: () => (surco === disco.S.calma ? 'calma' : 'tope'), vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 1], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  const aMano = () => manos.lados.flatMap((L) => { if (!L.viva) return []; if (!L.fuente.hand) return aMandos({ lados: [L] }); const otra = manos.lados.find((o) => o !== L && o.viva && o.fuente.hand), m = deMano(L.fuente.handedness, L.dedos, otra?.dedos, camara); return m ? [m] : []; });
+
   function mundo(dt, T) {
     t += dt; viaje.avanza(T, dt, pide); const p = viaje.p, q = viaje.vuelo; U.uT.value = t; U.uVel.value = Math.max(0, viaje.rapidez); U.uGol.value += (p.gol - U.uGol.value) * Math.min(1, dt * 30);
     canon.actualiza(surco, p.s, acota((T - MUSICA) / disco.A.dura), suave(surco.fin, surco.bucle + 2, T), t); sueltos.actualiza(p.s); jugador.situa(viaje.x, p.y); aguja.actualiza(dt, t, p.y - p.fondo > 0.5 ? 0 : p.fondo - p.y, !!q || !viaje.tocado); gato.actualiza(dt, t, p.gol, p.y, !!q);
@@ -57,8 +61,10 @@ async function arranca() {
   const cuadro = (ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), dt = Math.min(0.05, ms / 1000);
     manos.actualiza(); jugador.actualiza(dt, manos, surco.modo.viñeta * suave(9, 24, viaje.rapidez)); if (renderer.xr.isPresenting) cuerpo(jugador, manos, pide, surco, viaje.p.s); else escritorio.pide(dt, pide); if (!jugando) pide.freno = 0;
-    const g = manos.aprieta(); if (g && !gat && renderer.xr.isPresenting) accion(); gat = g; // sólo al apretar: quien llega al final acelerando tiene que soltar primero
-    if (jugando && sonido?.listo) { if (jugador.pendiente > 0) { pinta(); return; } if (!sonido.gira) { sonido.gira = true; sonido.anda(true); } const T = sonido.reloj.actualiza(Math.min(0.5, ms / 1000), c0, adelanto()); sonido.freno(viaje.vuelo || !viaje.tocado ? 0 : pide.freno); sonido.acelera(pide.freno > 0.01 ? 0 : pide.prisa); mundo(dt, T); sonido.actualiza(viaje.rapidez, viaje.vuelo ? 1 : 0, roza, pide.lado); }
+    if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.acabado) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(dt, aMano(), jugador.cabeza, jugador.frente); }
+    const elige = renderer.xr.isPresenting && sig.abierto && !sig.fin; if (elige) pide.gira = pide.freno = pide.lado = pide.prisa = 0;
+    const g = manos.aprieta(); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; // sólo al apretar: quien llega al final acelerando tiene que soltar primero
+    if (jugando && sonido?.listo) { if (jugador.pendiente > 0) { pinta(); return; } if (!sonido.gira) { sonido.gira = true; sonido.parado = false; sonido.anda(true); } if (sonido.parado !== elige) { sonido.parado = elige; sonido.anda(!elige); } /* mientras se elige, el disco se para */ const T = sonido.reloj.actualiza(Math.min(0.5, ms / 1000), c0, adelanto()); sonido.freno(viaje.vuelo || !viaje.tocado ? 0 : pide.freno); sonido.acelera(pide.freno > 0.01 ? 0 : pide.prisa); mundo(dt, T); sonido.actualiza(viaje.rapidez, viaje.vuelo ? 1 : 0, roza, pide.lado); }
     else if (vista.portada) { Tp += dt * 0.25; if (Tp > 28) Tp = 24; mundo(dt, Tp); }
     pinta(); medidor?.cuadro(ms, performance.now() - c0);
   };
@@ -68,18 +74,18 @@ async function arranca() {
   async function oido() {
     if (!sonido) { sonido = new Sonido(); sonido.montado = sonido.monta(); } sonido.listo = false; sonido.ctx.resume(); await sonido.montado; const T0 = num('t', 0); sonido.gira = false; sonido.anda(false); sonido.pon(disco, surco); if (T0) { sonido.ve(T0); viaje.pon(T0); } sonido.listo = true;
   }
-  function repite() { if (!sonido?.listo) return; jugador.velo.a = 1; jugador.velo.hacia(0, 1.4); viaje.pon(0); vuelo.vacia(); sueltos.pon(surco); aguja.suelta(); sonido.ve(0); }
+  function repite() { if (!sonido?.listo) return; sig.guarda(true); jugador.velo.a = 1; jugador.velo.hacia(0, 1.4); viaje.pon(0); vuelo.vacia(); sueltos.pon(surco); aguja.suelta(); sonido.ve(0); }
   function accion() { if (viaje.acabado) repite(); }
-  function empieza(modo) { prepara(modo); jugando = true; vista.portada = false; U.uVel.value = 0; }
+  function empieza(modo) { sig.guarda(true); prepara(modo); jugando = true; vista.portada = false; U.uVel.value = 0; }
   const fallo = (e) => { console.error(e); aviso(`No se ha podido poner el disco: ${e.message}`); };
   function enPantalla(modo) { jugador.coloca(); empieza(modo); oido().catch(fallo); escritorio.activo = true; jugador.velo.a = 1; jugador.velo.hacia(0, 1.4); $('#portada').hidden = true; document.body.classList.add('dentro'); lienzo.focus(); }
-  function aPortada() { sonido?.anda(false); sonido?.ctx.suspend(); if (sonido) sonido.listo = false; jugando = false; escritorio.activo = false; suelta.visible = false; suelta.removeFromParent(); vista.portada = true; vuelo.vacia(); sueltos.pon(surco); viaje.pon(Tp); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
+  function aPortada() { sig.guarda(true); sonido?.anda(false); sonido?.ctx.suspend(); if (sonido) sonido.listo = false; jugando = false; escritorio.activo = false; suelta.visible = false; suelta.removeFromParent(); vista.portada = true; vuelo.vacia(); sueltos.pon(surco); viaje.pon(Tp); $('#portada').hidden = false; document.body.classList.remove('dentro'); jugador.coloca(); encaja(); }
   let entrando = false; async function enGafas(modo) {
     if (entrando) return; entrando = true; aviso('');
     try {
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'layers'] }); s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? sonido?.ctx.suspend() : sonido?.ctx.resume()));
-      suelta.visible = false; suelta.removeFromParent(); empieza(modo); oido().catch(fallo); await renderer.xr.setSession(s); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true;
-    } catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); } finally { entrando = false; }
+      suelta.visible = false; suelta.removeFromParent(); empieza(modo); oido().catch(fallo); await renderer.xr.setSession(s); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); $('#portada').hidden = true; s.addEventListener('select', () => sonido?.ctx.resume()); return true;
+    } catch (e) { console.warn(e); sonido?.ctx.suspend(); aviso(`No se ha podido entrar en las gafas: ${e.message}`); return false; } finally { entrando = false; }
   }
   document.addEventListener('visibilitychange', () => { if (jugando && !renderer.xr.isPresenting) document.hidden ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
   addEventListener('keydown', (e) => { if (!escritorio.activo || e.repeat || e.ctrlKey || e.metaKey) return; if (e.code === 'Escape') aPortada(); else if (e.code === 'Enter') accion(); else if (e.code === 'KeyR') repite(); });
@@ -97,6 +103,7 @@ async function arranca() {
   }
   mia.disabled = false; mia.addEventListener('change', () => pone(mia.files[0])); addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); pone(e.dataTransfer?.files[0]); });
   for (const b of document.querySelectorAll('[data-modo]')) { b.disabled = false; b.addEventListener('click', () => (hayVR ? enGafas : enPantalla)(b.dataset.modo)); } $('#sin-gafas').hidden = !hayVR; $('#sin-gafas').addEventListener('click', () => enPantalla('gas')); document.body.classList.add('listo');
-  window.__surco = { THREE, renderer, escena, camara, jugador, manos, canon, sueltos, vuelo, aguja, gato, pide, U, vista, mundo, pinta, prepara, empieza, repite, enPantalla, adelanto, corta, mano: () => { escritorio.activo = true; }, get sonido() { return sonido; }, get surco() { return surco; }, get viaje() { return viaje; }, get disco() { return disco; }, listo: true };
+  if (hayVR) { const v = await viene('surco'), modo = v?.ritmo === 'calma' ? 'calma' : 'gas'; if (v && !await enGafas(modo)) { aviso(''); botonSeguir(() => enGafas(modo)); } }
+  window.__surco = { THREE, renderer, escena, camara, jugador, manos, sig, canon, sueltos, vuelo, aguja, gato, pide, U, vista, mundo, pinta, prepara, empieza, repite, enPantalla, adelanto, corta, mano: () => { escritorio.activo = true; }, get sonido() { return sonido; }, get surco() { return surco; }, get viaje() { return viaje; }, get disco() { return disco; }, listo: true };
 }
 arranca().catch((e) => { console.error(e); aviso(/webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él no hay disco.' : `Algo ha fallado al preparar el disco: ${e.message}`); });

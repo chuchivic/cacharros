@@ -29,6 +29,7 @@ Los fps, el mareo, la vibración, el volumen y la sensibilidad al inclinarse **n
 | Mirar | Mirar | Arrastrar |
 | Repetir al final | Gatillo | Espacio |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Mantener B o Y | |
 | Empezar otra vez / música / salir | | R / M / Esc |
 
 Los mandos no hacen falta. El reloj de la muñeca izquierda da las pulsaciones y por dónde vas.
