@@ -21,6 +21,7 @@ Todo se procesa en el aparato y ninguna imagen sale de él, salvo la foto o el v
 - **Huesos:** toca uno, en la pantalla o con el índice de la otra mano, y dice su nombre.
 - **Fondo:** deja la mano fuera de la imagen alrededor de un segundo y aprenderá lo que hay detrás, también tu cara. Si no lo ha visto nunca, copia trozos parecidos de alrededor.
 - **Sin cámara:** la mano hace gestos; se gira arrastrando, se acerca con la rueda o dos dedos, se abre en piezas al mantener pulsado y suelta chispas con un toque.
+- **Lista de gestos:** arriba a la izquierda, siempre a la vista con cámara y sin ella. Cambia con la mano puesta y marca lo que ya has probado. «Ocultar» la pliega y «¿Qué puedo hacer?» la devuelve.
 - **Barra de abajo:** aparece al mover el ratón o tocar. En «Más» se cambia de cámara, se vuelve a medir, se quita el sonido o se sale.
 
 ## Cómo funciona
@@ -128,10 +129,6 @@ En un móvil Android (Brave), cámara frontal, 720×1280 y con la batería al 2 
 - Si las dos manos se cruzan, cuál va delante se decide por su tamaño: puede fallar si están a la misma distancia.
 - Con manga larga del color del fondo, el puño puede no encontrar los cantos del brazo y quedar descentrado.
 - El encaje mide las proporciones en una sola vista: si la palma no está de frente al calibrar, salen cortas.
-
-## Próximas mejoras
-
-- **Instrucciones en pantalla:** en toda la experiencia, en todos los modos, no se ven las instrucciones. Hay que mostrarlas.
 
 ## Pruebas
 
