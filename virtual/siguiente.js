@@ -32,7 +32,7 @@ function letrero(ancho, lineas) { // [texto, px, peso]
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(ancho, ancho * c.height / W), new THREE.ShaderMaterial({ transparent: true, uniforms: { uLuz, t: { value: t } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uLuz; uniform sampler2D t; varying vec2 vU; void main(){ vec4 c = texture2D(t, vU); if (c.a < 0.02) discard; gl_FragColor = vec4(c.rgb * uLuz, c.a); }' }));
 }
 
-const CERCA = 0.15, LLENA = 0.6, PIDE = 1, SOLO = 14; // m a los que se llega; s con el objeto en la mano; s de botón o de muñeca; s sin hacer caso, y se van
+const CERCA = 0.15, LLENA = 1.3, PIDE = 1, SOLO = 14; // m a los que se llega; s con el objeto en la mano; s de botón o de muñeca; s sin hacer caso, y se van
 export class Siguiente {
   /** yo: la carpeta. padre: de dónde cuelgan. alIr(): funde la vista; al acabar se cambia de página. lleva(): el ritmo elegido. vibra(id, f, ms). cabe(p): mete el sitio dentro de la sala. */
   constructor({ yo, padre, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1 }) {
