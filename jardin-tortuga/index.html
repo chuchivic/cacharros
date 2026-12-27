@@ -14,12 +14,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outlin
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:linear-gradient(#161a35,#573f6b 62%,#d98579);transition:opacity 1.2s;padding:16px}
 #load.gone{opacity:0;pointer-events:none}#load h1{margin:0;font-size:clamp(28px,5vw,44px);font-weight:500;line-height:1.05}#load p{margin:0;font-size:16px}
 #load div{height:2px;width:min(260px,70vw);background:#ffffff33;margin:auto}#load i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0;transition:transform .3s}
-#panel{position:fixed;top:16px;right:16px;width:272px;max-width:calc(100vw - 32px);max-height:calc(100% - 32px);display:flex;flex-direction:column;background:var(--bg);border-radius:10px;overflow:hidden}
-#panel[hidden]{display:none}#panel:not(.open){width:auto}
-#tog{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;cursor:pointer;flex:none}
-#tog::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--red)}
-#tog output{font-variant-numeric:tabular-nums;font-size:16px;flex:1}#tog svg{width:14px;transition:transform .25s}.open #tog svg{transform:rotate(180deg)}
-#body{display:none;overflow-y:auto;padding:0 14px 14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.open #body{display:block}
+#panel{position:fixed;inset:64px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:8px;pointer-events:none}
+#panel[hidden]{display:none}#barra,#body{background:var(--bg);border-radius:10px;pointer-events:auto}
+#barra{display:flex;align-items:center;gap:10px;width:100%;flex:none;padding:4px 6px}#barra output{font-variant-numeric:tabular-nums;font-size:16px;flex:none}
+#s-hour{flex:1;width:auto}
+#s-auto{-webkit-appearance:none;appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-content:center;border-radius:6px;cursor:pointer}
+#s-auto::before{content:"";border-left:13px solid var(--ink);border-block:8px solid transparent;margin-left:3px}#s-auto:checked::before{width:12px;height:15px;margin:0;border:0;border-inline:4px solid var(--ink)}
+#tog{display:flex;align-items:center;gap:8px;flex:none;height:44px;border:0}#tog svg{width:14px;transition:transform .25s}.open #tog svg{transform:rotate(180deg)}
+#body{display:none;width:280px;max-width:100%;min-height:0;overflow-y:auto;padding:0 14px 14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.open #body{display:block}
+#body>#groups>fieldset:first-child{border:0}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0 8px}legend{float:left;width:100%;padding:0 0 4px;font-weight:600}legend+*{clear:both}
 label{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:8px;color:var(--soft)}label output{font-variant-numeric:tabular-nums;color:var(--ink)}
 input[type=range]{--p:50%;grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:26px;margin:0;background:none;cursor:pointer}
@@ -34,11 +37,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 input[type=checkbox]{accent-color:var(--red);width:16px;height:16px;margin:0}
 .views{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px}
 button,select{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:0 9px;height:32px;cursor:pointer}select option{background:#1a1622}.views button:hover,#reset:hover,select:hover{border-color:var(--ink)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}#tog:focus-visible{outline-offset:-4px;border-radius:10px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #fail{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;font-size:17px;background:#161a35;max-width:none}#fail[hidden]{display:none}
-#sonido{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:10px;background:var(--bg)}#sonido svg{width:18px}#sonido .on,#sonido[aria-pressed=true] .off{display:none}#sonido[aria-pressed=true] .on{display:inline}
+#sonido{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:10px;background:var(--bg)}#sonido svg{width:18px}#sonido .on,#sonido[aria-pressed=true] .off{display:none}#sonido[aria-pressed=true] .on{display:inline}
 @media(pointer:coarse){input[type=range]{height:36px}button,select{height:44px}}
-@media(max-width:600px){#sonido{left:auto;bottom:auto;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}#panel.open{left:16px;width:auto;top:auto;bottom:16px;max-height:46%}#panel:not(.open){top:auto;bottom:16px}}
+@media(max-width:600px){#body{width:100%;max-height:46vh}#barra{flex-wrap:wrap;gap:0 8px;padding:6px 12px 4px}#s-hour{order:-1;flex:none;width:100%}#tog{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="../volver.css">
@@ -48,13 +51,16 @@ button,select{font:inherit;color:var(--ink);background:none;border:1px solid var
 <body>
 <canvas id="c" tabindex="0" aria-label="Escena 3D: jardín japonés de vóxeles sobre una tortuga gigante entre nubes. Arrastra para girar, rueda o pellizco para acercar."></canvas>
 <a class="volver suelto" href="../">Cacharros</a><button id="sonido" type="button" aria-pressed="false" title="Poner o quitar el sonido (M)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path class="on" d="M10.5 6a3 3 0 0 1 0 4M12.5 4a6 6 0 0 1 0 8"/><path class="off" d="M10.5 6l4 4M14.5 6l-4 4"/></svg><span>Poner sonido</span></button><section id="panel" aria-label="Ajustes de la escena">
-  <button id="tog" type="button" aria-expanded="false" aria-controls="body" title="Abrir o cerrar los ajustes"><output id="o-hour">06:42</output><span>Ajustes</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l5 5 5-5"/></svg></button>
   <div id="body">
-    <input type="range" id="s-hour" min="4.4" max="20.6" step="0.01" aria-label="Hora del día">
-    <div class="row"><label for="s-auto"><input type="checkbox" id="s-auto">Avance del día</label></div>
     <div id="groups"></div>
     <fieldset><div class="row"><label for="s-quality">Calidad</label><select id="s-quality"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option><option value="minima">Mínima</option></select></div>
     <div class="row"><span style="color:var(--soft)">Espacio pausa, H oculta, M suena</span><button id="reset" type="button">Restablecer</button></div></fieldset>
+  </div>
+  <div id="barra">
+    <input type="checkbox" id="s-auto" aria-label="Avance del día" title="Que pase el día, o pararlo (Avance del día)">
+    <output id="o-hour">05:48</output>
+    <input type="range" id="s-hour" min="4.4" max="20.6" step="0.01" aria-label="Hora del día">
+    <button id="tog" type="button" aria-expanded="false" aria-controls="body" title="Abrir o cerrar el resto de ajustes"><span>Más</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 9l5-5 5 5"/></svg></button>
   </div>
 </section>
 <div id="load"><h1>Jardín de la tortuga</h1><div><i></i></div><p role="status">Preparando la escena</p></div>
@@ -5213,7 +5219,7 @@ void main(){
    6 · ESTADO, PALETA DEL DÍA
    ============================================================ */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DEF = { hour: 6.9, auto: true, cycle: 150, speed: 1, wind: 1, petals: .7, sun: 1, gi: 1, lamps: 1, expo: 1, bloom: 1, haze: 1, clouds: 1, orbit: calm ? 0 : .35, fov: 34, quality: 'auto' };
+const DEF = { hour: 5.8, auto: true, cycle: 150, speed: 1, wind: 1, petals: .7, sun: 1, gi: 1, lamps: 1, expo: 1, bloom: 1, haze: 1, clouds: 1, orbit: calm ? 0 : .35, fov: 34, quality: 'auto' };
 const S = { ...DEF };
 const DAY0 = 4.4, DAY1 = 20.6;
 
@@ -5416,7 +5422,7 @@ function ui() {
   for (const k in el) el[k].i.addEventListener('input', () => { const i = el[k].i; S[k] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : +i.value; if (k === 'hour') { S.auto = false; } if (k === 'quality') setQuality(); paint(); });
   document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
   $('#reset').onclick = () => { const h = S.hour; Object.assign(S, DEF, { hour: h }); setQuality(); setView('General'); paint(); };
-  const tog = o => { $('#panel').classList.toggle('open', o); $('#tog').setAttribute('aria-expanded', o); $('#body').inert = !o; }; $('#tog').onclick = () => tog(!$('#panel').classList.contains('open')); tog(innerWidth > 900 && innerHeight > 560);
+  const tog = o => { $('#panel').classList.toggle('open', o); $('#tog').setAttribute('aria-expanded', o); $('#body').inert = !o; }; $('#tog').onclick = () => tog(!$('#panel').classList.contains('open')); tog(false);
   let last = 1; addEventListener('keydown', e => { if (e.target.closest?.('input,select,button') || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') { e.preventDefault(); if (S.speed) { last = S.speed; S.speed = 0; } else S.speed = last; paint(); } if (e.key === 'h' || e.key === 'H') $('#panel').hidden = !$('#panel').hidden; });
   paint();
 }
@@ -5503,6 +5509,6 @@ window.jardin = { get anim() { return anim; }, S, tick, setView, setTier, camera
 
 </script>
 <script src="sonido.js" defer></script>
-<script src="../compartir.js" defer data-en="section#panel"></script>
+<script src="../compartir.js" defer data-en="#body"></script>
 </body>
 </html>
