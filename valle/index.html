@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Un valle, un cerezo y un río, pintados en tiempo real. Una cinta recorre el año y otra la hora del día.">
+<meta name="theme-color" content="#e9dfc9">
+<title>Un año en el valle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2389b9d8'/%3E%3Cpath d='M0 25q9-5 17-2t15-1v2q0 8-8 8H8q-8 0-8-8z' fill='%236f8f3e'/%3E%3Cpath d='M15 26q1-5 0-9h3q-1 5 0 9z' fill='%23452f2a'/%3E%3Ccircle cx='11' cy='13' r='6' fill='%23d9642c'/%3E%3Ccircle cx='20' cy='11' r='7' fill='%23ea7a30'/%3E%3Ccircle cx='16' cy='8' r='5' fill='%23f0a042'/%3E%3C/svg%3E">
+<meta property="og:title" content="Un año en el valle">
+<meta property="og:description" content="Un valle pintado a mano. Arrastra el año y mira cómo cambia todo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/valle.jpg">
+<link rel="modulepreload" href="js/main.js">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<canvas id="lienzo" role="img" aria-label="Un valle con un gran cerezo, un río, una cabaña y montañas. Cambia con la fecha y la hora elegidas."></canvas>
+
+<a class="volver suelto" href="../">Cacharros</a>
+<section id="mandos" aria-label="Fecha y hora del valle">
+  <p id="pista">Arrastra las cintas para mover el año y el día. Toca el árbol.</p>
+  <div id="rotulo" aria-hidden="true"><span id="fecha"></span><span id="hora"></span></div>
+  <div class="cinta" id="cinta-anio" role="slider" tabindex="0" aria-label="Día del año" aria-valuemin="1" aria-valuemax="365" aria-valuenow="1"><canvas></canvas></div>
+  <div class="cinta" id="cinta-dia" role="slider" tabindex="0" aria-label="Hora del día" aria-valuemin="0" aria-valuemax="24" aria-valuenow="12"><canvas></canvas></div>
+  <div id="botones">
+    <button id="b-auto" type="button" aria-pressed="false" title="Recorrer el año en 90 segundos" aria-label="Recorrer el año en 90 segundos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M8 5.2v13.6L19 12z"/><path class="on" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button>
+    <button id="b-sonido" type="button" aria-pressed="false" title="Sonido" aria-label="Sonido">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path class="on trazo" d="M15 9q2 3 0 6M17.6 6.6q3.8 5.4 0 10.8"/><path class="off trazo" d="M15.4 9.6l5 5M20.4 9.6l-5 5"/></svg></button>
+    <button id="b-calma" type="button" aria-pressed="false" title="Menos movimiento" aria-label="Menos movimiento">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off trazo" d="M3 9.5q3-3.4 6 0t6 0 6 0M3 15q3-3.4 6 0t6 0 6 0"/><path class="on trazo" d="M3 9.5h18M3 15h18"/></svg></button>
+  </div>
+</section>
+
+<div id="telon"><div><h1>Un año en el valle</h1><svg viewBox="0 0 300 16" aria-hidden="true"><path pathLength="1" d="M4 9q40-7 78-2t74 1 70-3 70 3"/></svg><p id="aviso" role="status">Preparando los pinceles</p></div></div>
+<noscript><p class="sin">Este cuadro se pinta con JavaScript y WebGL2. Actívalo para verlo.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

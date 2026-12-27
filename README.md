@@ -22,6 +22,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Un año en el valle](https://chuchivic.github.io/cacharros/valle/) ([código](valle/)) | Un valle pintado a mano con un gran cerezo. Una cinta recorre el año y otra la hora del día, adelante y atrás. |
 | [Jardín de la tortuga](https://chuchivic.github.io/cacharros/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
 | [Alguien estuvo aquí](https://chuchivic.github.io/cacharros/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
 | [Pim, pam](https://chuchivic.github.io/cacharros/pim-pam/) ([código](pim-pam/)) | Un golpe de ping-pong pintado al óleo en 3D. El tiempo se frena, la pintura de la sala gira con la pelota y luego la cámara es tuya. |
