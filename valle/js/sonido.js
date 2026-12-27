@@ -23,22 +23,31 @@ export class Sonido {
     this.salida = c.createGain(); this.salida.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.knee.value = 18; this.salida.connect(comp).connect(c.destination); this.salida.gain.setTargetAtTime(this.volumen * .9, c.currentTime + .05, 1.1);
     this.tapa = c.createBiquadFilter(); this.tapa.type = 'lowpass'; this.tapa.frequency.value = 16000; this.tapa.Q.value = .3; this.tapa.connect(this.salida);        // la nieve se come los agudos
     this.eco = c.createConvolver(); this.eco.buffer = this.sala(2.4); this.ecoG = c.createGain(); this.ecoG.gain.value = .5; this.eco.connect(this.ecoG).connect(this.tapa);
-    const b = this.buf = { blanco: this.ruido(6, 0), pardo: this.ruido(9, 1), arroyo: this.arroyo(8), lluvia: this.gotas(6), grillos: this.grillos(7), cigarras: this.cigarras(5) }, p = (this.pista = {});
+    const b = this.buf = { blanco: this.ruido(6, 0), pardo: this.ruido(9, 1), remanso: this.remanso(11), burbujas: this.burbujas(17), lluvia: this.gotas(6), grillos: this.grillos(7), cigarras: this.cigarras(5) }, p = (this.pista = {});
     const via = (n, buf, ...filtros) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = buf.duration; const g = c.createGain(); g.gain.value = 0; let u = s; for (const [tipo, fr, q] of filtros) { const fi = c.createBiquadFilter(); fi.type = tipo; fi.frequency.value = fr; fi.Q.value = q; u = u.connect(fi); (p[n + 'F'] ||= []).push(fi); } u.connect(g).connect(this.tapa); s.start(0, Math.random() * buf.duration); p[n] = g.gain; };
     via('viento', b.pardo, ['lowpass', 520, .4], ['highpass', 70, .4]); via('aire', b.blanco, ['bandpass', 760, .55]); via('hojas', b.blanco, ['bandpass', 3600, .55]); via('silbo', b.blanco, ['bandpass', 560, 9]);
-    via('agua', b.arroyo, ['highpass', 160, .4]); via('crecida', b.pardo, ['bandpass', 340, .5]); via('lluvia', b.lluvia, ['highpass', 500, .3]); via('chaparron', b.blanco, ['bandpass', 1500, .35]); via('grillos', b.grillos); via('cigarras', b.cigarras);
+    via('agua', b.remanso, ['lowpass', 1900, .3], ['highpass', 190, .3]); via('burbujas', b.burbujas, ['lowpass', 3200, .3]); via('crecida', b.pardo, ['bandpass', 340, .5]); via('lluvia', b.lluvia, ['highpass', 500, .3]); via('chaparron', b.blanco, ['bandpass', 1500, .35]); via('grillos', b.grillos); via('cigarras', b.cigarras);
   }
   silencia(si) { this.volumen = si ? 0 : 1; if (this.vivo) { this.salida.gain.cancelScheduledValues(this.ctx.currentTime); this.salida.gain.setTargetAtTime(this.volumen * .9, this.ctx.currentTime, .35); } }
   duerme(si) { if (this.vivo) si ? this.ctx.suspend() : this.ctx.resume(); }
 
   // ---------- grabaciones que se fabrican al encender; todas dan la vuelta sin costura ----------
   lazo(seg, hace, canales = 2) { const c = this.ctx, n = Math.floor(seg * c.sampleRate), b = c.createBuffer(canales, n, c.sampleRate); for (let k = 0; k < canales; k++) hace(b.getChannelData(k), n, c.sampleRate, k, dado(11 + k * 7 + n)); return b; }
-  ruido(seg, pardo) { return this.lazo(seg, (d, n, F, k, r) => { let y = 0; for (let i = 0; i < n; i++) d[i] = pardo ? (y = y * .985 + (r() * 2 - 1) * .115) : (r() * 2 - 1) * .5; const m = Math.floor(F * .5); for (let i = 0; i < m; i++) { const t = i / m, w = Math.sqrt(t); d[i] = d[i] * w + d[n - m + i] * Math.sqrt(1 - t); } }); }
-  arroyo(seg) {                                                 // burbujas: senos que se apagan y suben de tono
-    return this.lazo(seg, (d, n, F, k, r) => {
-      for (let b = 0; b < 1500; b++) { const i0 = Math.floor(r() * n), f0 = 260 * Math.pow(2, r() * r() * 3.3), l = Math.floor(F * (.018 + .11 * r() * r()) * Math.pow(500 / f0, .35)), sube = .15 + 1.2 * r(), v = (.05 + .16 * r() * r()) * Math.pow(420 / f0, .30); let fa = 0; for (let i = 0; i < l * 3; i++) { const t = i / l; fa += (TAU * f0 * (1 + sube * t * .35)) / F; d[(i0 + i) % n] += Math.sin(fa) * v * Math.exp(-t * 1.9) * Math.min(1, i / 40); } }
-      let y = 0, z = 0; for (let i = 0; i < n; i++) { y += ((r() * 2 - 1) - y) * .22; z += (y - z) * .05; d[i] += (y - z) * .055 * (1 + .35 * Math.sin((TAU * 3 * i) / n + k)); }
-    });
+  /** Un ruido sin fin: lo que seguiría sonando tras el final se funde con el principio, y así la vuelta no da un chasquido. */
+  tela(seg, crea) { return this.lazo(seg, (d, n, F, k, r) => { const da = crea(r), m = Math.floor(F * .5); for (let i = 0; i < n; i++) d[i] = da(); for (let i = 0; i < m; i++) d[i] = d[i] * Math.sqrt(i / m) + da() * Math.sqrt(1 - i / m); }); }
+  ruido(seg, pardo) { return this.tela(seg, (r) => { let y = 0; return pardo ? () => (y = y * .985 + (r() * 2 - 1) * .115) : () => (r() * 2 - 1) * .5; }); }
+  /** El fondo del río: ruido rosa, que reparte por igual graves y agudos, con un vaivén lento distinto en cada oído. */
+  remanso(seg) {
+    const b = this.tela(seg, (r) => { let x = 0, y = 0, z = 0; return () => { const w = r() * 2 - 1; x = .99765 * x + w * .099; y = .963 * y + w * .2965; z = .57 * z + w * 1.0527; return (x + y + z + w * .1848) * .2; }; });
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k), n = d.length; for (let i = 0; i < n; i++) { const a = (TAU * i) / n; d[i] *= 1 + .16 * Math.sin(2 * a + k * 1.1) + .10 * Math.sin(5 * a + 2 + k * 1.7); } } return b;
+  }
+  /** Gorgoteos: grupos de burbujas cortas y redondas. Cada una apenas sube de tono y llega a los dos oídos, a uno un pelo antes. */
+  burbujas(seg) {
+    const c = this.ctx, F = c.sampleRate, n = Math.floor(seg * F), b = c.createBuffer(2, n, F), oidos = [b.getChannelData(0), b.getChannelData(1)], r = dado(29);
+    const una = (t0, fr, dura, v, pan) => { const l = Math.floor(dura * 6 * F), sube = .03 + .08 * r(), ataque = F * (.0015 + .8 / fr), i0 = Math.floor(t0 * F); oidos.forEach((d, k) => { const lado = k ? pan : -pan, g = v * Math.sqrt((1 + lado * .7) / 2), tarde = Math.floor(F * .0005 * Math.max(0, -lado)); let fa = 0; for (let i = 0; i < l; i++) { const t = i / (dura * F); fa += (TAU * fr * (1 + sube * Math.min(1, t * .4))) / F; d[(i0 + tarde + i) % n] += Math.sin(fa) * g * Math.exp(-t) * (i < ataque ? .5 - .5 * Math.cos((Math.PI * i) / ataque) : 1); } }); };
+    for (let q = 0; q < seg * 13; q++) { const t0 = r() * seg, f0 = 480 * 2 ** (1.6 * r()), pan = r.entre(-.8, .8), v = .05 + .10 * r() * r(), cuantas = 3 + ((r() * 9) | 0), largo = r.entre(.10, .50); for (let i = 0; i < cuantas; i++) { const fr = f0 * 2 ** r.entre(-.45, .45); una(t0 + largo * r(), fr, .011 * (700 / fr) ** .8 * r.entre(.7, 1.5), v * r.entre(.3, 1), pan + r.entre(-.2, .2)); } }
+    for (let q = 0; q < seg * .8; q++) una(r() * seg, r.entre(270, 420), r.entre(.018, .030), r.entre(.05, .10), r.entre(-.5, .5));                // y de vez en cuando, una gorda
+    return b;
   }
   gotas(seg) { return this.lazo(seg, (d, n, F, k, r) => { for (let b = 0; b < 5200; b++) { const i0 = Math.floor(r() * n), l = Math.floor(F * (.0009 + .004 * r())), v = .03 + .22 * r() ** 5, fr = 1400 + 5200 * r(); for (let i = 0; i < l * 4; i++) d[(i0 + i) % n] += Math.sin((TAU * fr * i) / F) * v * Math.exp(-i / l) * (r() * .6 + .6); } }); }
   grillos(seg) {                                                // cinco grillos, cada uno con su nota y su compás
@@ -86,7 +95,9 @@ export class Sonido {
     if (!this.vivo) return; const c = this.ctx, t = c.currentTime, p = this.pista, v = e.vida, pon = (n, x, T = .35) => p[n].setTargetAtTime(Math.max(0, x), t, T); if (t < (this.toca ?? 0)) return; this.toca = t + .09;
     const ra = racha(this.ru, e, reloj, ...ARBOL), k = e.viento.fuerza * (.42 + 1.15 * ra * e.viento.racha), manto = sm(8, -30, e.nieve.cota), hojas = this.copa(e.dia), seca = sm(f(9, 25), f(10, 25), e.dia) * (e.dia < 340 ? 1 : 0), callado = 1 - .68 * manto;
     pon('viento', .34 * k * callado, .25); pon('aire', .085 * k * k * callado, .25); pon('hojas', (.012 + .15 * k * k) * hojas * (1 + .5 * seca) * (1 - .4 * e.lluvia), .2); p.hojasF[0].frequency.setTargetAtTime(3000 + 1700 * seca, t, 1); pon('silbo', .05 * manto * k * sm(.35, 1, ra), .5); p.silboF[0].frequency.setTargetAtTime(480 + 210 * ra, t, .8);
-    const rio = e.rio.caudal * (1 - .88 * e.rio.hielo); pon('agua', .07 * (1 - .75 * e.rio.hielo) + .30 * Math.sqrt(rio) * (1 - .5 * e.rio.hielo)); pon('crecida', .16 * rio * rio); pon('lluvia', .34 * e.lluvia); pon('chaparron', .15 * e.lluvia * e.lluvia); pon('grillos', .42 * v.grillos, .8); pon('cigarras', .085 * v.cigarras, .8);
+    const rio = e.rio.caudal * (1 - .88 * e.rio.hielo); const corre = (.07 * (1 - .75 * e.rio.hielo) + .30 * Math.sqrt(rio) * (1 - .5 * e.rio.hielo)); pon('agua', .23 * corre * (1 + .6 * rio * rio)); pon('burbujas', 3.1 * corre * (1 - .25 * rio)); pon('crecida', .14 * rio * rio);
+    p.aguaF[0].frequency.setTargetAtTime((1000 + 1100 * Math.sqrt(rio)) * (1 - .5 * e.rio.hielo), t, .8); p.burbujasF[0].frequency.setTargetAtTime(3200 * (1 - .6 * e.rio.hielo), t, .8);        // bajo el hielo, el río suena sordo
+    pon('lluvia', .34 * e.lluvia); pon('chaparron', .15 * e.lluvia * e.lluvia); pon('grillos', .42 * v.grillos, .8); pon('cigarras', .085 * v.cigarras, .8);
     this.tapa.frequency.setTargetAtTime(16000 * Math.pow(.17, manto * (.75 + .25 * e.nevada)), t, .5); this.ecoG.gain.setTargetAtTime(.55 * (1 - .75 * manto), t, .5);
     // los que cantan de vez en cuando; al amanecer, casi todos a la vez
     const a = e.sol.alt, alba = Math.exp(-(((a - 2) / 9) ** 2)) * (e.hora < 12 ? 1 : .35), P = this.prox, r = this.r, luego = (n, media, hace) => { if (t >= P[n]) { if (P[n] > 0) hace(t + .02); P[n] = t + media * (.35 + 1.3 * r()); } };
