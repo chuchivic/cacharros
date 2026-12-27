@@ -227,6 +227,10 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 
 Al arrancar, el techo del monasterio parpadea un poco durante los primeros instantes. Hay que revisarlo: si es el material que carga tarde o el orden en que se pinta, y arreglarlo solo si se confirma.
 
+### Barrio: cuatro vecinos más, y un minijuego sutil
+
+Hay que añadir cuatro amigos a Barrio, cada uno con su descripción, y un minijuego pensado para ellos que no moleste a la exploración. Está pendiente de las descripciones: sin ellas no se empieza. Si se hace, no se escriben datos personales de nadie en el repositorio, que es público.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
