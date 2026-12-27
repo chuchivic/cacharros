@@ -187,6 +187,45 @@ Cada `push` a `main` se despliega solo en GitHub Pages.
 
 En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 
+## Próximas mejoras
+
+### Pasar de una experiencia virtual a otra sin quitarse las gafas
+
+**Hoy.** Cada experiencia es una página suelta. Para cambiar hay que salir de la realidad virtual, tocar «Cacharros», buscar otra en el cajón, esperar a que cargue y volver a entrar. Al acabar, Viernes, Último aviso, No te muevas, Doce campanadas, Susto y Surco solo ofrecen repetir. Faro y Parquesol no tienen final.
+
+**La idea.** Al terminar aparecen delante tres objetos, uno por experiencia: se coge uno y se va allí. A mitad de camino, el mismo gesto los trae en todas.
+
+| | Con mandos | Sin mandos |
+|---|---|---|
+| Al acabar | Salen solos, al alcance de la mano. Repetir sigue siendo el gatillo | Igual, y repetir pasa a ser un objeto más |
+| En cualquier momento | Mantener B o Y un segundo | Mantener un dedo en la muñeca izquierda un segundo |
+| Elegir | Acercar la mano y cerrarla | Igual |
+| Seguir donde estabas | Soltar, o no coger nada | Igual |
+
+- **Los objetos**: una silla de oficina, una maleta, un sillón, una uva, un glóbulo rojo, un reloj de sol, un quinqué y un vinilo. Con el nombre debajo y, si marea, dicho.
+- **Cuáles salen**: primero las que no se han abierto (`cacharros.abiertos`, lo que ya usa la portada). Tras una rápida, siempre una tranquila: Faro o Parquesol. Las otras cinco, en «Más».
+- **El cambio**: la vista se funde, se queda el objeto en la mano mientras carga lo siguiente y se abre ya sentado y centrado. Se conserva «Con calma» si se había elegido.
+- **Parar**: mientras se elige, el viaje frena suave y se para. Nunca se cambia sin que se pida, ni empieza otra sola.
+
+**La duda técnica, lo primero.** Al cambiar de página, el navegador suele cerrar la realidad virtual. Hay un aviso, `sessiongranted`, pensado para seguir dentro, pero en 2021 el navegador de Quest lo tenía [tras un ajuste oculto](https://github.com/mrdoob/three.js/pull/23110), y en 2023 [a unos les funcionaba y a otros no](https://forum.needle.tools/t/transition-between-webxr-apps-on-quest-browser/377?page=2). No se ha encontrado nada más reciente que lo aclare, así que hay que probarlo en las gafas.
+
+| Camino | A favor | En contra |
+|---|---|---|
+| **A. Seguir dentro al cambiar de página** | Cada demo sigue siendo independiente | Depende del navegador |
+| **B. Una página común que no se cierra** y va montando cada experiencia | No depende de ese aviso | Cada demo tiene que saber montarse y desmontarse sin dejar memoria ni sonido detrás |
+| **C. Salir y volver a entrar con un toque** | Funciona seguro | Se ve la página un momento |
+
+Se prueba A. Si falla, se hace B. C queda siempre como red: si la sesión se cierra, la página nueva abre con un solo botón grande, «Seguir».
+
+**Pasos**
+
+1. **Prueba en las gafas.** Dos páginas mínimas que se enlazan, para saber si vale A y si el sonido arranca solo al llegar. *Hecho cuando* se sabe qué camino se toma.
+2. **La red (C).** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». Sirve pase lo que pase con el paso 1. *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
+3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho cuando* se va de una a otra y se vuelve sin quitarse las gafas y sin tirones.
+4. **En las ocho.** Doce campanadas, Susto, No te muevas, Último aviso y Surco; Parquesol al final, porque ya usa B e Y: el toque corto seguirá haciendo lo de ahora, al soltar. *Hecho cuando* el gesto es el mismo en todas.
+5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
+6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
