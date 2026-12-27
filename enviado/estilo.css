@@ -1,0 +1,29 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(vendor/fuentes/BarlowCondensed-Bold.ttf); font-display: block; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(vendor/fuentes/BarlowCondensed-Medium.ttf); font-display: block; }
+@font-face { font-family: "Varela Round"; src: url(vendor/fuentes/VarelaRound.ttf); font-display: block; }
+@font-face { font-family: "Tilt Neon"; src: url(vendor/fuentes/TiltNeon.ttf); font-display: block; }
+:root { --noche: #0b0420; --cian: #18d8ff; --rosa: #ff2a8c; --papel: #f6f2ff; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--noche); color: var(--papel); font: 1.05rem/1.45 "Varela Round", system-ui, sans-serif; }
+#vista { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; outline: none; touch-action: none; }
+.listo #vista { opacity: 1; } .dentro #vista { cursor: grab; } .dentro #vista:active { cursor: grabbing; }
+#portada { position: fixed; inset: 0; z-index: 1; overflow: hidden auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; padding: clamp(1.25rem, 4.5vw, 4rem); background: linear-gradient(90deg, #0b0420f2, #0b0420c8 36%, #0b042000 70%); }
+#portada > :first-child { margin-top: auto; }
+h1 { font: 400 clamp(4.2rem, 12vw, 9rem)/.95 "Tilt Neon", "Varela Round", sans-serif; letter-spacing: -.01em; color: #eafcff; text-shadow: 0 0 .06em var(--cian), 0 0 .22em #18d8ffb0; }
+.lema { max-width: 26ch; font-size: 1.5rem; line-height: 1.3; }
+.modos { display: flex; flex-wrap: wrap; gap: .9rem; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+/* los dos botones son bocadillos: el de enviar, con el pico a tu lado */
+.modos button { width: 17.5rem; max-width: 100%; padding: .9rem 1.2rem 1.05rem; border: 2px solid var(--rosa); border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: #1a0a38d0; transition: transform .15s, background .15s; }
+.modos button:first-child { border-color: var(--cian); border-radius: 1.4rem 1.4rem .3rem 1.4rem; background: var(--cian); color: #07122a; }
+.modos b { display: block; font-size: 1.6rem; line-height: 1.25; font-weight: 400; } .modos span { display: block; line-height: 1.3; font-size: 1rem; }
+.modos button:hover:not(:disabled) { transform: translateY(-3px); }
+button:disabled { opacity: .5; cursor: default; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#sin-gafas { text-decoration: underline; text-underline-offset: .25em; padding: .5rem 0; }
+.ayuda { max-width: 58ch; display: none; } [data-vr=si] .en-gafas, [data-vr=no] .en-pantalla, [data-vr=inseguro] :is(.en-pantalla, .inseguro) { display: block; }
+#aviso:empty { display: none; } #aviso { padding: .5rem .8rem; background: #2a0a24; border: 1px solid var(--rosa); border-radius: .6rem; }
+#fps { position: fixed; top: .6rem; right: .6rem; z-index: 5; padding: .5rem .7rem; background: #07031ad9; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+#aviso-js { position: fixed; inset: auto 1rem 1rem; }
+@media (max-width: 640px) { #portada { background: linear-gradient(0deg, #0b0420f7, #0b0420d0 60%, #0b042030); } .lema { font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

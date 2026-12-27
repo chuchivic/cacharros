@@ -19,6 +19,7 @@ const FORMAS = {
   uva: () => [pieza(new THREE.SphereGeometry(0.055, 24, 18).scale(0.92, 1.12, 0.92), 0x9fd04a), pieza(tubo(0.005, 0.006, 0.032, 8), 0x7a5a2a, [0.004, 0.074, 0], [0, 0, -0.25]), pieza(new THREE.SphereGeometry(0.022, 12, 8).scale(1.4, 0.18, 0.8), 0x4f8a35, [0.032, 0.074, 0], [0, 0, 0.3])],
   globulo: () => [pieza(new THREE.TorusGeometry(0.044, 0.028, 16, 32), 0xc8243c), pieza(new THREE.SphereGeometry(0.044, 24, 12).scale(1, 1, 0.28), 0xa61c33)],
   reloj: () => [pieza(tubo(0.07, 0.074, 0.016, 32), 0xd8cfbb, [0, -0.04, 0]), pieza(new THREE.TorusGeometry(0.058, 0.003, 8, 40), 0x8a6a35, [0, -0.031, 0], [Math.PI / 2, 0, 0]), pieza(tubo(0.002, 0.009, 0.1, 10), 0x6b4a22, [0, 0.008, 0.012], [-0.55, 0, 0]), ...[0, 1, 2, 3, 4].map((i) => { const a = (i - 2) * 0.6; return pieza(caja(0.004, 0.003, 0.012), 0x4a3a1c, [Math.sin(a) * 0.046, -0.031, -Math.cos(a) * 0.046], [0, -a, 0]); })],
+  bocadillo: () => { const l = [pieza(caja(0.110, 0.088, 0.024), 0x18b4dc), pieza(caja(0.142, 0.056, 0.024), 0x18b4dc), pieza(tubo(0, 0.017, 0.042, 4), 0x18b4dc, [0.046, -0.054, 0], [Math.PI, 0, 0.45])], b = (x, y, h, giro = 0) => l.push(pieza(caja(0.009, h, 0.008), 0xfff6e6, [x, y, 0.015], [0, 0, giro])); for (const x of [-1, 1]) for (const y of [-1, 1]) l.push(pieza(tubo(0.016, 0.016, 0.024, 20), 0x18b4dc, [x * 0.055, y * 0.028, 0], [Math.PI / 2, 0, 0])); l.push(pieza(new THREE.TorusGeometry(0.0155, 0.0045, 10, 28), 0xfff6e6, [-0.027, -0.008, 0.014])); b(0.010, 0.002, 0.052); b(0.024, 0, 0.026, -0.85); b(0.026, -0.015, 0.024, 0.65); return l; }, // un mensaje que dice «ok»
   vinilo: () => [pieza(tubo(0.075, 0.075, 0.006, 48), 0x222226, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.052, 0.0015, 6, 48), 0x55555c, [0, 0, 0.004]), pieza(tubo(0.028, 0.028, 0.008, 32), 0xf2502e, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(caja(0.014, 0.014, 0.011), 0xfff6e6, [0.012, 0.008, 0])],
 };
 const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
@@ -28,6 +29,7 @@ export const DEMOS = {
   'no-te-muevas': { nombre: 'No te muevas', forma: 'sillon' },
   'doce-campanadas': { nombre: 'Doce campanadas', forma: 'uva' },
   susto: { nombre: 'Susto', forma: 'globulo' },
+  enviado: { nombre: 'Enviado', forma: 'bocadillo' },
   parquesol: { nombre: 'Parquesol', forma: 'reloj', tranquila: true, tambien: ['barrio.json', 'relieve.bin', 'lejos.bin', 'suelo.png', 'luz.png', 'noche.png', 'tinte.jpg', 'lejos.jpg', 'choque.png'].map((x) => 'datos/' + x) },
   faro: { nombre: 'Faro', forma: 'quinque', tranquila: true, tambien: ['datos/luz.bin'] },
   surco: { nombre: 'Surco', forma: 'vinilo', tambien: ['js/obrero.js', 'js/plato.js'] },
