@@ -11,7 +11,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
-| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)). |
+| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
@@ -88,15 +88,15 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 ## Versiones de Oleaje
 
-La misma experiencia dibujada de varias maneras, cada una en su carpeta: las mismas escenas (mar abierto, piscina y rocas) y el mismo menú. [`oleaje/`](oleaje/) es la referencia.
+La misma experiencia dibujada de varias maneras, cada una en su carpeta. [`oleaje/`](oleaje/) es la referencia.
 
-| Versión | Carpeta | En el selector |
+| Versión | Carpeta | Escenas |
 |---|---|---|
-| Malla | [`oleaje/`](oleaje/) | Sí |
-| Voxels | [`piscina-voxels/`](piscina-voxels/) | Sí |
-| Realista | [`oleaje-realista/`](oleaje-realista/) | Todavía no |
+| Malla | [`oleaje/`](oleaje/) | Mar abierto, piscina y rocas |
+| Voxels | [`piscina-voxels/`](piscina-voxels/) | Mar abierto, piscina y rocas |
+| Realista | [`oleaje-realista/`](oleaje-realista/) | Presa, piscina y costa. Necesita WebGPU |
 
-El selector «Malla · Voxels» pasa de una a otra sin perder la escena ni los ajustes, que viajan en la dirección. También sirve para compartir un enlace: `oleaje/?scene=rocas&light=tormenta&wind=1.2`.
+El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la escena ni los ajustes, que viajan en la dirección. También sirve para compartir un enlace: `oleaje/?scene=rocas&light=tormenta&wind=1.2`.
 
 | Parámetro | Valores | Qué es |
 |---|---|---|
@@ -116,10 +116,19 @@ El selector «Malla · Voxels» pasa de una a otra sin perder la escena ni los a
 - La dirección se actualiza sola al tocar el menú o la cámara, sin llenar el historial. `rain`, `sound`, `q` y `cam` sólo se escriben cuando no valen lo de siempre.
 - Las acciones (ola gigante, agitar) y los controles que sólo tiene una versión no se guardan.
 
-Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas las versiones. Para sumar «Realista»:
+Realista traduce a lo suyo lo que recibe:
 
-1. En `oleaje-realista/index.html`, carga `../versiones-oleaje.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('realista', ajustes)` al terminar de cargar y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
-2. Quita las barras de comentario de su línea en `LISTA`. El botón aparece en las tres.
+- `mar` y `rocas` abren su costa. La presa sólo existe ahí: al pasar a otra versión se abre el mar.
+- `swell` y `foam` multiplican la altura de ola y la espuma de la escena.
+- `cam` se aplica como giro y acercamiento respecto a la cámara de partida, porque los escenarios no miden lo mismo.
+- No tiene viento, dirección ni sonido, y sólo llueve con tormenta, pero conserva esos ajustes para las otras.
+- Sus calidades Ultra y Enorme van por nombre (`q=ultra`) y las otras versiones las ignoran.
+- Sin WebGPU enseña un aviso y el selector sigue sirviendo para salir.
+
+Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas las versiones. Para sumar otra:
+
+1. En su `index.html`, carga `../versiones-oleaje.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
+2. Añade su línea a `LISTA`. El botón aparece en todas.
 
 ## Estadísticas
 

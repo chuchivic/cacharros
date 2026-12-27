@@ -97,6 +97,8 @@ Lee el repositorio /home/jesus/oleaje-realista (README.md, CLAUDE.md, docs/ y gi
 
 ## Parámetros de URL
 
+La página está en el selector «Malla · Voxels · Realista» y entiende los [parámetros comunes de Oleaje](../README.md#versiones-de-oleaje) (`scene=mar|rocas` = costa, `q=0|1|2`, `swell`, `cam`…). Fuera del banco, `?foam=` **multiplica** la espuma de la escena (1 = la normal) y `?rain=1` es la lluvia normal; con `?bench=` valen como siempre. En pantallas pequeñas (lado menor de 760 px o menos) empieza en Ligera.
+
 `?scene=presa|piscina|tanque|reposo` · `?q=ligera|normal|alta|ultra|enorme` (enorme solo en la costa) · tormenta: `?flash=0|hold ?rain=<estrías>` · `?t=<s>` (avanza la simulación y la congela) · `?n= ?gx= ?gy= ?gz= ?iters= ?scale= ?blur= ?az= ?el= ?w= ?h=` · vaso: `?depth= ?px= ?py= ?vx= ?vy= ?ola=<s> ?world=0|1` · `?bench=f1|fis|cnt|pis|cos|none` · costa: `?hw= ?per= ?sig= ?wl= ?mono=0|1 ?piston=0|1 ?rel=<s⁻¹>` (5: campo direccional de 12 ondas con zona de relajación por defecto; `?mono=1` una sola onda, `?piston=1` el pistón de las Fases 4-5, `?rel=` fuerza de la relajación, 40) · 4b: `?light=dia|tarde|ocaso|tormenta ?dz=<zoom inicial> ?envs=<escala del entorno> ?hud=1` (muestra el medidor) · 6: `?foam=0|1` (espuma, 1) `?fth=<g>` (aceleración donde nace, 4) `?foamT=<s>` (vida en superficie, 4) `?fk=<opacidad>` (0,5) `?refl=0|1` (reflejo de las nubes en el agua, 1; en caliente). Lista completa (opciones de dibujado, presión, resolución dinámica…) en [CLAUDE.md](CLAUDE.md). Depuración: `window.__oleaje`.
 
 Para medir con fiabilidad hay que lanzar Edge con `--disable-gpu-vsync --disable-frame-rate-limit --enable-webgpu-developer-features` (ver [CLAUDE.md](CLAUDE.md) y `tools/cdp.ps1`).

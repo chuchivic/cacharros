@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oleaje realista · Fase 4 · fluido 3D (WebGPU)</title>
+<title>Oleaje realista</title>
+<meta property="og:title" content="Oleaje realista">
+<meta property="og:description" content="Agua de verdad, gota a gota: rompe, salpica y se derrama. Necesita WebGPU.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/oleaje-realista.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1620'/%3E%3Cpath d='M16 4c5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 3-8 8-15z' fill='%236fe3d0'/%3E%3Cpath d='M12 19a4 4 0 0 0 4 4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   html,body{margin:0;height:100%;background:#0b1620;color:#cfe3ee;font:13px/1.45 ui-monospace,Consolas,monospace}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
@@ -11,6 +15,11 @@
   body.hud #hud{display:block}
   body.bench #panel,body.bench #title{display:none}
   #title{position:fixed;left:18px;top:12px;font:600 34px/1 system-ui,'Segoe UI',Roboto,sans-serif;color:#fff;text-shadow:0 2px 14px rgba(0,30,40,.55);pointer-events:none}
+  #title h1{margin:0;font:inherit}
+  #title nav{font-weight:400}
+  #aviso{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:17px/1.5 system-ui,'Segoe UI',Roboto,sans-serif;color:#eaf6f7}
+  #aviso[hidden]{display:none}
+  #aviso p{max-width:34em;margin:0}
   #title small{display:block;margin-top:6px;font:500 13px/1.2 system-ui,'Segoe UI',Roboto,sans-serif;color:rgba(255,255,255,.78)}
   #panel{position:fixed;right:14px;top:14px;width:262px;max-height:calc(100vh - 28px);overflow:auto;box-sizing:border-box;padding:14px 14px 10px;border-radius:14px;background:rgba(18,42,48,.84);backdrop-filter:blur(10px);border:1px solid rgba(130,210,205,.16);font:13px/1.35 system-ui,'Segoe UI',Roboto,sans-serif;color:#d3e8e6;scrollbar-width:thin}
   #panel h2{margin:12px 0 6px;font:500 12px/1 system-ui,'Segoe UI',Roboto,sans-serif;color:#9ec4c2}
@@ -41,13 +50,15 @@
   .ok{color:#7be0a0}.mal{color:#ff8e7a}.med{color:#f1d27a}
   #res details{margin-top:12px} #res pre{white-space:pre-wrap;word-break:break-all;color:#8aa}
 </style>
+<link rel="stylesheet" href="../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path": "/cacharros/oleaje-realista/"}'
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="title">Oleaje realista<small id="sub"></small></div>
+<div id="aviso" hidden><p>Esta versión necesita WebGPU y este navegador no lo ofrece. Ábrela en Chrome o Edge actualizados, o prueba Malla o Voxels en el selector de arriba.</p></div>
+<div id="title"><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Oleaje realista</h1><small id="sub"></small><nav id="versiones"></nav></div>
 <div id="panel">
   <h2>Escena</h2>
   <div class="seg" id="scenes"><button data-s="presa">Presa</button><button data-s="piscina">Piscina</button><button data-s="costa">Costa</button></div>
@@ -64,6 +75,7 @@
 <div id="hud">cargando…</div>
 <div id="err"></div>
 <div id="res"></div>
+<script src="../versiones-oleaje.js"></script>
 <script>
 'use strict';
 /* ==========================================================================================
@@ -86,6 +98,31 @@ const O = window.__oleaje = { done: false, result: null, errors: [], cfg: null, 
 function logErr(m) { m = String(m); if (O.errors.length < 50) O.errors.push(m); console.error(m); const e = $('err'); e.style.display = 'block'; e.textContent = O.errors.slice(-5).join('\n'); }
 window.addEventListener('error', e => logErr('JS: ' + e.message));
 window.addEventListener('unhandledrejection', e => logErr('Promesa: ' + (e.reason && e.reason.stack || e.reason)));
+
+/* ---------------- ajustes compartidos con las otras versiones (../versiones-oleaje.js, explicados en ../README.md) ----------------
+   Aquí se traducen: mar y rocas son la costa; q 0|1|2 = ligera|normal|alta; swell y foam multiplican la altura de ola y la espuma de la escena;
+   rain=1 = lluvia normal; cam es relativa a la cámara de partida. Lo que esta versión no tiene (viento, dirección, sonido) se conserva para las otras.
+   En el banco (?bench=) no se traduce nada. */
+const PIDE = Q.get('bench') ? {} : Versiones.leer();
+const MOB = Math.min(innerWidth, innerHeight) <= 760, Q0 = MOB && !Q.get('bench') ? 'ligera' : 'normal';   // calidad de partida en este aparato
+const MODO = { m: 'cam' };                 // qué hace arrastrar
+const CAM0 = { mar: [-0.6, 0.07, MOB ? 22 : 16], rocas: [0.55, 0.2, MOB ? 27 : 21], piscina: [0.7, 0.5, MOB ? 17 : 13] };   // cámaras de partida de ../oleaje/ (setScene)
+let orb0 = null, orbIni = '', olasTocadas = false;   // cámara de partida de esta escena, la que había al cargar y si se ha movido la altura de las olas
+const orbKey = () => [S.orb.az, S.orb.el, S.orb.dist].map(v => v.toFixed(3)).join();
+const comun = () => cfg.scene === 'costa' ? (PIDE.scene === 'mar' ? 'mar' : 'rocas') : cfg.scene;   // la presa sólo existe aquí: las otras versiones no la entienden y abren el mar
+function ajustes() {
+  if (!cfg || !S) return { ...PIDE, q: Q.get('q') };     // aún cargando, o sin WebGPU: se pasa lo que llegó
+  const c0 = CAM0[comun()], o = S.orb, movida = orb0 && orbKey() !== orbIni, lim = (v, a, b) => Math.min(b, Math.max(a, v));   // topes de la cámara de ../oleaje/: por debajo se metería en el agua
+  return { ...PIDE, scene: comun(), light: cfg.light, mode: MODO.m, q: cfg.q === Q0 ? null : Q.get('q'),
+    swell: olasTocadas ? Math.min(2, cfg.coast.hw / (COS[cfg.q] || COS.normal).hw) : PIDE.swell,
+    cam: !c0 ? null : movida ? [c0[0] + o.az - orb0.az, lim(c0[1] + o.el - orb0.el, 0.03, 1.35), lim(c0[2] * o.dist / orb0.dist, 4, 80)] : PIDE.cam };
+}
+// recarga con otros ajustes; al cambiar de escena, la cámara y el modo vuelven a los suyos
+function irA(patch) {
+  const u = new URL(location.pathname, location.href), a = { ...ajustes(), hud: Q.get('hud'), ...(patch.scene ? { cam: null, mode: null } : {}), ...patch };
+  for (const k in a) if (a[k] != null) u.searchParams.set(k, Versiones.texto(a[k]));
+  location.href = u.href;
+}
 
 /* ---------------- configuración ---------------- */
 const PRESETS = {
@@ -110,13 +147,13 @@ const SIM = { dt: 1 / 60, grav: 160, flip: 0.95 };   // unidades: celdas y segun
 const NAMES = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse', 'depth', 'thick', 'blur', 'env', 'shade'];
 const SIM_G = ['p2g', 'grid', 'div', 'press', 'proj', 'g2p', 'sort1', 'sort2', 'sort3', 'mouse'], SSF_G = ['depth', 'thick', 'blur', 'env', 'shade'];
 function mkCfg(ov = {}) {
-  const q = ov.q || Q.get('q') || 'normal';
+  const qp = ov.q || Q.get('q') || Q0, q = { 0: 'ligera', 1: 'normal', 2: 'alta' }[qp] || qp;
   const base = PRESETS[q] || PRESETS.normal;
   const num = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? +Q.get(k) : d);
   const str = (k, d) => (ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) : d);
   const flag = (k, d) => !!(ov[k] !== undefined ? ov[k] : Q.has(k) ? Q.get(k) !== '0' : d);
   const bench = !!Q.get('bench');
-  const scene = str('scene', 'presa'), pis = scene === 'piscina', cos = scene === 'costa', pp = PIS[q] || PIS.normal, cp = COS[q] || COS.normal;   // piscina = vaso (Fase 3); la piscina de la Fase 0-2 pasa a ser ?scene=tanque
+  const esc = str('scene', 'presa'), scene = esc === 'mar' || esc === 'rocas' ? 'costa' : esc, pis = scene === 'piscina', cos = scene === 'costa', pp = PIS[q] || PIS.normal, cp = COS[q] || COS.normal;   // piscina = vaso (Fase 3); la piscina de la Fase 0-2 pasa a ser ?scene=tanque
   const gx = num('gx', pis ? pp.gx : cos ? cp.gx : base.gx), gy = num('gy', pis ? pp.gy : cos ? cp.gy : base.gy), gz = num('gz', pis ? pp.gz : cos ? cp.gz : base.gz), ppc = num('ppc', 8), depth = num('depth', pp.depth);
   // caja de agua inicial: ?bx= ?by= (celdas; la profundidad en z llena el tanque); 'reposo' = agua quieta llenando todo el fondo. Si no se da ?n, n = bx·by·bz·ppc
   let bx = num('bx', 0), by = num('by', 0), n = num('n', base.n);
@@ -126,9 +163,11 @@ function mkCfg(ov = {}) {
   if (pis) { vaso = vasoGeom(gx, gy, gz, depth, ppc, pp.free); n = vaso.cells * ppc; }   // n sale de la geometría: ppc partículas por celda de agua
   let coast = null;
   if (cos) {
-    const wl = num('wl', cp.wl), hw = num('hw', cp.hw), per = num('per', 1.5 * Math.sqrt((wl - 2) / 13)), sig = num('sig', 0.8);   // wl: nivel del agua (celda), hw: altura de ola (celdas; 0 = sin olas), per: periodo (s), sig: esponja (1/s)
+    const wl = num('wl', cp.wl), hw = num('hw', PIDE.swell === undefined ? cp.hw : Math.min(6, cp.hw * PIDE.swell)), per = num('per', 1.5 * Math.sqrt((wl - 2) / 13)), sig = num('sig', 0.8);   // wl: nivel del agua (celda), hw: altura de ola (celdas; 0 = sin olas), per: periodo (s), sig: esponja (1/s)
     coast = coastGeom(gx, gy, gz, wl, ppc, { hw, per, sig, mono: flag('mono', false), piston: flag('piston', false), relRate: num('rel', 40) }); n = coast.cells * ppc;   // Fase 5: por defecto, campo direccional + zona de relajación; ?mono=1 una sola onda, ?piston=1 pistón clásico
   }
+  const lluvia = { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000, enorme: 12000 }[q] ?? 5000, rain = num('rain', lluvia);
+  const espuma = cos ? 1.2 : pis ? 1.3 : 1;
   return {
     q, gx, gy, gz, n, bx, by, ppc, vaso, coast, depth,
     px: num('px', 0), py: num('py', 0), vx: num('vx', 0), vy: num('vy', 0), olaT: Q.has('ola') ? +Q.get('ola') : null,   // estado inicial del vaso y arranque de la ola (s) para pruebas reproducibles
@@ -136,13 +175,13 @@ function mkCfg(ov = {}) {
     iters: num('iters', base.iters), scale: num('scale', base.scale), blur: num('blur', base.blur), td: num('td', base.td), tk: num('tk', base.tk),
     W: num('w', bench ? 1600 : Math.min(2560, Math.round(innerWidth * devicePixelRatio))),
     H: num('h', bench ? 1000 : Math.min(1600, Math.round(innerHeight * devicePixelRatio))),
-    rain: num('rain', { ligera: 2500, normal: 5000, alta: 9000, ultra: 16000, enorme: 12000 }[q] ?? 5000),      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia)
+    rain: rain === 1 && !bench ? lluvia : rain,      // Fase 5: estrías de lluvia con tormenta (0 = sin lluvia, 1 = las normales)
     az: num('az', pis ? 28 : cos ? -72 : 35), el: num('el', pis ? 26 : cos ? 13 : 22), light: str('light', 'dia'), dz: num('dz', pis ? 1.15 : cos ? 1.5 : 1), envs: num('envs', { ligera: 0.35, normal: 0.4, alta: 0.5, ultra: 1.0, enorme: 0.5 }[q] ?? 0.5),
     bil: flag('bil', FINAL.bil), rad: num('rad', FINAL.rad),   // reescalado bilateral de la profundidad en el sombreado; radio de las partículas (celdas)
     jit: num('jit', FINAL.jit), sr: num('sr', FINAL.sr),   // sr: sigma de rango (profundidad, celdas) del filtro bilateral
     kd: num('kd', FINAL.kd),   // corrección de densidad (1/s; 0 = sin corrección)
     refl: num('refl', 1),   // Fase 6 (paso 2): reflejo de las nubes en el agua (0 = cielo liso)
-    foam: num('foam', cos ? 1.2 : pis ? 1.3 : 1), foamT: num('foamT', cos ? 5 : pis ? 5 : 4), fk: num('fk', cos ? 0.5 : pis ? 0.6 : 0.5), fth: num('fth', cos ? 3 : pis ? 3.5 : 4),   // Fase 6: espuma por partícula (0 = apagada), vida de la espuma en la superficie (s), opacidad por unidad de grosor de espuma y aceleración (en g) donde empieza a nacer; costa y piscina: más espuma
+    foam: ov.foam === undefined && PIDE.foam !== undefined ? espuma * PIDE.foam : num('foam', espuma), foamT: num('foamT', cos ? 5 : pis ? 5 : 4), fk: num('fk', cos ? 0.5 : pis ? 0.6 : 0.5), fth: num('fth', cos ? 3 : pis ? 3.5 : 4),   // Fase 6: espuma por partícula (0 = apagada), vida de la espuma en la superficie (s), opacidad por unidad de grosor de espuma y aceleración (en g) donde empieza a nacer; costa y piscina: más espuma
     scene, v0: num('v0', 28),   // v0: velocidad inicial en x de la piscina (0 = agua en reposo)
     shuffle: ov.shuffle !== undefined ? ov.shuffle : Q.get('shuffle') !== '0',
     t: Q.has('t') ? +Q.get('t') : null,
@@ -1562,9 +1601,9 @@ const PL = {};   // pipelines
 const OUTFMT = 'rgba8unorm';
 
 async function init() {
-  if (!navigator.gpu) throw new Error('Este navegador no tiene WebGPU (navigator.gpu). Usa Edge o Chrome recientes.');
+  if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU (navigator.gpu). Usa Edge o Chrome recientes.'), { sinGPU: true });
   adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) throw new Error('No hay adaptador WebGPU.');
+  if (!adapter) throw Object.assign(new Error('No hay adaptador WebGPU.'), { sinGPU: true });
   const feats = ['timestamp-query'].filter(f => adapter.features.has(f));
   // Costa enorme: más de 1,6 M partículas (80 B cada una) no caben en el máximo por defecto de un buffer de almacenamiento (128 MiB); se pide a la GPU lo que ofrezca, hasta 1 GiB
   const LIM = 1 << 30, lim = {};
@@ -2669,12 +2708,17 @@ async function view() {
   ctx.configure({ device: dev, format: canvasFormat, alphaMode: 'opaque' });
   // ---- ratón y menú ----
   // modos al arrastrar: cámara (orbitar), tocar el agua (fuerza del ratón sobre el fluido), mover la piscina (agarrarla: muelle amortiguado, soltarla en movimiento la lanza). Clic derecho siempre orbita; rueda y pellizco: zoom
-  const mode = { m: cfg.scene === 'presa' ? 'touch' : 'cam' };
+  const mode = MODO; mode.m = PIDE.mode && (PIDE.mode !== 'move' || cfg.scene === 'piscina') ? PIDE.mode : cfg.scene === 'presa' ? 'touch' : 'cam';
   let drag = null, pinch = 0; const ptrs = new Map();
   const setM = (e, b) => { const r = cv.getBoundingClientRect(); O.mouse.u = (e.clientX - r.left) / r.width; O.mouse.v = (e.clientY - r.top) / r.height; O.mouse.x = O.mouse.u * cfg.W; O.mouse.y = O.mouse.v * cfg.H; O.mouse.on = mode.m === 'touch' && !(drag && drag.orbit) ? 1 : 0; if (b !== undefined) O.mouse.b = O.mouse.on ? b : 0; };
   const grab = () => { const p = S.pis; if (!p) return; const t = mouseWorld(); if (!t || p.ola) return; p.grab = true; p.off = [p.P[0] - t[0], p.P[1] - t[1]]; p.tgt = [p.P[0], p.P[1]]; };
   const drop = () => { if (S.pis) S.pis.grab = false; };
   const clampOrb = () => { const o = S.orb; o.el = Math.min(1.45, Math.max(0.04, o.el)); o.dist = Math.min(2.4 * o.dist0, Math.max(0.45 * o.dist0, o.dist)); };
+  {   // cámara que llega de otra versión: el mismo giro y acercamiento respecto a la de partida (?az= ?el= ?dz= mandan)
+    const o = S.orb, c0 = CAM0[comun()], c = PIDE.cam; orb0 = { ...o };
+    if (c && c0 && !['az', 'el', 'dz'].some(k => Q.has(k))) { o.az += c[0] - c0[0]; o.el += c[1] - c0[1]; o.dist *= c[2] / c0[2]; clampOrb(); applyCam(); }
+    orbIni = orbKey();
+  }
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);
@@ -2688,24 +2732,25 @@ async function view() {
     setM(e);
     if (drag && drag.orbit) { S.orb.az -= (e.clientX - drag.x) * 0.006; S.orb.el += (e.clientY - drag.y) * 0.005; drag.x = e.clientX; drag.y = e.clientY; clampOrb(); applyCam(); }
   });
-  const up = e => { ptrs.delete(e.pointerId); pinch = 0; setM(e, 0); drop(); drag = null; };
+  const up = e => { ptrs.delete(e.pointerId); pinch = 0; setM(e, 0); drop(); drag = null; Versiones.cambia(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { O.mouse.on = 0; O.mouse.b = 0; });
-  cv.addEventListener('wheel', e => { e.preventDefault(); S.orb.dist *= Math.exp(e.deltaY * 0.0012); clampOrb(); applyCam(); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); S.orb.dist *= Math.exp(e.deltaY * 0.0012); clampOrb(); applyCam(); Versiones.cambia(); }, { passive: false });
   O.ola = () => { if (S.pis) { if (!S.pis.ola) S.pis.ola = { t: 0 }; } else if (cfg.coast) cfg.coast.boost = S.steps * SIM.dt; };
   addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'g' || e.key === 'G') O.ola(); if (e.key === 'r' || e.key === 'R') location.reload(); });
   {   // panel
     const $$ = q => [...document.querySelectorAll(q)], K = cfg.coast, pis = cfg.scene === 'piscina';
-    const go = patch => { const u = new URL(location.pathname, location.href); for (const k of ['q', 'light', 'hud']) if (Q.has(k)) u.searchParams.set(k, Q.get(k)); u.searchParams.set('q', cfg.q); u.searchParams.set('light', cfg.light); for (const [k, v] of Object.entries(patch)) u.searchParams.set(k, v); location.href = u.href; };
     const press = (sel, key, val) => $$(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === val));
     press('#scenes button', 's', cfg.scene); press('#lights button', 'l', cfg.light); press('#modes button', 'm', mode.m);
-    $$('#scenes button').forEach(b => b.onclick = () => go({ scene: b.dataset.s }));
-    $$('#lights button').forEach(b => b.onclick = () => { cfg.light = b.dataset.l; press('#lights button', 'l', cfg.light); const u = new URL(location.href); u.searchParams.set('light', cfg.light); history.replaceState(null, '', u.href); });
-    $$('#modes button').forEach(b => b.onclick = () => { mode.m = b.dataset.m; press('#modes button', 'm', mode.m); O.mouse.on = 0; });
+    $$('#scenes button').forEach(b => b.onclick = () => irA({ scene: b.dataset.s }));
+    $$('#lights button').forEach(b => b.onclick = () => { cfg.light = b.dataset.l; press('#lights button', 'l', cfg.light); Versiones.cambia(); });
+    $$('#modes button').forEach(b => b.onclick = () => { mode.m = b.dataset.m; press('#modes button', 'm', mode.m); O.mouse.on = 0; Versiones.cambia(); });
     $('bmove').style.display = pis ? '' : 'none'; $('bwave').style.display = cfg.scene === 'presa' ? 'none' : ''; $('costaCtl').style.display = K ? '' : 'none';
     $('bwave').onclick = () => O.ola(); $('breset').onclick = () => location.reload();
-    $('qual').value = cfg.q; $('qual').onchange = e => go({ q: e.target.value });
-    if (K) { const hw = $('hw'), lab = () => { $('hwv').textContent = K.hw.toFixed(1).replace('.', ',') + ' celdas'; }; hw.value = K.hw; lab(); hw.oninput = () => { K.hw = +hw.value; K.S = K.hw / K.tr; lab(); }; }
+    $('qual').value = cfg.q; $('qual').onchange = e => irA({ q: { ligera: 0, normal: 1, alta: 2 }[e.target.value] ?? e.target.value });
+    if (K) { const hw = $('hw'), lab = () => { $('hwv').textContent = K.hw.toFixed(1).replace('.', ',') + ' celdas'; }; hw.value = K.hw; lab(); hw.oninput = () => { K.hw = +hw.value; K.S = K.hw / K.tr; lab(); olasTocadas = true;
+      const u = new URL(location.href); if (u.searchParams.has('hw')) { u.searchParams.delete('hw'); history.replaceState(null, '', u.href); }   // ?hw= (pruebas) taparía el valor nuevo
+      Versiones.cambia(); }; }
     $('help').innerHTML = { presa: 'Arrastra para empujar el agua y pulsa para golpearla. Clic derecho o «Cámara»: girar; rueda: zoom.', piscina: 'Arrastra para empujar el agua; «Mover piscina»: arrástrala para agitarla y suéltala en movimiento para lanzarla. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.',
       costa: 'Una zona de relajación con oleaje direccional (fondo + viento) genera olas que remontan el talud y rompen contra los farallones y el acantilado. Arrastra para mirar alrededor; rueda: zoom. <kbd>G</kbd> ola gigante · <kbd>R</kbd> reiniciar.' }[cfg.scene] || '';
   }
@@ -2731,7 +2776,7 @@ async function view() {
         if (dyn.trying) { dyn.trying = false; dyn.hold = Math.min(dyn.hold * 2, 60); }     // la subida de resolución no cabe: espera el doble antes de reintentar
         dyn.slow = 0;
         if (dyn.lvl < RS.length - 1) { setLvl(dyn.lvl + 1); dyn.skip = 1; }
-        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') location.href = urlq(cfg.q === 'enorme' ? 'alta' : cfg.q === 'ultra' ? 'alta' : cfg.q === 'alta' ? 'normal' : 'ligera');   // último recurso: bajar de calidad (reinicia la escena)
+        else if (++dyn.atMin >= 5 && cfg.q !== 'ligera' && Q.get('autoq') !== '0') irA({ q: cfg.q === 'enorme' ? 'alta' : cfg.q === 'ultra' ? 'alta' : cfg.q === 'alta' ? 'normal' : 'ligera' });   // último recurso: bajar de calidad (reinicia la escena). Con el nombre y no el número: que a esta versión le cueste no baja la calidad de las otras
       }
     } else if (fast) {
       dyn.slow = 0; dyn.atMin = 0; dyn.fast++;
@@ -2779,6 +2824,7 @@ async function view() {
 }
 
 /* ---------------- arranque ---------------- */
+if (!Q.get('bench')) Versiones.montar('realista', ajustes);     // antes de init(): sin WebGPU el selector es la salida
 (async () => {
   try {
     await init();
@@ -2814,7 +2860,10 @@ async function view() {
     } else {
       await view();
     }
-  } catch (e) { logErr(e && e.stack || e); $('hud').textContent = 'Error: ' + (e.message || e); }
+  } catch (e) {
+    if (e && e.sinGPU && !Q.get('bench')) { O.errors.push(e.message); $('aviso').hidden = false; $('panel').style.display = 'none'; }
+    else logErr(e && e.stack || e);
+    $('hud').textContent = 'Error: ' + (e.message || e); }
   O.done = true;
 })();
 </script>

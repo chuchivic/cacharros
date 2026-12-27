@@ -7,7 +7,7 @@ El [Oleaje](../oleaje/) hecho de cubitos: mar abierto, una costa con rocas y una
 - **Mar abierto y rocas**: columnas de voxels que suben y bajan de cubo en cubo con las olas de `oleaje` (mar de fondo, mar de viento y aguas someras, con los mismos números). Cerca de la cámara los cubos son pequeños y se doblan de tamaño en seis niveles hasta el horizonte. Las olas que rompen en la roca sueltan cubitos.
 - **Piscina**: miles de cubitos sueltos que se comportan como agua (fluido FLIP/PIC, en el procesador). El viento y la lluvia empujan los de arriba.
 - **Sólo en la piscina**: terremoto, salto, remolino, géiser, inclinar al arrastrar, cinco maneras de empezar (calma, presa, doble presa, gota gigante y torre), colores, gravedad, salpicadura y tamaño del voxel.
-- **Versiones**: el selector «Malla · Voxels» lleva la escena y los ajustes a la otra versión en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
+- **Versiones**: el selector «Malla · Voxels · Realista» lleva la escena y los ajustes a las otras versiones en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
 - **Teclado**: 1, 2 y 3 cambian de escena · O ola gigante · L lluvia · M sonido. En la piscina, WASD o flechas empujan · Espacio agita · Q terremoto · P pausa · R reinicia.
 
 ## Para que vaya fluido

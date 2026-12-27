@@ -5,12 +5,12 @@
 // En cada página:   const P = Versiones.leer();                 → lo que pide la dirección, ya validado (lo que falta no está)
 //                   Versiones.montar('malla', () => ajustes);   → al terminar de cargar; los ajustes a null no se escriben
 //                   Versiones.cambia();                         → cada vez que cambie algo
+//                   Versiones.texto(valor)                      → un ajuste tal como se escribe en la dirección
 const Versiones = (() => {
   const LISTA = [
     { id: 'malla', nombre: 'Malla', carpeta: 'oleaje' },
-    { id: 'voxels', nombre: 'Voxels', carpeta: 'piscina-voxels' }
-    // la tercera entra con esta línea, cuando oleaje-realista entienda los mismos parámetros:
-    // { id: 'realista', nombre: 'Realista', carpeta: 'oleaje-realista' }
+    { id: 'voxels', nombre: 'Voxels', carpeta: 'piscina-voxels' },
+    { id: 'realista', nombre: 'Realista', carpeta: 'oleaje-realista' }
   ];
   const uno = (...v) => t => v.includes(t) ? t : undefined;
   const num = (a, b) => t => t !== '' && isFinite(+t) ? Math.min(b, Math.max(a, +t)) : undefined;
@@ -31,6 +31,7 @@ const Versiones = (() => {
   }
   const enlaza = () => enlaces.forEach(([a, v]) => { a.href = '../' + v.carpeta + '/' + busqueda(); });
   return {
+    texto,
     leer() {
       const q = new URLSearchParams(location.search), r = {};
       for (const k in PARAMS) { const v = q.has(k) ? PARAMS[k](q.get(k)) : undefined; if (v !== undefined) r[k] = v; }
