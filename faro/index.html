@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="La sala alta de un faro, al anochecer y con temporal. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#2a3644">
+<title>Faro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a3644'/%3E%3Cpath d='M16 9 2 4v10z' fill='%23e9c98a' opacity='.75'/%3E%3Cpath d='M13 12h6l2 17H11z' fill='%23d9d5c8'/%3E%3Cpath d='M13 7h6v4h-6z' fill='%23e9c98a'/%3E%3C/svg%3E">
+<meta property="og:title" content="Faro">
+<meta property="og:description" content="Una roca en mitad del mar, al anochecer y con temporal. No vendrá nadie.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/faro.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Interior de la sala de un faro, con el mar por la ventana"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>Faro</h1>
+  <p class="lema">Una roca en mitad del mar, al anochecer y con temporal. No vendrá nadie.</p>
+  <div class="modos">
+    <button type="button" data-modo="sentado" disabled><b>Sentado</b><span>En la silla del farero, junto a la ventana, con todo a mano.</span></button>
+    <button type="button" data-modo="pie" disabled><b>De pie</b><span>Andas por la sala. Conviene tener 2&nbsp;×&nbsp;2&nbsp;m libres.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Lo que hay a mano se puede tocar. El agarre coge la ventana por la manilla, la taza y el cuaderno; el gatillo pasa sus hojas, gira los mandos de la radio y la ruedecilla del quinqué. A o X te devuelve a tu sitio. La palanca hacia los lados gira la vista. De pie, palanca hacia delante para señalar un punto del suelo; al soltarla, vas.</p>
+  <p class="ayuda en-pantalla">Sin gafas: arrastra para mirar, muévete con WASD o las flechas, V abre y cierra la ventana, Q enciende y apaga el quinqué, E y Z pasan las hojas del cuaderno, J y K mueven el dial de la radio y P la apaga, R te devuelve a tu sitio, 1 y 2 cambian de modo y Esc vuelve aquí.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+  <div class="barra" aria-hidden="true"><i id="avance"></i></div>
+</main>
+<noscript><p id="sin-js">Hace falta JavaScript para encender el faro.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -95,6 +95,7 @@ Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, si
 |---|---|
 | [Viernes, 15:00](https://chuchivic.github.io/cacharros/viernes-a-las-tres/) ([código](viernes-a-las-tres/)) | Sales de trabajar un viernes por la fachada del rascacielos, sentado en tu silla de oficina, a casi 300 km/h. |
 | [Parquesol, a pie](https://chuchivic.github.io/cacharros/parquesol/) ([código](parquesol/)) | Un barrio de Valladolid a tamaño real, levantado con datos abiertos. Se recorre a pie o, hecho un gigante, como una maqueta. |
+| [Faro](https://chuchivic.github.io/cacharros/faro/) ([código](faro/)) | La sala alta de un faro en mitad del mar, con temporal, mientras cae la noche. Se abre la ventana, se busca voz en la radio y se lee el cuaderno, sentado o de pie. |
 
 ## Versiones de Oleaje
 
