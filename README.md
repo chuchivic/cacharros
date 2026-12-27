@@ -219,7 +219,7 @@ Se prueba A. Si falla, se hace B. C queda siempre como red: si la sesión se cie
 
 **Pasos**
 
-1. **Prueba en las gafas.** Dos páginas mínimas que se enlazan, para saber si vale A y si el sonido arranca solo al llegar. *Hecho cuando* se sabe qué camino se toma.
+1. **Prueba en las gafas.** Está en [`virtual/prueba/`](https://chuchivic.github.io/cacharros/virtual/prueba/) ([código](virtual/prueba/)), sin enlazar desde la portada: dos salas mínimas que prueban A y B, y dicen si el sonido arranca al llegar. Probada con emulador; falta en las gafas. *Hecho cuando* se sabe qué camino se toma.
 2. **La red (C).** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». Sirve pase lo que pase con el paso 1. *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
 3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho cuando* se va de una a otra y se vuelve sin quitarse las gafas y sin tirones.
 4. **En las ocho.** Doce campanadas, Susto, No te muevas, Último aviso y Surco; Parquesol al final, porque ya usa B e Y: el toque corto seguirá haciendo lo de ahora, al soltar. *Hecho cuando* el gesto es el mismo en todas.
