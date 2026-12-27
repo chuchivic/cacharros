@@ -184,3 +184,19 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
 En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
+
+## Licencia
+
+Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
+
+Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y las tipografías suelen llevar su licencia al lado (en `vendor/`, `lib/` o `fuentes/`) o en la propia cabecera. Además:
+
+| Qué | De quién | Licencia |
+|---|---|---|
+| Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
+| Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
+| Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
+| Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |
+| Nadie: `modelo/interpretacion.bin` | Vídeos de Intel y *Tears of Steel*, de Blender Foundation, adaptados | CC BY 4.0 y CC BY 3.0 |
+
+El detalle está en el README de cada demo. Las marcas y los productos recreados son de sus dueños.
