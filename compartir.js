@@ -2,19 +2,24 @@
 // <script src="../compartir.js" defer data-en="#final"></script>
 // data-en: dónde va (uno o varios selectores). data-como="despues": detrás de ese elemento en vez de dentro.
 // data-frase: si lleva el atributo, con su línea de «¿Te ha gustado?». data-nombre: cómo se llama, si no vale el título.
+// La frase que acompaña al enlace está en frases.js; data-texto la cambia y, si falta, vale la descripción de la página.
 // data-corto: donde no cabe, solo «Compartir» y sin ocupar todo el ancho.
 // En el móvil abre el menú del sistema; en el ordenador copia el enlace. No carga ni envía nada.
 (() => {
 const yo = document.currentScript.dataset, en = yo.en, despues = yo.como === 'despues', frase = 'frase' in yo, corto = 'corto' in yo;
 if (!en) return;
 const nombre = () => yo.nombre || document.title.split(/\s[·|–—]\s/)[0];
+const carpeta = location.pathname.replace(/[^/]*$/, '').split('/').filter(Boolean).pop();
+// Las frases están en frases.js, junto a este archivo; si no llegan, vale la descripción de la página
+if (!window.FRASES) { const f = document.createElement('script'); f.src = new URL('frases.js', document.currentScript.src); document.head.append(f); }
+const texto = () => yo.texto || window.FRASES?.[carpeta] || document.querySelector('meta[name="description"]')?.content || '';
 const icono = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 15V4M8 7.5 12 3.5l4 4M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>';
 // Los estilos, uno a uno: así valen también donde la política de seguridad no deja estilos sueltos. La letra y el color son los de cada página
 const estilo = (el, v) => Object.assign(el.style, v);
 async function manda(dice) {
-  const u = new URL(location); u.searchParams.delete('giro'); const url = u.href;
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); const antes = dice.textContent; dice.textContent = 'Enlace copiado'; setTimeout(() => { dice.textContent = antes; }, 2200); } catch { prompt('Copia el enlace:', url); } }
+  const u = new URL(location); u.searchParams.delete('giro'); const url = u.href, text = texto();
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, text, url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text ? `${text}\n${url}` : url); const antes = dice.textContent; dice.textContent = 'Copiado'; setTimeout(() => { dice.textContent = antes; }, 2200); } catch { prompt('Copia el enlace:', url); } }
 const hazBloque = () => {
   const caja = document.createElement('div'), b = document.createElement('button'), dice = document.createElement('span');
   caja.className = 'comparte-fin keep';   // keep: los paneles plegables no lo esconden

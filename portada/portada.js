@@ -205,9 +205,9 @@ $('.abrir', palma).addEventListener('click', e => { if (!(e.ctrlKey || e.metaKey
 const repone = b => { clearTimeout(b.vuelta); b.textContent = 'Compartir'; };
 async function comparte(boton, datos) {
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(datos); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(datos.url); boton.textContent = 'Enlace copiado'; boton.vuelta = setTimeout(repone, 2500, boton); } catch { prompt('Copia el enlace:', datos.url); } }
-$('#compartir').addEventListener('click', e => comparte(e.currentTarget, { title: 'Cacharros', text: 'Un cajón lleno de cacharros para tocar.', url: new URL('./', location).href }));
-$('#manda').addEventListener('click', e => { if (cogida) comparte(e.currentTarget, { title: cogida.d.nombre, text: `${cogida.d.nombre}. ${cogida.d.frase}`, url: cogida.d.url }); });
+  try { await navigator.clipboard.writeText(`${datos.text}\n${datos.url}`); boton.textContent = 'Copiado'; boton.vuelta = setTimeout(repone, 2500, boton); } catch { prompt('Copia el enlace:', datos.url); } }
+$('#compartir').addEventListener('click', e => comparte(e.currentTarget, { title: 'Cacharros', text: window.FRASES?.cacharros || 'Un cajón lleno de cacharros para tocar.', url: new URL('./', location).href }));
+$('#manda').addEventListener('click', e => { if (cogida) comparte(e.currentTarget, { title: cogida.d.nombre, text: window.FRASES?.[new URL(cogida.d.url, location).pathname.split('/').filter(Boolean).pop()] || `${cogida.d.nombre}. ${cogida.d.frase}`, url: cogida.d.url }); });
 
 // ── La balda: lo que ya has abierto ──
 const balda = $('.balda'), aviso = $('.aviso');
