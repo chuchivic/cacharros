@@ -6,7 +6,7 @@ html, body { height: 100%; overflow: hidden; background: var(--noche); color: va
 .listo #vista { opacity: 1; }
 .dentro #vista { cursor: grab; } .dentro #vista:active { cursor: grabbing; }
 
-#portada { position: fixed; z-index: 1; inset: 0; overflow: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 1.1rem; padding: clamp(1.25rem, 5vw, 4rem); background: linear-gradient(90deg, #131a22e0, #131a22a8 42%, #131a2200 78%); }
+#portada { position: fixed; z-index: 1; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; padding: clamp(1.25rem, 5vw, 4rem); background: linear-gradient(90deg, #131a22e0, #131a22a8 42%, #131a2200 78%); }
 #portada > :first-child { margin-top: auto; }
 h1 { font-size: clamp(3.4rem, 10vw, 6.5rem); font-weight: 400; line-height: .9; letter-spacing: -.02em; }
 .lema { max-width: 27ch; font-size: 1.3rem; line-height: 1.35; color: var(--bruma); }

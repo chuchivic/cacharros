@@ -217,7 +217,7 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 
 1. **Prueba en las gafas.** Hecha: vale cambiar de página.
 2. **La red.** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
-3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho cuando* se va de una a otra y se vuelve sin quitarse las gafas y sin tirones.
+3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Para otra experiencia: cargar `virtual/llega.js`, crear un `Siguiente` y añadir su objeto en `FORMAS` y `DEMOS`.
 4. **En las ocho.** Doce campanadas, Susto, No te muevas, Último aviso y Surco; Parquesol al final, porque ya usa B e Y: el toque corto seguirá haciendo lo de ahora, al soltar. *Hecho cuando* el gesto es el mismo en todas.
 5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.

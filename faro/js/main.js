@@ -1,7 +1,7 @@
 // Parámetros de la URL: ?fps panel de rendimiento · ?modo=sentado|pie entra directamente en pantalla · ?grande=5 la primera ola grande asoma a los 5 s · ?rayo=5 el primer relámpago cae a los 5 s · ?barco=5 el barco asoma a los 5 s de entrar · ?voz=5 la primera voz de la radio · ?calma=5 empieza a amainar (los tres, desde que se entra) · ?noche=20 se entra con 20 minutos de anochecer (de 0 a 30) · ?t=40 congela el tiempo (capturas) · ?tex=512 texturas más ligeras · ?escala=0.8 resolución en las gafas · ?hz=90 frecuencia de la pantalla, para ver cuánto margen queda
 import * as THREE from 'three';
 import { U, cielo } from './mundo.js';
-import { piezas, LAMPARA, RADIO, CUADERNO, VIDRIOS } from './sala.js';
+import { piezas, SALA, LAMPARA, RADIO, CUADERNO, VIDRIOS } from './sala.js';
 import { cargaLuz } from './luz.js';
 import { pintaTexturas } from './texturas.js';
 import { matInterior, geometria } from './interior.js';
@@ -28,6 +28,7 @@ import { Quinque } from './quinque.js';
 import { Barco } from './barco.js';
 import { Noche } from './noche.js';
 import { Vista, trocea } from './vista.js';
+import { Siguiente, viene, botonSeguir } from '../../virtual/siguiente.js';
 
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) && isFinite(+Q.get(k)) && Q.get(k) !== '' ? +Q.get(k) : d), $ = (s) => document.querySelector(s), FIJO = Q.has('t') ? num('t', 40) : null;
 const respira = () => new Promise((r) => setTimeout(r, 0));
@@ -53,14 +54,19 @@ async function arranca() {
   const suene = (fn) => { if (sonido?.ctx.state === 'running') fn(sonido); }; ventana.alSonar = (que, f) => suene((s) => s.hoja(que, f)); taza.alSonar = (que, f) => suene((s) => { s.situa('taza', taza.p); s.taza(que, f); }); cuaderno.alSonar = (que, f) => suene((s) => { s.situa('cuaderno', cuaderno.p); s.cuaderno(que, f); }); radio.alSonar = (que, f) => suene((s) => s.perilla(que, f)); radio.alHablar = (v) => suene((s) => s.habla(v)); quinque.alSonar = (que) => suene((s) => s.quinque(que)); temporal.alCaer = (r) => suene((s) => s.chasca(r.f));
   for (const c of [ventana, taza, cuaderno, radio, quinque]) c.alTocar = (L, v, s) => vibra.toque(L, v, s); huellas.alRozar = (L, v) => { if (v > 0.05) vibra.toque(L, 0.05 + 0.17 * v * (0.5 + 0.5 * Math.random()), 0.03); }; quinque.alMover = () => { efectos.pend.vx += 0.1; efectos.pend.vz += 0.06; };
   vibra.tocaAntes = (p, m) => ventana.toca(p, m); jugador.asoma = (p) => ventana.asoma(p);
-  function oido(si) { // el sonido sólo puede nacer de un gesto: el clic con el que se entra
+  let llegado = false; function oido(si) { // el sonido sólo puede nacer de un gesto: el clic con el que se entra
     suena = si; if (!si) { sonido?.ctx.suspend(); return; }
-    if (!sonido) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { addEventListener('pointerdown', () => { if (suena) oido(true); }, { once: true }); return; } sonido = new Sonido(new AudioContext({ latencyHint: 'interactive' })); }
+    if (!sonido) { if (!llegado && navigator.userActivation && !navigator.userActivation.hasBeenActive) { addEventListener('pointerdown', () => { if (suena) oido(true); }, { once: true }); return; } sonido = new Sonido(new AudioContext({ latencyHint: 'interactive' })); }
     sonido.ctx.resume();
   }
   document.addEventListener('visibilitychange', () => { if (!renderer.xr.isPresenting && suena) document.hidden ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.coloca();
 
+  // los objetos para ir a otra experiencia: manteniendo B o Y o, sin mandos, el índice en la muñeca izquierda mientras se mira
+  const sig = new Siguiente({ yo: 'faro', padre: escena, luz: 0.8, vibra: (i, f, ms) => { const g = manos.lados[i].fuente?.gamepad, m = g?.hapticActuators?.[0] ?? g?.vibrationActuator; m?.pulse?.(Math.min(1, f), ms)?.catch?.(() => {}); }, alIr: () => { sonido?.final.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return jugador.fundido.a_(1, 0.5); },
+    cabe: (p) => { const m = SALA.medio - 0.3; p.x = Math.min(m, Math.max(-m, p.x)); p.z = Math.min(m, Math.max(-m, p.z)); const s = Math.abs(p.x) + Math.abs(p.z), tope = SALA.medio + SALA.lado - 0.42; if (s > tope) { p.x *= tope / s; p.z *= tope / s; } } });
+  const jM = new THREE.Vector3(), jD = new THREE.Vector3(), munecaTocada = (L) => { const O = manos.lado('left'), d = L.dedos.joints?.['index-finger-tip'], w = O?.dedos.joints?.wrist; if (L.fuente.handedness !== 'right' || !O?.fuente?.hand || !d?.visible || !w?.visible) return false; d.getWorldPosition(jD); w.getWorldPosition(jM); return jD.distanceTo(jM) < 0.055 && jM.sub(jugador.cabeza).normalize().dot(jugador.frente) > 0.8; };
+  const aMano = () => manos.lados.flatMap((L, i) => (!L.malla || !L.malla.visible ? [] : [{ id: i, agarre: L.agarre, punto: manos.hueco(L, jM).toArray(), aprieta: L.aprieta && !L.cogida, boton: !L.fuente.hand && !!L.fuente.gamepad?.buttons[5]?.pressed, muneca: !!L.fuente.hand && munecaTocada(L), sinMandos: !!L.fuente.hand }])); agarres.veda = (L) => sig.ocupa(manos.lados.indexOf(L));
   let t = FIJO ?? 0, ant = 0; const luzLlama = new THREE.Vector3(), mira = { cabeza: jugador.cabeza, frente: jugador.frente, sentado: true };
   function mundo(dt) {
     if (FIJO === null) t += dt; U.uT.value = t; temporal.ojo = 2 - Math.min(1, quinque.luz); temporal.actualiza(t, 0.05 + (sonido?.tarda ?? 0), dt); noche.actualiza(t); oleada.mar = temporal.mar; mueveMar(t, temporal.mar); oleada.actualiza(t, PREPARA + (sonido?.tarda ?? 0));
@@ -83,7 +89,7 @@ async function arranca() {
   }
   renderer.setAnimationLoop((ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), dt = Math.min(0.1, ms / 1000);
-    manos.actualiza(dt); agarres.actualiza(); mundo(dt); agarres.acopla(dt); jugador.actualiza(dt, manos); if (renderer.xr.isPresenting) vibra.actualiza(dt, t, oleada.visto, temporal.trueno, temporal.lluvia * (0.4 + 0.6 * temporal.racha)); escritorio.actualiza(dt); pinta(); if (suena && sonido) { const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camara; arriba.setFromMatrixColumn(c.matrixWorld, 1); sonido.oye(ojo, frente, arriba); sonido.actualiza(t, oleada.altura(t), dt, { racha: temporal.racha, lluvia: temporal.lluvia, abierta: ventana.abierta, aire: ventana.aire, papel: cuaderno.ruido, clima: temporal.clima, mar: temporal.mar, radio, roce: huellas.roce }); sonido.posada = taza.estado === 'quieto'; if (cuaderno.estado !== 'quieto') sonido.situa('cuaderno', cuaderno.p); if (taza.estado !== 'quieto') sonido.situa('taza', taza.p); } medidor?.cuadro(ms, performance.now() - c0);
+    manos.actualiza(dt); if (renderer.xr.isPresenting && jugador.pendiente <= 0) sig.actualiza(dt, aMano(), jugador.cabeza, jugador.frente); agarres.actualiza(); mundo(dt); agarres.acopla(dt); jugador.actualiza(dt, manos); if (renderer.xr.isPresenting) vibra.actualiza(dt, t, oleada.visto, temporal.trueno, temporal.lluvia * (0.4 + 0.6 * temporal.racha)); escritorio.actualiza(dt); pinta(); if (suena && sonido) { const c = renderer.xr.isPresenting ? renderer.xr.getCamera() : camara; arriba.setFromMatrixColumn(c.matrixWorld, 1); sonido.oye(ojo, frente, arriba); sonido.actualiza(t, oleada.altura(t), dt, { racha: temporal.racha, lluvia: temporal.lluvia, abierta: ventana.abierta, aire: ventana.aire, papel: cuaderno.ruido, clima: temporal.clima, mar: temporal.mar, radio, roce: huellas.roce }); sonido.posada = taza.estado === 'quieto'; if (cuaderno.estado !== 'quieto') sonido.situa('cuaderno', cuaderno.p); if (taza.estado !== 'quieto') sonido.situa('taza', taza.p); } medidor?.cuadro(ms, performance.now() - c0);
   });
 
   // todo compilado antes de abrir la puerta: lo que se compila a media sesión es un tirón
@@ -93,13 +99,13 @@ async function arranca() {
   const portada = $('#portada'), hayVR = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); let entrando = false;
   const empieza = () => { barco.sesion(t); noche.sesion(t); efectos.calienta = lluvia.calienta = 1; if (Q.has('voz')) radio.sig = t + num('voz', 0); if (Q.has('calma')) temporal.gira = t + num('calma', 0); };
   function enPantalla(modo) { oido(true); empieza(); jugador.ponModo(modo); escritorio.activo = true; portada.hidden = true; document.body.classList.add('dentro'); lienzo.focus(); }
-  function aPortada() { oido(false); noche.sesion(null); escritorio.activo = false; portada.hidden = false; document.body.classList.remove('dentro'); jugador.ponModo('sentado'); encaja(); }
+  function aPortada() { sig.guarda(true); oido(false); noche.sesion(null); escritorio.activo = false; portada.hidden = false; document.body.classList.remove('dentro'); jugador.ponModo('sentado'); encaja(); }
   async function enGafas(modo) {
-    if (entrando) return; entrando = true; aviso(''); oido(true); // antes de cualquier espera, mientras dura el gesto
+    if (entrando) return false; entrando = true; aviso(''); oido(true); // antes de cualquier espera, mientras dura el gesto
     try {
-      const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers', 'hand-tracking'] }); jugador.modo = modo; s.addEventListener('end', aPortada); s.addEventListener('visibilitychange', () => { if (suena) s.visibilityState === 'hidden' ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
-      await renderer.xr.setSession(s); empieza(); const hz = num('hz', 72); if ([...(s.supportedFrameRates ?? [])].includes(hz)) s.updateTargetFrameRate(hz).catch(() => {}); portada.hidden = true;
-    } catch (e) { console.warn(e); oido(false); aviso(`No se ha podido entrar en las gafas: ${e.message}`); } finally { entrando = false; }
+      const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['layers', 'hand-tracking'] }); jugador.modo = modo; s.addEventListener('end', aPortada); s.addEventListener('select', () => { if (suena && sonido?.ctx.state !== 'running') sonido?.ctx.resume(); }, { once: true }); s.addEventListener('visibilitychange', () => { if (suena) s.visibilityState === 'hidden' ? sonido?.ctx.suspend() : sonido?.ctx.resume(); });
+      await renderer.xr.setSession(s); empieza(); const hz = num('hz', 72); if ([...(s.supportedFrameRates ?? [])].includes(hz)) s.updateTargetFrameRate(hz).catch(() => {}); portada.hidden = true; return true;
+    } catch (e) { console.warn(e); oido(false); aviso(`No se ha podido entrar en las gafas: ${e.message}`); return false; } finally { entrando = false; }
   }
   for (const b of document.querySelectorAll('[data-modo]')) { b.disabled = false; b.addEventListener('click', () => (hayVR ? enGafas : enPantalla)(b.dataset.modo)); }
   $('#sin-gafas').hidden = !hayVR; $('#sin-gafas').addEventListener('click', () => enPantalla('pie')); document.body.dataset.vr = hayVR ? 'si' : isSecureContext ? 'no' : 'inseguro';
@@ -109,7 +115,8 @@ async function arranca() {
   };
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && escritorio.activo) aPortada(); if (!escritorio.activo || e.repeat || e.ctrlKey || e.metaKey) return; TECLAS[e.code]?.(); });
   document.body.classList.add('listo'); if (medidor) medidor.carga = Math.round(performance.now()); avance.style.transform = 'scaleX(1)'; if (Q.has('modo')) enPantalla(Q.get('modo') === 'pie' ? 'pie' : 'sentado');
-  window.__faro = { THREE, renderer, escena, camara, jugador, manos, medidor, U, M, enGafas, oleada, efectos, vibra, temporal, ventana, lluvia, cuaderno, taza, radio, quinque, barco, noche, sombras, huellas, agarres, diario, vista, get sonido() { return sonido; }, listo: true, pinta, avanza: (s, h = 1 / 72) => { for (let q = 0; q < s; q += h) { mundo(h); lluvia.pinta(renderer); } }, pon: (x) => { t = x; mundo(0); } };
+  if (hayVR && await viene('faro')) { llegado = true; if (!await enGafas('sentado')) { aviso(''); botonSeguir(() => enGafas('sentado')); } } // quien llega de otra sigue dentro, sentado
+  window.__faro = { THREE, renderer, escena, camara, jugador, manos, medidor, U, M, enGafas, oleada, efectos, vibra, temporal, ventana, lluvia, cuaderno, taza, radio, quinque, barco, noche, sombras, huellas, agarres, sig, diario, vista, get sonido() { return sonido; }, listo: true, pinta, avanza: (s, h = 1 / 72) => { for (let q = 0; q < s; q += h) { mundo(h); lluvia.pinta(renderer); } }, pon: (x) => { t = x; mundo(0); } };
 }
 function aviso(x) { $('#aviso').textContent = x; }
 arranca().catch((e) => { console.error(e); aviso(/webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él no hay faro.' : `Algo ha fallado al preparar la sala: ${e.message}`); });

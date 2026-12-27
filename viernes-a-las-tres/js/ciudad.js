@@ -56,7 +56,7 @@ export function ciudad() {
 
 /** Suelo y mar: un solo plano. La orilla es una línea ondulada en COSTA. */
 export function suelo() {
-  const g = new THREE.PlaneGeometry(26000, 26000, 1, 1).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, material({
+  const g = new THREE.PlaneGeometry(26000, 26000, 32, 32).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, material({ // en trozos: con dos triángulos enormes, a ras de agua se pierde precisión y el mar puede tapar lo que tienes delante
     propios: { uCosta: { value: COSTA } },
     vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
     frag: GLSL_MAR + /* glsl */`varying vec3 vW; uniform float uCosta;

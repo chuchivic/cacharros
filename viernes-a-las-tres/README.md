@@ -28,6 +28,7 @@ Los fps, el mareo, la vibración y el volumen **no están comprobados en el disp
 | Planear en los saltos | Abrir los brazos | W |
 | Adelantar la espera, o repetir al final | Gatillo | Espacio |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Al flotar salen solas; a mitad, mantener B o Y (el viaje se para). Se coge el objeto y se sujeta | |
 | Empezar otra vez / música / salir | | R / M / Esc |
 
 Los mandos no hacen falta: con inclinarse basta. El reloj de la muñeca izquierda da la hora y los km/h.

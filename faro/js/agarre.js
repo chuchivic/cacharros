@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 
 export class Agarres {
-  constructor(manos) { this.manos = manos; this.cosas = []; this.previo = manos.lados.map(() => false); this.q = new THREE.Vector3(); }
+  constructor(manos) { this.manos = manos; this.cosas = []; this.previo = manos.lados.map(() => false); this.veda = () => false; /* veda(L): esa mano está a otra cosa */ this.q = new THREE.Vector3(); }
   apunta(...cosas) { this.cosas.push(...cosas); return this; }
   actualiza() {
     this.manos.lados.forEach((L, i) => {
       const aprieta = !!L.malla && L.aprieta;
-      if (aprieta && !this.previo[i] && !L.cogida) {
+      if (aprieta && !this.previo[i] && !L.cogida && !this.veda(L)) {
         let mejor = null; for (const c of this.cosas) { const a = c.alcance(L); if (a && (!mejor || a.d < mejor.a.d)) mejor = { c, a }; }
         if (mejor) { L.cogida = mejor.a; L.cosa = mejor.c; mejor.c.coge(L, mejor.a); }
       }

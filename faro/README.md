@@ -33,6 +33,7 @@ Los fps, la comodidad, el volumen, la vibración y si se llega bien a todo senta
 | Volumen de la radio | El mando pequeño de la derecha, igual; un toque la apaga o la enciende | P |
 | Tocar el cristal | Acercar la mano: deja huella | |
 | Volver al sitio | A o X, o el botón Meta mantenido | R |
+| Ir a otra experiencia | Mantener B o Y, coger el objeto y sujetarlo. Sin mandos, el índice derecho en la muñeca izquierda | |
 | Cambiar de modo | Al entrar | 1 y 2 |
 | Llamar a la ola grande (para probar) | `?grande=5` en la dirección | O |
 | Llamar a un relámpago (para probar) | `?rayo=5` en la dirección | L |
