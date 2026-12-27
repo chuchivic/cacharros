@@ -150,14 +150,15 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 
 ## La portada
 
-[`index.html`](index.html), a mano y sin librerías. La lista de demos está escrita en el HTML, así que se ve entera sin JavaScript. El script lee esa lista y saca de ella la mesa, los cajones, el buscador y los filtros.
+Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y con un toque se levanta y se puede abrir. Está en [`index.html`](index.html) (estilos y lista), [`portada/portada.js`](portada/portada.js) (el montón y todo lo demás) y [`portada/formas.js`](portada/formas.js) (cómo se pinta cada cosa). La física es [Matter.js](https://brm.io/matter-js/) 0.20, en `portada/lib/`. La lista está escrita en el HTML, así que se ve entera sin JavaScript, y de ella sale todo.
 
-- **La primera pantalla** no llena el móvil a propósito: por abajo asoma el primer cajón, cortado, para que se vea que se puede bajar. Lo que asoma se regula con `--deja`.
-- **La pregunta**: la primera vez, la mesa pregunta «¿Qué te apetece?» y después saca solo la selección elegida, marcada con `data-apetece`. Al acabarla, o con «Otra cosa», vuelve a preguntar. Se recuerda en `localStorage` (`cacharros.apetece`). Un enlace `?cajon=` se la salta. La lista entera sale plegada.
-- **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
-- **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
-- **Ir directo a un cajón**: con el botón «Elige cajón», o con un enlace como [`?cajon=ajedrez`](https://chuchivic.github.io/cacharros/?cajon=ajedrez), que llega con el cajón abierto. La clave es el nombre sin tildes y con guiones (`con-la-camara`): si cambias el nombre, cambia el enlace. Al abrir un cajón, la dirección se actualiza sola.
-- **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio van en filas de tres, y lo de dentro sale bajo su fila.
+- **Las cosas**: `data-forma` dice en qué se convierte la captura: canica, chapa, lata, vinilo, sello, cerillas, dia, foto, vaso o suelto (un recorte sin fondo). Para inventar otra, añádela a `F` en `formas.js`.
+- **Los puñados**: no caben todas a la vez. «Otro puñado» abre el fondo del cajón y echa otras, y las que no has abierto van saliendo todas antes de volver a barajar. El primer puñado de quien llega por primera vez son las que llevan `data-primero`.
+- **El paquete del día**: cada día llega una demo envuelta, la misma para todos (si ya la has abierto, te toca otra). `data-dia` la reserva para una fecha (`12-31`) o un día de la semana (`viernes`).
+- **La balda**: lo que has abierto deja el montón y sube a la balda. Al volver de una demo, cae algo nuevo en su hueco y lo demás sigue como estaba.
+- **Memoria**: `localStorage` guarda lo abierto (`cacharros.abiertos`), lo que queda por salir (`cacharros.mazo`), el paquete (`cacharros.paquete`) y si hay sonido (`cacharros.mudo`). `sessionStorage` guarda cómo queda el montón al irte. No sale del navegador.
+- **Ir directo a un cajón**: con «Elige cajón», o con un enlace como [`?cajon=ajedrez`](https://chuchivic.github.io/cacharros/?cajon=ajedrez), que echa solo las de ese. La clave es el nombre sin tildes y con guiones (`con-la-camara`): si cambias el nombre, cambia el enlace. Un cajón es un `<div class="grupo">` de la lista.
+- **Accesibilidad**: el montón también se recorre con el tabulador, y con «reducir movimiento» las cosas aparecen ya colocadas.
 
 ## Añadir otra demo
 
@@ -170,11 +171,11 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
    magick portada/nombre.jpg -resize 230x230 -quality 74 portada/recortes/nombre-p.webp
    ```
 
-   Si es un objeto y le quitas el fondo, guárdalo con transparencia y pon `data-forma="suelto"`: saldrá sin marco.
+   Si es un objeto y le quitas el fondo, guárdalo con transparencia y pon `data-forma="suelto"`: saldrá tal cual.
 3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo:
 
    ```html
-   <li data-para="minuto" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
+   <li data-para="minuto" data-forma="canica" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
    ```
 
    Pon también su fila en la tabla de ese cajón, en este README.
