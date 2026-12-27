@@ -17,7 +17,7 @@
 --pared:light-dark(#1d3fae,#0f1b45);
 --mueble:light-dark(#c4271d,#8f1c15);--frente:light-dark(#d5342a,#a5261d);--canto:light-dark(#ee5a4f,#bf3a30);--sombra:light-dark(#86150f,#5c0d08);--fondo:light-dark(#4c0a06,#300503);
 --papel:light-dark(#fbfcf9,#111c44);--tinta:light-dark(#14245f,#eef1ff);--rojo:light-dark(#c4271d,#ff9187);
---margen:max(20px,calc(50vw - 640px))}
+--margen:max(20px,calc(50vw - 640px));--elige:104px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--papel);color:#fff;font:400 17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -51,8 +51,18 @@ h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 .abrir{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:99px;background:#fff;color:#1d3fae;font:400 23px/1 "Lilita One",Impact,sans-serif;text-decoration:none}
 .hueco{display:none;position:relative;height:104px;background:var(--fondo);border-radius:7px;box-shadow:inset 0 14px 0 #0005}
 .js .hueco{display:block}
-#otro{position:absolute;z-index:5;inset:0;width:100%;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);display:grid;justify-items:center;align-content:center;gap:8px;cursor:grab;font:400 25px/1 "Lilita One",Impact,sans-serif;touch-action:pan-y;touch-action:pan-down;user-select:none;-webkit-user-select:none}
+#otro{position:absolute;z-index:5;inset:0;width:calc(100% - var(--elige) - 8px);background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);display:grid;justify-items:center;align-content:center;gap:8px;cursor:grab;font:400 25px/1 "Lilita One",Impact,sans-serif;touch-action:pan-y;touch-action:pan-down;user-select:none;-webkit-user-select:none}
 #otro::after{content:"";width:116px;height:19px;border-radius:4px 4px 14px 14px;background:#fff;box-shadow:0 6px 0 var(--sombra)}
+#elige{position:absolute;inset:0 0 0 auto;width:var(--elige);padding:0 10px;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);font:400 21px/1.1 "Lilita One",Impact,sans-serif}
+
+/* Elegir cajón */
+#menu{border:0;padding:20px;width:min(560px,100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border-radius:12px;background:var(--papel);color:var(--tinta)}
+#menu::backdrop{background:#0009}
+#menu header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#menu h2{font-size:28px}
+#menu header button{min-height:44px;font-weight:600;text-decoration:underline 1px;text-underline-offset:5px}
+#menu nav{display:grid;grid-template-columns:1fr 1fr;gap:15px 10px;margin:14px 0 7px}
+#menu nav a{display:flex;align-items:center;min-height:58px;padding:8px 14px;background:var(--frente);color:#fff;border-radius:7px;box-shadow:0 7px 0 var(--sombra);font:400 20px/1.1 "Lilita One",Impact,sans-serif;text-decoration:none}
 
 /* Los cajones */
 .cajones{background:var(--mueble);padding:12px var(--margen) 40px;display:grid;gap:30px 18px}
@@ -102,7 +112,7 @@ footer a{text-underline-offset:4px}
 @media(max-width:899px) and (max-height:700px){.sitio{margin-top:4px}h1{padding-top:12px;font-size:min(18vw,11vh)}.rotulo{padding:6px 0 8px}.rotulo .abrir{top:7px}.rotulo p{margin-top:0;font-size:17px;line-height:1.3;min-height:2.6em}.hueco{height:72px}#otro{font-size:22px;gap:6px}#otro::after{height:15px}.mueble{padding-bottom:14px}}
 @media(min-width:600px) and (max-width:899px){.dentro{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){
-:root{--margen:max(4vw,calc(50vw - 640px))}
+:root{--margen:max(4vw,calc(50vw - 640px));--elige:26%}#elige{font-size:27px}
 .escena{--deja:156px;grid-template-rows:minmax(0,1fr) auto}
 h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,186px)}
 .sitio{width:min(39vw,540px);margin:9vh var(--margen) -9px auto}
@@ -126,6 +136,7 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
+        data-goatcounter-settings='{"path":"/cacharros/"}'
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -136,10 +147,11 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
   <div class="mueble">
     <div class="tabla"></div>
     <div class="rotulo"><div aria-live="polite"><h2>Púas</h2><p>Acerca el dedo y verás cómo se eriza.</p></div><a class="abrir" href="puas/">Ábrelo</a></div>
-    <div class="hueco"><button id="otro" type="button">Saca otro</button></div>
+    <div class="hueco"><button id="otro" type="button">Saca otro</button><button id="elige" type="button" aria-haspopup="dialog">Elige cajón</button></div>
   </div>
 </section>
 <section class="cajones" aria-label="Cajones"></section>
+<dialog id="menu" aria-labelledby="menu-t"><header><h2 id="menu-t">¿Qué cajón abro?</h2><button type="button">Cerrar</button></header><nav></nav></dialog>
 
 <!-- AQUÍ SE DA DE ALTA CADA DEMO, y en ningún otro sitio de la portada: la mesa, los cajones y los filtros salen de esta lista.
      <li>  data-para="minuto|rato"      cuánto pide
@@ -285,7 +297,7 @@ async function saca(pasa = avanza) {
   if (ocupado) return; ocupado = true; x = y = vx = vy = 0;
   pasa(); const sig = cosa(de(orden[n])), llega = lista(sig);
   if (quieto.matches) { await llega; pon(sig); tira(0); ocupado = false; return; }
-  const s = sitio.getBoundingClientRect(), h = otro.parentNode.getBoundingClientRect(), hondo = `translate(${h.x + h.width / 2 - s.x - s.width / 2}px,${h.y + 50 - s.bottom + s.height * .2}px)`;
+  const s = sitio.getBoundingClientRect(), h = otro.parentNode.getBoundingClientRect(), hondo = `translate(${h.x + otro.offsetWidth / 2 - s.x - s.width / 2}px,${h.y + 50 - s.bottom + s.height * .2}px)`;
   otro.style.transition = 'transform .22s'; tira(90);
   await el.animate([{ transform: el.style.transform || 'none' }, { transform: 'translate(0,-46px) rotate(-7deg)', offset: .35 }, { transform: hondo + ' rotate(16deg) scale(.28)' }], { duration: 430, easing: 'ease-in', fill: 'forwards' }).finished;
   el.style.visibility = 'hidden'; await llega; pon(sig);
@@ -309,6 +321,10 @@ const suelta = e => { if (!mano) return; const t = mano.t; mano = null; if (e.ty
 sitio.addEventListener('pointerup', suelta); sitio.addEventListener('pointercancel', suelta);
 
 // Los cajones: uno abierto como mucho. Lo que asoma se carga al verse.
+// El abierto va en la dirección (?cajon=ajedrez), así que se puede enlazar. Su clave es el nombre sin tildes y con guiones.
+const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const direccion = clave => { const u = new URL(location); clave ? u.searchParams.set('cajon', clave) : u.searchParams.delete('cajon'); return u.href; };
+const apuntaCajon = clave => { try { history.replaceState(history.state, '', direccion(clave)); } catch { /* sin dirección también va */ } };
 const cajones = $('.cajones');
 const cierra = () => { $('.dentro', cajones)?.remove(); $$('.caj.ab', cajones).forEach(c => { c.classList.remove('ab'); $('button', c).setAttribute('aria-expanded', 'false'); }); };
 const llena = (c, ul) => ul.replaceChildren(...c.demos.map(d => { const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span'); a.href = d.url; t.innerHTML = `<b></b>`; $('b', t).append(d.nombre); $('b', t).insertAdjacentHTML('beforeend', marca(d)); t.append(d.frase); a.append(cosa(d, true), t); li.append(a); return li; }));
@@ -317,16 +333,28 @@ grupos.forEach((c, i) => {
  
   caja.innerHTML = '<div class="asoma" aria-hidden="true"></div><h2><button type="button" aria-expanded="false"><span><span class="nom"></span><small></small></span></button></h2>';
   $('.nom', caja).textContent = c.nombre; $('small', caja).textContent = c.frase; const b = $('button', caja);
-  b.addEventListener('click', () => { const ya = caja.classList.contains('ab'), antes = b.getBoundingClientRect().top; cierra();
-    if (!ya) { const ul = document.createElement('ul'); ul.className = 'dentro'; ul.style.setProperty('--fila', fila + 1); ul.id = 'dentro'; ul.setAttribute('aria-label', c.nombre); llena(c, ul); c.ul = ul; caja.classList.add('ab'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dentro'); caja.after(ul); }
+  c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'); c.caja = caja; c.b = b;
+  c.abre = () => { cierra(); const ul = document.createElement('ul'); ul.className = 'dentro'; ul.style.setProperty('--fila', fila + 1); ul.id = 'dentro'; ul.setAttribute('aria-label', c.nombre); llena(c, ul); c.ul = ul; caja.classList.add('ab'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'dentro'); caja.after(ul); apuntaCajon(c.clave); };
+  b.addEventListener('click', () => { const ya = caja.classList.contains('ab'), antes = b.getBoundingClientRect().top;
+    if (ya) { cierra(); apuntaCajon(); } else c.abre();
     scrollBy({ top: b.getBoundingClientRect().top - antes, behavior: 'instant' });   // el cajón no se mueve de debajo del dedo
     if (!ya) { const falta = Math.min(c.ul.getBoundingClientRect().bottom + 14 - innerHeight, b.getBoundingClientRect().top - 14); if (falta > 0) scrollBy({ top: falta, behavior: quieto.matches ? 'instant' : 'smooth' }); } });
   cajones.append(caja);
   new IntersectionObserver((v, o) => { if (v.some(z => z.isIntersecting)) { o.disconnect(); $('.asoma', caja).append(...c.demos.filter(d => d.asoma).slice(0, 3).map(d => cosa(d, true))); } }, { rootMargin: '0px' }).observe(caja);
 });
 
+// Ir directo a un cajón: desde el menú o desde la dirección
+const menu = $('#menu'), baja = (c, behavior) => scrollTo({ top: scrollY + c.caja.getBoundingClientRect().top - 14, behavior });
+$('nav', menu).append(...grupos.map(c => { const a = document.createElement('a'); a.href = direccion(c.clave); a.textContent = c.nombre;
+  a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); menu.close(); c.abre(); c.b.focus({ preventScroll: true }); baja(c, quieto.matches ? 'instant' : 'smooth'); }); return a; }));
+$('#elige').addEventListener('click', () => menu.showModal());
+$('header button', menu).addEventListener('click', () => menu.close());
+menu.addEventListener('click', e => { const r = menu.getBoundingClientRect(); if (e.target === menu && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) menu.close(); });
+const pedido = grupos.find(c => c.clave === new URLSearchParams(location.search).get('cajon'));
+if (pedido) { pedido.abre(); baja(pedido, 'instant'); const y0 = scrollY; document.fonts?.ready.then(() => { if (scrollY === y0) baja(pedido, 'instant'); }); }   // al llegar la letra se mueve todo un poco
+
 // Buscador y filtros
-const caja = $('.filtros input'), activos = new Set, llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const caja = $('.filtros input'), activos = new Set;
 const filtra = () => { const p = llano(caja.value).split(/\s+/).filter(Boolean); let k = 0;
   for (const d of demos) { const t = llano([d.nombre, d.frase, d.cajon, d.busca].join(' ')); const v = p.every(q => t.includes(q)) && [...activos].every(f => d.con.includes(f)); d.li.hidden = !v; k += v; }
   grupos.forEach(c => c.g.hidden = c.demos.every(d => d.li.hidden));

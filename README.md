@@ -152,6 +152,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 - **La primera pantalla** no llena el móvil a propósito: por abajo asoma el primer cajón, cortado, para que se vea que se puede bajar. Lo que asoma se regula con `--deja`.
 - **La mesa**: primero salen las que llevan `data-primero`, en ese orden. Después, el resto barajado, con las de cámara al final. No se repite ninguna hasta que han salido todas. Al volver de una demo sale otra sin abrir. La primera va también escrita en el HTML de la mesa, para que se vea sin esperar al script: si cambias quién sale primero, cámbiala ahí.
 - **Memoria**: `localStorage` guarda qué demos se han abierto (`cacharros.abiertos`) y por dónde va la mesa (`cacharros.mesa`). No sale del navegador.
+- **Ir directo a un cajón**: con el botón «Elige cajón», o con un enlace como [`?cajon=ajedrez`](https://chuchivic.github.io/cacharros/?cajon=ajedrez), que llega con el cajón abierto. La clave es el nombre sin tildes y con guiones (`con-la-camara`): si cambias el nombre, cambia el enlace. Al abrir un cajón, la dirección se actualiza sola.
 - **Cambiar o añadir un cajón**: es un `<div class="grupo">` de la lista, con su nombre y su frase. En escritorio van en filas de tres, y lo de dentro sale bajo su fila.
 
 ## Añadir otra demo
