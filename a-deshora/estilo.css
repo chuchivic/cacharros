@@ -51,3 +51,5 @@ button:disabled{opacity:.42;cursor:default}
 @media(max-height:620px){[data-forma=pie] #cuadro{width:min(100%,calc((100dvh - var(--h) - 272px)*var(--ar)))}[data-forma=pie] #pie{gap:2px 8px;padding:4px 14px 8px}[data-forma=pie] #voz{font-size:18px}[data-forma=pie] button{min-height:44px;padding:6px 6px 8px}}
 @media(max-width:359px){[data-forma=pie] .fila{gap:6px}[data-forma=pie] button{font-size:14.5px;padding-inline:3px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* en pantallas estrechas, huellas más juntas para que quepa el botón de compartir */
+@media(max-width:480px){#busca{gap:4px}#busca svg{width:20px;height:20px}#pata{gap:10px}}

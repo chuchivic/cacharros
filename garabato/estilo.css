@@ -102,3 +102,7 @@ h1 i:nth-child(2){background-position-x:14.286%;animation-delay:-.3s}h1 i:nth-ch
 @media(min-aspect-ratio:1/1){#inicio{flex-direction:row;justify-content:center;gap:4vw;padding-top:var(--a)}h1{width:min(50vw,94vh);align-self:flex-start;margin-top:6vh}#inicio .carta{max-width:370px;align-self:flex-end}.fotos{grid-template-columns:repeat(4,1fr)}.panel{align-items:center}.baja{left:auto;right:var(--g);transform:none;max-width:380px;max-height:calc(100% - 2*var(--b))}#dAviso{top:44%}}
 @media(max-height:480px){body{font-size:15px}.carta{gap:9px;padding:14px 16px 12px}#inicio .rojo{min-height:50px;font-size:19px}.grande{font-size:18px}button{min-height:46px}#bFoto{width:64px;height:64px}.utiles{flex-direction:row;justify-content:center}.fotos button{max-height:52vh}}
 @media(prefers-reduced-motion:reduce){h1 i{animation:none}.panel .carta,#peli{animation:none}}
+
+/* sitio para el botón de compartir bajo los mandos */
+#peli{bottom:calc(var(--b) + 168px)}
+#barra{width:max-content;max-width:calc(100vw - 24px)}

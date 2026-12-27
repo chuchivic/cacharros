@@ -185,7 +185,7 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`. Si es de ajedrez, vuelve a su página (`href="../ajedrez/"`) y añade también su `<li>` en la lista de `ajedrez/index.html`.
 5. Para contar sus visitas, copia antes de `</head>` el script de GoatCounter de otra demo. Si usa la cámara, copia de `nadie/index.html` la política de seguridad y la línea de `../visitas.js` (ver «Estadísticas»).
 
-6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer></script>`. Es un botón pequeño en una esquina; si tapa algo, muévelo con `data-sitio` (`ad`, `ai`, `bd`, `bi`), `data-x` y `data-y`. Las de realidad virtual no lo llevan.
+6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer data-en="SELECTOR"></script>`, con el selector del sitio donde acaba la experiencia (la pantalla final o los mandos). El botón se pone ahí dentro, con el nombre del título. Otras opciones (`data-como="despues"`, `data-frase`, `data-nombre`, `data-corto`) están explicadas al principio de [compartir.js](compartir.js). Si tapa algún aviso, súbelo en la demo. Las de realidad virtual no lo llevan.
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 

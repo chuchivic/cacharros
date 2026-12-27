@@ -43,3 +43,6 @@ body:has(#toma:not([hidden])) :is(#barra,#pista,#nombre){visibility:hidden}
 @media(orientation:portrait){#portada{max-width:none}h1{font-size:clamp(84px,27vw,190px)}}
 @media(max-height:480px){h1{font-size:23vh}#portada{padding-bottom:18px}#lema{margin-bottom:14px;font-size:17px}#priv{margin-top:10px;font-size:13px}button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* sitio para el botón de compartir bajo los mandos */
+#pista{bottom:calc(var(--m) + 120px)}

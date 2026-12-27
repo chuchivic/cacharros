@@ -44,3 +44,6 @@ body:not([data-fase=portada]) #portada{opacity:0;visibility:hidden;transition:op
 @media(max-height:460px){#lado{grid-auto-flow:column}#pista{bottom:calc(var(--b) + 122px)}#portada p{margin-bottom:9px;font-size:15px}h1{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 body:has(#depura:not([hidden])) #lado{top:calc(262px + env(safe-area-inset-top,0px))}body:has(#depura:not([hidden])) #dmandos{right:auto;left:0}
+
+/* sitio para el botón de compartir bajo los mandos */
+#pista{bottom:calc(var(--b) + 176px)}

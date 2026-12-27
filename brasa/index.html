@@ -42,7 +42,7 @@ h1{font:400 clamp(66px,19vw,118px)/.84 Caprasimo,Georgia,serif;margin:0 0 14px -
 @media(max-height:460px){#info{padding-top:14px;padding-bottom:14px;font-size:15px}h1{margin-bottom:8px}#info p{margin-bottom:10px}#info .priv{font-size:14px}}
 
 @media(max-height:520px) and (min-aspect-ratio:1/1){#hint#hint{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));font-size:16px;padding:9px 18px}#ui#ui{left:auto;top:0;width:auto;grid-template:1fr auto 1fr/auto;justify-items:center;padding:14px calc(16px + env(safe-area-inset-right,0px)) 14px 0}#ui#ui div{flex-direction:column}#ui#ui div:first-child{justify-content:flex-start;height:100%}#ui#ui div:last-child{justify-content:flex-end;height:100%}}
-#hint{position:fixed;left:var(--g);right:var(--g);bottom:calc(var(--b) + 96px);margin:0 auto;width:fit-content;max-width:min(24em,calc(100vw - 44px));text-align:center;text-wrap:balance;font-size:18px;padding:11px 20px;border-radius:24px;background:rgba(26,10,10,.62);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
+#hint{position:fixed;left:var(--g);right:var(--g);bottom:calc(var(--b) + 150px);margin:0 auto;width:fit-content;max-width:min(24em,calc(100vw - 44px));text-align:center;text-wrap:balance;font-size:18px;padding:11px 20px;border-radius:24px;background:rgba(26,10,10,.62);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s;pointer-events:none}
 #hint.on{opacity:1;transform:none}
 #ui{position:fixed;left:0;right:0;bottom:0;padding:0 var(--g) var(--b);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;opacity:0;pointer-events:none;transition:opacity .6s .3s}
 [data-state=camera] #ui,[data-state=pointer] #ui{opacity:1}
@@ -97,6 +97,6 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 <div id="lost" hidden><p>El dibujo se ha interrumpido. Brasa está a salvo.</p><button id="reload">Volver a abrir</button></div>
 <div id="debug" hidden><canvas id="dbg"></canvas><div><pre id="dt"></pre><label>confianza <input id="trust" type="range" min="0" max="1" step=".01"></label><label><input id="mesh" type="checkbox"> ver la mano calculada</label><button id="again">Empezar desde el huevo</button></div></div>
 <script type="module" src="main.js"></script>
-<script src="../compartir.js" defer></script>
+<script src="../compartir.js" defer data-en="div#ui"></script>
 </body>
 </html>
