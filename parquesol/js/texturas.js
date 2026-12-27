@@ -2,9 +2,9 @@
 // tFach: color; alfa = cuánto lo tiñe el color del edificio. tHueco: rojo = hueco en el muro, verde = vidrio.
 import * as THREE from 'three';
 
-export const CAPA = { liso: 0, ladrillo: 1, bandas: 2, terraza: 3, zigzag: 4, adosado: 5, publico: 6, nave: 7, moderno: 8, bajo: 9, tienda: 10, ciego: 11 };
+export const CAPA = { liso: 0, ladrillo: 1, bandas: 2, terraza: 3, zigzag: 4, adosado: 5, publico: 6, nave: 7, moderno: 8, bajo: 9, tienda: 10, ciego: 11, zocalo: 12, teja: 13 };
 export const CON_BALCON = { 1: 1, 2: 2, 3: 1, 4: 1 }; // capa -> columna (0-3) con puerta a balcón
-const N = 12, S = 1024, M = S / 4;
+const N = 14, S = 1024, M = S / 4;
 let semilla = 7; const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647, entre = (a, b) => a + azar() * (b - a);
 
 function lienzo(s) { const c = document.createElement('canvas'); c.width = c.height = s; return c.getContext('2d', { willReadFrequently: true }); }
@@ -14,9 +14,10 @@ class Pintor {
   /** Rectángulo; tinte: cuánto toma el color del edificio (0 = suyo propio). */
   r(x, y, w, h, color, tinte = 0) { this.c.fillStyle = color; this.c.fillRect(x, y, w, h); const t = Math.round(tinte * 255); this.w.fillStyle = `rgb(${t},${t},${t})`; this.w.fillRect(x, y, w, h); }
   hueco(x, y, w, h) { this.h.fillStyle = '#f00'; this.h.fillRect(x, y, w, h); }
-  vidrio(x, y, w, h) { const g = this.c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, '#3b4a57'); g.addColorStop(1, '#222c35'); this.r(x, y, w, h, '#2b3640'); this.c.fillStyle = g; this.c.fillRect(x, y, w, h); this.h.fillStyle = '#ff0'; this.h.fillRect(x, y, w, h); }
-  ladrillo(claro = 1) { // hiladas de 8 cm
-    const c = this.c; this.r(0, 0, S, S, `rgb(${225 * claro | 0},${222 * claro | 0},${218 * claro | 0})`, 1); const a = 20, h = 7; for (let y = 0, k = 0; y < S; y += h, k++) for (let x = k % 2 ? -a / 2 : 0; x < S; x += a) { const v = entre(180, 246) * claro | 0; c.fillStyle = `rgb(${v},${v * entre(0.94, 1) | 0},${v * entre(0.9, 0.99) | 0})`; c.fillRect(x, y, a - 1.4, h - 1.4); }
+  vidrio(x, y, w, h) { const g = this.c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, '#2c3236'); g.addColorStop(1, '#14181b'); this.r(x, y, w, h, '#1e2326'); this.c.fillStyle = g; this.c.fillRect(x, y, w, h); if (azar() < 0.5) { this.c.fillStyle = `rgba(120,104,84,${entre(0.12, 0.3)})`; this.c.fillRect(x + w * azar() * 0.6, y + h * entre(0.35, 0.7), w * entre(0.2, 0.4), h); } this.h.fillStyle = '#ff0'; this.h.fillRect(x, y, w, h); }
+  ladrillo(claro = 1) { // hiladas de 5 cm: de cerca se cuentan, de lejos hacen un paño liso
+    const c = this.c; this.r(0, 0, S, S, `rgb(${198 * claro | 0},${194 * claro | 0},${188 * claro | 0})`, 0.72); this.w.fillStyle = 'rgb(255,255,255)'; const a = 20, h = 4; for (let y = 0, k = 0; y < S; y += h, k++) for (let x = k % 2 ? -a / 2 : 0; x < S; x += a) { const v = (azar() < 0.07 ? entre(176, 205) : entre(214, 243)) * claro | 0; c.fillStyle = `rgb(${v},${v * entre(0.96, 1) | 0},${v * entre(0.94, 0.99) | 0})`; c.fillRect(x, y, a - 1, h - 1); this.w.fillRect(x, y, a - 1, h - 1); }
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${azar() < 0.5 ? '40,30,24' : '255,250,240'},.035)`; c.fillRect(azar() * S, azar() * S, entre(60, 300), entre(20, 120)); }
   }
   revoco(v = 238) { this.r(0, 0, S, S, `rgb(${v},${v},${v})`, 1); for (let i = 0; i < 2600; i++) { const g = v + entre(-13, 13) | 0; this.c.fillStyle = `rgba(${g},${g},${g},.35)`; this.c.fillRect(azar() * S, azar() * S, entre(4, 40), entre(3, 30)); } }
   /** Ventana con marco, dos hojas y persiana a una altura al azar. */
@@ -24,13 +25,15 @@ class Pintor {
     this.hueco(x, y, w, h); this.r(x, y, w, h, marco); const m = 6, n = (w - m) / hojas; for (let i = 0; i < hojas; i++) this.vidrio(x + m + i * n, y + m, n - m, h - 2 * m);
     const p = baja ?? (azar() < 0.3 ? 0 : azar() < 0.2 ? 1 : entre(0.12, 0.65)); if (p > 0) { const q = h * p; this.r(x + 3, y, w - 6, q, persiana); this.c.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 5; k < q; k += 6) this.c.fillRect(x + 3, y + k, w - 6, 1.6); this.h.fillStyle = '#f00'; this.h.fillRect(x + 3, y, w - 6, q); }
     else if (azar() < 0.6) { this.c.fillStyle = 'rgba(236,230,214,.5)'; this.c.fillRect(x + m, y + m, w * entre(0.15, 0.4), h - 2 * m); } // visillo
-    if (alfeizar) this.r(x - 5, y + h, w + 10, 7, '#c9c3b6'); this.c.fillStyle = 'rgba(0,0,0,.3)'; this.c.fillRect(x, y, w, 5);
+    if (alfeizar) { const c = this.c; for (let k = 0; k < 9; k++) { const u = x + azar() * w, l = entre(18, 62), g = c.createLinearGradient(0, y + h, 0, y + h + l); g.addColorStop(0, 'rgba(38,32,26,.2)'); g.addColorStop(1, 'rgba(38,32,26,0)'); c.fillStyle = g; c.fillRect(u, y + h + 6, entre(3, 14), l); } this.r(x - 5, y + h, w + 10, 7, '#c4beb1'); this.sombra(x - 5, y + h + 7, w + 10, 4, 0.34); } this.c.fillStyle = 'rgba(0,0,0,.3)'; this.c.fillRect(x, y, w, 5);
   }
   sombra(x, y, w, h, a) { this.c.fillStyle = `rgba(20,16,14,${a})`; this.c.fillRect(x, y, w, h); }
 }
 
 const PINTA = {
   liso(p) { p.revoco(240); },
+  zocalo(p) { p.r(0, 0, S, S, '#d9d6d0', 1); for (let f = 0, h = 36; f * h < S; f++) for (let x = f % 2 ? -32 : 0; x < S; x += 64) { const v = entre(196, 232) | 0; p.c.fillStyle = `rgb(${v},${v - 2},${v - 6})`; p.c.fillRect(x + 1, f * h + 1, 62, h - 2); } for (let i = 0; i < 26000; i++) { const g = entre(110, 255) | 0; p.c.fillStyle = `rgba(${g},${g},${g},.3)`; p.c.fillRect(azar() * S, azar() * S, 1.6, 1.6); } },
+  teja(p) { p.r(0, 0, S, S, '#8a7468', 1); const a = 32, h = 36; for (let y = -h; y < S; y += h) for (let x = 0; x < S; x += a) { const v = entre(176, 250), g = p.c.createLinearGradient(x, 0, x + a, 0); for (const [t, k] of [[0, 0.42], [0.18, 0.8], [0.42, 1], [0.7, 0.8], [1, 0.4]]) g.addColorStop(t, `rgb(${v * k | 0},${v * k * 0.96 | 0},${v * k * 0.92 | 0})`); p.c.fillStyle = g; p.c.fillRect(x, y, a, h); p.sombra(x, y + h - 5, a, 5, 0.38); } },
   ciego(p) { p.ladrillo(); for (let f = 0; f < 4; f++) p.r(0, f * M, S, 9, '#d8d2c6', 0.35); },
   ladrillo(p) { p.ladrillo(); for (let f = 0; f < 4; f++) { p.r(0, f * M, S, 12, '#dad4c8', 0.3); p.sombra(0, f * M + 12, S, 3, 0.25); for (let c = 0; c < 4; c++) { const x = c * M, y = f * M; if (c === 1) p.ventana(x + 48, y + 44, 160, 212, { alfeizar: false }); else p.ventana(x + (c === 3 ? 76 : 58), y + 62, c === 3 ? 104 : 140, 118); } } },
   bandas(p) { p.ladrillo(0.98); for (let f = 0; f < 4; f++) { const y = f * M; p.r(0, y + 186, S, 70, '#e9e5da', 0.15); p.sombra(0, y + 186, S, 3, 0.2); for (let c = 0; c < 4; c++) { const x = c * M; if (c === 2) p.ventana(x + 28, y + 40, 200, 216, { marco: '#4a4038', alfeizar: false, hojas: 3 }); else p.ventana(x + 40, y + 60, 176, 122, { marco: '#4a4038', persiana: '#8a7763' }); } } },

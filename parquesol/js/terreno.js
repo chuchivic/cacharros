@@ -35,21 +35,32 @@ export class Terreno {
 uniform sampler2D tSuelo, tTinte; varying vec3 vP, vN;
 float junta(vec2 q, float ancho, float px) { vec2 f = abs(fract(q) - 0.5); float d = 0.5 - max(f.x, f.y); return (1.0 - smoothstep(ancho, ancho + px * 1.5, d)) * clamp(1.2 - px * 3.0, 0.0, 1.0); }
 void main() {
-  vec2 m = enMapa(vP.xz), p = vP.xz; vec3 s = (texture2D(tSuelo, m).rgb * 255.0 - 128.0) / 16.0; float px = max(length(fwidth(p)) * 0.7, 0.004), w = max(px * 0.7, 0.015);
-  vec4 g1 = texture2D(tRuido, p * 0.021), g2 = texture2D(tRuido, p * 0.17), g3 = texture2D(tRuido, p * 1.3); float fino = g3.r - 0.5, medio = g2.g - 0.5, gordo = g1.b - 0.5;
+  vec2 m = enMapa(vP.xz), p = vP.xz; vec3 s = (texture2D(tSuelo, m).rgb * 255.0 - 128.0) / 16.0; float px = max(length(fwidth(p)) * 0.7, 0.002), w = max(px * 0.7, 0.012), cerca = clamp(1.3 - px * 28.0, 0.0, 1.0);
+  vec4 g0 = texture2D(tRuido, p * 0.0043 + 0.31), g1 = texture2D(tRuido, p * 0.021), g2 = texture2D(tRuido, p * 0.17), g3 = texture2D(tRuido, p * 1.3), g4 = texture2D(tRuido, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 0.61); float fino = g3.r - 0.5, medio = g2.g - 0.5, gordo = g1.b - 0.5; vec3 N = normalize(vN); float brillo = 0.0;
   // campo: el color de la ortofoto, con hierba o tierra al detalle
-  vec3 t = texture2D(tTinte, m).rgb; t = pow(t, vec3(2.2)) * 0.72; float verde = smoothstep(-0.005, 0.022, t.g - t.r * 0.86 - 0.003); vec3 c = mix(t * vec3(1.05, 1.0, 0.9), mix(t, vec3(0.105, 0.17, 0.05), 0.6) * 1.15, verde); c *= 1.0 + fino * mix(0.35, 0.75, verde) + medio * 0.5 + gordo * 0.25;
-  vec3 arena = vec3(0.38, 0.3, 0.21) * (1.0 + fino * 0.3 + medio * 0.22); c = mix(c, arena, smoothstep(-0.35, 0.25, s.b + medio * 0.6));
-  // acera de baldosa
-  float ac = smoothstep(-w, w, s.g), pz = length(p); vec2 q = p / 0.4; float tono = texture2D(tRuido, floor(q) * 0.0137).r - 0.5; vec3 a = vec3(0.3, 0.277, 0.252) * (1.0 + tono * 0.22 * clamp(1.5 - px * 4.0, 0.0, 1.0) + medio * 0.18 + gordo * 0.16 + fino * 0.08); a *= 1.0 - 0.3 * junta(q, 0.018, px / 0.4);
+  vec3 t = texture2D(tTinte, m).rgb; t = pow(t, vec3(2.2)) * 0.72; float verde = smoothstep(-0.005, 0.022, t.g - t.r * 0.86 - 0.003), mata = g3.a * 0.55 + g4.a * 0.45, seco = smoothstep(0.1, 0.4, gordo + medio * 0.5 + (g0.g - 0.5) * 0.6);
+  vec3 hierba = mix(vec3(0.034, 0.058, 0.014), vec3(0.12, 0.155, 0.042), smoothstep(0.2, 0.85, mata + fino * 0.12)); hierba = mix(hierba, vec3(0.17, 0.145, 0.062) * (0.6 + 0.8 * mata), seco * 0.55); hierba = mix(hierba, t * (0.55 + 0.9 * mata), 0.34);
+  vec2 fl = p * 9.0; vec4 az = texture2D(tRuido, (floor(fl) + 0.5) / 256.0); hierba = mix(hierba, vec3(0.62, 0.61, 0.54), step(0.975, az.r) * step(0.52, g2.b) * (1.0 - smoothstep(0.14, 0.14 + px * 9.0, length(fract(fl) - 0.5))) * clamp(1.4 - px * 14.0, 0.0, 1.0)); // margaritas
+  vec3 c = mix(t * vec3(1.05, 1.0, 0.9) * (1.0 + fino * 0.35 + medio * 0.7 + (mata - 0.5) * 0.5), hierba, verde); c *= 1.0 + medio * 0.45 + gordo * 0.25; float rug = 0.5;
+  vec3 arena = vec3(0.36, 0.285, 0.2) * (1.0 + fino * 0.42 + medio * 0.3 + gordo * 0.25 + (g4.a - 0.5) * 0.3); c = mix(c, arena, smoothstep(-0.35, 0.25, s.b + medio * 0.6));
+  // acera: baldosa de cuatro pastillas, con mugre y manchas
+  float ac = smoothstep(-w, w, s.g), pz = length(p); vec2 q = p / 0.4; float tono = texture2D(tRuido, (floor(q) + 0.5) / 256.0).r - 0.5, mugre = smoothstep(0.02, 0.32, medio + gordo * 0.8 + (g0.b - 0.5) * 0.5); vec3 a = vec3(0.285, 0.262, 0.235) * (1.0 + tono * 0.16 * clamp(1.5 - px * 4.0, 0.0, 1.0) + medio * 0.22 + gordo * 0.24 + fino * 0.16 * cerca + (g4.a - 0.5) * 0.16); a *= 1.0 - 0.3 * mugre;
+  float jt = junta(q, 0.011, px / 0.4), jf = junta(q * 2.0, 0.018, px / 0.2) * (1.0 - jt); vec2 ch = p * 3.1; float chicle = step(0.93, texture2D(tRuido, (floor(ch) + 0.5) / 256.0 + 0.37).r) * (1.0 - smoothstep(0.06, 0.075 + px * 3.0, length(fract(ch) - 0.5))) * cerca; a *= (1.0 - 0.42 * jt) * (1.0 - 0.13 * jf) * (1.0 - 0.45 * chicle);
   if (pz < 12.7) { // plaza del reloj de sol: baldosa rosa y las horas en claro, abiertas desde el pie del mástil
-    vec3 r = vec3(0.42, 0.265, 0.225) * (1.0 + tono * 0.16 + medio * 0.14 + fino * 0.06); r *= 1.0 - 0.25 * junta(q, 0.02, px / 0.4); float l = 0.0;
+    vec3 r = vec3(0.36, 0.232, 0.195) * (1.0 + tono * 0.2 + medio * 0.24 + gordo * 0.2 + fino * 0.14 * cerca + (g4.a - 0.5) * 0.14) * (1.0 - 0.22 * mugre); r *= (1.0 - 0.36 * jt) * (1.0 - 0.1 * jf); float l = 0.0;
     for (int h = -6; h <= 6; h++) { float H = float(h) * 0.2618, an = abs(h) == 6 ? sign(float(h)) * 1.5708 : atan(0.6643 * tan(H)); vec2 d = vec2(sin(an), -cos(an)); float u = dot(p, d), v = abs(p.x * d.y - p.y * d.x); l = max(l, (1.0 - smoothstep(0.09, 0.09 + px, v)) * step(1.0, u) * step(u, 11.4)); }
-    l = max(l, 1.0 - smoothstep(0.13, 0.13 + px, abs(pz - 11.5))); a = mix(r, vec3(0.6, 0.55, 0.47), l * 0.85); a = mix(a, vec3(0.46, 0.44, 0.42), smoothstep(12.35, 12.35 + px, pz)); }
-  c = mix(c, a, ac);
-  // bordillo y calzada
-  c = mix(c, vec3(0.4, 0.385, 0.36) * (1.0 + medio * 0.2), smoothstep(-0.17 - w, -0.17 + w, s.r) * ac); vec3 b = vec3(0.088, 0.088, 0.094) * (1.0 + fino * 0.42 + medio * 0.3 + gordo * 0.5); b *= 0.82 + 0.18 * smoothstep(0.0, 0.5, s.r); c = mix(c, b, smoothstep(-w, w, s.r));
-  c = ilumina(c, vP, normalize(vN), 0.0); gl_FragColor = vec4(acaba(c, vP), 1.0);
+    l = max(l, 1.0 - smoothstep(0.13, 0.13 + px, abs(pz - 11.5))); a = mix(r, vec3(0.5, 0.46, 0.4) * (1.0 + medio * 0.3 + fino * 0.1) * (1.0 - 0.25 * mugre), l * 0.85); a = mix(a, vec3(0.42, 0.4, 0.37) * (1.0 + medio * 0.2), smoothstep(12.35, 12.35 + px, pz)); }
+  c = mix(c, a, ac); c *= 1.0 - 0.35 * ac * (1.0 - smoothstep(0.0, 0.05 + px, s.g)) * (1.0 - smoothstep(-0.4, -0.2, s.r));
+  // bordillo de granito, con su canto en sombra, y calzada: árido, grietas, parches y el aceite de donde se aparca
+  c = mix(c, vec3(0.36, 0.345, 0.32) * (1.0 + medio * 0.3 + fino * 0.35 * cerca), smoothstep(-0.17 - w, -0.17 + w, s.r) * ac); float cal = smoothstep(-w, w, s.r);
+  float grano = fino * 0.75 * cerca + (g4.a - 0.5) * 0.2 + (g3.a - 0.5) * 0.2, viejo = smoothstep(-0.12, 0.2, gordo + (g0.g - 0.5) * 0.7); vec3 b = mix(vec3(0.062, 0.062, 0.065), vec3(0.105, 0.102, 0.098), viejo) * (1.0 + grano + medio * 0.35);
+  float raja = (1.0 - smoothstep(0.0, 0.004 + px * 0.03, abs(g1.g - 0.5 + (g2.a - 0.5) * 0.03))) * smoothstep(0.5, 0.62, g0.r * 0.2 + g1.b * 0.9) * clamp(1.4 - px * 9.0, 0.0, 1.0); b *= 1.0 - 0.55 * raja; b *= 1.0 - 0.45 * smoothstep(0.56, 0.72, g2.b + medio * 0.3) * smoothstep(0.3, 0.9, s.r) * (1.0 - smoothstep(1.9, 2.7, s.r));
+  b = mix(b, vec3(0.2, 0.19, 0.175) * (1.0 + medio * 0.4 + fino * 0.2 * cerca), (1.0 - smoothstep(0.24, 0.26 + px, s.r)) * 0.55); b *= 0.4 + 0.6 * smoothstep(0.02, 0.06 + px, s.r); c = mix(c, b, cal);
+  // el relieve menudo, sólo de cerca
+  float hier = verde * (1.0 - ac) * (1.0 - cal); N = normalize(N + vec3(g3.a - 0.5 + (g4.a - 0.5) * 0.5, 0.0, g3.g - 0.5 + (g4.g - 0.5)) * mix(0.1, 0.55, hier) * clamp(1.3 - px * 10.0, 0.0, 1.0));
+  vec4 L = luzEn(vP, vec3(0.0, 1.0, 0.0)); float da = soleado(vP, normalize(vN), 0.0, L); vec3 l = iluminaCon(c, vP, N, 0.0, L, da), V = normalize(vP - cameraPosition), r = reflect(V, normalize(vN + (N - vN) * 0.4)); // lo pisado y el asfalto brillan algo a contraluz
+  float liso = max(cal * 0.8, ac * 0.55) * (1.0 - hier), fr = pow(1.0 - max(-V.y, 0.0), 5.0); l += liso * (0.16 * fr * cieloEn(vec3(r.x, abs(r.y) + 0.05, r.z)) * (0.3 + 0.7 * da) + uSolCol * da * pow(max(dot(r, uSol), 0.0), 14.0) * (0.02 + 0.22 * fr)) * L.b;
+  l += hier * c * uSolCol * da * 0.35 * pow(max(dot(V, uSol), 0.0), 3.0); gl_FragColor = vec4(acaba(l, vP), 1.0);
   #include <colorspace_fragment>
 }` });
     for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) {
@@ -77,10 +88,13 @@ export function horizonte(buf, foto, R, marco) {
 
 export function cielo() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: /* glsl */`varying vec3 vD; void main() { vec3 d = normalize(vD), c = cieloEn(vec3(d.x, max(d.y, 0.0), d.z)); float h = max(d.y, 0.0);
-  if (h > 0.015) { vec2 q = d.xz / (h + 0.16) * 0.055; float n = texture2D(tRuido, q + uT * 0.00016).b * 0.62 + texture2D(tRuido, q * 2.7 - uT * 0.0002).g * 0.27 + texture2D(tRuido, q * 7.0).g * 0.11, k = smoothstep(0.52, 0.74, n) * smoothstep(0.015, 0.14, h); vec3 nube = uCielo * 0.75 + uSolCol * (0.24 + 0.3 * pow(max(dot(d, uSol), 0.0), 4.0)); c = mix(c, nube, k * 0.72);
-    if (uCanal > 1.5) { vec2 e = d.xz / (h + 0.5) * 90.0, f = fract(e) - 0.5; float r = texture2D(tRuido, floor(e) * 0.00390625 + 0.002).r; c += vec3(0.7, 0.75, 0.85) * step(0.83, r) * smoothstep(0.16, 0.0, length(f)) * (1.0 - k) * smoothstep(0.03, 0.3, h); } }
-  float s = dot(d, uSol); c += uSolCol * (uCanal > 1.5 ? smoothstep(0.9997, 0.99985, s) * 9.0 : smoothstep(0.9996, 0.9999, s) * 5.0); c *= 0.5; c = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0); gl_FragColor = vec4(c, 1.0);
+    fragmentShader: /* glsl */`varying vec3 vD;
+float nube(vec2 q) { return texture2D(tRuido, q + uT * 0.00012).b * 0.55 + texture2D(tRuido, q * 2.3 + 0.4 - uT * 0.00015).b * 0.24 + texture2D(tRuido, q * 2.1 + 0.2).g * 0.13 + texture2D(tRuido, q * 6.3).g * 0.08; }
+void main() { vec3 d = normalize(vD), c = cieloEn(vec3(d.x, max(d.y, 0.0), d.z)); float h = max(d.y, 0.0);
+  if (h > 0.012) { vec2 q = d.xz / (h + 0.24) * 0.066; float n = nube(q), k = smoothstep(0.485, 0.62, n) * smoothstep(0.012, 0.11, h), n2 = nube(q + uSol.xz * 0.012), grueso = smoothstep(0.52, 0.74, n), luz = clamp(0.62 + (n - n2) * 7.0 - grueso * 0.35, 0.0, 1.0), halo = pow(max(dot(d, uSol), 0.0), 8.0); // cúmulos: el lado del sol, claro; la panza, gris
+    vec3 nb = mix(uCielo * 0.62 + uSuelo * 0.35, uCielo * 0.45 + uSolCol * 0.46, luz) + uSolCol * halo * 0.4 * (1.0 - grueso); c = mix(c, mix(uNiebla, nb, smoothstep(0.0, 0.3, h)), k * 0.94); c = mix(c, uNiebla * 0.9 + uSolCol * 0.05, 0.22 * smoothstep(0.45, 0.8, texture2D(tRuido, q * vec2(0.35, 1.1) + 0.5).b) * smoothstep(0.03, 0.3, h));
+    if (uCanal > 1.5) { vec2 e = d.xz / (h + 0.5) * 90.0, f = fract(e) - 0.5; vec4 r = texture2D(tRuido, floor(e) * 0.00390625 + 0.002); c += vec3(0.8, 0.85, 0.95) * step(0.93, r.r) * (0.2 + 1.3 * r.g * r.g) * smoothstep(0.16, 0.0, length(f)) * (1.0 - k) * smoothstep(0.03, 0.35, h); } }
+  float s = dot(d, uSol); c += uSolCol * (uCanal > 1.5 ? smoothstep(0.9997, 0.99985, s) * 9.0 : smoothstep(0.9996, 0.9999, s) * 8.0); gl_FragColor = vec4(tono(c), 1.0);
   #include <colorspace_fragment>
 }` })); m.frustumCulled = false; m.renderOrder = 10; m.name = 'cielo'; return m;
 }

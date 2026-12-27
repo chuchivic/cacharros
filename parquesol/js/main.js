@@ -9,6 +9,7 @@ import { Jugador, Pantalla } from './jugador.js';
 import { Plano, dibuja } from './plano.js';
 import { Sonido } from './sonido.js';
 import { Medidor } from './fps.js';
+import { Sombra } from './sombra.js';
 
 const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search), raiz = document.documentElement, avisa = (t) => { $('#aviso').textContent = t; };
 let hechos = 0; const avance = (n) => { hechos = Math.max(hechos, n); $('#avance').style.transform = `scaleX(${hechos})`; };
@@ -24,20 +25,23 @@ async function arranca() {
   const fach = await fachadas(renderer, (a) => avance(0.3 + a * 0.4));
 
   // por dónde no se pasa: metros hasta la pared, en cada metro del barrio
-  const ck = new OffscreenCanvas(1200, 2000).getContext('2d', { willReadFrequently: true }); ck.drawImage(iChoque, 0, 0); const px = ck.getImageData(0, 0, 1200, 2000).data, CH = new Uint8Array(1200 * 2000); for (let i = 0; i < CH.length; i++) CH[i] = px[i * 4]; ck.drawImage(iSuelo, 0, 0); const ps = ck.getImageData(0, 0, 1200, 2000).data, AC = new Uint8Array(1200 * 2000); for (let i = 0; i < AC.length; i++) AC[i] = ps[i * 4 + 1];
+  const ck = new OffscreenCanvas(1200, 2000).getContext('2d', { willReadFrequently: true }); ck.drawImage(iChoque, 0, 0); const px = ck.getImageData(0, 0, 1200, 2000).data, CH = new Uint8Array(1200 * 2000); for (let i = 0; i < CH.length; i++) CH[i] = px[i * 4]; ck.drawImage(iSuelo, 0, 0); const ps = ck.getImageData(0, 0, 1200, 2000).data, [CA, AC, TI] = [0, 1, 2].map((k) => { const M = new Uint8Array(1200 * 2000); for (let i = 0; i < M.length; i++) M[i] = ps[i * 4 + k]; return M; });
   const [mx, mz] = B.marco, R = new Relieve(rel, B.marco), lee = (M, x, z) => { const u = Math.min(1198.9, Math.max(0, x - mx - 0.5)), v = Math.min(1998.9, Math.max(0, z - mz - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * 1200 + i; return ((M[k] * (1 - a) + M[k + 1] * a) * (1 - b) + (M[k + 1200] * (1 - a) + M[k + 1201] * a) * b - 128) / 16; };
   const mundo = { marco: B.marco, en: (x, z) => R.en(x, z), choque: (x, z) => lee(CH, x, z) };
 
-  const T = new Terreno(R, { suelo: tex(iSuelo), tinte: tex(iTinte, true) }); avance(0.78); await 0; const E = edificios(B, R, fach); avance(0.86); await new Promise((r) => setTimeout(r)); const C = cosas(B, R); avance(0.92); const Hi = hitos(B, R), dibujo = dibuja(B), plano = new Plano(B, dibujo); avance(0.96);
+  // dónde hay césped y de qué color: la misma cuenta que pinta el suelo (js/terreno.js)
+  const ct = new OffscreenCanvas(iTinte.width, iTinte.height).getContext('2d', { willReadFrequently: true }); ct.drawImage(iTinte, 0, 0); const pt = ct.getImageData(0, 0, iTinte.width, iTinte.height).data;
+  const cesped = (x, z) => { if (lee(CA, x, z) > -0.35 || lee(AC, x, z) > -0.12 || lee(TI, x, z) > -0.5 || lee(CH, x, z) > -0.4) return null; const i = (Math.floor((z - mz) / B.marco[3] * iTinte.height) * iTinte.width + Math.floor((x - mx) / B.marco[2] * iTinte.width)) * 4, [r, g, b] = [0, 1, 2].map((k) => Math.pow(pt[i + k] / 255, 2.2) * 0.72); return g - r * 0.86 - 0.003 < 0.008 ? null : [0.05 + r * 0.35, 0.078 + g * 0.35, 0.02 + b * 0.2]; };
+  const sombra = new Sombra(renderer), T = new Terreno(R, { suelo: tex(iSuelo), tinte: tex(iTinte, true) }); avance(0.78); await 0; const E = edificios(B, R, fach); avance(0.86); await new Promise((r) => setTimeout(r)); const C = cosas(B, R, { sombra, renderer, cesped }); avance(0.92); const Hi = hitos(B, R); sombra.anade(...E.grupo.children, ...Hi.grupo.children.filter((m) => ['reloj', 'estadio y cúpula'].includes(m.name))); const dibujo = dibuja(B), plano = new Plano(B, dibujo); avance(0.96);
   const j = new Jugador(renderer, camara, mundo), son = new Sonido(), lejosT = tex(iLejos, true); lejosT.anisotropy = 4;
   escena.add(T.grupo, E.grupo, C.grupo, Hi.grupo, horizonte(lej, lejosT, R, B.marco), cielo(), j.rig, j.marca, j.arco, j.fundido.malla); j.rig.add(plano.g);
   for (const o of [T.grupo, E.grupo, C.grupo, Hi.grupo]) { o.traverse((m) => { m.matrixAutoUpdate = false; }); }
 
-  let hora = 'dia'; const pon = (h) => { hora = h; ponHora(h); Hi.ponSombra(HORAS[h].sol, h !== 'noche'); son.ponHora(h); j.brillo(h === 'noche' ? 0.12 : h === 'tarde' ? 0.6 : 1); document.querySelectorAll('[data-hora]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.hora === h)); };
+  let hora = 'dia', rehaz = true; const pon = (h) => { hora = h; rehaz = true; ponHora(h); son.ponHora(h); j.brillo(h === 'noche' ? 0.12 : h === 'tarde' ? 0.6 : 1); document.querySelectorAll('[data-hora]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.hora === h)); };
   pon(HORAS[Q.get('hora')] ? Q.get('hora') : 'dia'); const cambia = (h) => j.fundido.por(() => pon(h), 0.3);
 
   // lo que se dibuja cerca se rehace al moverse
-  const ult = { x: 1e9, z: 1e9, g: null }, alrededor = (ya) => { const { x, z } = j.cabeza, d = Math.hypot(x - ult.x, z - ult.z); if (!ya && d < (j.gigante ? 30 : 5) && ult.g === j.gigante) return; Object.assign(ult, { x, z, g: j.gigante }); T.cerca(x, z, j.gigante); E.cerca(x, z, j.gigante); C.cerca(x, z, j.gigante); };
+  const ult = { x: 1e9, z: 1e9, g: null }, alrededor = (ya) => { const { x, z } = j.cabeza, d = Math.hypot(x - ult.x, z - ult.z); if (!ya && !rehaz && d < (j.gigante ? 30 : 5) && ult.g === j.gigante) return; rehaz = false; Object.assign(ult, { x, z, g: j.gigante }); T.cerca(x, z, j.gigante); E.cerca(x, z, j.gigante); C.cerca(x, z, j.gigante); const mapa = !j.gigante && hora !== 'noche' && Q.get('sombras') !== '0'; Hi.ponSombra(HORAS[hora].sol, !mapa && hora !== 'noche'); if (mapa) sombra.hace(x, R.en(x, z), z, HORAS[hora].sol); else sombra.quita(); };
   const calle = $('#calle'); let ultCalle = ''; const rotula = () => { let n = '', q = 26; for (const [t, a, b, an] of tramos) { const u = j.cabeza.x - a, v = j.cabeza.z - b, l = u * Math.cos(an) + v * Math.sin(an), d = Math.abs(-u * Math.sin(an) + v * Math.cos(an)) + Math.max(0, Math.abs(l) - 6); if (d < q) { q = d; n = t; } } if (n !== ultCalle) { ultCalle = n; if (n) calle.textContent = n; calle.classList.toggle('ve', !!n); } };
   const tramos = B.placas.map((p) => [B.nombres[p[4]], p[0] / 100, p[1] / 100, p[3] / 100]);
 
@@ -60,7 +64,7 @@ async function arranca() {
     const t0 = performance.now(), ms = t - antes, dt = Math.min(0.05, ms / 1000 || 0); antes = t; U.uT.value = Q.has('t') ? +Q.get('t') : U.uT.value + dt; j.actualiza(dt); alrededor(false); plano.actualiza(j, hora === 'noche' ? 0.5 : 0.95); son.actualiza(dt, j, lee(AC, j.cabeza.x, j.cabeza.z) > 0); if ((seg += dt) > 0.4) { seg = 0; rotula(); }
     renderer.info.reset(); renderer.render(escena, camara); med?.cuadro(ms, performance.now() - t0);
   };
-  renderer.compile(escena, camara); renderer.setAnimationLoop(cuadro); avance(1); raiz.classList.add('listo'); for (const b of ['#gafas', '#andar']) $(b).disabled = false; if (Q.has('ya')) portada(false);
-  window.__barrio = { listo: true, THREE, renderer, escena, camara, jugador: j, mundo, B, plano, pon, alrededor, tris: E.tris };
+  C.retrata(); renderer.compile(escena, camara); renderer.setAnimationLoop(cuadro); avance(1); raiz.classList.add('listo'); for (const b of ['#gafas', '#andar']) $(b).disabled = false; if (Q.has('ya')) portada(false);
+  window.__barrio = { listo: true, THREE, U, renderer, escena, camara, jugador: j, mundo, B, plano, pon, alrededor, tris: E.tris };
 }
 arranca().catch((e) => { console.error(e); avisa('No se ha podido levantar el barrio: ' + e.message); });

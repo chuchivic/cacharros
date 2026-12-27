@@ -34,11 +34,15 @@ void main() {
     if (d < 45.0 && h.r > 0.5) { // el hueco se hunde de verdad en el muro: se nota con dos ojos
       vec3 T = vec3(N.z, 0.0, -N.x); vec2 e = vec2(dot(V, T), V.y) / max(-dot(V, N), 0.15) * 0.17 * smoothstep(45.0, 28.0, d) / vec2(12.8, 12.0), q = uv + e; vec2 h2 = textureGrad(tHueco, vec3(q, capa), dx, dy).rg; if (h2.r > 0.5) { uv = q; h = h2; } else canto = 1.0; }
   }
-  vec4 f = textureGrad(tFach, vec3(uv, capa), dx, dy); vec3 c = f.rgb * mix(vec3(1.0), vTono, f.a); if (canto > 0.5) { c = vTono * 0.62; h.g = 0.0; }
-  c *= 0.94 + 0.12 * texture2D(tRuido, vec2(vP.x + vP.z, vP.y) * 0.02).b; if (abs(N.y) < 0.5) c *= 0.8 + 0.2 * smoothstep(0.0, 1.1, vDato.y);
-  vec3 l = ilumina(c, vP, N, vDato.y);
+  vec4 f = textureGrad(tFach, vec3(uv, capa), dx, dy); vec3 c = f.rgb * mix(vec3(1.0), vTono, f.a); if (canto > 0.5) { c = vTono * 0.62; h.g = 0.0; } bool pared = abs(N.y) < 0.5;
+  vec4 r1 = texture2D(tRuido, vec2(vP.x + vP.z, vP.y) * 0.02), r2 = texture2D(tRuido, pared ? vec2((vP.x + vP.z) * 0.13, vP.y * 0.012) : vP.xz * 0.21); c *= 0.9 + 0.2 * r1.b;
+  if (pared) { c *= 0.72 + 0.28 * smoothstep(0.0, 1.3, vDato.y); c *= 1.0 - 0.17 * smoothstep(0.45, 0.8, r2.g) * smoothstep(0.35, 0.6, r1.b + 0.1) * (1.0 - h.g); } // chorretones y salpicaduras
+  else if (capa < 0.5) c *= 0.72 + 0.3 * r2.g + 0.26 * texture2D(tRuido, vP.xz * 0.9).r;
+  vec4 L = luzEn(vP, N); float nl = dot(N, uSol), da = nl > 0.0 ? soleado(vP, N, vDato.y, L) : 0.0;
+  if (nl > 0.03 && canto < 0.5 && h.r > 0.5 && d < 220.0) { vec3 T = vec3(N.z, 0.0, -N.x); vec2 e = vec2(dot(uSol, T), uSol.y) / max(nl, 0.16) * 0.17; da *= smoothstep(0.3, 0.7, textureGrad(tHueco, vec3(uv + e / vec2(12.8, 12.0), capa), dx, dy).r); } // la mocheta y el dintel dan sombra dentro del hueco
+  vec3 l = iluminaCon(c, vP, N, vDato.y, L, da);
   if (h.g > 0.02) { // vidrio: refleja el cielo; de noche, unas casas con luz y otras no
-    vec3 r = reflect(V, N); float fr = 0.06 + 0.6 * pow(1.0 - max(-dot(V, N), 0.0), 4.0); l = mix(l * 0.8, cieloEn(vec3(r.x, abs(r.y), r.z)) * (0.35 + 0.65 * smoothstep(0.0, 0.25, r.y + 0.1)), clamp(fr, 0.0, 1.0) * h.g);
+    vec2 hoja = floor(uv * vec2(8.0, 4.0)); vec3 r = normalize(reflect(V, N) + vec3(fract(hoja.x * 0.37 + hoja.y * 0.61) - 0.5, fract(hoja.x * 0.73 + hoja.y * 0.29) - 0.5, fract(hoja.x * 0.17 + hoja.y * 0.83) - 0.5) * 0.045); float fr = 0.13 + 0.75 * pow(1.0 - max(-dot(V, N), 0.0), 3.5); l = mix(l, entorno(vec3(r.x, max(r.y, -0.02), r.z)), clamp(fr, 0.0, 0.95) * h.g) + uSolCol * da * h.g * pow(max(dot(r, uSol), 0.0), 900.0) * 6.0; // cada hoja, un pelo torcida
     vec2 id = floor(vUv * 4.0); float a = fract(vDato.z * 0.37 + dot(id, vec2(0.7548, 0.5698)) + id.x * id.y * 0.317), k = step(capa > 9.5 ? 0.3 : 0.58, a); vec3 lz = mix(vec3(1.5, 0.86, 0.38), vec3(1.15, 1.05, 0.85), fract(a * 7.3)); l += lz * k * h.g * uVentana * (0.55 + 0.6 * fract(a * 13.7)); }
   gl_FragColor = vec4(acaba(l, vP), 1.0);
   #include <colorspace_fragment>
@@ -54,7 +58,7 @@ void main() {
     for (const [ani, L] of [P, ...H].entries()) L.forEach((a, k) => {
       const b = L[(k + 1) % L.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) return; const N = fuera(a, b), ba = [R.en(b[0], b[1]), R.en(a[0], a[1])], m = Math.round(l / MOD), sem = (e.id * 7 + k * 3 + ani * 31) % 997, sal = (e.id + k) % 4; let y = base;
       const ciego = m < 1 || l < 2, u1 = l / 12.8; if (!ele) { // cuesta abajo asoman plantas bajo la de entrada; lo que sobra, zócalo
-        const hueco = alto + 0.35 - Math.max(...ba), k = ciego ? 0 : Math.floor((hueco + 0.5) / 3), z = alto + 0.35 - k * 3; T.muro(b, a, base, z, N, 0, u1, 0, 0.1, 0, ba, sem, [0.36, 0.34, 0.31]);
+        const hueco = alto + 0.35 - Math.max(...ba), k = ciego ? 0 : Math.floor((hueco + 0.5) / 3), z = alto + 0.35 - k * 3; T.muro(b, a, base, z, N, 0, u1, 0, (z - base) / 12, CAPA.zocalo, ba, sem, [0.33, 0.305, 0.27]);
         for (let q = 0; q < k; q++) { const f = (e.id + q) % 4, bajo = q === 0 && vivienda; T.muro(b, a, z + q * 3, z + q * 3 + 3, N, sal / 4, (sal + m) / 4, f / 4 + 0.001, (f + 1) / 4 - 0.002, bajo ? CAPA.bajo : capa, ba, sem + q, tono); } y = alto + 0.35; }
       if (plBaja) { const s = tiendas.has(k) && ani === 0, q = ciego ? ciega : s ? CAPA.tienda : CAPA.bajo, f = (e.id + k * (s ? 1 : 2)) % 4; if (ciego) T.muro(b, a, y, alto + plBaja, N, 0, u1, 0, plBaja / 12, q, ba, sem, tono); else T.muro(b, a, y, alto + plBaja, N, sal / 4, (sal + m) / 4, f / 4 + 0.001, (f + 1) / 4 - 0.002, q, ba, sem, tono); y = alto + plBaja; }
       const pl = Math.max(1, plBaja ? n - 1 : n), arriba = techo, w0 = plBaja || ele ? 0 : (0.35 / 12); if (ciego) T.muro(b, a, y, arriba, N, 0, u1, 0, (arriba - y) / 12, ciega, ba, sem, tono); else T.muro(b, a, y, arriba, N, sal / 4, (sal + m) / 4, w0, pl / 4, capa, ba, sem, tono);
@@ -64,11 +68,11 @@ void main() {
         for (let q = 0; q < m; q++) if ((q + sal) % 4 === col && (q > 0 || m < 3) && (q < m - 1 || m < 3)) { const c = (q + 0.5) * an, w = Math.min(an * 0.98, 3.1) / 2, s = 1.05; for (let f = 0; f < pl; f++) balcon(D, b[0] + ux * c, b[1] + uz * c, y + f * hp, ux, uz, N, w, s, y + f * hp - ba[0], capa === 4 ? [0.33, 0.5, 0.4] : capa === 3 ? [0.62, 0.6, 0.56] : tono); }
       }
     });
-    if (e.j) { for (let i = 0; i < e.j.length; i += 9) { const V = [0, 3, 6].map((q) => [e.j[i + q] / 100, techo + e.j[i + q + 2] / 100, e.j[i + q + 1] / 100]), u = V[1].map((v, q) => v - V[0][q]), w = V[2].map((v, q) => v - V[0][q]), nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn) || 1, k = T.p.length / 3; for (const v of V) T.v(...v, nn.map((x) => x / l), v[0] / 6, v[2] / 6, 0, v[1] - alto, 0, tj); T.i.push(k, k + 1, k + 2); } }
+    if (e.j) { for (let i = 0; i < e.j.length; i += 9) { const V = [0, 3, 6].map((q) => [e.j[i + q] / 100, techo + e.j[i + q + 2] / 100, e.j[i + q + 1] / 100]), u = V[1].map((v, q) => v - V[0][q]), w = V[2].map((v, q) => v - V[0][q]), nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...nn) || 1, k = T.p.length / 3, g = Math.hypot(nn[0], nn[2]) / l, [px, pz] = g > 0.02 ? [nn[0] / l / g, nn[2] / l / g] : [1, 0]; for (const v of V) T.v(...v, nn.map((x) => x / l), (v[0] * -pz + v[2] * px) / 7.5, -(v[0] * px + v[2] * pz) / 9, CAPA.teja, v[1] - alto, 0, tj); T.i.push(k, k + 1, k + 2); } }
     else { losa(T, P, H, techo, [0, 1, 0], tj, e.h / 100); if (n > 4 && !ele) caseta(T, cx, cz, P, techo, e.h / 100, tono); }
     if (ele) losa(T, P, H, base, [0, -1, 0], tono, ele);
   }
-  for (const t of muros.values()) G.add(t.malla(mat)); const B2 = []; for (const [k, t] of balcones) { const m = t.malla(mat), c = m.geometry.boundingSphere.center; m.visible = false; m.renderOrder = 0; m.name = 'balcones ' + k; G.add(m); B2.push({ m, x: c.x, z: c.z, r: m.geometry.boundingSphere.radius }); }
+  for (const t of muros.values()) G.add(t.malla(mat)); const B2 = []; for (const [k, t] of balcones) { const m = t.malla(mat), c = m.geometry.boundingSphere.center; m.visible = false; m.userData.balcon = true; m.renderOrder = 0; m.name = 'balcones ' + k; G.add(m); B2.push({ m, x: c.x, z: c.z, r: m.geometry.boundingSphere.radius }); }
   return { grupo: G, cerca(x, z, gigante) { for (const b of B2) b.m.visible = !gigante && Math.hypot(b.x - x, b.z - z) - Math.min(b.r, 60) < 75; }, tris: [...muros.values(), ...balcones.values()].reduce((s, t) => s + t.i.length / 3, 0) };
 }
 const fuera = (a, b) => { const x = b[1] - a[1], z = a[0] - b[0], l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; };

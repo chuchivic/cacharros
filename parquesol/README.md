@@ -6,7 +6,7 @@ Web estática, sin compilación. Three.js va incluido en `vendor/three` (licenci
 
 ## Estado
 
-Primera versión. Se puede andar por todo el barrio (1,2 x 2 km), viajar con el plano, hacerse gigante y cambiar entre mediodía, atardecer y noche.
+Segunda versión: misma geografía, con modelos y luz más realistas. Se puede andar por todo el barrio (1,2 x 2 km), viajar con el plano, hacerse gigante y cambiar entre mediodía, atardecer y noche.
 
 **Sin comprobar en las gafas:** fps, comodidad, volumen y tamaño de los textos. Las pruebas usan un emulador, que no dice nada de eso.
 
@@ -35,7 +35,7 @@ Primera versión. Se puede andar por todo el barrio (1,2 x 2 km), viajar con el 
 
 Sentado también vale: si la cabeza está por debajo de 1,35 m, se sube la vista a la altura de alguien de pie. Al andar con la palanca se oscurecen los bordes, para marear menos.
 
-Parámetros: `?fps` (medidor; en las gafas, en la muñeca izquierda), `?escala=0.8` (menos resolución en las gafas, si va justo), `?hora=tarde`, `?en=x,z,giro`.
+Parámetros: `?fps` (medidor; en las gafas, en la muñeca izquierda), `?escala=0.8` (menos resolución en las gafas, si va justo), `?sombras=0` (sin las sombras nítidas, por si son ellas las que pesan), `?hora=tarde`, `?en=x,z,giro`.
 
 ## Cómo está hecho
 
@@ -43,8 +43,9 @@ Parámetros: `?fps` (medidor; en las gafas, en la muñeca izquierda), `?escala=0
   - `suelo.png` guarda distancias, no dibujos: cada canal dice a cuántos metros está el borde de la calzada, la acera o el camino. Así los bordes salen nítidos con un metro por píxel.
   - `luz.png` guarda, para cada metro y para dos posiciones del sol, por debajo de qué altura hay sombra. Con una sola lectura tienen sombra el suelo, las fachadas, los coches y los árboles, sin calcular nada en las gafas.
   - `choque.png`: metros hasta la pared más cercana.
-- `js/horas.js`: las tres horas y la luz común. `js/terreno.js`: suelo, horizonte de 16 km y cielo. `js/edificios.js` y `js/texturas.js`: fachadas pintadas al arrancar; de cerca los huecos se hunden de verdad en el muro. `js/cosas.js`: lo repetido, con instancias alrededor de quien mira. `js/hitos.js`: reloj, estadio, cúpula y piscinas. `js/jugador.js`, `js/plano.js`, `js/sonido.js`.
-- Medido con el emulador: unas 140 llamadas de dibujo y 250.000 triángulos por fotograma, sumando los dos ojos, en el parque del Reloj.
+- `js/horas.js`: las tres horas y la luz común. `js/terreno.js`: suelo, horizonte de 16 km y cielo. `js/edificios.js` y `js/texturas.js`: fachadas pintadas al arrancar; de cerca los huecos se hunden de verdad en el muro. `js/cosas.js`: lo repetido, con instancias alrededor de quien mira. `js/arboles.js`: árboles, setos y hierba; la copa de lejos es un retrato del árbol de cerca, hecho al arrancar. `js/coches.js`: carrocerías cosidas por secciones. `js/hitos.js`: reloj, estadio, cúpula y piscinas. `js/jugador.js`, `js/plano.js`, `js/sonido.js`.
+- `js/sombra.js`: a menos de 42 m, sombras de 4 cm de detalle. Como el sol no se mueve, el mapa sólo se rehace cada 5 m andados o al cambiar la hora. Más lejos, y para el gigante, valen las de `luz.png`.
+- Medido con el emulador: unas 140 llamadas de dibujo y 300.000 triángulos por fotograma, sumando los dos ojos, en el parque del Reloj.
 
 ## Datos
 

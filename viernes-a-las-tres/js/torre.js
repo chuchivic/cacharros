@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { material } from './mundo.js';
 import { Obra, solido, serie } from './obra.js';
 import { PARED } from './ciudad.js';
-import { TORRES, TUNEL, ARCOS, MONTONES, GONDOLAS, MEDIA, superficie, punto, arco, seccion, azar } from './pista.js';
+import { OFICINA, TORRES, TUNEL, ARCOS, MONTONES, GONDOLAS, MEDIA, superficie, punto, arco, seccion, azar } from './pista.js';
 import { JUNTA } from './viaje.js';
 
 const X = [-11, -9.8, -8.6, -7.4, -6.2, -5, -4, 0, 4, 5, 6.2, 7.4, 8.6, 9.8, 11], CORAL = 0xf2502e, BLANCO = 0xf6f2ea, GRUESO = 15;
@@ -15,9 +15,9 @@ export function marco(s, x, alto = 0, giro = 0, esc = [1, 1, 1], m = new THREE.M
   const p = superficie(s, x), t = new THREE.Vector3(...p.t), n = new THREE.Vector3(...p.n), d = new THREE.Vector3().crossVectors(t, n); m.makeBasis(d, n, t.negate()); if (giro) m.multiply(new THREE.Matrix4().makeRotationY(giro)); m.scale(new THREE.Vector3(...esc)); return m.setPosition(p.px + n.x * alto, p.py + n.y * alto, p.pz + n.z * alto);
 }
 
-function cristal(T) {
-  const F = filas(T), P = [], N = [], G = [], S = [], I = []; for (const s of F) for (const x of X) { const p = superficie(s, x); P.push(p.px, p.py, p.pz); N.push(...p.n); G.push(...p.t); S.push(s, arco(x)); }
-  const n = X.length; for (let i = 0; i < F.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
+function cristal(T) { // bajo la oficina no hay cristal: al volcarse, su suelo queda en el mismo plano y se mezclarían los dos
+  const D = OFICINA.hasta, arriba = T.s0 === 0, F = arriba ? [0, D, ...filas(T).filter((s) => s > D + 0.5)] : filas(T), P = [], N = [], G = [], S = [], I = []; for (const s of F) for (const x of X) { const p = superficie(s, x); P.push(p.px, p.py, p.pz); N.push(...p.n); G.push(...p.t); S.push(s, arco(x)); }
+  const n = X.length; for (let i = 0; i < F.length - 1; i++) for (let j = 0; j < n - 1; j++) { if (arriba && i === 0 && Math.abs(X[j] + X[j + 1]) < 10) continue; const a = i * n + j; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(G, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 
@@ -59,7 +59,7 @@ function casco(T) { // costados, vientre y remates
   const bajo = (s, x, h) => { const p = superficie(s, x), c = Math.cos(p.a), e = Math.sin(p.a); return [p.px, p.py - h * c, p.pz + h * e]; };
   for (const l of [-1, 1]) cara((s) => { P.push(...bajo(s, l * MEDIA, 0), ...bajo(s, l * MEDIA, GRUESO + seccion(MEDIA))); N.push(l, 0, 0, l, 0, 0); S.push(s, 0, s, GRUESO); }, l > 0);
   cara((s) => { const p = superficie(s, 0); P.push(...bajo(s, -MEDIA, GRUESO + seccion(MEDIA)), ...bajo(s, MEDIA, GRUESO + seccion(MEDIA))); for (let i = 0; i < 2; i++) N.push(-p.n[0], -p.n[1], -p.n[2]); S.push(s, 0, s, 22); }, true);
-  for (const s of [T.s0, T.s1 - 0.001]) { const b = P.length / 3, p = superficie(s, 0), k = s === T.s0 ? -1 : 1, n = X.length; X.forEach((x) => { P.push(...bajo(s, x, 0), ...bajo(s, x, GRUESO + seccion(x))); for (let i = 0; i < 2; i++) N.push(p.t[0] * k, p.t[1] * k, p.t[2] * k); S.push(x + 11, 0, x + 11, GRUESO); }); for (let i = 0; i < n - 1; i++) { const a = b + i * 2; k > 0 ? I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  for (const s of [T.s0, T.s1 - 0.001]) { const b = P.length / 3, p = superficie(s, 0), k = s === T.s0 ? -1 : 1, n = X.length; X.forEach((x) => { P.push(...bajo(s, x, s === 0 && Math.abs(x) <= 5 ? seccion(x) + 0.05 : 0), ...bajo(s, x, GRUESO + seccion(x))); for (let i = 0; i < 2; i++) N.push(p.t[0] * k, p.t[1] * k, p.t[2] * k); S.push(x + 11, 0, x + 11, GRUESO); }); for (let i = 0; i < n - 1; i++) { const a = b + i * 2; k > 0 ? I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 const matCasco = () => material({ side: THREE.DoubleSide,
