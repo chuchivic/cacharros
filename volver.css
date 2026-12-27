@@ -6,3 +6,8 @@ h1 .volver{display:inline-block;padding:0 .35em 0 0;font-size:min(1em,28px);font
 .volver:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .volver.suelto{position:fixed;z-index:5;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));margin:0;padding:10px 4px;font:600 16px/1.3 system-ui,sans-serif;letter-spacing:0;text-decoration:underline;text-underline-offset:4px}
 .volver.suelto.alto{top:env(safe-area-inset-top);padding-top:4px}
+
+/* Las de realidad virtual lo dicen en el móvil, y en la tableta. En las gafas (clase en-visor) y en el ordenador no sale. */
+.de-rv{display:none}
+@media(max-width:760px),(pointer:coarse){.de-rv{display:block;width:fit-content;margin:0;padding:.3rem .8rem;border:1px solid;border-radius:99px;font-size:.85rem;font-weight:600;line-height:1.3}}
+.en-visor .de-rv{display:none}

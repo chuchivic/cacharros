@@ -187,6 +187,8 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 
 6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer data-en="SELECTOR"></script>`, con el selector del sitio donde acaba la experiencia (la pantalla final o los mandos). El botón se pone ahí dentro, con el nombre del título. Otras opciones (`data-como="despues"`, `data-frase`, `data-nombre`, `data-corto`) están explicadas al principio de [compartir.js](compartir.js). Si tapa algún aviso, súbelo en la demo. La frase que acompaña al enlace va en [frases.js](frases.js), por el nombre de la carpeta. Las de realidad virtual no llevan botón dentro, pero sí frase para la portada.
 
+7. Si es de realidad virtual, ponla en el cajón «Virtual» (la portada ya avisa de que lo es) y, en su `index.html`, copia bajo el enlace de volver la línea `<p class="de-rv">…</p>`, que solo sale en móvil y tableta.
+
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
 En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
@@ -225,10 +227,6 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, ya entra con ellos, y también le faltan las gafas. En Parquesol el toque corto de B e Y sigue haciendo lo de antes, al soltar. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
 5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
-
-### Aviso de realidad virtual en el móvil
-
-En el móvil, las experiencias de realidad virtual deben indicar que son de RV (algo como «Este es de RV»). Como esta es de RV.
 
 ### Barrio: el techo del monasterio titila al iniciarse
 

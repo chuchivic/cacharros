@@ -64,6 +64,9 @@ dialog{border:0;color:#fff}
 #palma h2{font-size:clamp(36px,5vw,62px);text-wrap:balance}
 .frase{margin:10px 0 0;font-size:clamp(19px,1.8vw,23px);max-width:26em;text-wrap:balance}
 .datos{margin:6px 0 0;opacity:.85}
+.de-rv{display:none;margin:12px 0 0;padding:5px 14px;border:2px solid;border-radius:99px;font-size:16px;font-weight:600}
+@media(max-width:760px),(pointer:coarse){.de-rv:not([hidden]){display:block}}
+.en-visor .de-rv:not([hidden]){display:none}
 .abrir{display:inline-flex;align-items:center;min-height:62px;margin-top:20px;padding:0 44px;border-radius:99px;background:#fff;color:#1d3fae;font:400 28px/1 "Lilita One",Impact,sans-serif;text-decoration:none}
 .dejar{min-height:48px;margin-top:8px;padding:0 16px;font-weight:600;text-decoration:underline 1px;text-underline-offset:5px}
 .envuelto .letras{visibility:hidden}
@@ -105,7 +108,8 @@ footer a{text-underline-offset:4px}
 @media(max-width:760px){.grupos{columns:1}}
 .pie-sonido{margin:0 0 10px}#sonido{min-height:44px;text-decoration:underline 1px;text-underline-offset:4px}
 </style>
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js')
+if(/OculusBrowser|Quest|Pico|VisionOS|Wolvic|Mobile VR/i.test(navigator.userAgent))document.documentElement.classList.add('en-visor')</script>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path":"/cacharros/"}'
         async src="//gc.zgo.at/count.js"></script>
@@ -120,7 +124,7 @@ footer a{text-underline-offset:4px}
   <div class="nombre" aria-hidden="true" hidden></div>
   <div class="frente"><button id="elige" type="button" aria-haspopup="dialog">Elige cajón</button><button id="otro" type="button"><span>Otro puñado</span><i class="tirador"></i></button><a href="#lista">La lista</a></div>
 </section>
-<dialog id="palma" aria-labelledby="palma-t"><div class="pieza"></div><div class="letras"><h2 id="palma-t"></h2><p class="frase"></p><p class="datos"></p><a class="abrir" href="./">Ábrelo</a><p class="mas"><button class="dejar" type="button">Déjalo en el cajón</button><button class="dejar" id="manda" type="button">Compartir</button></p></div></dialog>
+<dialog id="palma" aria-labelledby="palma-t"><div class="pieza"></div><div class="letras"><h2 id="palma-t"></h2><p class="de-rv" hidden>De realidad virtual, para gafas</p><p class="frase"></p><p class="datos"></p><a class="abrir" href="./">Ábrelo</a><p class="mas"><button class="dejar" type="button">Déjalo en el cajón</button><button class="dejar" id="manda" type="button">Compartir</button></p></div></dialog>
 <dialog id="menu" aria-labelledby="menu-t"><header><h2 id="menu-t">¿Qué cajón abro?</h2><button type="button">Cerrar</button></header><nav></nav></dialog>
 
 <!-- AQUÍ SE DA DE ALTA CADA DEMO, y en ningún otro sitio de la portada: el montón, los cajones y los filtros salen de esta lista.
@@ -228,6 +232,6 @@ footer a{text-underline-offset:4px}
 <script src="portada/lib/matter.min.js"></script>
 <script src="portada/formas.js"></script>
 <script src="frases.js"></script>
-<script src="portada/portada.js"></script>
+<script src="portada/portada.js?v=2"></script>
 </body>
 </html>

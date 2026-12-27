@@ -178,7 +178,7 @@ inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide)
 const palma = $('#palma'), pieza = $('.pieza', palma); let cogida = null;
 async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa = !!k.envuelto, r0 = { ...k.cuerpo.position }, giro = k.cuerpo.angle; señala(null);
   M.Composite.remove(motor.world, k.cuerpo); cosas = cosas.filter(z => z !== k); despierta();
-  $('h2', palma).textContent = d.nombre; $('.frase', palma).textContent = d.frase;
+  $('h2', palma).textContent = d.nombre; $('.de-rv', palma).hidden = d.cajon !== 'Virtual'; $('.frase', palma).textContent = d.frase;
   $('.datos', palma).textContent = (sorpresa ? 'El paquete de hoy. ' : '') + [d.con.includes('rato') ? 'Para un rato' : 'Para un minuto', d.con.includes('sonido') && 'con sonido', d.con.includes('camara') && 'con cámara'].filter(Boolean).join(', ') + '.';
   $('.abrir', palma).href = d.url; repone($('#manda')); palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
   const lado = Math.min(innerWidth * .62, innerHeight * .44, 420), grande = (forma, i, dato) => { let [w, h] = Formas.mide(forma, 100, i); const q = Math.min(lado * 1.25 / w, lado / h); w *= q; h *= q; const l = Formas.pinta(forma, dato ?? i, w, h, Math.min(2, devicePixelRatio || 1)), b = Formas.brillo(forma, w, 2); if (b) conBrillo(l, b); l.style.width = w + 2 + 'px'; return l; };
