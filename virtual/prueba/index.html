@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba: cambiar sin salir · Cacharros</title>
+<script>
+  // Antes que nada: si el navegador deja seguir dentro al cambiar de página, avisa nada más cargar.
+  window.concedida = new Promise((ok) => navigator.xr?.addEventListener('sessiongranted', () => ok(true)));
+</script>
+<style>
+  :root { color-scheme: light; --fondo: #dce9f5; --tinta: #14202c; --boton: #14508c; }
+  :root[data-sala="naranja"] { --fondo: #f8e3d0; --tinta: #2c1a0e; --boton: #9a3f0c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 20px/1.5 system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 1rem 0 .5rem; }
+  h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; }
+  a { color: var(--boton); }
+  button { font: inherit; font-weight: 700; padding: .7em 1.2em; border: 0; border-radius: .5rem; background: var(--boton); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+  #entrar { font-size: 1.6rem; width: 100%; margin: 1rem 0; }
+  button.menor { background: none; color: var(--boton); border: 2px solid; font-size: 1rem; }
+  pre { white-space: pre-wrap; background: #fff; padding: 1rem; border-radius: .5rem; font: 16px/1.5 ui-monospace, monospace; }
+  canvas { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <a href="../../">Cacharros</a>
+  <h1>¿Se puede cambiar sin salir?</h1>
+  <p id="estado" role="status">Preparando…</p>
+  <button type="button" id="entrar" disabled>Entrar en las gafas</button>
+  <p>Dentro verás tres bolas. Apunta a una y aprieta el gatillo, o pellizca si vas sin mandos. Prueba las tres, de izquierda a derecha.</p>
+  <ol>
+    <li><b>Otra página</b>: cambia de página como un enlace normal.</li>
+    <li><b>Otra página, lenta</b>: igual, pero tarda cuatro segundos en cargar, como una experiencia grande.</li>
+    <li><b>Misma página</b>: cambia de sala sin cambiar de página.</li>
+  </ol>
+  <p>Si te echa a esta pantalla, no pasa nada: eso también es un resultado. Vuelve a entrar y sigue con la siguiente.</p>
+  <h2>Resultados</h2>
+  <pre id="lista">Todavía nada.</pre>
+  <button type="button" class="menor" id="copiar">Copiar</button>
+  <button type="button" class="menor" id="borrar">Borrar</button>
+  <p>Se guardan solo en este navegador.</p>
+</main>
+<script type="module" src="prueba.js"></script>
+</body>
+</html>
