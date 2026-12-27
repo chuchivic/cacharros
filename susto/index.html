@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Un viaje en glóbulo rojo por las venas de alguien que acaba de ver a quien le gusta. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#5a0a1e">
+<title>Susto</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235a0a1e'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='9' fill='%23ff5a45'/%3E%3Cellipse cx='16' cy='15' rx='6' ry='3.6' fill='%23b0203f'/%3E%3C/svg%3E">
+<meta property="og:title" content="Susto">
+<meta property="og:description" content="Un viaje en glóbulo rojo por las venas de alguien que acaba de ver a quien le gusta.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/susto.jpg">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Un glóbulo rojo con asas de flotador, dentro de una arteria"></canvas>
+<main id="portada">
+  <a class="volver" href="../">Cacharros</a>
+  <h1>Su<b>sto</b></h1>
+  <p class="lema">Alguien está tan tranquilo. De pronto ve a quien le gusta. Tú vas dentro, montado en un glóbulo rojo.</p>
+  <div class="modos">
+    <button type="button" data-modo="tope" disabled><b>A tope</b><span>A 180 pulsaciones. Curvas por todas partes, sin que la vista gire sola.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>La mitad de rápido y con la vista más cerrada. Para la primera vez.</span></button>
+    <button type="button" data-modo="rusa" disabled><b>Montaña rusa</b><span>La vista gira con las curvas. Es el que más marea.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate. Inclina el cuerpo a los lados para ir por dentro o por fuera de la curva; adelante bajas y atrás subes. Por dentro se corre más. También vale la palanca del mando. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas.</p>
+  <p class="ayuda en-pantalla">Sin gafas: arrastra para mirar y usa las flechas para inclinarte. Por dentro de la curva se corre más. R empieza otra vez, M quita la música y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
