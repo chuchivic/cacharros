@@ -102,7 +102,7 @@ function pinta() { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H)
 function paso(t) { let vivo = false; resto = Math.min(50, resto + t - antes); antes = t;
   while (resto >= 1000 / 60) { M.Engine.update(motor, 1000 / 60); resto -= 1000 / 60; }
   for (const k of cosas) { const p = k.cuerpo.position, meta = k === señalada || k === mano?.k ? 1 : 0; k.alza += (meta - k.alza) * .25; if (Math.abs(meta - k.alza) < .01) k.alza = meta; else vivo = true;
-    if (generacionFija() && (p.y > H + 400 || p.x < -60 || p.x > W + 60)) { M.Body.setPosition(k.cuerpo, { x: W / 2, y: -s }); M.Body.setVelocity(k.cuerpo, { x: 0, y: 0 }); }   // lo que se cuele por una pared, vuelve
+    if (generacionFija() && (p.y > H + 400 || p.y < -H || p.x < -60 || p.x > W + 60)) { M.Body.setPosition(k.cuerpo, { x: W / 2, y: -s }); M.Body.setVelocity(k.cuerpo, { x: 0, y: 0 }); }   // lo que se cuele por una pared, vuelve
     if (!k.cuerpo.isSleeping) vivo = true; }
   pinta(); marcha = vivo || !!mano; if (marcha) requestAnimationFrame(paso); }
 const generacionFija = () => M.Composite.get(motor.world, tope.id, 'body');
@@ -132,15 +132,28 @@ const ponTeclas = () => teclas.replaceChildren(...cosas.map(k => { const li = do
 // Las cosas ruedan hacia donde lo inclinas y, si lo agitas, saltan. En iPhone hay que pedir permiso, y solo desde un toque.
 const inclina = $('#inclina'), pide = window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer:coarse)').matches;
 let sx = 0, sy = 1, salto = 0;
-const alInclinar = e => { if (e.beta === null || e.gamma === null || cogida || document.hidden) return;
-  // Cuánto está inclinada la pantalla a un lado, en grados: depende de si el móvil está de pie o tumbado. Con 25° ya van del todo.
-  const a = screen.orientation?.angle ?? window.orientation ?? 0, lado = a === 90 ? e.beta : a === -90 || a === 270 ? -e.beta : a === 180 ? -e.gamma : e.gamma, alzado = a % 180 ? Math.abs(e.gamma) : Math.abs(e.beta);
-  sx += (Math.max(-1, Math.min(1, lado / 25)) - sx) * .3; sy += (Math.max(.35, Math.min(1, alzado / 45)) - sy) * .3;   // siempre caen algo hacia abajo: con el móvil plano sobre la mesa no flotan
-  const gx = sx * 1.3, gy = sy * .9, dx = gx - peso.x, cambio = Math.hypot(dx, gy - peso.y);
-  if (cambio < .07) return;   // el pulso de la mano no cuenta, y así el montón puede quedarse quieto
-  peso.x = gx; peso.y = gy; Object.assign(motor.gravity, peso); tocado = performance.now(); despierta();
-  // El rozamiento del montón se come una inclinación suave: cada cambio les da además un empujón y un saltito
-  for (const k of cosas) { const v = k.cuerpo.velocity; M.Body.setVelocity(k.cuerpo, { x: v.x + dx * (6 + Math.random() * 4), y: v.y - Math.abs(dx) * (4 + Math.random() * 6) }); } };
+let techo = null, hace = 0, reloj = 0, mx = 0, my = 1;
+// Como una caja en la mano: pesan hacia donde está el suelo. Sin empujones ni memoria de cómo lo sujetabas, que se sentía raro.
+const alInclinar = e => { if (e.beta === null || e.gamma === null) return;
+  // La gravedad vista en la pantalla. No vale usar gamma a secas: con el móvil de pie salta de -90 a 90 con nada.
+  const r = Math.PI / 180, x = Math.cos(e.beta * r) * Math.sin(e.gamma * r), y = Math.sin(e.beta * r), a = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
+  const lado = x * Math.cos(a) + y * Math.sin(a), alzado = y * Math.cos(a) - x * Math.sin(a);
+  mx = Math.max(-1, Math.min(1, lado * 2.2));   // a los lados, algo exagerado: con 27 grados van del todo
+  // De pie o algo inclinado caen con todo su peso; tumbado en plano, poco; y solo suben si bajas la parte de arriba del móvil
+  my = alzado > .35 ? 1 : alzado > -.12 ? Math.max(.3, .3 + alzado * 2) : Math.max(-1, (alzado + .12) * 3);
+  inclina_cajon(); reloj ||= setInterval(inclina_cajon, 50); };
+const inclina_cajon = () => { if (cogida || document.hidden) return; const t = performance.now(), k1 = 1 - Math.exp(-Math.min(200, t - hace) / 90); hace = t;
+  sx += (mx - sx) * k1; sy += (my - sy) * k1;
+  if (Math.hypot(sx - peso.x, sy - peso.y) < .06) return;   // el pulso de la mano no cuenta, y así el montón puede quedarse quieto
+  peso.x = sx; peso.y = sy; Object.assign(motor.gravity, peso); tocado = t; ponTecho(); despierta();
+  // Inclinado resbalan más, que si no el montón se traba
+  const liso = Math.abs(sx) > .2 || sy < 0;
+  for (const k of cosas) { k.cuerpo.friction = liso ? .15 : .55; k.cuerpo.frictionStatic = liso ? .12 : .8; } };
+// Cuando suben, un techo bajo la frase para que no tapen el título
+const ponTecho = () => { if (techo && !M.Composite.get(motor.world, techo.id, 'body')) techo = null;
+  const alto = $('.pared').offsetTop + $('.pared').offsetHeight;
+  if (peso.y < 0 && !techo && cosas.every(k => k.cuerpo.bounds.min.y > alto)) { techo = M.Bodies.rectangle(W / 2, alto - 100, W + 800, 200, { isStatic: true }); M.Composite.add(motor.world, techo); }
+  else if (peso.y >= 0 && techo) { M.Composite.remove(motor.world, techo); techo = null; } };
 const alAgitar = e => { const v = e.acceleration, t = performance.now(); if (!v || v.x === null || cogida || document.hidden || t - salto < 260) return; const f = Math.hypot(v.x, v.y, v.z); if (f < 13) return;
   salto = tocado = t; const q = Math.min(1, f / 32); for (const k of cosas) { M.Sleeping.set(k.cuerpo, false); M.Body.setVelocity(k.cuerpo, { x: (Math.random() - .5) * 16 * q, y: -(6 + Math.random() * 11) * q }); M.Body.setAngularVelocity(k.cuerpo, (Math.random() - .5) * .3 * q); } arranca(); };
 const permiso = async () => { inclina.hidden = true; const p = await Promise.allSettled([DeviceOrientationEvent, window.DeviceMotionEvent].map(async s => s?.requestPermission?.())); const si = p.some(r => r.value === 'granted'); if (si) activo = true; guarda('giro', si, 'sessionStorage'); };
