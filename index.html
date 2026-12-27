@@ -55,6 +55,18 @@ h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 #otro::after{content:"";width:116px;height:19px;border-radius:4px 4px 14px 14px;background:#fff;box-shadow:0 6px 0 var(--sombra)}
 #elige{position:absolute;inset:0 0 0 auto;width:var(--elige);padding:0 10px;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);font:400 21px/1.1 "Lilita One",Impact,sans-serif}
 
+/* La pregunta de la primera vez: sobre la mesa hay cuatro cosas en vez de una */
+.apetece,.sorpresa{display:none}
+.pregunta .sitio,.pregunta .rotulo,.pregunta .hueco{display:none}
+.pregunta .apetece{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px 20px 14px;min-height:0;position:relative;z-index:3}
+.apetece h2{font-size:30px}
+.apetece div{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0}
+.apetece button{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;min-height:0;font:400 19px/1.1 "Lilita One",Impact,sans-serif}
+.apetece .cosa{--b:5px;width:100%;height:100%}
+.pregunta .sorpresa{display:block;width:100%;min-height:64px;margin-top:14px;background:var(--frente);border-radius:7px;box-shadow:0 7px 0 var(--sombra);font:400 22px/1.15 "Lilita One",Impact,sans-serif}
+.pregunta .tabla::after{display:none}
+.cambiar{font-weight:600;text-decoration:underline 1px;text-underline-offset:4px;margin-left:.5em;padding:4px 0}
+
 /* Elegir cajón */
 #menu{border:0;padding:20px;width:min(560px,100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border-radius:12px;background:var(--papel);color:var(--tinta)}
 #menu::backdrop{background:#0009}
@@ -87,6 +99,8 @@ h1{font-size:min(20.5vw,150px);padding:22px 20px 0;letter-spacing:-.01em}
 .dentro a:hover b{text-decoration:underline;text-underline-offset:4px}
 
 /* La lista */
+#despliega{display:none;min-height:54px;margin-top:14px;padding:0 28px;border-radius:99px;background:#d5342a;color:#fff;font:400 22px/1 "Lilita One",Impact,sans-serif}
+.js #despliega{display:inline-block}
 #lista{background:var(--papel);color:var(--tinta);padding:64px max(20px,calc(50vw - 560px)) 72px}
 #lista>h2{font-size:clamp(34px,4vw,52px)}
 #lista>p{margin:6px 0 0}
@@ -127,14 +141,19 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
 .caj,.dentro{order:var(--fila)}.caj button{min-height:102px}
 .caj.ab{padding-top:56px;margin:0}.caj.ab .asoma{display:flex}.caj.ab button{translate:0 12px;border-radius:7px}
 .dentro{grid-column:1/-1;margin-top:6px;border-radius:7px;padding:22px 26px;grid-template-columns:repeat(3,1fr)}}
-@media(min-width:900px) and (max-height:820px){.escena{--deja:142px}h1{font-size:min(11vw,18vh)}.sitio{margin-top:5vh}.rotulo{bottom:calc(100% + 22px)}.rotulo h2{font-size:44px}.rotulo p{font-size:20px;margin:4px 0 12px}.rotulo .abrir{min-height:54px;font-size:24px}.mueble{padding-bottom:22px}.hueco{height:88px;margin-top:16px}#otro{font-size:26px}#otro::after{height:18px}.cajones{padding-top:14px}}
+@media(min-width:900px){.pregunta .apetece{padding:calc(min(12.6vw,186px) + 5vh) var(--margen) 28px}.apetece h2{font-size:44px}.apetece div{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr);gap:28px}.apetece button{font-size:26px}.pregunta .sorpresa{margin-top:0;font-size:28px;min-height:88px}}
+@media(min-width:560px) and (max-width:899px) and (max-height:500px){.pregunta .escena h1{position:static;padding:8px 20px 0;font-size:40px}.pregunta .escena{grid-template-rows:auto minmax(0,1fr) auto}.pregunta .apetece{padding-block:6px 8px;gap:6px}.apetece h2{font-size:22px}.apetece div{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1fr)}.apetece button{font-size:16px}.pregunta .sorpresa{margin-top:8px;min-height:46px;font-size:19px}}
+@media(min-width:900px) and (max-height:820px){.pregunta .apetece{padding-top:calc(min(11vw,18vh) + 3vh)}.escena{--deja:142px}h1{font-size:min(11vw,18vh)}.sitio{margin-top:5vh}.rotulo{bottom:calc(100% + 22px)}.rotulo h2{font-size:44px}.rotulo p{font-size:20px;margin:4px 0 12px}.rotulo .abrir{min-height:54px;font-size:24px}.mueble{padding-bottom:22px}.hueco{height:88px;margin-top:16px}#otro{font-size:26px}#otro::after{height:18px}.cajones{padding-top:14px}}
 @media(min-width:560px) and (max-width:899px) and (max-height:500px){ /* móvil tumbado */
 .escena{--deja:66px;min-height:320px;grid-template-rows:minmax(0,1fr) auto}h1{position:absolute;padding:0;left:20px;top:10px;font-size:64px}.sitio{width:44vw;margin:8px 20px -9px auto}.tabla::after{left:auto;right:calc(22vw - 100px)}
 .rotulo{position:absolute;left:20px;bottom:calc(100% + 12px);padding:0;max-width:46vw}.rotulo h2{padding:0;min-height:0;font-size:28px}.rotulo p{margin:2px 0 8px;min-height:0}.rotulo .abrir{position:static;min-height:46px}.mueble{padding-bottom:14px}.hueco{height:66px;margin-top:10px}#otro{font-size:22px;gap:5px}#otro::after{height:13px}}
+@media(max-width:559px) and (max-height:700px){.pregunta .escena{--deja:76px}.pregunta .escena h1{font-size:min(16vw,9vh)}.pregunta .apetece{padding-block:6px 8px;gap:6px}.apetece h2{font-size:24px}.apetece div{gap:8px}.apetece button{font-size:16px;gap:3px;white-space:nowrap}.pregunta .sorpresa{margin-top:8px;min-height:52px;font-size:19px}}
 @keyframes sube{from{translate:0 100px}60%{translate:0 -12px}}
 @media(prefers-reduced-motion:no-preference){.asoma .cosa{animation:sube .6s .25s ease-out backwards}.asoma .cosa:nth-child(2){animation-delay:.4s}.asoma .cosa:nth-child(3){animation-delay:.55s}.asoma .cosa{transition:translate .2s}.caj:not(.ab):hover .asoma .cosa{translate:0 -6px}}
 </style>
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js')
+// La primera vez se pregunta qué apetece. Se decide aquí para que no asome antes la mesa. Un enlace a un cajón se la salta.
+try { if (!localStorage.getItem('cacharros.apetece') && !new URLSearchParams(location.search).has('cajon')) document.documentElement.classList.add('pregunta'); } catch { /* sin memoria, mesa normal */ }</script>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path":"/cacharros/"}'
         async src="//gc.zgo.at/count.js"></script>
@@ -144,10 +163,17 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
 <section class="escena" aria-label="Un cacharro sobre la mesa">
   <h1>Cacharros</h1>
   <div class="sitio"><span class="cosa plato"><img src="portada/recortes/puas.webp" alt="" width="720" height="540" draggable="false"></span></div>
+  <div class="apetece" role="group" aria-labelledby="apetece-t"><h2 id="apetece-t">¿Qué te apetece?</h2><div>
+    <button type="button" data-gusto="trastear"><span class="cosa suelto"><img src="portada/recortes/tela.webp" alt="" loading="lazy" draggable="false"></span>Trastear</button>
+    <button type="button" data-gusto="mirar"><span class="cosa plato"><img src="portada/recortes/caida.webp" alt="" loading="lazy" draggable="false"></span>Quedarme mirando</button>
+    <button type="button" data-gusto="entender"><span class="cosa suelto"><img src="portada/recortes/tictac.webp" alt="" loading="lazy" draggable="false"></span>Entender algo</button>
+    <button type="button" data-gusto="coco"><span class="cosa marco"><img src="portada/recortes/inmortal.webp" alt="" loading="lazy" draggable="false"></span>Darle al coco</button>
+  </div></div>
   <div class="mueble">
     <div class="tabla"></div>
     <div class="rotulo"><div aria-live="polite"><h2>Púas</h2><p>Acerca el dedo y verás cómo se eriza.</p></div><a class="abrir" href="puas/">Ábrelo</a></div>
     <div class="hueco"><button id="otro" type="button">Saca otro</button><button id="elige" type="button" aria-haspopup="dialog">Elige cajón</button></div>
+    <button class="sorpresa" type="button" data-gusto="todo">Me da igual, sorpréndeme</button>
   </div>
 </section>
 <section class="cajones" aria-label="Cajones"></section>
@@ -155,6 +181,7 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
 
 <!-- AQUÍ SE DA DE ALTA CADA DEMO, y en ningún otro sitio de la portada: la mesa, los cajones y los filtros salen de esta lista.
      <li>  data-para="minuto|rato"      cuánto pide
+           data-apetece="mirar 2"       solo si entra en una selección de «¿Qué te apetece?» (trastear, mirar, entender o coco), y en qué puesto
            data-con="sonido camara"     lo que tenga; si no tiene nada, se quita
            data-forma="plato|marco|vaso|suelto"   suelto = recorte con fondo transparente. Sin ponerla: marco
            data-busca="…"               otras palabras con las que alguien la buscaría
@@ -171,61 +198,62 @@ h1{position:absolute;left:var(--margen);top:3vh;padding:0;font-size:min(12.6vw,1
     <button type="button" aria-pressed="false" data-filtro="rato">Para un rato</button>
   </div>
   <p id="cuantas" role="status"></p>
-  <div class="grupos">
+  <button id="despliega" type="button" aria-expanded="false" aria-controls="grupos"></button>
+  <div class="grupos" id="grupos">
   <div class="grupo"><h3>Para tocar</h3><p>Agua, fuego, tela y hormigón.</p>
   <ul>
-    <li data-para="minuto" data-primero="1" data-con="sonido" data-forma="plato" data-busca="ferrofluido imán" data-asoma><a href="puas/">Púas</a> <span>Acerca el dedo y verás cómo se eriza.</span></li>
-    <li data-para="minuto" data-primero="4" data-busca="humo llamas"><a href="humo-y-fuego/">Humo y fuego</a> <span>Sopla la hoguera con el dedo.</span></li>
-    <li data-para="minuto" data-primero="3" data-con="sonido" data-forma="suelto" data-busca="tejido ropa" data-asoma><a href="tela/">Tela</a> <span>Tira de la sábana hasta que se rasgue.</span></li>
-    <li data-para="minuto" data-con="sonido" data-busca="agua mar olas"><a href="oleaje/">Oleaje</a> <span>Un mar entero, y una piscina que puedes volcar.</span></li>
-    <li data-para="minuto" data-con="sonido" data-forma="vaso" data-busca="agua beber" data-asoma><a href="trago/">Trago</a> <span>Tu móvil es un vaso lleno. No lo tires.</span></li>
-    <li data-para="minuto" data-primero="2" data-busca="romper explosivos"><a href="demolicion/">Demolición</a> <span>Una grúa, una bola y una torre que sobra.</span></li>
+    <li data-para="minuto" data-apetece="trastear 2" data-primero="1" data-con="sonido" data-forma="plato" data-busca="ferrofluido imán" data-asoma><a href="puas/">Púas</a> <span>Acerca el dedo y verás cómo se eriza.</span></li>
+    <li data-para="minuto" data-apetece="trastear 4" data-primero="4" data-busca="humo llamas"><a href="humo-y-fuego/">Humo y fuego</a> <span>Sopla la hoguera con el dedo.</span></li>
+    <li data-para="minuto" data-apetece="trastear 1" data-primero="3" data-con="sonido" data-forma="suelto" data-busca="tejido ropa" data-asoma><a href="tela/">Tela</a> <span>Tira de la sábana hasta que se rasgue.</span></li>
+    <li data-para="minuto" data-apetece="trastear 6" data-con="sonido" data-busca="agua mar olas"><a href="oleaje/">Oleaje</a> <span>Un mar entero, y una piscina que puedes volcar.</span></li>
+    <li data-para="minuto" data-apetece="trastear 5" data-con="sonido" data-forma="vaso" data-busca="agua beber" data-asoma><a href="trago/">Trago</a> <span>Tu móvil es un vaso lleno. No lo tires.</span></li>
+    <li data-para="minuto" data-apetece="trastear 3" data-primero="2" data-busca="romper explosivos"><a href="demolicion/">Demolición</a> <span>Una grúa, una bola y una torre que sobra.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="óleo pintura cuadro cocina gato reloj tiempo"><a href="a-deshora/">A deshora</a> <span>Elige una hora y píntala. El gato está en todas.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="agua paisaje erosión"><a href="cauce/">Cauce</a> <span>Haz llover y mira cómo el río se come el monte.</span></li>
     <li data-para="minuto" data-forma="plato" data-busca="partículas"><a href="vida-artificial/">Vida artificial</a> <span>Son puntos, pero se comportan como bichos.</span></li>
   </ul></div>
   <div class="grupo"><h3>Para mirar</h3><p>Siéntate un rato.</p>
   <ul>
-    <li data-para="rato" data-con="sonido" data-busca="estaciones primavera verano otoño invierno árbol cerezo nieve río paisaje montaña tormenta" data-asoma><a href="valle/">Un año en el valle</a> <span>Arrastra el año con el dedo. Y sacude el árbol.</span></li>
-    <li data-para="rato" data-forma="suelto" data-busca="japón vóxeles nubes" data-asoma><a href="jardin-tortuga/">Jardín de la tortuga</a> <span>Espera a que enciendan las linternas.</span></li>
-    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="cueva manos prehistoria" data-asoma><a href="cueva/">Alguien estuvo aquí</a> <span>Coge la antorcha. La pared esconde algo.</span></li>
+    <li data-para="rato" data-apetece="mirar 2" data-con="sonido" data-busca="estaciones primavera verano otoño invierno árbol cerezo nieve río paisaje montaña tormenta" data-asoma><a href="valle/">Un año en el valle</a> <span>Arrastra el año con el dedo. Y sacude el árbol.</span></li>
+    <li data-para="rato" data-apetece="mirar 4" data-forma="suelto" data-busca="japón vóxeles nubes" data-asoma><a href="jardin-tortuga/">Jardín de la tortuga</a> <span>Espera a que enciendan las linternas.</span></li>
+    <li data-para="rato" data-apetece="mirar 5" data-con="sonido" data-forma="suelto" data-busca="cueva manos prehistoria" data-asoma><a href="cueva/">Alguien estuvo aquí</a> <span>Coge la antorcha. La pared esconde algo.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="óleo pintura deporte"><a href="pim-pam/">Pim, pam</a> <span>Un golpe de ping-pong pintado al óleo.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="El Escorial pueblo ciudad"><a href="barrio/">Barrio</a> <span>300 vecinos con prisa. Sigue a uno.</span></li>
     <li data-para="minuto" data-busca="cuadro pintura Leonardo"><a href="gioconda-ascii/">La Gioconda en ASCII</a> <span>Está hecha de letras. Y a veces pierde las formas.</span></li>
   </ul></div>
   <div class="grupo"><h3>Para entender</h3><p>Ábrelos y mira por qué funcionan.</p>
   <ul>
-    <li data-para="rato" data-primero="6" data-con="sonido" data-forma="suelto" data-busca="reloj engranajes" data-asoma><a href="tictac/">Tictac</a> <span>Dale cuerda y desmóntalo pieza a pieza.</span></li>
-    <li data-para="minuto" data-primero="8" data-forma="suelto" data-busca="maleta candado cerradura" data-asoma><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
-    <li data-para="minuto" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
-    <li data-para="minuto" data-forma="suelto" data-busca="ordenador" data-asoma><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
+    <li data-para="rato" data-apetece="entender 1" data-primero="6" data-con="sonido" data-forma="suelto" data-busca="reloj engranajes" data-asoma><a href="tictac/">Tictac</a> <span>Dale cuerda y desmóntalo pieza a pieza.</span></li>
+    <li data-para="minuto" data-apetece="entender 2" data-primero="8" data-forma="suelto" data-busca="maleta candado cerradura" data-asoma><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
+    <li data-para="minuto" data-apetece="entender 4" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
+    <li data-para="minuto" data-apetece="entender 3" data-forma="suelto" data-busca="ordenador" data-asoma><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
   </ul></div>
   <div class="grupo"><h3>Aprender a mirar</h3><p>Dibujo, pintura y un limón.</p>
   <ul>
     <li data-para="rato" data-forma="suelto" data-busca="limón curso" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/">El recorrido entero</a> <span>Un limón y cinco maneras de mirarlo, en orden.</span></li>
-    <li data-para="rato" data-con="sonido" data-busca="limón óleo luz" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/blanco/">¿De qué color es lo blanco?</a> <span>Una tela blanca y nueve luces. Nunca es blanca.</span></li>
+    <li data-para="rato" data-apetece="entender 5" data-con="sonido" data-busca="limón óleo luz" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/blanco/">¿De qué color es lo blanco?</a> <span>Una tela blanca y nueve luces. Nunca es blanca.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="lápiz Leonardo Van Gogh"><a href="https://chuchivic.github.io/aprender-a-mirar/trazo/">Trazo</a> <span>Calca a Leonardo y a Van Gogh con sus materiales.</span></li>
     <li data-para="minuto" data-busca="sombra volumen"><a href="https://chuchivic.github.io/aprender-a-mirar/sin-linea/">Sin línea</a> <span>Mancha solo la sombra y gírala: tiene volumen.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="lápiz papel"><a href="https://chuchivic.github.io/aprender-a-mirar/pensar-a-mano/">Pensar a mano</a> <span>Una hoja y seis verbos. Al final se redibuja sola.</span></li>
     <li data-para="rato" data-busca="colores"><a href="https://chuchivic.github.io/aprender-a-mirar/color/">El color inocente</a> <span>Este gris no cambia. Tus ojos dirán que sí.</span></li>
-    <li data-para="minuto" data-busca="cuadro composición Cézanne Hokusai Degas" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/limon/">¿Dónde pongo el limón?</a> <span>Muévelo y cambia el cuadro entero.</span></li>
+    <li data-para="minuto" data-apetece="entender 6" data-busca="cuadro composición Cézanne Hokusai Degas" data-asoma><a href="https://chuchivic.github.io/aprender-a-mirar/limon/">¿Dónde pongo el limón?</a> <span>Muévelo y cambia el cuadro entero.</span></li>
     <li data-para="rato" data-busca="cuadro museo"><a href="https://chuchivic.github.io/aprender-a-mirar/cuadro/">Quedarse</a> <span>Diez minutos ante un solo cuadro. ¿Aguantas?</span></li>
   </ul></div>
   <div class="grupo"><h3>Ajedrez</h3><p>No hace falta saber jugar.</p>
   <ul>
-    <li data-para="minuto" data-primero="5" data-busca="partida tablero mate reto" data-asoma><a href="ajedrez/">La mesa de ajedrez</a> <span>Cuatro partidas famosas. El último golpe lo das tú.</span></li>
-    <li data-para="minuto" data-con="sonido" data-busca="memoria"><a href="cinco-segundos/">Cinco segundos</a> <span>Mira el tablero cinco segundos. ¿Cuánto recuerdas?</span></li>
-    <li data-para="rato" data-con="sonido" data-busca="partida"><a href="inmortal/">La Inmortal</a> <span>Entrega la dama y las dos torres. Y gana.</span></li>
-    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="partida música" data-asoma><a href="opera/">Una noche en la Ópera</a> <span>Cada pieza que sale es un instrumento más.</span></li>
-    <li data-para="rato" data-con="sonido" data-busca="partida Capablanca"><a href="emboscada/">La emboscada</a> <span>Te han tendido una trampa. Busca la salida.</span></li>
-    <li data-para="rato" data-con="sonido" data-forma="suelto" data-busca="partida espacio" data-asoma><a href="orbita/">Jaque desde la órbita</a> <span>Dos cosmonautas juegan contra la Tierra por radio.</span></li>
+    <li data-para="minuto" data-apetece="coco 2" data-primero="5" data-busca="partida tablero mate reto" data-asoma><a href="ajedrez/">La mesa de ajedrez</a> <span>Cuatro partidas famosas. El último golpe lo das tú.</span></li>
+    <li data-para="minuto" data-apetece="coco 3" data-con="sonido" data-busca="memoria"><a href="cinco-segundos/">Cinco segundos</a> <span>Mira el tablero cinco segundos. ¿Cuánto recuerdas?</span></li>
+    <li data-para="rato" data-apetece="coco 1" data-con="sonido" data-busca="partida"><a href="inmortal/">La Inmortal</a> <span>Entrega la dama y las dos torres. Y gana.</span></li>
+    <li data-para="rato" data-apetece="coco 4" data-con="sonido" data-forma="suelto" data-busca="partida música" data-asoma><a href="opera/">Una noche en la Ópera</a> <span>Cada pieza que sale es un instrumento más.</span></li>
+    <li data-para="rato" data-apetece="coco 5" data-con="sonido" data-busca="partida Capablanca"><a href="emboscada/">La emboscada</a> <span>Te han tendido una trampa. Busca la salida.</span></li>
+    <li data-para="rato" data-apetece="coco 6" data-con="sonido" data-forma="suelto" data-busca="partida espacio" data-asoma><a href="orbita/">Jaque desde la órbita</a> <span>Dos cosmonautas juegan contra la Tierra por radio.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="dibujo tinta"><a href="ciento-veinte-ceros/">Ciento veinte ceros</a> <span>Todas las partidas posibles no caben en el papel.</span></li>
   </ul></div>
   <div class="grupo"><h3>Espacio</h3><p>Del fondo de un agujero negro al borde de todo.</p>
   <ul>
-    <li data-para="rato" data-primero="7" data-con="sonido" data-forma="plato" data-busca="espacio agujero negro" data-asoma><a href="caida/">Caída</a> <span>Es un agujero negro. Tírate.</span></li>
-    <li data-para="minuto" data-con="sonido" data-forma="suelto" data-busca="corto animación espacio universo" data-asoma><a href="telescopio/">El niño del telescopio</a> <span>Mira por el telescopio hasta donde se acaba todo.</span></li>
-    <li data-para="rato" data-con="sonido" data-forma="plato" data-busca="corto animación ojo universo"><a href="pupila/">Pupila</a> <span>Entra por el ojo y sal por el universo.</span></li>
+    <li data-para="rato" data-apetece="mirar 1" data-primero="7" data-con="sonido" data-forma="plato" data-busca="espacio agujero negro" data-asoma><a href="caida/">Caída</a> <span>Es un agujero negro. Tírate.</span></li>
+    <li data-para="minuto" data-apetece="mirar 6" data-con="sonido" data-forma="suelto" data-busca="corto animación espacio universo" data-asoma><a href="telescopio/">El niño del telescopio</a> <span>Mira por el telescopio hasta donde se acaba todo.</span></li>
+    <li data-para="rato" data-apetece="mirar 3" data-con="sonido" data-forma="plato" data-busca="corto animación ojo universo"><a href="pupila/">Pupila</a> <span>Entra por el ojo y sal por el universo.</span></li>
     <li data-para="minuto" data-forma="plato" data-busca="espacio galaxias colisión" data-asoma><a href="galaxias/">Choque de galaxias</a> <span>Lanza una galaxia contra otra.</span></li>
     <li data-para="rato" data-busca="espacio universo expansión Big Bang multiverso niños"><a href="mas-alla/">Más allá</a> <span>¿Qué hay más allá del universo? Un viaje para descubrirlo.</span></li>
     <li data-para="rato" data-con="sonido" data-busca="espacio universo expansión galaxias multiverso niños ventana"><a href="mas-alla-de-tu-ventana/">Más allá de tu ventana</a> <span>Sal volando por la ventana y estira el espacio con las manos.</span></li>
@@ -260,7 +288,7 @@ const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const grupos = $$('.grupo').map(g => ({ g, nombre: $('h3', g).textContent, frase: $('p', g).textContent, demos: [] }));
 const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = $('a', li), s = li.dataset; return {
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
-  forma: s.forma || 'marco', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, asoma: 'asoma' in s }; }));
+  forma: s.forma || 'marco', apetece: (s.apetece || '').split(' ')[0], turno: +(s.apetece || '').split(' ')[1] || 0, con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, asoma: 'asoma' in s }; }));
 const de = id => demos.find(d => d.id === id);
 
 // Memoria: qué se ha abierto y en qué orden van saliendo
@@ -276,17 +304,26 @@ const cosa = (d, peque) => { const s = document.createElement('span'), i = new I
 // Orden: primero las elegidas, luego el resto barajado y las de cámara al final. No se repite ninguna hasta agotarlas.
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const nuevas = () => { const r = baraja(demos.filter(d => !d.primero)), c = d => d.con.includes('camara'); return [...demos.filter(d => d.primero).sort((a, b) => a.primero - b.primero), ...r.filter(d => !c(d)), ...r.filter(c)].map(d => d.id); };
-let orden, n;
-{ const m = lee('mesa', null), ok = Array.isArray(m?.orden) ? [...new Set(m.orden)].filter(de) : [];
+// Si ha contestado qué le apetece, la mesa saca solo esa selección, en su orden. Con «todo» (o sin contestar), todas.
+const seleccion = g => demos.filter(d => d.apetece === g).sort((a, b) => a.turno - b.turno).map(d => d.id);
+let gusto = lee('apetece', null), orden, n, corta;
+const monta = () => { const m = lee('mesa', null), suya = seleccion(gusto); corta = suya.length > 0;
+  if (corta) { orden = suya; const k = m?.de === gusto ? orden.indexOf(m.orden?.[m.n]) : -1; n = k >= 0 ? k : Math.max(0, orden.findIndex(id => !abiertos.has(id))); return; }
+  const ok = !m?.de && Array.isArray(m?.orden) ? [...new Set(m.orden)].filter(de) : [];
   if (ok.length) { n = Math.max(0, ok.indexOf(m.orden[m.n])); orden = [...ok.slice(0, n + 1), ...nuevas().filter(id => !ok.includes(id)), ...ok.slice(n + 1)]; }   // las demos nuevas salen las siguientes
-  else { orden = nuevas(); n = 0; } }
-const avanza = () => { if (++n >= orden.length) { const ult = orden[orden.length - 1]; orden = baraja(demos.map(d => d.id)); if (orden[0] === ult) orden.push(orden.shift()); n = 0; } guarda('mesa', { orden, n }); };
-const avanzaASinAbrir = () => { let k = 0; do avanza(); while (abiertos.has(orden[n]) && ++k < orden.length); };
+  else { orden = nuevas(); n = 0; } };
+monta();
+const apuntaMesa = () => guarda('mesa', { orden, n, de: corta ? gusto : undefined });
+const acabada = () => corta && n === orden.length - 1;
+const avanza = () => { if (++n >= orden.length) { const ult = orden[orden.length - 1]; orden = baraja(demos.map(d => d.id)); if (orden[0] === ult) orden.push(orden.shift()); n = 0; } apuntaMesa(); };
+const siguienteSinAbrir = () => orden.findIndex((id, i) => i > n && !abiertos.has(id));
+const avanzaASinAbrir = () => { if (corta) { const k = siguienteSinAbrir(); if (k >= 0) n = k; apuntaMesa(); return; } let k = 0; do avanza(); while (abiertos.has(orden[n]) && ++k < orden.length); };
 if (abiertos.has(orden[n])) avanzaASinAbrir();   // al volver de una demo espera otra
 
 // La mesa
 const sitio = $('.sitio'), otro = $('#otro'); let el, ocupado = false;
-const rotula = d => { $('.rotulo h2').innerHTML = ''; $('.rotulo h2').append(d.nombre); $('.rotulo h2').insertAdjacentHTML('beforeend', marca(d)); $('.rotulo p').textContent = d.frase; const a = $('.abrir'); a.href = d.url; a.setAttribute('aria-label', 'Ábrelo: ' + d.nombre); otro.textContent = n === orden.length - 1 ? 'Ya están todos. Otra vuelta' : 'Saca otro'; };
+const cambiar = Object.assign(document.createElement('button'), { type: 'button', className: 'cambiar', textContent: 'Otra cosa' });
+const rotula = d => { $('.rotulo h2').innerHTML = ''; $('.rotulo h2').append(d.nombre); $('.rotulo h2').insertAdjacentHTML('beforeend', marca(d)); $('.rotulo p').textContent = d.frase; if (gusto) $('.rotulo p').append(cambiar); const a = $('.abrir'); a.href = d.url; a.setAttribute('aria-label', 'Ábrelo: ' + d.nombre); otro.textContent = acabada() ? '¿Otra cosa?' : n === orden.length - 1 ? 'Ya están todos. Otra vuelta' : 'Saca otro'; };
 const pon = e => { sitio.replaceChildren(el = e); rotula(de(orden[n])); };
 if (de(orden[n]).url === $('.abrir').href) { el = $('.cosa', sitio); rotula(de(orden[n])); }   // la que ya viene puesta en el HTML
 else pon(cosa(de(orden[n])));
@@ -294,7 +331,9 @@ else pon(cosa(de(orden[n])));
 const tira = y => otro.style.transform = y ? `translateY(${y * .55}px) scale(${1 + y * .0004})` : '';
 const lista = e => Promise.race([$('img', e).decode().catch(() => new Promise(r => setTimeout(r, 250))), new Promise(r => setTimeout(r, 1500))]);
 async function saca(pasa = avanza) {
-  if (ocupado) return; ocupado = true; x = y = vx = vy = 0;
+  if (ocupado) return;
+  if (pasa === avanza && acabada()) return pregunta();
+  ocupado = true; x = y = vx = vy = 0;
   pasa(); const sig = cosa(de(orden[n])), llega = lista(sig);
   if (quieto.matches) { await llega; pon(sig); tira(0); ocupado = false; return; }
   const s = sitio.getBoundingClientRect(), h = otro.parentNode.getBoundingClientRect(), hondo = `translate(${h.x + otro.offsetWidth / 2 - s.x - s.width / 2}px,${h.y + 50 - s.bottom + s.height * .2}px)`;
@@ -319,6 +358,21 @@ sitio.addEventListener('pointerdown', e => { if (ocupado || e.button) return; ma
 sitio.addEventListener('pointermove', e => { if (!mano) return; const a = e.clientX - mano.x, b = e.clientY - mano.y; vx = a - x; vy = b - y; x = a; y = b; mano.t += Math.abs(vx) + Math.abs(vy); dibuja(); });
 const suelta = e => { if (!mano) return; const t = mano.t; mano = null; if (e.type === 'pointerup' && y > 130) return saca(); if (e.type === 'pointerup' && t < 6) vy = -17; muelle(); };
 sitio.addEventListener('pointerup', suelta); sitio.addEventListener('pointercancel', suelta);
+
+// La pregunta
+const raiz = document.documentElement, opciones = $('.apetece div');
+const pregunta = () => { x = y = vx = vy = 0; el.style.transform = el.style.visibility = ''; tira(0); el.getAnimations().forEach(a => a.cancel()); raiz.classList.add('pregunta'); scrollTo({ top: 0, behavior: 'instant' }); $('button', opciones).focus({ preventScroll: true }); };
+async function responde(b) {
+  if (ocupado) return; ocupado = true; const anima = !quieto.matches, caen = [];
+  if (anima && b.closest('.apetece')) $$('button', opciones).filter(o => o !== b).forEach((o, i) => caen.push(o.animate([{}, { transform: 'translateY(60vh) rotate(14deg)', opacity: 0 }], { duration: 320, delay: i * 50, easing: 'ease-in', fill: 'forwards' })));
+  await Promise.all(caen.map(a => a.finished));
+  gusto = b.dataset.gusto; guarda('apetece', gusto); guarda('mesa', null); monta(); apuntaMesa();
+  const sig = cosa(de(orden[n])); await lista(sig); pon(sig); raiz.classList.remove('pregunta'); caen.forEach(a => a.cancel());
+  if (anima) sig.animate([{ transform: 'translateY(-60px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  $('.abrir').focus({ preventScroll: true }); ocupado = false;
+}
+$$('[data-gusto]').forEach(b => b.addEventListener('click', () => responde(b)));
+cambiar.addEventListener('click', pregunta);
 
 // Los cajones: uno abierto como mucho. Lo que asoma se carga al verse.
 // El abierto va en la dirección (?cajon=ajedrez), así que se puede enlazar. Su clave es el nombre sin tildes y con guiones.
@@ -355,10 +409,14 @@ if (pedido) { pedido.abre(); baja(pedido, 'instant'); const y0 = scrollY; docume
 
 // Buscador y filtros
 const caja = $('.filtros input'), activos = new Set;
+const despliega = $('#despliega');
 const filtra = () => { const p = llano(caja.value).split(/\s+/).filter(Boolean); let k = 0;
   for (const d of demos) { const t = llano([d.nombre, d.frase, d.cajon, d.busca].join(' ')); const v = p.every(q => t.includes(q)) && [...activos].every(f => d.con.includes(f)); d.li.hidden = !v; k += v; }
   grupos.forEach(c => c.g.hidden = c.demos.every(d => d.li.hidden));
+  const buscando = p.length > 0 || activos.size > 0, desplegada = despliega.getAttribute('aria-expanded') === 'true';   // plegada, salvo que se busque algo
+  $('#grupos').hidden = !buscando && !desplegada; despliega.hidden = buscando; despliega.textContent = desplegada ? 'Plegar la lista' : `Ver los ${demos.length}`; $('#cuantas').hidden = !buscando;
   $('#cuantas').textContent = k === demos.length ? `Hay ${k}.` : k ? `${k} de ${demos.length}.` : 'No hay ninguno así. Prueba con otra palabra o quita un filtro.'; };
+despliega.addEventListener('click', () => { despliega.setAttribute('aria-expanded', despliega.getAttribute('aria-expanded') !== 'true'); filtra(); });
 caja.addEventListener('input', filtra);
 $$('.filtros button').forEach(b => b.addEventListener('click', () => { const f = b.dataset.filtro, contrario = { minuto: 'rato', rato: 'minuto' }[f]; if (!activos.delete(f)) { activos.add(f); activos.delete(contrario); } $$('.filtros button').forEach(z => z.setAttribute('aria-pressed', activos.has(z.dataset.filtro))); filtra(); }));
 filtra();
@@ -367,7 +425,7 @@ filtra();
 const pinta = () => { demos.forEach(d => { $('.visto', d.li)?.remove(); d.a.insertAdjacentHTML('afterend', marca(d)); }); if (!ocupado) rotula(de(orden[n])); const c = grupos.find(c => c.ul?.isConnected); if (c) llena(c, c.ul); };
 const apunta = e => { const a = e.target.closest?.('a'); const d = a && demos.find(d => d.url === a.href); if (d && e.button < 2) { abiertos.add(d.id); guarda('abiertos', [...abiertos]); setTimeout(pinta, 400); } };
 document.addEventListener('click', apunta); document.addEventListener('auxclick', apunta);
-addEventListener('pageshow', e => { if (e.persisted) { abiertos = new Set([].concat(lee('abiertos', []))); pinta(); if (abiertos.has(orden[n])) setTimeout(() => saca(avanzaASinAbrir), 450); } });   // «atrás» devuelve la página tal cual: el que se acaba de cerrar se guarda solo
+addEventListener('pageshow', e => { if (e.persisted) { abiertos = new Set([].concat(lee('abiertos', []))); pinta(); if (abiertos.has(orden[n]) && (!corta || siguienteSinAbrir() >= 0)) setTimeout(() => saca(avanzaASinAbrir), 450); } });   // «atrás» devuelve la página tal cual: el que se acaba de cerrar se guarda solo
 pinta();
 })();
 </script>
