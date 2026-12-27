@@ -185,6 +185,8 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 4. Pon el enlace para volver a la portada: `<a class="volver" href="../">`, con `../volver.css`. Si es de ajedrez, vuelve a su página (`href="../ajedrez/"`) y añade también su `<li>` en la lista de `ajedrez/index.html`.
 5. Para contar sus visitas, copia antes de `</head>` el script de GoatCounter de otra demo. Si usa la cámara, copia de `nadie/index.html` la política de seguridad y la línea de `../visitas.js` (ver «Estadísticas»).
 
+6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer></script>`. Es un botón pequeño en una esquina; si tapa algo, muévelo con `data-sitio` (`ad`, `ai`, `bd`, `bi`), `data-x` y `data-y`. Las de realidad virtual no lo llevan.
+
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
 En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
