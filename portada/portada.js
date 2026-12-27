@@ -180,7 +180,7 @@ async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa
   M.Composite.remove(motor.world, k.cuerpo); cosas = cosas.filter(z => z !== k); despierta();
   $('h2', palma).textContent = d.nombre; $('.frase', palma).textContent = d.frase;
   $('.datos', palma).textContent = (sorpresa ? 'El paquete de hoy. ' : '') + [d.con.includes('rato') ? 'Para un rato' : 'Para un minuto', d.con.includes('sonido') && 'con sonido', d.con.includes('camara') && 'con cámara'].filter(Boolean).join(', ') + '.';
-  $('.abrir', palma).href = d.url; palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
+  $('.abrir', palma).href = d.url; repone($('#manda')); palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
   const lado = Math.min(innerWidth * .62, innerHeight * .44, 420), grande = (forma, i, dato) => { let [w, h] = Formas.mide(forma, 100, i); const q = Math.min(lado * 1.25 / w, lado / h); w *= q; h *= q; const l = Formas.pinta(forma, dato ?? i, w, h, Math.min(2, devicePixelRatio || 1)), b = Formas.brillo(forma, w, 2); if (b) conBrillo(l, b); l.style.width = w + 2 + 'px'; return l; };
   const chica = foto(d.id), i = await Promise.race([foto(d.id, true), espera(900).then(() => chica)]);
   const cosa = grande(i ? d.forma : 'dia', i || document.createElement('canvas'), undefined); cosa.className = 'cosa'; pieza.replaceChildren(cosa); let papeles = [];
@@ -200,6 +200,14 @@ palma.addEventListener('close', async () => { const k = cogida; if (!k) return; 
 $('.dejar', palma).addEventListener('click', () => palma.close());
 palma.addEventListener('click', e => { if (e.target === palma) palma.close(); });
 $('.abrir', palma).addEventListener('click', e => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) palma.classList.add('entra'); });
+
+// ── Compartir: en el móvil, el menú del sistema; en el ordenador, el enlace al portapapeles ──
+const repone = b => { clearTimeout(b.vuelta); b.textContent = 'Compartir'; };
+async function comparte(boton, datos) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(datos); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(datos.url); boton.textContent = 'Enlace copiado'; boton.vuelta = setTimeout(repone, 2500, boton); } catch { prompt('Copia el enlace:', datos.url); } }
+$('#compartir').addEventListener('click', e => comparte(e.currentTarget, { title: 'Cacharros', text: 'Un cajón lleno de cacharros para tocar.', url: new URL('./', location).href }));
+$('#manda').addEventListener('click', e => { if (cogida) comparte(e.currentTarget, { title: cogida.d.nombre, text: `${cogida.d.nombre}. ${cogida.d.frase}`, url: cogida.d.url }); });
 
 // ── La balda: lo que ya has abierto ──
 const balda = $('.balda'), aviso = $('.aviso');
