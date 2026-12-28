@@ -108,7 +108,7 @@ body:not(.ex) .hot{display:none}.hot.on,.hot:hover{text-decoration:underline;tex
 @media(max-width:350px){#code{font-size:12px}#word{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js","three/addons/":"../vendor/three-0.180.0/addons/"}}</script>
 <link rel="stylesheet" href="../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
@@ -912,7 +912,7 @@ function boot(d) {
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ code: st.code, d: st.d, fin: st.fin }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
-} catch (e) { console.error(e); fail('No se ha podido iniciar el modelo 3D. Este visor necesita WebGL y conexión para cargar Three.js.'); }
+} catch (e) { console.error(e); fail('No se ha podido iniciar el modelo 3D. Este visor necesita WebGL y que cargue Three.js.'); }
 </script>
 <script src="../compartir.js?v=2" defer data-en="#do" data-icono></script>
 </body>

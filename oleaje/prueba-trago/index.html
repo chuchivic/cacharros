@@ -84,7 +84,7 @@
   <p class="note">Teclado: <kbd>1</kbd> mar · <kbd>2</kbd> piscina · <kbd>3</kbd> rocas ·<kbd>O</kbd> ola · <kbd>L</kbd> lluvia · <kbd>M</kbd> sonido · <kbd>Espacio</kbd> agitar · flechas mueven la piscina · rueda: zoom</p>
 </aside>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../vendor/three-r128/three.min.js"></script>
 <script>
   // siempre la piscina, y de entrada se toca el agua
   { const q = new URLSearchParams(location.search); q.set('scene', 'piscina'); if (!q.has('mode')) q.set('mode', 'touch'); if (!q.has('light')) q.set('light', 'dia'); if (!q.has('cam')) q.set('cam', innerWidth < innerHeight ? '0.7,0.62,16.5' : '0.6,0.52,8.5'); history.replaceState(null, '', '?' + q); document.getElementById('otra').href += '&cam=' + q.get('cam'); }

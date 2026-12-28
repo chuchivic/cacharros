@@ -13,7 +13,7 @@
   MÁS ALLÁ DE TU VENTANA
   Un viaje para responder a: «¿Qué hay más allá del universo? Y si se expande, ¿hacia dónde lo hace?»
 
-  Un solo archivo. Lo único que se descarga es three.js (versión fija, ver CDN más abajo).
+  Un solo archivo. Solo necesita three.js: la copia de ../vendor/ y, si falta, un CDN (ver más abajo).
   Imágenes, galaxias, música y voz se generan en el momento. No se envía ningún dato a ninguna parte.
 
   Dónde está cada cosa (busca el título en mayúsculas):
@@ -465,6 +465,7 @@ window.Cuento = (function () {
 /* ───────────── BASE ───────────── */
 const VERSION_TRES = '0.170.0';
 const CDN = [
+  `../vendor/three-${VERSION_TRES}/three.module.min.js`,               // la copia del repo; lo de fuera, por si se abre el archivo suelto
   `https://cdn.jsdelivr.net/npm/three@${VERSION_TRES}/build/three.module.min.js`,
   `https://unpkg.com/three@${VERSION_TRES}/build/three.module.min.js`,
   `https://cdnjs.cloudflare.com/ajax/libs/three.js/${VERSION_TRES}/three.module.min.js`

@@ -1,6 +1,6 @@
 # Oleaje
 
-Simulador de agua en WebGL (three.js r128 desde cdnjs). La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js`, sin compilación. Cada push a `main` se despliega solo en GitHub Pages (https://chuchivic.github.io/cacharros/oleaje/) junto con el resto del repo cacharros.
+Simulador de agua en WebGL (three.js r128, copiado en `../vendor/three-r128/`). La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js`, sin compilación. Cada push a `main` se despliega solo en GitHub Pages (https://chuchivic.github.io/cacharros/oleaje/) junto con el resto del repo cacharros.
 
 Aquí está todo Oleaje: Malla en esta carpeta, Voxels en `voxels/` y Realista en `realista/`; el selector es `versiones.js`.
 
