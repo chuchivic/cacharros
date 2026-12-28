@@ -2,22 +2,21 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="description" content="Prueba: el agua de Trago dentro de la piscina de Oleaje.">
 <title>El agua de Trago, en la piscina</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304232b'/%3E%3Cpath d='M0 21c5 0 6-9 13-9 5 0 7 4 5 7 5 0 8-2 14-2v8a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%236fe0d6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="../estilo.css?v=2">
 <link rel="stylesheet" href="../../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path": "/cacharros/oleaje/prueba-trago/"}'
         async src="//gc.zgo.at/count.js"></script>
 <style>
-  #versiones,#panel section:has(#scenes),#panel label:has(#swell),#panel .note{display:none!important}
+  #versiones,#next,#panel section:has(#scenes),#panel label:has(#swell),#panel .note{display:none!important}
   body::before{content:"";position:fixed;inset:0 0 auto;height:150px;z-index:1;pointer-events:none;background:linear-gradient(rgba(4,35,43,.72),transparent)}
-  #stats{color:#d5ecee}
   #otra{display:inline-flex;align-items:center;min-height:44px;color:inherit;pointer-events:auto;text-underline-offset:4px;text-shadow:0 1px 8px rgba(0,30,40,.7)}
 </style>
 </head>
@@ -26,37 +25,27 @@
 <div id="load">Llenando de agua…</div>
 <header>
   <h1><a class="volver" href="../../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Trago en la piscina</h1>
-  <div id="stats">&nbsp;</div>
   <nav id="versiones"></nav>
-  <a id="otra" href="../?scene=piscina&amp;mode=touch&amp;light=dia">Compárala con el agua de Oleaje</a>
+  <a id="otra" href="../?scene=piscina&amp;light=dia">Compárala con el agua de Oleaje</a>
+  <p id="hint"></p>
 </header>
-<p id="hint"></p>
-<button id="show" aria-controls="panel" aria-expanded="false">☰ Menú</button>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+<div id="fin" hidden><button id="wave" class="main">Ola gigante</button><button id="next"></button></div>
 
-<aside id="panel">
-  <section class="keep">
-    <h2>Escena</h2>
-    <div class="seg" id="scenes">
+<aside id="panel" aria-label="Ajustes" hidden>
+  <section>
+    <h2>Qué agua</h2>
+    <div class="chips" id="scenes">
       <button data-s="mar">Mar abierto</button>
       <button data-s="piscina">Piscina</button>
       <button data-s="rocas">Rocas</button>
     </div>
   </section>
-  <section class="keep">
-    <h2>Al arrastrar</h2>
-    <div class="seg" id="modes">
-      <button data-m="cam">Cámara</button>
-      <button data-m="touch">Tocar el agua</button>
-      <button data-m="move">Mover piscina</button>
-    </div>
-  </section>
-  <div class="row keep">
-    <button id="wave" class="main">Ola gigante</button>
+  <div class="row">
     <button id="shake">Agitar</button>
     <button id="rain">Lluvia: no</button>
     <button id="snd">Sonido: sí</button>
   </div>
-  <div class="keep tgrow"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento y luz</button><button id="hide" aria-controls="panel" title="Ocultar el menú">Ocultar</button></div>
   <section>
     <h2>Luz</h2>
     <div class="chips" id="lights">
@@ -66,7 +55,7 @@
       <button data-l="tormenta">Tormenta</button>
     </div>
   </section>
-  <section class="sliders">
+  <section>
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="1.6" step="0.02" value="0.7"></label>
     <label class="rng">Mar de fondo (oleaje) <output id="swellO"></output><input id="swell" type="range" min="0" max="2" step="0.02" value="1"></label>
     <label class="rng">Espuma <output id="foamO"></output><input id="foam" type="range" min="0" max="2" step="0.05" value="1"></label>
@@ -81,17 +70,20 @@
     </select>
   </section>
   <p class="note">El agua se calcula en la tarjeta gráfica: el oleaje del mar suma trenes de olas de Gerstner con la longitud de onda y la velocidad de las olas reales, y encima corre una simulación de aguas someras para las ondas que provocas tú y el chapoteo de la piscina. El color sale de la luz: reflejo del cielo según el ángulo (Fresnel), turquesa al trasluz en las crestas, absorción del agua con la profundidad y cáusticas en el fondo.</p>
-  <p class="note">Teclado: <kbd>1</kbd> mar · <kbd>2</kbd> piscina · <kbd>3</kbd> rocas ·<kbd>O</kbd> ola · <kbd>L</kbd> lluvia · <kbd>M</kbd> sonido · <kbd>Espacio</kbd> agitar · flechas mueven la piscina · rueda: zoom</p>
+  <p class="note">El agua se toca, la piscina se coge por fuera y, desde el cielo o la roca, se gira la vista. Con dos dedos también se gira, y te acercas.</p>
+  <p class="note keys"><kbd>1</kbd> mar, <kbd>2</kbd> piscina, <kbd>3</kbd> rocas, <kbd>O</kbd> ola, <kbd>L</kbd> lluvia, <kbd>M</kbd> sonido, <kbd>Espacio</kbd> agita la piscina. Las flechas mueven la piscina o giran la vista; con <kbd>Mayús</kbd>, siempre la vista.</p>
 </aside>
 
 <script src="../../vendor/three-r128/three.min.js"></script>
 <script>
-  // siempre la piscina, y de entrada se toca el agua
-  { const q = new URLSearchParams(location.search); q.set('scene', 'piscina'); if (!q.has('mode')) q.set('mode', 'touch'); if (!q.has('light')) q.set('light', 'dia'); if (!q.has('cam')) q.set('cam', innerWidth < innerHeight ? '0.7,0.62,16.5' : '0.6,0.52,8.5'); history.replaceState(null, '', '?' + q); document.getElementById('otra').href += '&cam=' + q.get('cam'); }
+  // siempre la piscina, y con otra cámara
+  { const q = new URLSearchParams(location.search); q.set('scene', 'piscina'); if (!q.has('light')) q.set('light', 'dia'); if (!q.has('cam')) q.set('cam', innerWidth < innerHeight ? '0.7,0.62,16.5' : '0.6,0.52,8.5'); history.replaceState(null, '', '?' + q); document.getElementById('otra').href += '&cam=' + q.get('cam'); }
   addEventListener('keydown', e => { if (e.key == '1' || e.key == '3') e.stopImmediatePropagation(); }, true);
 </script>
-<script src="../versiones.js?v=2"></script>
+<script src="../../amago.js"></script>
+<script src="../versiones.js?v=3"></script>
+<script src="../mandos.js"></script>
 <script src="./agua.js"></script>
-<script src="../oleaje.js"></script>
+<script src="../oleaje.js?v=2"></script>
 </body>
 </html>

@@ -24,9 +24,7 @@ function dynStep(dt) {
 }
 function fit() {
   const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H;
-  const pr = $('panel').getBoundingClientRect(), mob = W <= 760; let ox = 0, oy = 0;
-  if (!pr.width) {} else if (mob) oy = Math.max(0, H - pr.top) / 2 - 24; else ox = Math.max(0, W - pr.left + 10) / 2;
-  camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix();
+  camera.updateProjectionMatrix();
 }
 
 // ---------- escenas ----------
@@ -34,11 +32,11 @@ let camBase = ''; const camKey = () => [cam.th, cam.ph, cam.d].map(v => v.toFixe
 function setScene(name) {
   if (!canSea) name = 'piscina';
   S.scene = name; const pool = name == 'piscina'; SND.nWave = 0; SND.nGull = SND.t + 2; SND.nBird = SND.t + 1.5; SND.nSlosh = 0; // el ambiente de la escena nueva empieza enseguida
-  setSceneBtn(name); $('solo').hidden = !pool; $('shake').disabled = !pool; document.querySelector('#modes [data-m="move"]').disabled = !pool;
+  setSceneBtn(name); $('solo').hidden = !pool; $('shake').hidden = !pool; Mandos.escena(name);
   if (name == 'mar') { cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0); }
   else if (name == 'rocas') { cam.th = 0.55; cam.ph = 0.2; cam.d = MOB ? 27 : 21; cam.look.set(-1, 1, -3); }
   else { cam.th = 0.7; cam.ph = 0.5; cam.d = MOB ? 17 : 13; cam.look.set(0, -0.6, 0); }
-  camBase = camKey(); if (!pool && (S.mode == 'move' || S.mode == 'tilt')) setMode('cam');
+  camBase = camKey();
   T.shake = T.quake = T.jump = 0; [T.p, T.v, T.tgt, T.ang, T.angV, T.angT, T.w].forEach(v => v.set(0, 0, 0)); T.q.identity();
   if (pool) { if (sim) resetPool(); else buildPool(); splClear(); } else { placeCam(0); seaScenes(name); }
   seaScene.visible = name == 'mar'; rockScene.visible = name == 'rocas'; poolScene.visible = pool;
@@ -64,6 +62,8 @@ let drag = null, pinch0 = 0, pinchD = 0;
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 function setRay(ev) { const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
 function planeHit(y) { PLANE.constant = -y; const p = new V3(); return ray.ray.intersectPlane(PLANE, p) ? p : null; }
+// ¿hay roca entre la cámara y el punto?
+function tapado(p) { const o = ray.ray.origin; for (let i = 1; i < 24; i++) { const k = i / 24, x = o.x + (p.x - o.x) * k, z = o.z + (p.z - o.z) * k; if (rockH(x, z) > o.y + (p.y - o.y) * k) return true; } return false; }
 function hitSea(ev) { // [u, v, punto] en el mar o las rocas
   setRay(ev); const mar = S.scene == 'mar'; let p, gx = 0, gz = 0, h = 0;
   for (let it = 0; it < (mar ? 4 : 1); it++) { // el rayo corta la ola, no el plano y = 0
@@ -72,7 +72,7 @@ function hitSea(ev) { // [u, v, punto] en el mar o las rocas
   }
   // las columnas leen la simulación en su sitio del mundo, no en el del agua en calma
   const u = p.x / SIM.Lx + 0.5, v = p.z / SIM.Lz + 0.5;
-  return u > 0.02 && u < 0.98 && v > 0.02 && v < (mar ? 0.98 : 0.78) && (mar || rockH(p.x, p.z) < 0.05) ? [u, v, p] : null;
+  return u > 0.02 && u < 0.98 && v > 0.02 && v < (mar ? 0.98 : 0.78) && (mar || rockH(p.x, p.z) < 0.05 && !tapado(p)) ? [u, v, p] : null;
 }
 function hitPool(ev) { // punto en la superficie, en coordenadas de la simulación
   setRay(ev); const r = ray.ray.clone().applyMatrix4(tank.matrixWorld.clone().invert()), p = new V3(), h = sim.h;
@@ -96,24 +96,32 @@ function touch(ev, first) {
   splTouch(h[2], first); drag.last = h;
 }
 el.addEventListener('contextmenu', ev => ev.preventDefault());
+// lo que hay bajo el dedo decide (ver ../../mandos.js)
+function que(ev) {
+  if (S.scene != 'piscina') return hitSea(ev) ? 'agua' : 'vista';
+  setRay(ev); const r = ray.ray.clone().applyMatrix4(tank.matrixWorld.clone().invert()), h = sim.h, x = (sim.nx - 2) * h / 2, y = (sim.ny - 2) * h / 2, z = (sim.nz - 2) * h / 2;
+  return Mandos.caja(r, new V3(-x - 0.1, -y - POOL.plinth, -z - 0.1), new V3(x + 0.1, y + 0.07, z + 0.1), { x, z }, 0.2) || 'vista';
+}
+const gira = (th, ph) => { cam.th = th; cam.ph = lim(ph, 0.03, 1.35); };
 el.addEventListener('pointerdown', ev => {
   el.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchD = cam.d; drag = null; T.angT.set(0, 0, 0); return; }
-  const m = ev.button == 2 || ev.shiftKey ? 'cam' : S.mode; drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
-  if (m == 'touch') touch(ev, true);
-  if (m == 'move') { setRay(ev); drag.f = planeHit(0); drag.t = T.tgt.clone(); }
+  if (ptrs.size == 2) { const m = Mandos.dedos(ptrs); pinch0 = m.d; pinchD = cam.d; drag = { m: 'dos', x: m.x, y: m.y, th: cam.th, ph: cam.ph }; T.angT.set(0, 0, 0); return; }
+  if (ptrs.size > 2) return;
+  const m = ev.button == 2 || ev.shiftKey ? 'vista' : que(ev); drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
+  if (m == 'agua') touch(ev, true);
+  if (m == 'piscina') { setRay(ev); drag.f = planeHit(0); drag.t = T.tgt.clone(); }
 });
 el.addEventListener('pointermove', ev => {
   if (!ptrs.has(ev.pointerId)) return; ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; cam.d = lim(pinchD * pinch0 / Math.hypot(a.x - b.x, a.y - b.y), 4, 80); return; }
+  if (drag?.m == 'dos') { if (ptrs.size == 2) { const m = Mandos.dedos(ptrs); cam.d = Math.max(4, Math.min(80, pinchD * pinch0 / m.d)); gira(drag.th - (m.x - drag.x) * 0.005, drag.ph + (m.y - drag.y) * 0.004); } return; }
   if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-  if (drag.m == 'cam') { cam.th = drag.th - dx * 0.005; cam.ph = lim(drag.ph + dy * 0.004, 0.03, 1.35); }
-  else if (drag.m == 'touch') touch(ev, false);
-  else if (drag.m == 'move' && drag.f) { setRay(ev); const p = planeHit(0); if (p) moveTo(drag.t.x + (p.x - drag.f.x) / POOL.K, drag.t.z + (p.z - drag.f.z) / POOL.K); }
-  else if (drag.m == 'tilt') { const c = Math.cos(cam.th), s = Math.sin(cam.th), sx = dx * 0.005, sy = dy * 0.005; T.angT.z = lim(-sx * c - sy * s, -0.6, 0.6); T.angT.x = lim(sy * c - sx * s, -0.6, 0.6); }
+  if (drag.m == 'vista') gira(drag.th - dx * 0.005, drag.ph + dy * 0.004);
+  else if (drag.m == 'agua') touch(ev, false);
+  else if (drag.m == 'piscina' && drag.f) { setRay(ev); const p = planeHit(0); if (p) moveTo(drag.t.x + (p.x - drag.f.x) / POOL.K, drag.t.z + (p.z - drag.f.z) / POOL.K); }
+  else if (drag.m == 'borde') { const c = Math.cos(cam.th), s = Math.sin(cam.th), sx = dx * 0.005, sy = dy * 0.005; T.angT.z = lim(-sx * c - sy * s, -0.6, 0.6); T.angT.x = lim(sy * c - sx * s, -0.6, 0.6); }
 });
 const moveTo = (x, z) => { T.tgt.x = lim(x, -4 / POOL.K, 4 / POOL.K); T.tgt.z = lim(z, -3 / POOL.K, 3 / POOL.K); };
-const up = ev => { ptrs.delete(ev.pointerId); if (drag && drag.m == 'tilt') T.angT.set(0, 0, 0); drag = null; Versiones.cambia(); };
+const up = ev => { ptrs.delete(ev.pointerId); if (drag && drag.m == 'borde') T.angT.set(0, 0, 0); if (drag) Mandos.usa(); drag = null; Versiones.cambia(); };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = lim(cam.d * (1 + ev.deltaY * 0.001), 4, 80); Versiones.cambia(); }, { passive: false });
 
@@ -134,6 +142,7 @@ addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase(), pool = S.scene == 'piscina', d = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] }[k];
   if (k == '1') setScene('mar'); else if (k == '2') setScene('piscina'); else if (k == '3') setScene('rocas');
   else if (k == 'o') bigWave(); else if (k == 'l') toggleRain(); else if (k == 'm') toggleSound();
+  else if (k.startsWith('arrow') && (!pool || ev.shiftKey)) gira(cam.th - d[0] * 0.12, cam.ph - d[1] * 0.08);
   else if (!pool) return;
   else if (k == ' ') shakePool(); else if (d) moveTo(T.tgt.x + d[0] * 0.21, T.tgt.z + d[1] * 0.21);
   else if (k == 'q') { sndShake(); ACT.quake(); } else if (k == 'r') resetPool(); else if (k == 'p') togglePause(); else return;
@@ -146,16 +155,17 @@ const pick = (sel, attr, on) => { // grupo de botones con uno pulsado
   document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => on(b.dataset[attr]))); return set;
 };
 const range = (id, fmt, on) => { const i = $(id), f = () => { $(id + 'O').textContent = fmt(+i.value); on(+i.value); }; i.addEventListener('input', f); return v => { i.value = v; f(); }; };
-const HINT = { cam: 'Arrastra para mirar alrededor · rueda o pellizco para acercarte.', touch: 'Toca o arrastra sobre el agua para hacer ondas y salpicar.', move: 'Arrastra para mover la piscina: lánzala rápido y mira cómo chapotea.', tilt: 'Arrastra para inclinar la piscina; al soltar vuelve a nivelarse.' };
-const setModeBtn = pick('[data-m]', 'm', m => setMode(m)), setSceneBtn = pick('#scenes button', 's', s => setScene(s));
-function setMode(m) { S.mode = m; setModeBtn(m); $('hint').textContent = HINT[m] + ' Clic derecho siempre gira la cámara.'; snap(); }
+const setSceneBtn = pick('#scenes button', 's', s => setScene(s));
 const setLightBtn = pick('#lights button', 'l', l => { setLight(l); setLightBtn(l); if (canSea) setWaves(); autoRain(); snap(); });
 // la tormenta trae lluvia (se enciende sola y se apaga al cambiar de luz si nadie la ha tocado)
 function autoRain() { if (S.light == 'tormenta' && !S.rain) { toggleRain(); S.rainAuto = true; } else if (S.light != 'tormenta' && S.rain && S.rainAuto) toggleRain(); }
 function toggleRain() { S.rainAuto = false; S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 function toggleSound() { S.sound = !S.sound; $('snd').textContent = 'Sonido: ' + (S.sound ? 'sí' : 'no'); if (S.sound) sndWake(); snap(); }
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
-$('wave').addEventListener('click', bigWave); $('shake').addEventListener('click', shakePool); $('rain').addEventListener('click', toggleRain); $('snd').addEventListener('click', toggleSound);
+Mandos.monta({ el, que, setScene, bigWave }); Mandos.FRASE.piscina[1] = 'Si la coges por el borde, se inclina.';
+// la pista: la piscina cede un poco
+window.Amago?.(el, g => moveTo(g * 0.14, 0), { puede: () => S.scene == 'piscina' && !Mandos.usos && !T.shake });
+$('shake').addEventListener('click', shakePool); $('rain').addEventListener('click', toggleRain); $('snd').addEventListener('click', toggleSound);
 document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { sndShake(); ACT[b.dataset.a](); }));
 $('pause').addEventListener('click', togglePause); $('reset').addEventListener('click', () => resetPool()); $('center').addEventListener('click', () => { T.tgt.set(0, 0, 0); T.angT.set(0, 0, 0); });
 const setStartBtn = pick('[data-w]', 'w', w => { setStartBtn(w); resetPool(w); }), setColorBtn = pick('[data-c]', 'c', c => { S.color = c; setColorBtn(c); });
@@ -169,22 +179,14 @@ const SET = {
   g: range('g', v => dec(v) + ' m/s²', v => { S.g = v; }), flip: range('flip', pct, v => { S.flip = v; }), size: range('size', pct, v => { S.size = v; })
 };
 $('quality').addEventListener('change', ev => { S.quality = +ev.target.value; applyQuality(); setScene(S.scene); });
-// en móvil el menú se pliega y se puede ocultar del todo (se recuerda, y vale para las dos versiones)
-{
-  const panel = $('panel'), tg = $('toggle'), txt = [tg.textContent, 'Menos opciones'];
-  tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = txt[c ? 0 : 1]; }); panel.classList.add('closed');
-  const hide = h => { document.body.classList.toggle('nopanel', h); $('show').setAttribute('aria-expanded', !h); try { localStorage.setItem('oleaje-nopanel', h ? '1' : '0'); } catch (e) {} requestAnimationFrame(fit); };
-  $('hide').addEventListener('click', () => { hide(true); $('show').focus(); }); $('show').addEventListener('click', () => hide(false));
-  try { if (localStorage.getItem('oleaje-nopanel') == '1') document.body.classList.add('nopanel'); } catch (e) {}
-  addEventListener('resize', fit); new ResizeObserver(fit).observe(panel);
-}
+addEventListener('resize', fit);
 // ajustes compartidos con las otras versiones; null = lo de partida, no hace falta escribirlo
-const ajustes = () => ({ scene: S.scene, light: S.light, mode: S.mode == 'tilt' ? 'move' : S.mode, wind: S.wind, swell: S.swell, foam: S.foam, dir: S.dir,
+const ajustes = () => ({ scene: S.scene, light: S.light, wind: S.wind, swell: S.swell, foam: S.foam, dir: S.dir,
   rain: S.rain == (S.light == 'tormenta') ? null : S.rain, sound: S.sound ? null : false, q: S.quality == Q0 ? null : S.quality, cam: camKey() == camBase ? null : [cam.th, cam.ph, cam.d] });
 function snap() { Versiones.cambia(); }
 
 // ---------- bucle ----------
-let last = performance.now(), time = 0, fT = 0, fN = 0;
+let last = performance.now(), time = 0;
 const CPU = { ms: 0 }; // ms de procesador por fotograma (pruebas)
 function frame(now) {
   requestAnimationFrame(frame);
@@ -204,24 +206,17 @@ function frame(now) {
   rainStep();
   renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
   CPU.ms = CPU.ms * 0.95 + (performance.now() - t0) * 0.05;
-  fT += real; fN++;
-  if (fT > 0.5) {
-    const n = pool ? sim.np : COL.n * COL.n * (1 + 0.75 * (LV - 1));
-    $('stats').textContent = `${{ mar: 'Mar abierto', piscina: 'Piscina', rocas: 'Rocas' }[S.scene]} · ${n.toLocaleString('es-ES')} ${pool ? 'voxels' : 'columnas'} · ${Math.round(fN / fT)} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '');
-    fT = fN = 0;
-  }
 }
 {
   const P = Versiones.leer();
-  for (const k of ['scene', 'light', 'mode', 'wind', 'swell', 'foam', 'dir']) if (P[k] != null) S[k] = P[k];
+  for (const k of ['scene', 'light', 'wind', 'swell', 'foam', 'dir']) if (P[k] != null) S[k] = P[k];
   if (P.q != null) S.quality = P.q;
   for (const k in SET) SET[k](S[k]);
   if (P.sound === false) toggleSound();
   if (P.rain != null) { if (P.rain != S.rain) toggleRain(); } else autoRain();
-  if (QS.get('ui') == '0') { $('panel').style.display = 'none'; $('hint').style.display = 'none'; $('show').remove(); $('versiones').style.display = 'none'; }
   $('quality').value = S.quality; setStartBtn(S.start); setColorBtn(S.color); setLightBtn(S.light); setLight(S.light, true); applyLight(0);
   if (!canSea) document.querySelectorAll('#scenes button').forEach(b => { if (b.dataset.s != 'piscina') { b.disabled = true; b.title = 'Este navegador no puede calcular las olas (hace falta WebGL2)'; } });
-  applyQuality(); const mode = S.mode; setScene(S.scene); setMode(S.scene == 'piscina' || mode != 'move' ? mode : 'cam');
+  applyQuality(); setScene(S.scene);
   if (P.cam) { cam.th = P.cam[0]; cam.ph = lim(P.cam[1], 0.03, 1.35); cam.d = lim(P.cam[2], 4, 80); }
   Versiones.montar('voxels', ajustes); $('load').remove();
   window.__voxels = { S, T, U, cam, SIM, ROCK, SPL, SC, LVL, CPU, DYN, waterU, COL, renderer, camera, setScene, get sim() { return sim; } };

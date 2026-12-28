@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Un mar y una piscina de agua que salpica gota a gota.">
 <title>Oleaje realista</title>
 <meta property="og:title" content="Oleaje realista">
@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1620'/%3E%3Cpath d='M16 4c5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 3-8 8-15z' fill='%236fe3d0'/%3E%3Cpath d='M12 19a4 4 0 0 0 4 4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="../estilo.css?v=2">
 <link rel="stylesheet" href="../../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path": "/cacharros/oleaje/realista/"}'
@@ -22,36 +22,26 @@
 <div id="load">Llenando de agua…</div>
 <header>
   <h1><a class="volver" href="../../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Oleaje realista</h1>
-  <div id="stats">&nbsp;</div>
   <nav id="versiones"></nav>
+  <p id="hint"></p>
 </header>
-<p id="hint"></p>
-<button id="show" aria-controls="panel" aria-expanded="false">☰ Menú</button>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+<div id="fin" hidden><button id="wave" class="main">Ola gigante</button><button id="next"></button></div>
 
-<aside id="panel">
-  <section class="keep">
-    <h2>Escena</h2>
-    <div class="seg" id="scenes">
+<aside id="panel" aria-label="Ajustes" hidden>
+  <section>
+    <h2>Qué agua</h2>
+    <div class="chips" id="scenes">
       <button data-s="mar">Mar abierto</button>
       <button data-s="piscina">Piscina</button>
       <button data-s="rocas">Rocas</button>
     </div>
   </section>
-  <section class="keep">
-    <h2>Al arrastrar</h2>
-    <div class="seg" id="modes">
-      <button data-m="cam">Cámara</button>
-      <button data-m="touch">Tocar el agua</button>
-      <button data-m="move">Mover piscina</button>
-    </div>
-  </section>
-  <div class="row keep">
-    <button id="wave" class="main">Ola gigante</button>
+  <div class="row">
     <button id="shake">Agitar</button>
     <button id="rain">Lluvia: no</button>
     <button id="snd">Sonido: sí</button>
   </div>
-  <div class="keep tgrow"><button id="toggle" aria-expanded="false" aria-controls="panel">Más opciones: viento, oleaje y luz</button><button id="hide" aria-controls="panel" title="Ocultar el menú">Ocultar</button></div>
   <section>
     <h2>Luz</h2>
     <div class="chips" id="lights">
@@ -61,7 +51,7 @@
       <button data-l="tormenta">Tormenta</button>
     </div>
   </section>
-  <section class="sliders">
+  <section>
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="0" max="1.6" step="0.02" value="0.7"></label>
     <label class="rng">Mar de fondo (oleaje) <output id="swellO"></output><input id="swell" type="range" min="0" max="2" step="0.02" value="1"></label>
     <label class="rng">Espuma <output id="foamO"></output><input id="foam" type="range" min="0" max="2" step="0.05" value="1"></label>
@@ -76,15 +66,18 @@
     </select>
   </section>
   <p class="note">El agua es un fluido 3D de cientos de miles de partículas que se calcula en la tarjeta gráfica (WebGPU). En las rocas y en la piscina toda el agua es fluido; en mar abierto, el fluido es la capa de arriba, que cabalga sobre el oleaje de fondo y rompe en las crestas. Lo que salta se dibuja gota a gota.</p>
-  <p class="note">Teclado: <kbd>1</kbd> mar · <kbd>2</kbd> piscina · <kbd>3</kbd> rocas ·<kbd>O</kbd> ola · <kbd>L</kbd> lluvia · <kbd>M</kbd> sonido · <kbd>Espacio</kbd> agitar · flechas mueven la piscina · rueda: zoom</p>
+  <p class="note">El agua se toca, la piscina se coge por fuera y, desde el cielo o la roca, se gira la vista. Con dos dedos también se gira, y te acercas.</p>
+  <p class="note keys"><kbd>1</kbd> mar, <kbd>2</kbd> piscina, <kbd>3</kbd> rocas, <kbd>O</kbd> ola, <kbd>L</kbd> lluvia, <kbd>M</kbd> sonido, <kbd>Espacio</kbd> agita la piscina. Las flechas mueven la piscina o giran la vista; con <kbd>Mayús</kbd>, siempre la vista.</p>
 </aside>
 
 <script src="../../vendor/three-r128/three.min.js"></script>
-<script src="../versiones.js?v=2"></script>
+<script src="../../amago.js"></script>
+<script src="../versiones.js?v=3"></script>
+<script src="../mandos.js"></script>
 <script src="./js/fluido.js"></script>
 <script src="./js/agua3d.js"></script>
-<script src="../oleaje.js"></script>
-<script src="../../compartir.js?v=2" defer data-en="#panel .tgrow" data-icono></script>
+<script src="../oleaje.js?v=2"></script>
+<script src="../../compartir.js?v=2" defer data-en="#fin" data-icono></script>
 <script src="../../siguiente.js" defer></script>
 </body>
 </html>

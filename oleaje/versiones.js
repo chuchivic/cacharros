@@ -15,7 +15,7 @@ const Versiones = (() => {
   const uno = (...v) => t => v.includes(t) ? t : undefined;
   const num = (a, b) => t => t !== '' && isFinite(+t) ? Math.min(b, Math.max(a, +t)) : undefined;
   const PARAMS = {
-    scene: uno('mar', 'piscina', 'rocas'), light: uno('dia', 'tarde', 'ocaso', 'tormenta'), mode: uno('cam', 'touch', 'move'),
+    scene: uno('mar', 'piscina', 'rocas'), light: uno('dia', 'tarde', 'ocaso', 'tormenta'),
     wind: num(0, 1.6), swell: num(0, 2), foam: num(0, 2), dir: num(0, 360),
     rain: t => t === '0' ? false : t === '1' ? true : undefined, sound: t => t === '0' ? false : t === '1' ? true : undefined,
     q: t => ['0', '1', '2'].includes(t) ? +t : undefined,

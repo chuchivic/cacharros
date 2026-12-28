@@ -3,36 +3,6 @@
 // ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
 const Shell = {
-  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
-  layout(onResize, opts = {}) {
-    const stage = $('stage'), panel = $('panel');
-    const fit = () => {
-      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), mob = W <= 760;
-      const top = mob ? (opts.mobTop ?? 58) : 0;
-      stage.style.top = top + 'px';
-      stage.style.right = mob ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = mob && r.height ? Math.max(0, H - r.top) + 'px' : '0px';
-      onResize(stage.clientWidth, stage.clientHeight);
-    };
-    addEventListener('resize', fit);
-    new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Menos opciones'];
-    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
-    panel.classList.add('closed');
-    // en móvil el menú se puede ocultar del todo para ver el agua a pantalla completa
-    const setHidden = h => {
-      document.body.classList.toggle('nopanel', h);
-      $('show').setAttribute('aria-expanded', !h);
-      try { localStorage.setItem('oleaje-nopanel', h ? '1' : '0'); } catch (e) {}
-      requestAnimationFrame(fit);
-    };
-    $('hide').addEventListener('click', () => { setHidden(true); $('show').focus(); });
-    $('show').addEventListener('click', () => setHidden(false));
-    let saved = null; try { saved = localStorage.getItem('oleaje-nopanel'); } catch (e) {}
-    if (saved == '1') document.body.classList.add('nopanel');
-    fit();
-    return fit;
-  },
   // grupo de botones con uno pulsado
   pick(id, attr, value, onPick) {
     const box = $(id);
@@ -48,7 +18,9 @@ const Shell = {
     return v => { inp.value = v; f(); };
   },
   check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
+  // las cifras, solo con ?gpu
   fps(text) {
+    if (!$('stats')) { const d = document.createElement('div'); d.id = 'stats'; $('hint').before(d); }
     const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
     const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
     if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
@@ -62,7 +34,7 @@ const Shell = {
 // ======================= Oleaje: agua hiperrealista =======================
 if (!window.THREE) { $('load').textContent = 'No se pudo cargar el motor 3D. Recarga la página.'; throw new Error('three'); }
 const V3 = THREE.Vector3;
-const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 1.0, foam: 1, dir: 200, rain: false, quality: 1, sound: true };
+const S = { scene: 'mar', light: 'tarde', wind: 0.7, swell: 1.0, foam: 1, dir: 200, rain: false, quality: 1, sound: true };
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
 if (MOB) S.quality = 0;
 const Q0 = S.quality; // calidad de partida en este aparato
@@ -2013,21 +1985,19 @@ function setScene(name) {
   S.scene = name; SND.nWave = 0; SND.nGull = SND.t + 2; SND.nBird = SND.t + 1.5; SND.nSlosh = 0; // el ambiente de la escena nueva empieza enseguida
 
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == name));
-  $('shake').disabled = name != 'piscina'; document.querySelector('[data-m="move"]').disabled = name != 'piscina';
+  $('shake').hidden = name != 'piscina';
   if (name == 'mar') {
     poolScene.visible = false; shore.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = A3 ? A3.ladoMar(S.quality) : 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
     simU.walls.value = 0; // mar abierto: los bordes absorben las ondas, no rebotan
     waterU.uPool.value = 0; waterU.uSimL.value.set(SIM.Lx, SIM.Lz); waterU.uSimC.value.set(0, 0); waterU.uCascOn.value = CASC.on ? 1 : 0;
     cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0);
-    if (S.mode == 'move') setMode('cam');
   } else if (name == 'rocas') {
     if (sea) sea.visible = false; poolScene.visible = false; buildShore(); shore.visible = true;
     SIM.Lx = SIM.Lz = ROCK.L; SIM.H = ROCK.hd; SIM.N = QUAL[S.quality].rN; SIM.sub = QUAL[S.quality].rsub;
     simU.walls.value = 0; ROCK.t = 0; ROCK.surge = 0;
     waterU.uPool.value = 0; waterU.uSimL.value.set(ROCK.L, ROCK.L); waterU.uSimC.value.set(0, 0); waterU.uCascOn.value = CASC.on ? 1 : 0;
     cam.th = 0.55; cam.ph = 0.2; cam.d = MOB ? 27 : 21; cam.look.set(-1, 1, -3);
-    if (S.mode == 'move') setMode('cam');
   } else {
     shore.visible = false; if (sea) sea.visible = false; buildPool(); poolScene.visible = true;
     SIM.N = [160, 256, 320][S.quality]; SIM.sub = [3, 4, 5][S.quality];
@@ -2039,18 +2009,14 @@ function setScene(name) {
   waterU.uSimTexel.value = 1 / SIM.N;
   T.p.set(0, 0, 0); T.v.set(0, 0, 0); T.tgt.set(0, 0, 0); T.ang.set(0, 0, 0); T.angV.set(0, 0, 0); T.angT.set(0, 0, 0);
   if (REAL) setWaves(); // en las rocas de Realista el rumbo del mar es otro
-  simInit(); splClear(); if (A3) A3.escena(name); fit(); snap();
+  simInit(); splClear(); if (A3) A3.escena(name); Mandos.escena(name); fit(); snap();
 }
 function fit() {
   const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false);
   camera.aspect = W / H;
-  const pr = $('panel').getBoundingClientRect(), mob = W <= 760;
-  let ox = 0, oy = 0;
-  if (!pr.width) {} else if (mob) oy = Math.max(0, H - pr.top) / 2 - 24; else ox = Math.max(0, W - pr.left + 10) / 2;
-  camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix();
+  camera.updateProjectionMatrix();
 }
 addEventListener('resize', fit);
-new ResizeObserver(fit).observe($('panel'));
 
 // ----------------------- piscina: movimiento -----------------------
 const q = new THREE.Quaternion(), qInv = new THREE.Quaternion(), e = new THREE.Euler();
@@ -2096,6 +2062,8 @@ function setWaves() {
 const el = renderer.domElement; el.style.touchAction = 'none';
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptrs = new Map();
 let drag = null, pinch0 = 0, pinchD = 0;
+// ¿hay roca entre la cámara y el punto?
+function tapado(p) { const o = ray.ray.origin; for (let i = 1; i < 24; i++) { const k = i / 24, x = o.x + (p.x - o.x) * k, z = o.z + (p.z - o.z) * k; if (rockH(x, z) > o.y + (p.y - o.y) * k) return true; } return false; }
 function hitWater(ev) {
   const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -2115,7 +2083,7 @@ function hitWater(ev) {
     // plano y=0; sólo vale donde hay agua (no en la roca ni en la zona de entrada de las olas)
     const p = new V3(); if (!ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null;
     const u = p.x / ROCK.L + 0.5, v = p.z / ROCK.L + 0.5;
-    return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.78 && rockH(p.x, p.z) < 0.05 ? [u, v, p] : null;
+    return u > 0.02 && u < 0.98 && v > 0.02 && v < 0.78 && rockH(p.x, p.z) < 0.05 && !tapado(p) ? [u, v, p] : null;
   }
   const inv = poolGroup.matrixWorld.clone().invert(), lr = ray.ray.clone().applyMatrix4(inv), p = new V3();
   if (!lr.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p)) return null;
@@ -2133,25 +2101,35 @@ function gerstnerCPU(x, z) {
 }
 function floorHit(ev) { const r = el.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const p = new V3(); return ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), p) ? p : null; }
 el.addEventListener('contextmenu', ev => ev.preventDefault());
+// lo que hay bajo el dedo decide (ver mandos.js)
+function que(ev) {
+  if (S.scene != 'piscina') return hitWater(ev) ? 'agua' : 'vista';
+  hitWater(ev); // deja el rayo puesto
+  const r = ray.ray.clone().applyMatrix4(poolGroup.matrixWorld.clone().invert()), w = POOL.wall + 0.06;
+  return Mandos.caja(r, new V3(-POOL.hx - w, POOL.ground, -POOL.hz - w), new V3(POOL.hx + w, tankU.uTankY.value.y, POOL.hz + w), { x: POOL.hx, z: POOL.hz }) || 'vista';
+}
+const gira = (th, ph) => { cam.th = th; cam.ph = Math.max(0.03, Math.min(1.35, ph)); };
+const mueve = (x, z) => { T.tgt.x = Math.max(-4, Math.min(4, x)); T.tgt.z = Math.max(-3, Math.min(3, z)); };
 el.addEventListener('pointerdown', ev => {
   el.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchD = cam.d; drag = null; return; }
-  const m = ev.button == 2 || ev.shiftKey ? 'cam' : S.mode;
+  if (ptrs.size == 2) { const m = Mandos.dedos(ptrs); pinch0 = m.d; pinchD = cam.d; drag = { m: 'dos', x: m.x, y: m.y, th: cam.th, ph: cam.ph }; return; }
+  if (ptrs.size > 2) return;
+  const m = ev.button == 2 || ev.shiftKey ? 'vista' : que(ev);
   drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
-  if (m == 'touch') { const h = hitWater(ev); if (h) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.03 : S.scene == 'rocas' ? 0.02 : 0.035, S.scene == 'mar' ? -1.6 : S.scene == 'rocas' ? -0.35 : -0.12); splTouch(h[2], true); drag.last = h; } }
-  if (m == 'move') { drag.f = floorHit(ev); drag.t = T.tgt.clone(); drag.a = T.angT.clone(); }
+  if (m == 'agua') { const h = hitWater(ev); if (h) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.03 : S.scene == 'rocas' ? 0.02 : 0.035, S.scene == 'mar' ? -1.6 : S.scene == 'rocas' ? -0.35 : -0.12); splTouch(h[2], true); drag.last = h; } }
+  if (m == 'piscina') { drag.f = floorHit(ev); drag.t = T.tgt.clone(); drag.a = T.angT.clone(); }
 });
 el.addEventListener('pointermove', ev => {
   if (!ptrs.has(ev.pointerId)) return;
   ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; cam.d = Math.max(4, Math.min(80, pinchD * pinch0 / Math.hypot(a.x - b.x, a.y - b.y))); return; }
+  if (drag?.m == 'dos') { if (ptrs.size == 2) { const m = Mandos.dedos(ptrs); cam.d = Math.max(4, Math.min(80, pinchD * pinch0 / m.d)); gira(drag.th - (m.x - drag.x) * 0.005, drag.ph + (m.y - drag.y) * 0.004); } return; }
   if (!drag) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-  if (drag.m == 'cam') { cam.th = drag.th - dx * 0.005; cam.ph = Math.max(0.03, Math.min(1.35, drag.ph + dy * 0.004)); }
-  else if (drag.m == 'touch') { const h = hitWater(ev); if (h && drag.last) { const d = Math.hypot(h[0] - drag.last[0], h[1] - drag.last[1]); if (d > 0.012) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.022 : S.scene == 'rocas' ? 0.016 : 0.025, S.scene == 'mar' ? -0.9 : S.scene == 'rocas' ? -0.2 : -0.06); splTouch(h[2], false); drag.last = h; } } }
-  else if (drag.m == 'move' && drag.f) { const p = floorHit(ev); if (p) { T.tgt.x = Math.max(-4, Math.min(4, drag.t.x + p.x - drag.f.x)); T.tgt.z = Math.max(-3, Math.min(3, drag.t.z + p.z - drag.f.z)); } }
+  if (drag.m == 'vista') gira(drag.th - dx * 0.005, drag.ph + dy * 0.004);
+  else if (drag.m == 'agua') { const h = hitWater(ev); if (h && drag.last) { const d = Math.hypot(h[0] - drag.last[0], h[1] - drag.last[1]); if (d > 0.012) { addDrop(h[0], h[1], S.scene == 'mar' ? 0.022 : S.scene == 'rocas' ? 0.016 : 0.025, S.scene == 'mar' ? -0.9 : S.scene == 'rocas' ? -0.2 : -0.06); splTouch(h[2], false); drag.last = h; } } }
+  else if (drag.m == 'piscina' && drag.f) { const p = floorHit(ev); if (p) mueve(drag.t.x + p.x - drag.f.x, drag.t.z + p.z - drag.f.z); }
 });
-const up = ev => { ptrs.delete(ev.pointerId); drag = null; Versiones.cambia(); };
+const up = ev => { ptrs.delete(ev.pointerId); if (drag) Mandos.usa(); drag = null; Versiones.cambia(); };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(4, Math.min(80, cam.d * (1 + ev.deltaY * 0.001))); Versiones.cambia(); }, { passive: false });
 function bigWave() {
@@ -2165,20 +2143,18 @@ function bigWave() {
     setTimeout(() => { T.angT.z = 0; }, 450); setTimeout(() => { T.angT.x = 0; }, 620); }
 }
 addEventListener('keydown', ev => {
-  if (ev.target.closest && ev.target.closest('input,select')) return;
+  if (ev.target.closest && ev.target.closest('input,select') || (ev.key == ' ' || ev.key == 'Enter') && ev.target.closest?.('button,a')) return;
   const k = ev.key.toLowerCase();
   if (k == '1') setScene('mar'); else if (k == '2') setScene('piscina'); else if (k == '3') setScene('rocas');
   else if (k == 'o') bigWave(); else if (k == 'l') toggleRain(); else if (k == 'm') toggleSound();
   else if (k == ' ') { if (S.scene == 'piscina') shakePool(); }
-  else if (k.startsWith('arrow') && S.scene == 'piscina') { const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; T.tgt.x = Math.max(-4, Math.min(4, T.tgt.x + d[0] * 0.7)); T.tgt.z = Math.max(-3, Math.min(3, T.tgt.z + d[1] * 0.7)); }
+  else if (k.startsWith('arrow')) { const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+    if (S.scene == 'piscina' && !ev.shiftKey) mueve(T.tgt.x + d[0] * 0.7, T.tgt.z + d[1] * 0.7); else gira(cam.th - d[0] * 0.12, cam.ph - d[1] * 0.08); }
   else return;
   ev.preventDefault();
 });
 
 // ======================= Panel =======================
-const HINT = { cam: 'Arrastra para mirar alrededor · rueda o pellizco para acercarte.', touch: 'Toca o arrastra sobre el agua para hacer ondas y estelas.', move: 'Arrastra para mover la piscina: lánzala rápido y mira cómo chapotea.' };
-const setModeBtn = Shell.pick('modes', 'm', S.mode, m => setMode(m));
-function setMode(m) { S.mode = m; setModeBtn(m); $('hint').textContent = HINT[m] + ' Clic derecho siempre gira la cámara.'; snap(); }
 Shell.pick('scenes', 's', S.scene, s => setScene(s));
 // la tormenta trae lluvia (se enciende sola y se apaga al cambiar de luz si nadie la ha tocado)
 const setLightBtn = Shell.pick('lights', 'l', S.light, l => { setLight(l); setWaves(); autoRain(); snap(); });
@@ -2186,7 +2162,9 @@ function autoRain() {
   if (S.light == 'tormenta' && !S.rain) { toggleRain(); S.rainAuto = true; }
   else if (S.light != 'tormenta' && S.rain && S.rainAuto) toggleRain();
 }
-$('wave').addEventListener('click', bigWave);
+Mandos.monta({ el, que, setScene, bigWave });
+// la pista: la piscina cede un poco
+window.Amago?.(el, g => mueve(g * 0.45, 0), { puede: () => S.scene == 'piscina' && !Mandos.usos && !T.shake });
 $('shake').addEventListener('click', shakePool);
 function toggleRain() { S.rainAuto = false; S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 $('rain').addEventListener('click', toggleRain);
@@ -2199,9 +2177,9 @@ Shell.range('foam', pct, v => { S.foam = v; snap(); });
 Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(v / 45) % 8], v => { S.dir = v; setWaves(); snap(); });
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 // ajustes que van en la URL; null = lo de partida, no hace falta escribirlo
-const ajustes = () => ({ scene: S.scene, light: S.light, mode: S.mode, wind: S.wind, swell: S.swell, foam: S.foam, dir: S.dir,
+const ajustes = () => ({ scene: S.scene, light: S.light, wind: S.wind, swell: S.swell, foam: S.foam, dir: S.dir,
   rain: S.rain == (S.light == 'tormenta') ? null : S.rain, sound: S.sound ? null : false, q: S.quality == Q0 ? null : S.quality, cam: camKey() == camBase ? null : [cam.th, cam.ph, cam.d] });
-function snap() { Versiones.cambia(); const { scene: sc, mode, light, wind, swell, foam, dir, rain, quality, sound } = S; Shell.snap(() => ({ scene: sc, mode, light, wind, swell, foam, dir, rain, quality, sound })); }
+function snap() { Versiones.cambia(); const { scene: sc, light, wind, swell, foam, dir, rain, quality, sound } = S; Shell.snap(() => ({ scene: sc, light, wind, swell, foam, dir, rain, quality, sound })); }
 
 window.__oleaje = { SND, sndThunder, sndRoll, sndCrash, sndSlosh, sndSplash, sndGull, sndBird, sndImpact, PF, PFX, FL, flashStart, simU, velMat, hMat, RS, SC, HF, drops, splStep, impactScan, errLog, hf16, get rtA() { return rtA; }, ROCK, rockU, rockMat, waterRockMat, velRockMat, hRockMat, shore, rockH, QUAL, waterU, U, S, T, cam, camera, scene, sky, renderer, SPL, splTouch, splEmit, gerstnerCPU, SIM, setWaves, waterMat, bigWave, addDrop, get sea() { return sea; },
   // lee la altura de la simulación (pruebas): devuelve [u, v, h] del punto más bajo
@@ -2314,32 +2292,31 @@ function frame(now) {
   t0 = performance.now(); renderer.render(scene, camera); pfAdd('render', t0);
   pfAdd('frame', fT0);
   gpuEnd(gOn);
-  Shell.fps(f => `${{ mar: 'Mar abierto', piscina: 'Piscina', rocas: 'Rocas' }[S.scene]} · ${A3 ? A3.texto() : canSim ? SIM.N + '×' + SIM.N + ' celdas' : 'sin simulación'} · ${f} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '') + (QS.has('gpu') && GT.n ? ` · GPU ${GT.ms.toFixed(1).replace('.', ',')} ms` : ''));
+  if (QS.has('gpu')) Shell.fps(f => `${{ mar: 'Mar abierto', piscina: 'Piscina', rocas: 'Rocas' }[S.scene]} · ${A3 ? A3.texto() : canSim ? SIM.N + '×' + SIM.N + ' celdas' : 'sin simulación'} · ${f} fps` + (DYN.k < 0.99 ? ` · resolución ${Math.round(DYN.k * 100)} %` : '') + (GT.n ? ` · GPU ${GT.ms.toFixed(1).replace('.', ',')} ms` : ''));
 }
 if (A3) A3.monta({ THREE, renderer, scene, camera, gl, S, SIM, ROCK, POOL, T, WM, U, waterU, rockU, COMMON, SIMV, simScene, simCam, quad, rockH, gerstnerCPU, poolGroup, WATER_V, get destino() { return rtA; } });
 Shell.start(async d => {
   if (REAL) {
-    const sin = () => { A3 = null; REAL.apaga(); const p = document.createElement('p'); p.className = 'note keep'; p.id = 'sinfluido'; $('panel').prepend(p);
-      p.textContent = 'Este navegador no puede calcular el fluido 3D (hace falta WebGPU: Chrome o Edge actualizados), así que el agua es la de la versión Malla.'; };
+    const sin = () => { A3 = null; REAL.apaga(); const p = document.createElement('p'); p.className = 'note'; p.id = 'sinfluido'; $('panel').prepend(p);
+      p.textContent = 'Este navegador no puede calcular el fluido 3D (hace falta WebGPU: Chrome o Edge actualizados), así que el agua es la de la versión Malla.'; Mandos.aviso('Este navegador no puede con el agua de Realista, así que ves la de Malla.'); };
     if (!await REAL.listo) sin(); else REAL.alPerderse = () => { sin(); applyQuality(); setScene(S.scene); };
   }
-  for (const k of ['scene', 'mode', 'light']) if (typeof d[k] == 'string') S[k] = d[k];
+  for (const k of ['scene', 'light']) if (typeof d[k] == 'string') S[k] = d[k];
   for (const k of ['wind', 'swell', 'foam', 'dir', 'quality']) if (typeof d[k] == 'number') { S[k] = d[k]; if ($(k)) { $(k).value = d[k]; $(k).dispatchEvent(new Event('input')); } }
   if (d.rain) toggleRain();
   // los parámetros de la URL mandan sobre el estado guardado
   const P = Versiones.leer();
   if ((P.sound ?? d.sound) === false) toggleSound();
-  for (const k of ['scene', 'light', 'mode']) if (P[k]) S[k] = P[k];
+  for (const k of ['scene', 'light']) if (P[k]) S[k] = P[k];
   if (P.rain != null) { if (P.rain != S.rain) toggleRain(); } else autoRain(); // por defecto la tormenta llueve
   if (P.q != null) S.quality = P.q;
   for (const k of ['wind', 'swell', 'foam', 'dir']) if (P[k] != null) { S[k] = P[k]; $(k).value = P[k]; $(k).dispatchEvent(new Event('input')); }
-  if (QS.get('ui') == '0') { $('panel').style.display = 'none'; $('hint').style.display = 'none'; $('show').style.setProperty('display', 'none', 'important'); $('versiones').style.display = 'none'; }
   $('quality').value = S.quality;
-  Shell.layout(() => fit());
+  fit();
   setLight(S.light, true); setLightBtn(S.light); applyLight(0);
   setWaves();
   applyQuality();
-  setScene(S.scene); setMode(S.mode);
+  setScene(S.scene);
   if (P.cam) { cam.th = P.cam[0]; cam.ph = P.cam[1]; cam.d = P.cam[2]; }
   Versiones.montar(REAL ? 'realista' : 'malla', ajustes);
   $('load').remove();

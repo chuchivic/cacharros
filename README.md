@@ -117,7 +117,6 @@ El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la esc
 |---|---|---|
 | `scene` | `mar`, `piscina`, `rocas` | Escena |
 | `light` | `dia`, `tarde`, `ocaso`, `tormenta` | Luz |
-| `mode` | `cam`, `touch`, `move` | Qué hace arrastrar: girar la cámara, tocar el agua o mover la piscina |
 | `wind` | 0 a 1.6 | Viento |
 | `swell` | 0 a 2 | Mar de fondo |
 | `foam` | 0 a 2 | Espuma |
@@ -133,7 +132,7 @@ El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la esc
 
 Realista es la misma página que Malla (carga [`oleaje/oleaje.js`](oleaje/oleaje.js) y `oleaje/estilo.css`) con otra agua, así que entiende todos los parámetros igual. Sin WebGPU avisa y enseña el agua de Malla.
 
-Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas las versiones. Para sumar otra:
+Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas las versiones. Lo que se coge, los ajustes y las frases están en [`oleaje/mandos.js`](oleaje/mandos.js), también común. Para sumar otra:
 
 1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
 2. Añade su línea a `LISTA`. El botón aparece en todas.

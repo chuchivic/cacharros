@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 if (!window.THREE) { $('load').textContent = 'No se pudo cargar el motor 3D. Recarga la página.'; throw new Error('three'); }
 const V3 = THREE.Vector3;
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
-const S = { scene: 'mar', mode: 'cam', light: 'tarde', wind: 0.7, swell: 1, foam: 1, dir: 200, rain: false, rainAuto: false, quality: MOB ? 0 : 1, sound: true,
+const S = { scene: 'mar', light: 'tarde', wind: 0.7, swell: 1, foam: 1, dir: 200, rain: false, rainAuto: false, quality: MOB ? 0 : 1, sound: true,
   // sólo de la piscina de cubitos
   start: 'calma', color: 'agua', g: 9.8, flip: 0.92, size: 0.95, paused: false };
 const Q0 = S.quality; // calidad de partida en este aparato
