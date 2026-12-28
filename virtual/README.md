@@ -20,7 +20,7 @@
 ## Revisar
 
 - ¿Caben todas en páginas de tres? ¿Tras una rápida sigue habiendo una tranquila a la vista?
-- ¿Usa ya B o Y para otra cosa? Entonces el toque corto hace lo suyo al soltar.
+- ¿Usa ya B o Y para otra cosa? Como en Parquesol: el toque corto hace lo suyo al soltar.
 - ¿Coger con el gatillo dispara algo más dentro de la experiencia?
 - ¿Se ven los objetos, o algo de la escena los tapa?
 - Probar el viaje de ida y el de llegada.

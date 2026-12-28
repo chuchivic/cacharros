@@ -30,6 +30,7 @@ export const DEMOS = {
   'doce-campanadas': { nombre: 'Doce campanadas', forma: 'uva' },
   susto: { nombre: 'Susto', forma: 'globulo' },
   enviado: { nombre: 'Enviado', forma: 'bocadillo' },
+  parquesol: { nombre: 'Parquesol', forma: 'reloj', tranquila: true, tambien: ['barrio.json', 'relieve.bin', 'lejos.bin', 'suelo.png', 'luz.png', 'noche.png', 'tinte.jpg', 'lejos.jpg', 'choque.png'].map((x) => 'datos/' + x) },
   faro: { nombre: 'Faro', forma: 'quinque', tranquila: true, tambien: ['datos/luz.bin'] },
   surco: { nombre: 'Surco', forma: 'vinilo', tambien: ['js/obrero.js', 'js/plato.js'] },
 };

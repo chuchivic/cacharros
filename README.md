@@ -196,7 +196,7 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 
 ### Pasar de una experiencia virtual a otra sin quitarse las gafas
 
-**Antes.** Cada experiencia es una página suelta. Para cambiar hay que salir de la realidad virtual, tocar «Cacharros», buscar otra en el cajón, esperar a que cargue y volver a entrar. Al acabar, Viernes, Último aviso, No te muevas, Doce campanadas, Susto y Surco solo ofrecen repetir. Faro no tiene final.
+**Antes.** Cada experiencia es una página suelta. Para cambiar hay que salir de la realidad virtual, tocar «Cacharros», buscar otra en el cajón, esperar a que cargue y volver a entrar. Al acabar, Viernes, Último aviso, No te muevas, Doce campanadas, Susto y Surco solo ofrecen repetir. Faro y Parquesol no tienen final.
 
 **La idea.** Al terminar aparecen delante tres objetos, uno por experiencia: se coge uno y se va allí. A mitad de camino, el mismo gesto los trae en todas.
 
@@ -207,8 +207,8 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 | Elegir | Acercar la mano y cerrarla | Igual |
 | Seguir donde estabas | Soltar, o no coger nada | Igual |
 
-- **Los objetos**: una silla de oficina, una maleta, un sillón, una uva, un glóbulo rojo, un bocadillo que dice «ok», un quinqué y un vinilo. Con el nombre debajo y, si marea, dicho.
-- **Cuáles salen**: primero las que no se han abierto (`cacharros.abiertos`, lo que ya usa la portada). Tras una rápida, siempre una tranquila: Faro. Las demás, en «Más».
+- **Los objetos**: una silla de oficina, una maleta, un sillón, una uva, un glóbulo rojo, un bocadillo que dice «ok», un reloj de sol, un quinqué y un vinilo. Con el nombre debajo y, si marea, dicho.
+- **Cuáles salen**: primero las que no se han abierto (`cacharros.abiertos`, lo que ya usa la portada). Tras una rápida, siempre una tranquila: Faro o Parquesol. Las demás, en «Más».
 - **El cambio**: la vista se funde, se queda el objeto en la mano mientras carga lo siguiente y se abre ya sentado y centrado. Se conserva «Con calma» si se había elegido.
 - **Parar**: mientras se elige, el viaje frena suave y se para. Nunca se cambia sin que se pida, ni empieza otra sola.
 
@@ -223,8 +223,8 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 1. **Prueba en las gafas.** Hecha: vale cambiar de página.
 2. **La red.** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
 3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho* y aprobado en las gafas (27 de diciembre de 2026), pidiendo sujetar el objeto un poco más.
-4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, ya entra con ellos, y también le faltan las gafas. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
-5. **Con las manos.** Solo Faro y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
+4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, ya entra con ellos, y también le faltan las gafas. En Parquesol el toque corto de B e Y sigue haciendo lo de antes, al soltar. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
+5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
 
 ### Barrio: el techo del monasterio titila al iniciarse
