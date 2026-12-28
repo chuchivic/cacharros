@@ -480,7 +480,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   #stage{position:relative;width:max-content;font-family:"Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
          letter-spacing:0;font-size:16px;font-weight:600}
-  #bg{position:absolute;left:0;top:0;width:100%;height:100%;opacity:${BGOP}}
+  #bg{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
   #art{position:relative;margin:0;display:block;width:max-content;white-space:pre}
   .ov{position:absolute;margin:0;white-space:pre}
   .ov div{white-space:pre}
@@ -502,7 +502,7 @@ var BLOB = "${blob.toString('base64')}";
 var stage = document.getElementById('stage'), art = document.getElementById('art'), bgc = document.getElementById('bg'), hint = document.getElementById('hint');
 var CH = new Uint8Array(N), RGB = new Uint8Array(N * 3), DATA, OFF = [], ovs = [], dirty = [];
 var cover = false, playing = true, fi = 0, acc = 0, last = 0, cw = 8, lh = 12;
-var bgLevels = [${BGOP}, 0.9, 0], bgI = 0, GK = ${GK};
+var bgLevels = [0, ${BGOP}, 0.9], bgI = 0, GK = ${GK};
 var bctx = bgc.getContext('2d'); bgc.width = COLS; bgc.height = ROWS;
 var bimg = bctx.createImageData(COLS, ROWS);
 
@@ -618,7 +618,7 @@ new Response(new Blob([b64bytes(BLOB)]).stream().pipeThrough(new DecompressionSt
   CH.set(DATA.subarray(0, N)); RGB.set(DATA.subarray(N, N * 4));
   for (var i = 0; i < N; i++) paintBg(i);
   bctx.putImageData(bimg, 0, 0);
-  buildStatic(); fit();
+  buildStatic(); setBg(); fit();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   setTimeout(function(){ hint.style.opacity = 0; }, 6000);
   var m = /^#f=(\\d+)$/.exec(location.hash);          // #f=N: pausa en el fotograma N

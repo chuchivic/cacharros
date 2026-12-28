@@ -12,7 +12,7 @@ Visores HTML de la Gioconda de Leonardo da Vinci hecha con caracteres. Se abren 
 | `gioconda_dedo.html` | Animación a color (bucle de 12 s): levanta el brazo hacia el espectador, cierra el puño y saca el dedo corazón; luego lo recoge y baja el brazo. Mismas teclas que `gioconda_anim.html` |
 | `mona.jpg` | La obra original (Wikimedia Commons) |
 
-Teclas de `gioconda_color.html`: `F` pantalla completa, `C` cubrir todo / ver entero, `B` fondo (tenue / fuerte / solo texto).
+Teclas de `gioconda_color.html`: `F` pantalla completa, `C` cubrir todo / ver entero, `B` fondo con el cuadro (sin él / tenue / fuerte; sale sin él).
 
 ## Regenerar `gioconda_color.html`
 

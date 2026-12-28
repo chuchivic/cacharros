@@ -15,7 +15,7 @@ const CWH   = +arg('cwhite', 238);           // color: blanco de salida
 const CSAT  = +arg('csat', 1.0);
 const SAT   = +arg('sat', 1.12);
 const GK    = +arg('gk', 1.3);              // brillo de la tinta respecto al color real
-const BGOP  = +arg('bg', 0.45);              // opacidad inicial del fondo
+const BGOP  = +arg('bg', 0.45);              // opacidad del fondo al pulsar B (sale sin él)
 const SHARP = +arg('sharp', 1.2);            // realce de bordes para elegir glifo
 const BGRES = +arg('bgres', 2);
 const DENS  = +arg('dens', 0.6);           // densidad maxima objetivo (los glifos mas densos cubren ~0.6)
@@ -130,7 +130,7 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
   html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   #stage{position:relative;width:max-content}
-  #bg{position:absolute;inset:0;background:url(data:image/jpeg;base64,${jpg.toString('base64')}) 0 0/100% 100% no-repeat;opacity:${BGOP}}
+  #bg{position:absolute;inset:0;background:url(data:image/jpeg;base64,${jpg.toString('base64')}) 0 0/100% 100% no-repeat;opacity:0}
   #art{position:relative;margin:0;display:block;width:max-content;white-space:pre;
        font-family:"Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
        letter-spacing:0;font-size:16px;font-weight:600}
@@ -146,7 +146,7 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
 <script>
 var COLS = ${COLS}, ROWS = ${ROWS};
 var art = document.getElementById('art'), bg = document.getElementById('bg');
-var cover = false, bgLevels = [${BGOP}, 0.9, 0], bgI = 0;
+var cover = false, bgLevels = [0, ${BGOP}, 0.9], bgI = 0;
 function setBg(){ bg.style.opacity = bgLevels[bgI]; art.style.filter = bgLevels[bgI] === 0 ? 'brightness(1.45) saturate(1.1)' : ''; }
 function fit(){
   // la rejilla se mide con la fuente real y se ajusta el interlineado para que el cuadro salga 2:3
@@ -168,7 +168,8 @@ addEventListener('keydown', function(e){
   } else if (k === 'c') { cover = !cover; fit(); }
   else if (k === 'b') { bgI = (bgI + 1) % bgLevels.length; setBg(); }
 });
-if (/^#b[0-2]$/.test(location.hash)) { bgI = +location.hash[2]; setBg(); }
+if (/^#b[0-2]$/.test(location.hash)) { bgI = +location.hash[2]; }
+setBg();
 fit();
 </script>
 </body>
