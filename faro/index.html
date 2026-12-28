@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/faro.jpg">
 <link rel="stylesheet" href="../volver.css?v=3">
 <link rel="stylesheet" href="estilo.css">
-<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<style>main#portada{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}#portada .volver.suelto{position:absolute}#portada>.volver+*{margin-top:auto}.con-dedo{display:none}@media (hover:none) and (pointer:coarse){.con-teclas{display:none}.con-dedo{display:inline}}</style>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <script src="../virtual/llega.js"></script>
@@ -21,7 +21,7 @@
 <body>
 <canvas id="vista" tabindex="0" role="img" aria-label="Interior de la sala de un faro, con el mar por la ventana"></canvas>
 <main id="portada">
-  <a class="volver" href="../">Cacharros</a>
+  <a class="volver suelto" href="../">Cacharros</a>
   <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
   <h1>Faro</h1>
   <p class="lema">Una roca en mitad del mar, al anochecer y con temporal. No vendrá nadie.</p>
@@ -31,7 +31,7 @@
   </div>
   <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
   <p class="ayuda en-gafas">Lo que hay a mano se puede tocar. El agarre coge la ventana por la manilla, la taza y el cuaderno; el gatillo pasa sus hojas, gira los mandos de la radio y la ruedecilla del quinqué. A o X te devuelve a tu sitio. Para cambiar de experiencia, mantén B o Y (sin mandos, un dedo en la otra muñeca). La palanca hacia los lados gira la vista. De pie, palanca hacia delante para señalar un punto del suelo; al soltarla, vas.</p>
-  <p class="ayuda en-pantalla">Arrastra para mirar, muévete con WASD o las flechas, V abre y cierra la ventana, Q enciende y apaga el quinqué, E y Z pasan las hojas del cuaderno, J y K mueven el dial de la radio y P la apaga, R te devuelve a tu sitio, 1 y 2 cambian de modo y Esc vuelve aquí.</p>
+  <p class="ayuda en-pantalla"><span class="con-teclas">Arrastra para mirar, muévete con WASD o las flechas, V abre y cierra la ventana, Q enciende y apaga el quinqué, E y Z pasan las hojas del cuaderno, J y K mueven el dial de la radio y P la apaga, R te devuelve a tu sitio, 1 y 2 cambian de modo y Esc vuelve aquí.</span><span class="con-dedo">Arrastra con el dedo para mirar a tu alrededor.</span></p>
   <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
   <p id="aviso" role="status"></p>
   <div class="barra" aria-hidden="true"><i id="avance"></i></div>

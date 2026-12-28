@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/ultimo-aviso.jpg">
 <link rel="stylesheet" href="../volver.css?v=3">
 <link rel="stylesheet" href="estilo.css">
-<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<style>main#portada{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}#portada .volver.suelto{position:absolute}#portada>.volver+*{margin-top:auto}.con-dedo{display:none}@media (hover:none) and (pointer:coarse){.con-teclas{display:none}.con-dedo{display:inline}}</style>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <script src="../virtual/llega.js"></script>
@@ -21,7 +21,7 @@
 <body>
 <canvas id="vista" tabindex="0" role="img" aria-label="La nave de equipajes de un aeropuerto, cruzada por ríos de maletas de colores"></canvas>
 <main id="portada">
-  <a class="volver" href="../">Cacharros</a>
+  <a class="volver suelto" href="../">Cacharros</a>
   <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
   <h1>Último <b>aviso</b></h1>
   <p class="lema">La cola no avanza. Tu avión, sí. Y el carrito tiene ruedas.</p>
@@ -32,7 +32,7 @@
   </div>
   <p id="sin-gafas" hidden>Sin gafas, en esta pantalla: <button type="button" data-pantalla="tope">a tope</button>, <button type="button" data-pantalla="frenetico">frenético</button> o <button type="button" data-pantalla="calma">con calma</button></p>
   <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. Inclina el cuerpo para girar, baja las manos junto al carrito para frenar y abre los brazos en los saltos. Las maletas amarillas, de un manotazo. Con el sonido puesto, mejor. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas. Para ir a otra experiencia, mantén B o Y.</p>
-  <p class="ayuda en-pantalla">A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Q y E dan un manotazo a la izquierda o a la derecha. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez y Esc sale.</p>
+  <p class="ayuda en-pantalla"><span class="con-teclas">A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Q y E dan un manotazo a la izquierda o a la derecha. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez y Esc sale.</span><span class="con-dedo">Arrastra para mirar. La cinta te lleva sola.</span></p>
   <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
   <p id="aviso" role="status"></p>
 </main>

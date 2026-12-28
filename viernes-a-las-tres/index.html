@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/viernes-a-las-tres.jpg">
 <link rel="stylesheet" href="../volver.css?v=3">
 <link rel="stylesheet" href="estilo.css">
-<style>.volver{padding:.3rem 0;text-decoration:underline;text-underline-offset:4px}</style>
+<style>main#portada{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}#portada .volver.suelto{position:absolute}#portada>.volver+*{margin-top:auto}.con-dedo{display:none}@media (hover:none) and (pointer:coarse){.con-teclas{display:none}.con-dedo{display:inline}}</style>
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 <script src="../virtual/llega.js"></script>
@@ -21,7 +21,7 @@
 <body>
 <canvas id="vista" tabindex="0" role="img" aria-label="Un rascacielos en forma de tobogán sobre una ciudad junto al mar"></canvas>
 <main id="portada">
-  <a class="volver" href="../">Cacharros</a>
+  <a class="volver suelto" href="../">Cacharros</a>
   <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
   <h1>Viernes, <b>15:00</b></h1>
   <p class="lema">Se acabó la semana. El ascensor tarda. Tu silla tiene ruedas.</p>
@@ -31,7 +31,7 @@
   </div>
   <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
   <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. Inclina el cuerpo para girar, baja las manos junto a la silla para frenar y abre los brazos en los saltos. A o X te centra. Para ir a otra experiencia, mantén B o Y. Si te mareas, cierra los ojos o quítate las gafas.</p>
-  <p class="ayuda en-pantalla">A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez, M quita la música y Esc sale.</p>
+  <p class="ayuda en-pantalla"><span class="con-teclas">A y D (o flechas) para girar, S frena, W abre los brazos en los saltos. Arrastra para mirar. Espacio adelanta la espera, R empieza otra vez, M quita la música y Esc sale.</span><span class="con-dedo">Arrastra para mirar. La silla rueda sola.</span></p>
   <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
   <p id="aviso" role="status"></p>
 </main>
