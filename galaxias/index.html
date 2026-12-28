@@ -6,138 +6,99 @@
 <meta name="description" content="Lanza una galaxia contra otra.">
 <meta name="theme-color" content="#04050c">
 <title>Choque de galaxias</title>
-<meta name="claude:search" content="Simulador 3D de choques de galaxias en el navegador: decenas de miles de estrellas forman colas de marea, anillos y puentes cuando dos galaxias se cruzan. Escenas como Las Antenas, Los Ratones, la Rueda de carro o la fusión de la Vía Láctea y Andrómeda, y un modo para lanzar galaxias nuevas con el ratón. Estética de espacio profundo con estrellas brillantes y estelas.">
+<meta name="claude:search" content="Simulador 3D de choques de galaxias en el navegador: decenas de miles de estrellas forman colas de marea, anillos y puentes cuando dos galaxias se cruzan. Escenas como Las Antenas, Los Ratones, la Rueda de carro o la fusión de la Vía Láctea y Andrómeda, y arrastrando en el vacío se lanzan galaxias nuevas. Estética de espacio profundo con estrellas brillantes y estelas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#04050c;--panel:rgba(10,12,28,.84);--ink:#eef0ff;--mute:#9aa3c7;--sup:#9db8ff;--acc:#ff6f9c;--line:rgba(170,185,255,.16)}
+:root{color-scheme:dark;--bg:#04050c;--panel:rgba(10,12,28,.88);--ink:#eef0ff;--mute:#9aa3c7;--sup:#9db8ff;--onsup:#0a0f2a;--acc:#ff6f9c;--onacc:#2b0613;--line:rgba(170,185,255,.16);--btn:rgba(255,255,255,.05);--well:rgba(0,0,0,.3);--font:Outfit}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font),system-ui,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+header{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));pointer-events:none;max-width:min(620px,calc(100vw - 150px));z-index:2}
+h1{margin:0;font:700 clamp(23px,3.6vw,38px)/1.08 Outfit,sans-serif}
+#hint{margin:8px 0 0;font:400 clamp(17px,2vw,21px)/1.3 Outfit,sans-serif;text-wrap:balance;transition:opacity .5s}
+#hint.used{opacity:0}
+@media (max-height:500px) and (min-aspect-ratio:1/1){header{max-width:250px}#hint{font-size:15px}}
+button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:4px 14px;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+#toggle{position:fixed;z-index:4;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+/* lo que sale cuando ya ha caído */
+#fin{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+#fin[hidden],body:has(#panel:not([hidden])) #fin{display:none}
+#fin button{white-space:nowrap}
+/* los ajustes, plegados tras su botón */
+#panel{position:fixed;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:320px;max-width:calc(100vw - 28px);max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px}
+#panel[hidden]{display:none}
+#panel h2{margin:0 0 7px;font-size:14px;font-weight:500;color:var(--mute)}
+#panel button{background:var(--btn)}
+.chips,.row{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:1 1 auto}
+.row button{flex:1 1 auto;padding:4px 10px}
+#panel button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px}
+label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:32px;margin:0}
+label.tg{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+.note{margin:0;color:var(--mute);font-size:13px}
+kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+@media (hover:none){.keys{display:none}}
+button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
+.info{margin:8px 0 0;color:var(--mute);font-size:14px}
+#stage{cursor:crosshair}
+#hint{text-shadow:0 1px 6px #000}
+#clock{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:none;font-size:clamp(20px,2.4vw,27px);line-height:1.25;font-weight:500;font-variant-numeric:tabular-nums}
+#clock small{display:block;font-size:14px;color:var(--mute);font-weight:400}
+@media (max-width:760px) and (min-height:501px){#clock{bottom:calc(72px + env(safe-area-inset-bottom))}}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
 </style>
 <link rel="stylesheet" href="../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<style>
-#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
-#stage canvas{display:block;width:100%;height:100%}
-header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:60vw}
-h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
-#stats{margin-top:6px;color:var(--mute);font-size:14px}
-#stats b{color:var(--sup);font-weight:500}
-#clock{position:fixed;left:18px;bottom:44px;pointer-events:none;font-size:clamp(20px,2.6vw,28px);font-weight:500;font-variant-numeric:tabular-nums}
-#clock small{display:block;font-size:13px;color:var(--mute);font-weight:400}
-#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:50vw;pointer-events:none;margin:0}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
-</style>
 <div id="stage"></div>
 <div id="load">Encendiendo estrellas…</div>
 <header>
   <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Choque de galaxias</h1>
-  <div id="stats">&nbsp;</div>
+  <p id="hint">Arrastra en el vacío para lanzar otra galaxia.</p>
 </header>
 <div id="clock">0 <small>millones de años</small></div>
-<p id="hint"></p>
-
-<style>
-aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
-aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button,.row button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
-.chips button:hover,.row button:hover{background:rgba(157,184,255,.14)}
-.chips button[aria-pressed=true]{border-color:var(--acc);background:rgba(255,111,156,.18)}
-#info{margin:8px 0 0;color:var(--mute);font-size:14px}
-.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:rgba(0,0,0,.3);border-radius:11px;padding:3px;gap:3px}
-.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--sup);color:#0a0f2a;font-weight:500}
-.row{display:flex;gap:6px}
-.row button{flex:1}
-#play{background:var(--acc);border-color:var(--acc);color:#2b0613;font-weight:500}
-label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
-label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
-label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
-label.tg input{width:20px;height:20px;accent-color:var(--acc)}
-select{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#launchOpts[hidden]{display:none}
-.note{margin:0;color:var(--mute);font-size:13px}
-kbd{font:12px Outfit,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-.row .toggle,.short{display:none}
-button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* móvil: vertical (hoja inferior) y horizontal (columna lateral estrecha) */
-@media (max-width:760px),(max-height:500px){
-  aside{padding:10px;gap:8px;overscroll-behavior:contain}
-  aside h2,.info,#info,.long,.keys{display:none}
-  aside.closed>:not(.keep){display:none!important}
-  aside>section:not(.keep) h2{display:block}
-  .row .toggle{display:block}
-  .short{display:inline}
-  .row button,.chips button,.seg button{min-height:44px;padding:4px 8px;font-size:14px}
-  .row button{flex:1 1 auto;white-space:nowrap}
-  .chips button{flex:1 0 auto;padding:4px 11px}
-  label.rng input{height:34px}
-  label.tg{min-height:44px}
-  header{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:none}
-  h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px;white-space:nowrap}
-  #hint{top:calc(66px + env(safe-area-inset-top));bottom:auto;left:calc(14px + env(safe-area-inset-left));right:14px;max-width:none;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;transition:opacity .4s}
-  #hint.used{opacity:0}
-}
-@media (max-width:760px) and (min-height:501px),(max-width:559px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;max-height:58dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-  #scenes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 22px 0 10px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-  #scenes::-webkit-scrollbar{display:none}
-}
-@media (max-height:500px) and (min-width:560px){
-  aside{top:8px;bottom:8px;right:calc(8px + env(safe-area-inset-right));width:232px}
-  .row{display:grid;grid-template-columns:1fr 1fr}
-  .row button,.chips button,.seg button{min-height:40px}
-  .seg button{font-size:13px;padding:4px 2px}
-  .chips button{padding:4px 8px}
-  #hint{right:calc(256px + env(safe-area-inset-right));font-size:13px;line-height:1.3}
-}
-@media (max-height:500px) and (min-width:560px){#scenes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex-shrink:0;padding-right:20px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}#scenes::-webkit-scrollbar{display:none}}
-@media (max-width:760px),(max-height:500px){#clock{bottom:12px;left:calc(14px + env(safe-area-inset-left));font-size:20px;line-height:1.3}#clock small{font-size:12px}}
-@media (max-width:760px) and (min-height:501px),(max-width:559px){#clock{left:auto;right:14px;top:calc(12px + env(safe-area-inset-top));bottom:auto;text-align:right}}
-</style>
-<aside id="panel">
-  <section class="keep">
-    <h2>Escena</h2>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+<div id="fin" hidden><button id="again" class="main">Otra vez</button><button id="next"></button></div>
+<aside id="panel" aria-label="Ajustes" hidden>
+  <section>
+    <h2>Qué choque</h2>
     <div class="chips" id="scenes"></div>
-    <p id="info"></p>
+    <p class="info" id="info"></p>
   </section>
-  <div class="row keep">
+  <section>
+    <h2>Qué galaxia lanzas</h2>
+    <div class="chips" id="kinds">
+      <button data-k="espiral" aria-pressed="true">Espiral</button>
+      <button data-k="eliptica" aria-pressed="false">Elíptica</button>
+      <button data-k="enana" aria-pressed="false">Enana</button>
+    </div>
+  </section>
+  <div class="row">
+    <button id="reset">Empezar otra vez</button>
     <button id="play">Pausa</button>
-    <button id="reset">Reiniciar</button>
-    <button id="slow">Velocidad ×1</button>
-    <button id="toggle" class="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
   </div>
-  <section class="keep">
-    <h2>Al arrastrar</h2>
-    <div class="seg" id="modes">
-      <button data-m="cam" aria-pressed="true">Girar cámara</button>
-      <button data-m="launch" aria-pressed="false">Lanzar galaxia</button>
-    </div>
-    <div id="launchOpts" hidden style="margin-top:8px">
-      <div class="chips" id="kinds">
-        <button data-k="espiral" aria-pressed="true">Espiral</button>
-        <button data-k="eliptica" aria-pressed="false">Elíptica</button>
-        <button data-k="enana" aria-pressed="false">Enana</button>
-      </div>
-    </div>
-  </section>
-  <section style="display:grid;gap:8px">
+  <section>
     <label class="rng">Velocidad del tiempo <output id="speedO"></output><input id="speed" type="range" min="0.2" max="4" step="0.1" value="1"></label>
     <label class="rng">Brillo <output id="brightO"></output><input id="bright" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
     <label class="rng">Fricción entre halos <output id="fricO"></output><input id="fric" type="range" min="0" max="1.5" step="0.05" value="0.3"></label>
   </section>
-  <section style="display:grid;gap:2px">
+  <section>
     <label class="tg"><input type="checkbox" id="trails"> Estelas (larga exposición)</label>
     <label class="tg"><input type="checkbox" id="cores" checked> Resaltar núcleos</label>
     <label class="tg"><input type="checkbox" id="spinCam"> Giro automático de cámara</label>
@@ -154,10 +115,12 @@ body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-
     </select>
   </section>
   <p class="note">Modelo simplificado: cada galaxia tiene un halo de materia oscura que atrae a las demás, y las estrellas se mueven bajo esa gravedad sin atraerse entre sí. Es el método con el que Toomre explicó en 1972 las colas de marea. Los tiempos son aproximados.</p>
-  <p class="note keys">Teclado: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia · <kbd>L</kbd> modo lanzar · <kbd>1</kbd>–<kbd>6</kbd> escenas · rueda: zoom · clic derecho gira</p>
+  <p class="note">Coge una galaxia para girar la vista. Con dos dedos, o con la rueda, te acercas.</p>
+  <p class="note keys"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> giran la vista, <kbd>L</kbd> lanza una galaxia, <kbd>1</kbd> a <kbd>6</kbd> cambian de choque, <kbd>R</kbd> empieza otra vez y <kbd>Espacio</kbd> pausa.</p>
 </aside>
 
 <script src="../vendor/three-r128/three.min.js"></script>
+<script src="../amago.js"></script>
 <script>
 // ---- Motor de galaxias: núcleos con gravedad mutua (halo de Plummer) + estrellas como partículas de prueba ----
 const G = 1;
@@ -349,7 +312,7 @@ if (!window.THREE) { $('load').textContent = 'No se pudo cargar el motor 3D. Rec
 const V3 = THREE.Vector3;
 const MYR = 40;
 const QUAL = [30000, 60000, 120000, 200000];
-const S = { scene: 'antenas', mode: 'cam', kind: 'espiral', speed: 1, bright: 1, fric: 0.3, trails: false, cores: true, spinCam: false, follow: true, quality: 'auto', level: 1, paused: false };
+const S = { scene: 'antenas', kind: 'espiral', speed: 1, bright: 1, fric: 0.3, trails: false, cores: true, spinCam: false, follow: true, quality: 'auto', level: 1, paused: false };
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
 if (MOB) S.level = 0;
 
@@ -397,6 +360,7 @@ arrow.visible = false; scene.add(arrow);
 const fadeScene = new THREE.Scene(), fadeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 fadeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x04050c, transparent: true, opacity: 0.14, depthTest: false })));
 
+const otra = () => { const l = Object.keys(SCENES); return SCENES[l[(l.indexOf(S.scene) + 1) % l.length]]; };
 function build(level) {
   S.level = level;
   const N = QUAL[level];
@@ -418,7 +382,7 @@ function build(level) {
   stepMs = 0; frames = 0; renderer.clear();
   updateCores();
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == S.scene));
-  $('info').textContent = SCENES[S.scene].info;
+  $('info').textContent = SCENES[S.scene].info; $('fin').hidden = true; $('next').textContent = 'Ahora, ' + otra().name.replace(/^(Rueda)/, 'la rueda').replace(/^(Satélite|Grupo)/, m => 'el ' + m.toLowerCase());
 }
 function refreshAttrs() {
   geo.attributes.color.needsUpdate = true; geo.attributes.size.needsUpdate = true; geo.setDrawRange(0, gal.n);
@@ -442,18 +406,14 @@ function placeCamera(dt) {
 function resize() {
   const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
   renderer.setSize(W, H, false); camera.aspect = W / H;
-  const pr = $('panel').getBoundingClientRect(), mob = matchMedia('(max-width:760px) and (min-height:501px),(max-width:559px)').matches, top = mob ? 60 : 0;
-  let fw = W, fh = H - top, ox = 0, oy = -top / 2;
-  if (mob) { const ph = Math.max(0, H - pr.top); fh = H - ph - top; oy = (ph - top) / 2; }
-  else { const pw = Math.max(0, W - pr.left + 10); fw = W - pw; ox = pw / 2; }
-  camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix();
+  const mob = W < H, top = mob ? 60 : 0, fw = W, fh = H - top; // de pie, el título se lleva la franja de arriba
+  camera.setViewOffset(W, H, 0, -top / 2, W, H); camera.updateProjectionMatrix();
   const tv = Math.tan(camera.fov * Math.PI / 360), R = 3.6;
   const zoom = cam.d / cam.fit; // abrir los ajustes o girar el móvil no pierde el acercamiento
   cam.fit = Math.max((mob ? 4.6 : R) / (tv * fw / H), R / (tv * fh / H)) * 1.05;
   cam.d = cam.fit * zoom; renderer.clear();
 }
 addEventListener('resize', resize);
-new ResizeObserver(resize).observe($('panel'));
 
 // ---------- entrada ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptrs = new Map();
@@ -481,83 +441,97 @@ function drawLaunch(P, Q) {
   const ga = new THREE.BufferGeometry().setFromPoints([P, Q]); arrow.geometry.dispose(); arrow.geometry = ga; arrow.visible = true;
 }
 const el = renderer.domElement;
+// lo que hay bajo el dedo decide: una galaxia gira la vista; el vacío lanza otra
+function sobreGalaxia(ev) {
+  const r = el.getBoundingClientRect(), v = new V3(), tv = Math.tan(camera.fov * Math.PI / 360);
+  return gal.cores.some(c => {
+    v.set(c.p[0], c.p[1], c.p[2]); const d = v.distanceTo(camera.position); v.project(camera); if (v.z > 1) return false;
+    const px = (v.x + 1) / 2 * r.width, py = (1 - v.y) / 2 * r.height, R = c.R * 0.8 / (d * tv) * r.height / 2;
+    return Math.hypot(ev.clientX - r.left - px, ev.clientY - r.top - py) < Math.max(34, R);
+  });
+}
+const gira = (th, ph) => { cam.th = th; cam.ph = Math.max(-1.5, Math.min(1.5, ph)); };
+const acerca = d => { cam.d = Math.max(cam.fit * 0.25, Math.min(cam.fit * 3, d)); };
+const dedos = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+const calla = () => { predLine.visible = arrow.visible = false; };
 el.addEventListener('contextmenu', e => e.preventDefault());
 el.addEventListener('pointerdown', ev => {
-  $('hint').classList.add('used'); el.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchD = cam.d; drag = null; predLine.visible = arrow.visible = false; return; }
-  const m = ev.button == 2 || ev.shiftKey ? 'cam' : S.mode;
+  el.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size == 2) { const m = dedos(); pinch0 = m.d; pinchD = cam.d; drag = { m: 'dos', x: m.x, y: m.y, th: cam.th, ph: cam.ph }; calla(); return; }
+  if (ptrs.size > 2) return;
+  const m = ev.button == 2 || ev.shiftKey || sobreGalaxia(ev) ? 'cam' : 'launch';
   drag = { m, x: ev.clientX, y: ev.clientY, th: cam.th, ph: cam.ph };
-  if (m == 'launch') { drag.P = planePoint(ev, look); if (drag.P) drawLaunch(drag.P, drag.P.clone()); }
+  if (m == 'launch') drag.P = planePoint(ev, look); else el.style.cursor = 'grabbing';
 });
 el.addEventListener('pointermove', ev => {
-  if (!ptrs.has(ev.pointerId)) return;
+  if (!ptrs.has(ev.pointerId)) { if (ev.pointerType == 'mouse') el.style.cursor = sobreGalaxia(ev) ? 'grab' : 'crosshair'; return; }
   ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (ptrs.size == 2) { const [a, b] = [...ptrs.values()]; cam.d = Math.max(cam.fit * 0.25, Math.min(cam.fit * 3, pinchD * pinch0 / Math.hypot(a.x - b.x, a.y - b.y))); return; }
   if (!drag) return;
-  if (drag.m == 'cam') { cam.th = drag.th - (ev.clientX - drag.x) * 0.006; cam.ph = Math.max(-1.5, Math.min(1.5, drag.ph + (ev.clientY - drag.y) * 0.005)); }
-  else if (drag.m == 'launch' && drag.P) { const Q = planePoint(ev, drag.P); if (Q) { drag.Q = Q; drawLaunch(drag.P, Q); } }
+  if (drag.m == 'dos') { if (ptrs.size == 2) { const m = dedos(); acerca(pinchD * pinch0 / m.d); gira(drag.th - (m.x - drag.x) * 0.006, drag.ph + (m.y - drag.y) * 0.005); } return; }
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (drag.m == 'cam') gira(drag.th - dx * 0.006, drag.ph + dy * 0.005);
+  else if (drag.P) { const Q = planePoint(ev, drag.P); drag.Q = Q && Math.hypot(dx, dy) > 14 ? Q : null; if (drag.Q) drawLaunch(drag.P, Q); else calla(); }
 });
+let lanzadas = 0;
+function lanza(P, Q) {
+  const sp = launchSpec(P, Q), k = KIND[S.kind], room = gal.cap - gal.n;
+  if (room < 500 || gal.cores.length >= 8) { flash('No caben más galaxias.'); $('fin').hidden = false; return; }
+  const nrm = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5];
+  gal.add({ m: sp.m, R: sp.R, a: sp.a, p: sp.p, v: sp.v, normal: nrm, spin: Math.random() < 0.5 ? 1 : -1, stars: Math.min(Math.round(QUAL[S.level] * k.f), room), kind: k.kind, warm: Math.random() * 0.5 });
+  refreshAttrs(); updateCores(); autoTries = 9; // que un cambio de calidad no se lleve lo lanzado
+  if (!lanzadas++) { $('hint').classList.add('used'); setTimeout(() => flash('Coge una galaxia y gira la vista.'), 2500); }
+}
 const up = ev => {
-  ptrs.delete(ev.pointerId);
-  if (drag && drag.m == 'launch' && drag.P) {
-    const sp = launchSpec(drag.P, drag.Q || drag.P), k = KIND[S.kind];
-    const want = Math.round(QUAL[S.level] * k.f), room = gal.cap - gal.n;
-    if (room < 500 || gal.cores.length >= 8) flash('No caben más galaxias: reinicia la escena.');
-    else {
-      const nrm = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5];
-      gal.add({ m: sp.m, R: sp.R, a: sp.a, p: sp.p, v: sp.v, normal: nrm, spin: Math.random() < 0.5 ? 1 : -1, stars: Math.min(want, room), kind: k.kind, warm: Math.random() * 0.5 });
-      refreshAttrs(); updateCores();
-    }
-    predLine.visible = arrow.visible = false;
-  }
-  drag = null;
+  ptrs.delete(ev.pointerId); el.style.cursor = '';
+  if (drag && drag.m == 'launch' && drag.P && drag.Q && ev.type == 'pointerup') lanza(drag.P, drag.Q);
+  calla(); drag = null;
 };
 el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-el.addEventListener('wheel', ev => { ev.preventDefault(); cam.d = Math.max(cam.fit * 0.25, Math.min(cam.fit * 3, cam.d * (1 + ev.deltaY * 0.001))); renderer.clear(); }, { passive: false });
-function flash(t) { $('hint').textContent = t; $('hint').classList.remove('used'); clearTimeout(flash.t); flash.t = setTimeout(setHint, 2600); }
+el.addEventListener('wheel', ev => { ev.preventDefault(); acerca(cam.d * (1 + ev.deltaY * 0.001)); renderer.clear(); }, { passive: false });
+function flash(t) { $('hint').textContent = t; $('hint').classList.remove('used'); clearTimeout(flash.t); flash.t = setTimeout(() => $('hint').classList.add('used'), 8000); }
 
 // ---------- panel ----------
-const HINT = { cam: matchMedia('(pointer:coarse)').matches ? 'Arrastra para girar la cámara y pellizca para acercar.' : 'Arrastra para girar la cámara · rueda o pellizco para acercar.', launch: 'Arrastra desde donde quieras soltar la galaxia hacia donde quieres que vaya: la línea muestra su trayectoria.' };
-function setHint() { $('hint').textContent = HINT[S.mode]; $('hint').classList.remove('used'); }
 $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}" aria-pressed="false">${s.name}</button>`).join('');
-$('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.scene = b.dataset.s; build(S.level); snap(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } });
-function setMode(m) { S.mode = m; document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m == m)); $('launchOpts').hidden = m != 'launch'; el.style.cursor = m == 'launch' ? 'crosshair' : 'grab'; setHint(); snap(); }
-$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+$('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.scene = b.dataset.s; build(S.level); snap(); } });
 $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; document.querySelectorAll('#kinds button').forEach(x => x.setAttribute('aria-pressed', x == b)); });
 function togglePause() { S.paused = !S.paused; $('play').textContent = S.paused ? 'Seguir' : 'Pausa'; }
 $('play').addEventListener('click', togglePause);
-$('reset').addEventListener('click', () => build(S.level));
-const SPEEDS = [0.5, 1, 2, 3];
-$('slow').addEventListener('click', () => { const i = (SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length; setRange('speed', SPEEDS[i] ?? 1); });
+$('reset').addEventListener('click', () => build(S.level)); $('again').addEventListener('click', () => build(S.level));
+$('next').addEventListener('click', () => { S.scene = Object.keys(SCENES).find(k => SCENES[k] == otra()); build(S.level); snap(); });
 const fmt = { speed: v => '×' + (+v).toFixed(1).replace('.0', ''), bright: v => Math.round(v * 100) + '%', fric: v => (+v).toFixed(2) };
 function setRange(id, v) { const inp = $(id); inp.value = v; inp.dispatchEvent(new Event('input')); }
 ['speed', 'bright', 'fric'].forEach(id => {
-  const inp = $(id), f = () => { S[id] = +inp.value; $(id + 'O').textContent = fmt[id](inp.value); if (id == 'speed') $('slow').innerHTML = '<span class="long">Velocidad </span><span class="short">Vel. </span>' + fmt.speed(inp.value); if (id == 'fric' && gal) gal.friction = S.fric; snap(); };
+  const inp = $(id), f = () => { S[id] = +inp.value; $(id + 'O').textContent = fmt[id](inp.value); if (id == 'fric' && gal) gal.friction = S.fric; snap(); };
   inp.addEventListener('input', f); f();
 });
 ['trails', 'cores', 'spinCam', 'follow'].forEach(id => $(id).addEventListener('change', e => { S[id] = e.target.checked; coreMesh.visible = S.cores; renderer.clear(); snap(); }));
 $('quality').addEventListener('change', e => { S.quality = e.target.value; if (S.quality != 'auto') build(+S.quality); else autoTries = 0; snap(); });
-const TG = ['Ajustes', 'Cerrar'];
-$('toggle').addEventListener('click', () => { const c = $('panel').classList.toggle('closed'); $('toggle').setAttribute('aria-expanded', !c); $('toggle').textContent = TG[c ? 0 : 1]; });
-$('panel').classList.add('closed');
+const tg = $('toggle'), abre = si => { $('panel').hidden = !si; tg.setAttribute('aria-expanded', si); tg.textContent = si ? 'Cerrar' : 'Ajustes'; };
+tg.addEventListener('click', () => abre($('panel').hidden));
+el.addEventListener('pointerdown', () => abre(false));
+addEventListener('keydown', e => { if (e.key == 'Escape' && !$('panel').hidden) { abre(false); tg.focus(); } });
 addEventListener('keydown', ev => {
-  if (ev.target.closest && ev.target.closest('select,input')) return;
-  const k = ev.key.toLowerCase();
-  if (k == ' ') togglePause(); else if (k == 'r') build(S.level); else if (k == 'l') setMode(S.mode == 'launch' ? 'cam' : 'launch');
+  if (ev.target.closest && ev.target.closest('select,input') || ev.key == ' ' && ev.target.closest?.('button')) return;
+  const k = ev.key.toLowerCase(), F = { arrowleft: [0.12, 0], arrowright: [-0.12, 0], arrowup: [0, 0.1], arrowdown: [0, -0.1] }[k];
+  if (k == ' ') togglePause(); else if (k == 'r') build(S.level); else if (F) gira(cam.th + F[0], cam.ph + F[1]);
+  else if (k == 'l') { const [P, Q] = tiro(1); lanza(P, Q); }
   else if ('123456'.includes(k) && k) { S.scene = Object.keys(SCENES)[+k - 1]; build(S.level); }
   else return;
   ev.preventDefault();
 });
-function snap() { const { scene, mode, speed, bright, fric, trails, cores, spinCam, follow, quality } = S; window.claude?.hot?.snapshot?.(() => ({ scene, mode, speed, bright, fric, trails, cores, spinCam, follow, quality })); }
+// un tiro de ejemplo, desde un lado hacia el centro: lo usan la tecla L y la pista
+function tiro(g) {
+  const r = el.getBoundingClientRect(), en = (x, y) => planePoint({ clientX: r.left + r.width * x, clientY: r.top + r.height * y }, look);
+  return [en(0.16, 0.74), en(0.16 + 0.24 * g, 0.74 - 0.1 * g)];
+}
+function snap() { const { scene, speed, bright, fric, trails, cores, spinCam, follow, quality } = S; window.claude?.hot?.snapshot?.(() => ({ scene, speed, bright, fric, trails, cores, spinCam, follow, quality })); }
 
 // ---------- bucle ----------
 const DT = 0.02;
-let last = performance.now(), acc = 0, stepMs = 0, frames = 0, autoTries = 0, fpsT = 0, fpsN = 0;
+let last = performance.now(), acc = 0, stepMs = 0, frames = 0, autoTries = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let real = (now - last) / 1000; last = now; if (real > 0.1) real = 0.1;
-  fpsT += real; fpsN++;
-  if (fpsT > 0.5) { $('stats').innerHTML = `<b>${gal.n.toLocaleString('es-ES')}</b> estrellas<span class="long"> · ${gal.cores.length} galaxias</span> · ${Math.round(fpsN / fpsT)} fps`; fpsT = fpsN = 0; }
   if (!S.paused) {
     acc += real * S.speed; let n = 0;
     while (acc >= DT && n < 5) {
@@ -575,27 +549,28 @@ function frame(now) {
   $('clock').firstChild.nodeValue = Math.round(gal.t * MYR).toLocaleString('es-ES') + ' ';
   stars.material.uniforms.uBright.value = S.bright * (!MOB ? 1 : camera.aspect < 1 ? 0.5 : 0.3);
   coreMat.uniforms.uBright.value = 0.35 * S.bright;
+  if (gal.t > 25 && $('fin').hidden) $('fin').hidden = false; // ya se han cruzado
   placeCamera(real);
   if (S.trails) { renderer.render(fadeScene, fadeCam); renderer.clearDepth(); } else renderer.clear();
   renderer.render(scene, camera);
 }
 function start(d) {
   d = d || {};
-  for (const k of ['scene', 'mode', 'quality']) if (d[k]) S[k] = d[k];
+  for (const k of ['scene', 'quality']) if (d[k]) S[k] = d[k];
   for (const k of ['speed', 'bright', 'fric']) if (typeof d[k] == 'number') setRange(k, d[k]);
   for (const k of ['trails', 'cores', 'spinCam', 'follow']) if (typeof d[k] == 'boolean') { S[k] = d[k]; $(k).checked = d[k]; }
   if (!SCENES[S.scene]) S.scene = 'antenas';
   $('quality').value = S.quality;
   build(S.quality == 'auto' ? S.level : +S.quality);
-  setMode(S.mode);
   resize();
+  window.Amago?.(el, g => { if (g > 0.05) { const [P, Q] = tiro(g); drawLaunch(P, Q); } else calla(); }, { puede: () => !lanzadas && !S.paused && $('panel').hidden });
   $('load').remove();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
-<script src="../compartir.js?v=2" defer data-en="#panel .row" data-icono></script>
+<script src="../compartir.js?v=2" defer data-en="#fin" data-icono></script>
 <script src="../siguiente.js" defer></script>
 </body>
 </html>
