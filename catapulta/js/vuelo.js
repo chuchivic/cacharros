@@ -19,14 +19,15 @@ export function pasito(B, M, dt = DT) {
   const { p, v, r } = B, C = COSAS[B.cosa], ev = [];
   B.t += dt; v[1] -= G * dt;
   for (let d = 0; d < 3; d++) p[d] += v[d] * dt;
-  for (const D of M.platos) {
+  for (const D of M.platos) { // la diana perdona: cuenta un poco más grande de lo que se ve
+    const R = D.r * 1.15 + r * .7;
     const dx = p[0] - D.c[0], dy = p[1] - D.c[1], dz = p[2] - D.c[2], n = D.n, h = dx * n[0] + dy * n[1] + dz * n[2];
     const lejos = Math.sqrt(dx * dx + dy * dy + dz * dz); if (lejos - D.r < B.cerca && !B.golpes) { B.cerca = lejos - D.r; B.casi = D.casa; }
-    if (lejos > D.r + r) continue;
+    if (lejos > R + r) continue;
     const ro = Math.sqrt(Math.max(0, lejos * lejos - h * h)), vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2], s = h >= 0 ? 1 : -1;
-    if (Math.abs(h) > r || ro > D.r + r * .5 || vn * s >= 0) continue;
+    if (Math.abs(h) > r || ro > R || vn * s >= 0) continue;
     for (let d = 0; d < 3; d++) { p[d] += n[d] * (s * r - h); v[d] -= n[d] * vn * (1.25 + C.bota * .5); }
-    B.golpes++; ev.push({ que: 'plato', plato: D, casa: D.casa, p: [...p], fuerza: Math.abs(vn), centro: s > 0 && ro < D.r * .45 });
+    B.golpes++; ev.push({ que: 'plato', plato: D, casa: D.casa, p: [...p], fuerza: Math.abs(vn), centro: s > 0 && ro < D.r * .5 });
   }
   for (const D of M.botes) {
     if (D.caido) continue;

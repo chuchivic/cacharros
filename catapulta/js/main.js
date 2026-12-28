@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { COSAS, DT, G, brio, lanza, pasito, rumbo } from './vuelo.js?v=1';
+import { COSAS, DT, G, brio, lanza, pasito, rumbo } from './vuelo.js?v=2';
 import { Sabana } from './sabana.js?v=1';
 import { Sonido } from './sonido.js?v=1';
 import { ESQUINAS, VECINOS, azotea, cielo, cosa, material, pueblo, tejido } from './pueblo.js?v=1';
 
 const $ = s => document.querySelector(s), acota = (x, a, b) => Math.max(a, Math.min(b, x)), mezcla = (a, b, t) => a + (b - a) * t;
-const CARGA = { naranja: 3, balon: 2, sandia: 1, cacerola: 2 }, TIPOS = Object.keys(CARGA), quieto = matchMedia('(prefers-reduced-motion:reduce)');
+const CARGA = { naranja: 4, balon: 2, sandia: 1, cacerola: 2 }, TIPOS = Object.keys(CARGA), quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const semilla = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const guarda = JSON.parse((() => { try { return localStorage.getItem('catapulta'); } catch { return null; } })() || '{"siesta":1,"mejor":0,"tiros":0}');
 const apunta = () => { try { localStorage.setItem('catapulta', JSON.stringify(guarda)); } catch { /* sin permiso para guardar: se juega igual */ } };
@@ -26,7 +26,7 @@ const gomas = ESQUINAS.map(E => { const g = new T.CylinderGeometry(.014, .014, 1
 const mallas = Object.fromEntries(TIPOS.map(t => { const m = cosa(t); m.scale.setScalar(COSAS[t].r); return [t, m]; }));
 
 const puntos = (n, color, op) => { const m = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshBasicMaterial({ color, transparent: op < 1, opacity: op, fog: false, depthWrite: op == 1 }), n); m.count = 0; m.frustumCulled = false; escena.add(m); return m; };
-const guia = puntos(13, '#d8246d', 1), estela = puntos(60, '#1f55b4', .42), mt = new T.Matrix4(), v3 = new T.Vector3(), w3 = new T.Vector3(), q4 = new T.Quaternion();
+const guia = puntos(20, '#d8246d', 1), estela = puntos(60, '#1f55b4', .42), mt = new T.Matrix4(), v3 = new T.Vector3(), w3 = new T.Vector3(), q4 = new T.Quaternion();
 const trozos = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshLambertMaterial(), 90), T0 = Array.from({ length: 90 }, () => ({ v: 0, p: [0, -99, 0], s: [0, 0, 0], r: 0 })); let tz = 0; trozos.frustumCulled = false; escena.add(trozos);
 for (let i = 0; i < 90; i++) { trozos.setMatrixAt(i, mt.makeScale(0, 0, 0)); trozos.setColorAt(i, new T.Color('#fff')); }
 function salpica(p, n, colores, f, r) { for (let i = 0; i < n; i++) { const o = T0[tz], a = Math.random() * 6.28, h = Math.random(); o.p = [...p]; o.s = [Math.cos(a) * f * h, (.4 + Math.random()) * f, Math.sin(a) * f * h + 1]; o.v = .7 + Math.random() * .6; o.r = r * (.5 + Math.random()); trozos.setColorAt(tz, new T.Color(colores[i % colores.length])); tz = (tz + 1) % 90; } trozos.instanceColor.needsUpdate = true; }
@@ -41,9 +41,9 @@ function carga(t) { tipo = t; tiro = { t: 0, a: 0, tv: 0, av: 0, cae: .55, vy: 0
 function botones() { for (const b of document.querySelectorAll('#cosas button')) { const k = b.dataset.c, n = quedan[k]; b.disabled = !n; b.setAttribute('aria-pressed', k == tipo); b.setAttribute('aria-label', `${COSAS[k].nombre}: ${n == 1 ? 'queda 1' : 'quedan ' + n}`); b.lastElementChild.textContent = n; } }
 function empieza() {
   P?.fuera(); for (const B of vuelan || []) escena.remove(B.malla); for (const B of vuelta || []) escena.remove(B.malla);
-  const aire = Math.min(8, (guarda.siesta - 1) * 2); P = pueblo(escena, semilla(guarda.siesta * 7919 + 11), aire); quedan = { ...CARGA }; vuelan = []; vuelta = []; despiertos = 0; acabada = false; tFin = 0; sigue = null; tSigue = 0; son.nota = 0; estela.count = 0;
+  const aire = acota(guarda.siesta - 2, 0, 6); P = pueblo(escena, semilla(guarda.siesta * 7919 + 11), aire); quedan = { ...CARGA }; vuelan = []; vuelta = []; despiertos = 0; acabada = false; tFin = 0; sigue = null; tSigue = 0; son.nota = 0; estela.count = 0;
   for (const i of calle.children) i.className = ''; calle.setAttribute('aria-label', 'Doce vecinos durmiendo'); $('#fin').hidden = true; document.body.classList.remove('fin'); $('#queja').className = '';
-  carga('naranja'); if (guarda.tiros < 1) di('Las cuatro de la tarde y doce vecinos durmiendo. Tira de la sábana y suelta.', 1e9); else di(aire ? 'Se han vuelto a dormir y se ha levantado aire' : 'Doce vecinos durmiendo');
+  carga('naranja'); if (guarda.tiros < 1) di('Las cuatro de la tarde y doce vecinos durmiendo. Tira de la sábana y suelta.', 1e9); else di(aire ? 'Se han vuelto a dormir y se ha levantado aire' : guarda.siesta > 1 ? 'Se han vuelto a dormir' : 'Doce vecinos durmiendo');
 }
 
 // ---------- despertar ----------
@@ -85,9 +85,10 @@ function cierra(B) {
 // ---------- la mano ----------
 let dedo = null; const teclas = new Set();
 const puede = () => tipo && despiertos < VECINOS && tiro.estado == 'listo' && !acabada;
-lienzo.addEventListener('pointerdown', e => { son.abre(); if (dedo || !puede()) return; lienzo.setPointerCapture(e.pointerId); const h = innerHeight; dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, largo: acota(h - e.clientY - 14, Math.min(150, h * .42), Math.min(290, h * .42)) }; });
-lienzo.addEventListener('pointermove', e => { if (!dedo || e.pointerId != dedo.id) return; const dy = e.clientY - dedo.y, dx = e.clientX - dedo.x; tiro.tv = acota(dy / dedo.largo, 0, 1); tiro.av = acota(-dx / dedo.largo * .46, -.62, .62); });
-const suelta = e => { if (!dedo || e.pointerId != dedo.id) return; dedo = null; son.abre(); if (e.type == 'pointerup' && tiro.tv > .05) dispara(); else tiro.tv = tiro.av = 0; };
+lienzo.addEventListener('pointerdown', e => { son.abre(); if (dedo || !puede()) return; lienzo.setPointerCapture(e.pointerId); const h = innerHeight; dedo = { va: [], id: e.pointerId, x: e.clientX, y: e.clientY, largo: acota(h - e.clientY - 14, Math.min(150, h * .42), Math.min(290, h * .42)) }; });
+lienzo.addEventListener('pointermove', e => { if (!dedo || e.pointerId != dedo.id) return; const dy = e.clientY - dedo.y, dx = e.clientX - dedo.x; tiro.tv = acota(dy / dedo.largo, 0, 1); tiro.av = acota(-dx / dedo.largo * .46, -.62, .62); dedo.va.push([e.timeStamp, tiro.tv, tiro.av]); if (dedo.va.length > 30) dedo.va.shift(); });
+// Al levantar el dedo se mueve unos píxeles sin querer: vale donde estaba un momento antes, si era casi el mismo sitio
+const suelta = e => { if (!dedo || e.pointerId != dedo.id) return; const q = dedo.va.findLast(m => m[0] < e.timeStamp - 70); if (q && Math.hypot(q[1] - tiro.tv, (q[2] - tiro.av) * 2) < .06) { tiro.tv = q[1]; tiro.av = q[2]; } dedo = null; son.abre(); if (e.type == 'pointerup' && tiro.tv > .05) dispara(); else tiro.tv = tiro.av = 0; };
 lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta); lienzo.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { son.abre(); if (e.target.closest?.('button,a')) return; if (e.key.startsWith('Arrow')) { teclas.add(e.key); e.preventDefault(); } else if ((e.key == ' ' || e.key == 'Enter') && puede() && tiro.tv > .02) { e.preventDefault(); dispara(); } else if (+e.key >= 1 && +e.key <= 4) elige(TIPOS[e.key - 1]); });
 addEventListener('keyup', e => teclas.delete(e.key)); addEventListener('blur', () => teclas.clear());
@@ -171,8 +172,8 @@ function dibuja(dt) {
   baja += (tiro.t * (tiro.estado == 'listo' ? 1 : 0) - baja) * (1 - Math.exp(-dt * 9)); const alto = W < H ? 1.45 : 1.2;
   metaM.set(0, alto - baja * 1.1, -12); if (s && !quieto.matches) { const p = sigue.p; metaM.lerp(v3.set(p[0], Math.max(-2, p[1]), Math.min(-9, p[2])), .82 * zoom); } mira.lerp(metaM, 1 - Math.exp(-dt * (s ? 5 : 8)));
   cam.fov = baseF * (1 - .42 * zoom); cam.position.set(0, 2.5, 4.3 - zoom * 1.2); cam.lookAt(mira); cam.updateProjectionMatrix();
-  // guía: solo el arranque del vuelo, lo demás se aprende
-  if (tiro.estado == 'listo' && tiro.t > .05 && (dedo || tiro.tv > .05)) { const v = rumbo(tiro.a).map(q => q * brio(tiro.t, tipo)), o = salida(tiro.a), L = [], paso = v[1] * 2 / G * .03; for (let i = 1; i < 13; i++) { const t = i * paso; L.push([o[0] + v[0] * t, o[1] + v[1] * t - G * t * t / 2, o[2] + v[2] * t]); } ponPuntos(guia, L, .0068); } else guia.count = 0;
+  // guía: las dos primeras siestas enseña dónde cae; luego se queda a tres cuartos
+  if (tiro.estado == 'listo' && tiro.t > .05 && (dedo || tiro.tv > .05)) { const v = rumbo(tiro.a).map(q => q * brio(tiro.t, tipo)), o = salida(tiro.a), L = [], paso = v[1] * 2 / G * (guarda.siesta < 3 ? 1 : .74) / 20; for (let i = 1; i < 21; i++) { const t = i * paso; L.push([o[0] + v[0] * t, o[1] + v[1] * t - G * t * t / 2, o[2] + v[2] * t]); } ponPuntos(guia, L, .0068); } else guia.count = 0;
   aTela.needsUpdate = true; gTela.computeVertexNormals();
   gomas.forEach((m, i) => { const k = tela.esq[i] * 3; v3.set(tela.x[k], tela.x[k + 1], tela.x[k + 2]).sub(m.position); const l = v3.length(); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(w3.set(0, 1, 0), v3.divideScalar(l || 1)); });
   const e = $('#queja'); if (habla) { habla.t += dt; if (habla.t > 0 && habla.t < 2.1) { v3.set(habla.K.x, habla.K.y + .75, habla.K.z).project(cam); if (e.textContent != habla.texto) e.textContent = habla.texto; const w = e.offsetWidth, x = (v3.x * .5 + .5) * W, X = acota(x - w / 2, 8, W - w - 8), y = Math.max(96, (.5 - v3.y * .5) * H - e.offsetHeight - 8); e.style.transform = `translate(${X}px,${y}px)`; e.style.setProperty('--cola', acota(x - X - w / 2, -w / 2 + 18, w / 2 - 18) + 'px'); e.className = 've'; } else if (habla.t >= 2.1) { e.className = ''; habla = null; } }
