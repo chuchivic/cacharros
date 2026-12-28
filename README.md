@@ -257,6 +257,7 @@ Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede a
 Para más adelante, sin empezar. En las partidas que avanzan al deslizar hacia abajo, el control tiene que hacer una pequeña parada antes de pasar a la jugada siguiente. Ahora avanza sin pausa. Jesús lo ve como si le hiciera hacer alguna prueba, y quiere revisarlo.
 
 - **Qué revisar**: el umbral del gesto y si la siguiente jugada llega de golpe al pasar el dedo o el ratón.
+- **Jugadas obvias**: en las que casi no tienen duda, no parar tanto. Hay que mirarlo.
 - **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
 
 ### Pim, pam: en tablet se pierden botones
