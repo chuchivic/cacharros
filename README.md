@@ -259,6 +259,7 @@ Para más adelante, sin empezar. En las partidas que avanzan al deslizar hacia a
 - **Qué revisar**: el umbral del gesto y si la siguiente jugada llega de golpe al pasar el dedo o el ratón.
 - **Jugadas obvias**: en las que casi no tienen duda, no parar tanto. Hay que mirarlo.
 - **Modo automático**: incluso un modo que avance solo, sin deslizar en cada jugada.
+- **Fluidez**: cuando te pide mover, coges la pieza y la mueves, y se queda todo parado hasta que empieza la animación de la jugada. Se siente raro. Hay que hacerlo más fluido.
 - **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
 
 ### Pim, pam: en tablet se pierden botones
