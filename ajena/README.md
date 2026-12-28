@@ -10,7 +10,7 @@ Todo se procesa en el aparato y ninguna imagen sale de él, salvo la foto o el v
 
 ## Cómo se maneja
 
-- **Con cámara:** enseña la palma abierta unos 3 s para que la mida. Después, la mano se transforma de la muñeca a las yemas. Si no puedes abrirla, a los 14 s sigue con proporciones medias.
+- **Con cámara:** enseña la palma abierta unos 3 s para que la mida. No hace falta estirar los dedos del todo. Después, la mano se transforma de la muñeca a las yemas. Si no puedes abrirla, a los 14 s sigue con proporciones medias.
 - **Cambiar de mano:** cierra el puño y ábrelo. Relojería, hueso, madera, porcelana, raíces y vuelta a empezar; cada mano cambia por su cuenta.
 - **Porcelana:** se agrieta donde más la doblas y deja ver una luz dentro. Al soltar se cierra, y las roturas grandes quedan cosidas con oro alrededor de un minuto.
 - **Raíces:** quieta, echa hojas y luego flores; al moverla se caen.
@@ -81,6 +81,15 @@ El desfase fijo existe porque el modelo no llama nudillo al mismo punto que la m
 | Ajuste de la postura | de 0,2 a 0,8 ms |
 | Analizar la imagen (luz, fondo, brazo) | de 1,4 a 3,3 ms |
 
+Cuánto tarda en medir la mano al empezar, con la palma hacia la cámara, en vertical y a 30 medidas por segundo:
+
+| Vídeo | Antes | Ahora |
+|---|---|---|
+| Dedos algo vencidos hacia la cámara, como se enseña la mano sin pensar (`floja`) | nunca: a los 14 s seguía con proporciones medias | 3,0 s |
+| Dedos estirados del todo (`calibra`) | no le bastaban los 4 s del vídeo | 3,1 s |
+
+Falta probarlo con una mano de verdad en un móvil.
+
 Los gestos, con vídeos sintéticos pasados por el modelo (`node pruebas/gestos.mjs datos 30`):
 
 | | A 30 medidas por segundo | A 12 |
@@ -137,6 +146,7 @@ Necesitan Node y Playwright. Desde esta carpeta:
 - `node pruebas/graba.cjs datos [guion…]`: pasa la mano 3D (o `--real carpeta fps`, imágenes de verdad) por el modelo y guarda lo que ve junto a la verdad.
 - `node pruebas/mide.mjs datos`: las tablas de arriba.
 - `node pruebas/replay.cjs salida.jpg datos '[["puno",0,60,2]]' 10,20`: pasa lo grabado por la página, fotograma a fotograma, y hace capturas. Con `limpia` en la consulta solo se ve el borrado; con `sinmedir`, se salta la calibración.
+- `node pruebas/replay.cjs salida.jpg datos '[["floja",0,150]]' 30,80,140 390 844`: que la palma, sin estirar del todo, se deje medir. Se graba con `Q='w=720&h=1280&selfi'`.
 - `node pruebas/borrado.cjs salida.jpg datos cara`: la tabla del borrado. El vídeo se graba con `Q='w=720&h=1280&selfi' node pruebas/graba.cjs datos cara`.
   Con `lado` en lugar de `cara`, la mano al borde de la cara y ya puesta desde el principio.
 - `node pruebas/lado.cjs carpeta nombre`: si la mano dibujada es la derecha o la izquierda que toca, también al cambiar de una a otra.

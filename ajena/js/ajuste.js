@@ -83,9 +83,11 @@ export function mideProporciones(muestras, f, s, base = MEDIA, vueltas = 9) {
   }
   return p;
 }
-// ¿Está abierta y de frente? De eso depende que se pueda medir
-export function apertura(O) {
-  const d = (a, b) => Math.hypot(O.x[a] - O.x[b], O.y[a] - O.y[b]); let r = 0; for (let g = 1; g < 5; g++) { const [a, b, c, e] = DEDOS[g]; r += d(a, e) / (d(a, b) + d(b, c) + d(c, e) + 1e-6) * clamp(d(a, e) / O.esc / 1.0) / 4; } const ancho = d(5, 17) / O.esc; return { recta: r, ancho, ok: r > .82 && ancho > .5 };
+// ¿Está abierta y de frente? De eso depende que se pueda medir. Cada dedo se compara con lo que mide ese dedo, no con la palma: el meñique nunca llega.
+// Con la palma a la cámara los dedos se vencen un poco hacia ella y se ven más cortos: así todavía se miden bien. Una vez empezado se perdona algo más, para que no vaya y venga
+const LARGO = [.9, 1, .93, .75];
+export function apertura(O, midiendo) {
+  const d = (a, b) => Math.hypot(O.x[a] - O.x[b], O.y[a] - O.y[b]); let r = 0; for (let g = 1; g < 5; g++) { const [a, b, c, e] = DEDOS[g]; r += d(a, e) / (d(a, b) + d(b, c) + d(c, e) + 1e-6) * clamp(d(a, e) / O.esc / LARGO[g - 1]) / 4; } const ancho = d(5, 17) / O.esc; return { recta: r, ancho, ok: r > (midiendo ? .68 : .75) && ancho > .5 };
 }
 
 // ---- seguimiento ------------------------------------------------------------------------------------------------------------------

@@ -8,6 +8,8 @@ export const GUION = {
   quieta: [5, () => ({ c: todos(0) })],
   medio: [4, () => ({ c: [.3, .5, .4, .5, .4], gui: 200 })],
   calibra: [4, t => ({ c: todos(0), abre: 1.2, pos: [.6 * Math.sin(t), -9, -52] })],
+  // como se enseña la palma de verdad: sin estirar del todo, con los dedos vencidos hacia la cámara
+  floja: [5, t => ({ c: todos(.17 + .05 * Math.sin(t * 1.6)), cab: 8 * Math.sin(t * 1.1), pos: [.6 * Math.sin(t), -7, -54] })],
   puno: [6, t => ({ c: todos(pulso(t, .6, .6, .7, .6) + pulso(t, 3.2, .3, .5, .3) + pulso(t, 4.6, .2, .3, .2)) })],
   puno_dorso: [5, t => ({ c: todos(pulso(t, .6, .6, .7, .6) + pulso(t, 3.2, .3, .5, .3)), gui: 0 })],
   abanico: [5, t => ({ c: todos(0), abre: 1 + 1.3 * Math.sin(t * 2.5) })],
