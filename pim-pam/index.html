@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/pim-pam.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 20l7 8' stroke='%23c9975a' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='13' r='11' fill='%23e2492b'/%3E%3Ccircle cx='25' cy='8' r='4.5' fill='%23f6ecd2' stroke='%231d3fae' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../volver.css">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
 <script defer src="../visitas.js"></script>
 </head>
 <body data-modo="entrada">
@@ -22,6 +22,7 @@
 <p id="ayuda" role="status"></p>
 <button id="cam" hidden>Ver la película</button>
 <p id="credito" hidden>Movimiento: <a href="https://github.com/Nimsi123/tt4d">TT4D</a>, modificado (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC BY-NC-SA 4.0</a>). Cuerpos: MakeHuman.</p>
+<div id="abajo">
 <div id="vistas" role="group" aria-label="Desde dónde mirar" hidden><button data-v="grada" aria-pressed="false">Grada</button><button data-v="golpe" aria-pressed="false">Golpe</button><button data-v="pelota" aria-pressed="false">Pelota</button><button data-v="ojos" aria-pressed="false">Sus ojos</button></div>
 <div id="mandos" hidden>
   <button id="play" aria-label="Pausa">❚❚</button>
@@ -31,6 +32,7 @@
   <button id="den" class="l" aria-pressed="false">Por dentro</button>
   <button id="libre">Cámara libre</button>
   <button id="son" aria-pressed="true">Sonido</button>
+</div>
 </div>
 <script type="module" src="js/obra.js"></script>
 <script src="../compartir.js" defer data-en="#mandos"></script>

@@ -252,10 +252,6 @@ Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede a
 - **Cómo**: que la propia cosa amague el gesto, como la contraventana de «¿De qué color es lo blanco?», que en reposo cede un poco, para y al rato repite. Nada de botones flotantes, iconos de flechas ni carteles.
 - **Por dónde empezar**: repasar una a una cuáles se arrastran sin que se note. Está sin hacer.
 
-### Pim, pam: en tablet se pierden botones
-
-En la tablet, algunos botones de [Pim, pam](pim-pam/) no se llegan a pulsar: el toque se pierde y no pasa nada. Pasa una vez que ha terminado la película. Sin arreglar todavía; hay que revisar el diseño de los botones en pantalla de tablet en `pim-pam/`.
-
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
