@@ -36,7 +36,7 @@ async function arranca() {
     const listo = viaje.fase === 'fin' && viaje.parado > 5; manos.reloj.pon('18:07', listo ? 'OTRA' : String(Math.round(viaje.lat / 5) * 5), listo ? 'pulsa el gatillo' : viaje.lugar);
   }
   function mundo(dt) { t += dt; U.uT.value = t; if (jugando) viaje.actualiza(dt, incl.x, incl.y); sangre.actualiza(dt, viaje, bombeo(viaje.f)); pon(); }
-  const sig = new Siguiente({ yo: 'susto', padre: jugador.montura, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  const sig = new Siguiente({ yo: 'susto', padre: jugador.montura, renderer, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const vista = { portada: true }; function pinta() {
     if (vista.portada && !renderer.xr.isPresenting) { // el glóbulo, visto desde fuera, en el arco de la aorta
       const k = Math.min(1, camara.aspect / 1.5); viaje.s = S.arco - 34 + (t * 3.2) % 40; viaje.v = 5; viaje.f = t * 1.1; pon(); U.uVel.value = 6; jugador.rig.position.set(0, 0, 0); camara.position.set(-1.5 - 0.2 * Math.sin(t * 0.3), 1.95, 3.0 + (1 - k) * 1.2); camara.lookAt(-1.75 * k - 0.05, 0.10 - (1 - k) * 1.2, -0.6); jugador.montura.updateMatrixWorld(true);
@@ -45,7 +45,7 @@ async function arranca() {
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.fov = camara.aspect < 1 ? 88 : 78; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.velo.hacia(0, 1);
   let gat = false; renderer.setAnimationLoop((ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000), M = MODO[viaje.modo];
-    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, jugando ? Math.max(M.vineta * suave(1.5, 5, viaje.v), M.gira ? suave(0.12, 0.62, Math.abs(viaje.vgiro)) : 0) : 0); incl = renderer.xr.isPresenting ? cuerpo.mide(real, jugador, manos) : escritorio.mide(real);
+    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, jugando ? Math.max(Math.max(M.vineta, sig.tira) * suave(1.5, 5, viaje.v), M.gira ? suave(0.12, 0.62, Math.abs(viaje.vgiro)) : 0) : 0); incl = renderer.xr.isPresenting ? cuerpo.mide(real, jugador, manos) : escritorio.mide(real);
     if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.fase === 'fin' && viaje.parado > 3) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMandos(manos), jugador.cabeza, jugador.frente); }
     dt = sig.frena(real, renderer.xr.isPresenting); const elige = sig.abierto && !sig.fin;
     const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } mundo(dt); suena((s) => { if (jugando) s.actualiza(dt, viaje, jugador.frente.x, bombeo(viaje.f)); }); pinta(); medidor?.cuadro(ms, performance.now() - c0);

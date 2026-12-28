@@ -24,7 +24,7 @@ async function arranca() {
   const torre = torres(), oficina = new Oficina(), S = silla(), vuelo = new Vuelo(), viaje = new Viaje(), medidor = Q.has('fps') ? new Medidor(renderer, manos) : null; S.base.matrixAutoUpdate = false; S.base.matrixWorldAutoUpdate = true;
   escena.add(boveda(), ciudad(), suelo(), torre.grupo, oficina.grupo, oficina.paco.grupo, vuelo.grupo, jugador.montura, jugador.velo.negro); jugador.montura.add(S.grupo);
   // a mitad de viaje, sacar los objetos para ir a otra experiencia lo frena todo: `marcha` va de 1 a 0 y el tiempo con ella
-  let marcha = 1; const sig = new Siguiente({ yo: 'viernes-a-las-tres', padre: jugador.montura, lleva: () => viaje.modo, vibra: (h, f, ms) => { const L = manos.lado(h); if (L) manos.vibra(L, f, ms); }, alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  let marcha = 1; const sig = new Siguiente({ yo: 'viernes-a-las-tres', padre: jugador.montura, renderer, lleva: () => viaje.modo, vibra: (h, f, ms) => { const L = manos.lado(h); if (L) manos.vibra(L, f, ms); }, alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const aMano = () => manos.lados.filter((L) => L.viva).map((L) => { const b = L.fuente.gamepad.buttons; return { id: L.fuente.handedness, agarre: L.grupo, punto: [0, -0.05, 0], aprieta: (b[0]?.value ?? 0) > 0.5 || (b[1]?.value ?? 0) > 0.5, boton: !!b[5]?.pressed }; });
 
   let t = 0, ant = 0, sonido = null, jugando = false, V = [0, 0, 0], tJunta = 0, tRep = 0, golpe = 0; const pide = { gira: 0, freno: 0, frenoLado: 0, brazos: 0 }, suena = (fn) => { if (sonido?.ctx.state === 'running') fn(sonido); }, sitio = (s, x, h = 0) => { const p = superficie(s, x); return [p.px + p.n[0] * h, p.py + p.n[1] * h, p.pz + p.n[2] * h]; };
@@ -57,7 +57,7 @@ async function arranca() {
   let gat = false; renderer.setAnimationLoop((ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000), enVR = renderer.xr.isPresenting; let dt = real;
     manos.actualiza(); if (enVR && jugando && jugador.pendiente <= 0) { if (viaje.fase === 'flota' && viaje.flota > 3) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMano(), jugador.cabeza, jugador.frente); }
-    const para = enVR && sig.abierto && !sig.fin, m0 = marcha; marcha = Math.max(0, Math.min(1, marcha + (para ? -real : real) / 1.6)); if (marcha !== m0 && sonido && !sig.yendo) sonido.sale.gain.value = 0.9 * marcha; dt = real * marcha * marcha * (3 - 2 * marcha);
+    const para = enVR && (sig.tapada || (sig.abierto && !sig.fin)), m0 = marcha; marcha = Math.max(0, Math.min(1, marcha + (para ? -real : real) / 1.6)); if (marcha !== m0 && sonido && !sig.yendo) sonido.sale.gain.value = 0.9 * marcha; dt = real * marcha * marcha * (3 - 2 * marcha);
     jugador.actualiza(real, manos, Math.max(MODO[viaje.modo].viñeta, marcha < 1 && marcha > 0 ? 1 : 0) * suave(14, 34, viaje.v)); if (renderer.xr.isPresenting) cuerpo(jugador, manos, pide); else escritorio.pide(dt, pide);
     const g = manos.boton(0); if (g && !gat && enVR && !para && !manos.lados.some((L) => L.viva && L.fuente.gamepad.buttons[0]?.pressed && sig.ocupa(L.fuente.handedness, 0.12))) accion(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
   });
@@ -82,7 +82,7 @@ async function arranca() {
     const L = []; escena.add(manos.mallas.left, manos.mallas.right); escena.traverse((o) => { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); renderer.render(escena, camara); for (const [o, v, c] of L) { o.visible = v; o.frustumCulled = c; } escena.remove(manos.mallas.left, manos.mallas.right);
   }
   for (const b of document.querySelectorAll('[data-modo]')) { b.disabled = false; b.addEventListener('click', () => (hayVR ? enGafas : enPantalla)(b.dataset.modo)); } $('#sin-gafas').hidden = !hayVR; $('#sin-gafas').addEventListener('click', () => enPantalla('gas')); document.body.classList.add('listo'); if (Q.has('modo')) enPantalla(Q.get('modo'));
-  if (hayVR) { const v = await viene('viernes-a-las-tres'); if (v) { const modo = MODO[v.ritmo] ? v.ritmo : 'calma'; if (!await enGafas(modo)) { aviso(''); botonSeguir(() => enGafas(modo)); } } } // quien llega de otra sigue dentro; con calma, si no ha dicho otra cosa
+  if (hayVR) { const v = await viene('viernes-a-las-tres'); if (v) { const modo = v.ritmo === 'tope' ? 'gas' : 'calma'; if (!await enGafas(modo)) { aviso(''); botonSeguir(() => enGafas(modo)); } } } // quien llega de otra sigue dentro; con calma, si no ha dicho otra cosa
   window.__viernes = { THREE, renderer, escena, camara, jugador, manos, viaje, oficina, torre, vuelo, sig, get marcha() { return marcha; }, silla: S, pide, U, vista, salta, reinicia, empieza, mundo, pinta, get sonido() { return sonido; }, get V() { return V; }, listo: true };
 }
 arranca().catch((e) => { console.error(e); aviso(/webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él no hay torre.' : `Algo ha fallado al preparar la torre: ${e.message}`); });
