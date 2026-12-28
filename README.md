@@ -235,7 +235,7 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 ### Cacharros nuevos
 
 - **La gota.** Realista, sin estilo de pintura: una gota cae en un vaso de leche, el tiempo se frena como en Pim, pam y se ve la corona de salpicaduras.
-- **Remolino.** Un cubo con chorros de óleo (amarillo, azul, rojo, blanco y negro) que se remueve con el dedo y mezcla como pintura, con el motor `color/pintura.js` de Aprender a mirar. Se para cuando está bonito y se guarda.
+- **Remolino.** Un cubo con chorros de óleo (amarillo, azul, rojo, blanco y negro) que se remueve con el dedo y mezcla como pintura, con el motor `color/pintura.js` de Aprender a mirar. Se para cuando está bonito y se guarda. Hay una prueba en realidad virtual, sobre una losa: [`remolino/`](remolino/). Falta probarla en las gafas y decidir si sigue.
 - **Mármol.** Idea sin decidir.
 - **Paseo por los anillos de Saturno.** Realidad virtual: flotas entre rocas de hielo y las apartas con la mano.
 
@@ -299,7 +299,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |

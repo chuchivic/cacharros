@@ -1,0 +1,110 @@
+// Remolino, prueba: remover óleo con la espátula sobre una losa. La pintura va en obrero.js; aquí, las manos, la mesa y las gafas.
+// ?sombra=0 quita la sombra de la pintura · ?escala=0.8 resolución en las gafas. La tarjeta de la mesa enseña fps y lo que tarda la pintura.
+import * as THREE from 'three';
+import { W, MM } from './pasta-medidas.js'; import { Losa, ANCHO, FONDO } from './losa.js'; import { Sonido } from './sonido.js'; import { tubo, espatula, mesa, trapo, lampara, sala, lienzo, Guante } from './cosas.js';
+const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lim = (v, a, b) => Math.min(b, Math.max(a, v));
+const PUNTOS = 1000 / MM, ESPATULA = { ancho: 27, largo: 11 }, DEDO = { ancho: 13, largo: 13 };
+const COLORES = [['amarillo', '#f2c500', 'Amarillo'], ['ultramar', '#1c4fa3', 'Ultramar'], ['blanco', '#f4f2ea', 'Blanco']];
+
+function arranca() {
+  const cv = $('#vista'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFoveation(0.6); r.xr.setFramebufferScaleFactor(parseFloat(Q.get('escala')) || 1);
+  const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.03, 20), losa = new Losa(r, Q.get('sombra') !== '0'), puesto = new THREE.Group(); escena.add(sala(), puesto, new THREE.HemisphereLight(0x8fa3c8, 0x4a2a18, 0.55));
+  // todo cuelga de la losa, que se coloca delante de quien mira
+  const T = losa.grupo, LUZ = losa.u.uLuz.value; puesto.add(T); const lamp = lampara(LUZ); T.add(mesa(), lamp); const paño = trapo(); paño.position.set(0.4, -0.027, 0.06); paño.rotation.y = 0.2; T.add(paño);
+  const tubos = COLORES.map(([id, c, n], i) => { const t = tubo(c, n, c); t.id2 = id; t.casa = V(-0.13 + i * 0.13, -0.011, -0.3); t.giroCasa = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + (i - 1) * 0.12, 0)); t.position.copy(t.casa); t.quaternion.copy(t.giroCasa); T.add(t); t.hilo = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, true).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ color: c, roughness: 0.25 })); t.hilo.visible = false; T.add(t.hilo); return t; });
+  const datos = lienzo(512, 192, () => {}), tarjeta = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075).rotateX(-Math.PI / 2 + 0.5), new THREE.MeshBasicMaterial({ map: datos })); tarjeta.position.set(-0.43, 0.005, -0.1); tarjeta.rotation.y = 0.35; T.add(tarjeta);
+  const utiles = [0, 1].map((id) => { const e = espatula(); e.visible = false; T.add(e); return { id, e, pinta: null, tubo: null, v: 0, gordo: 0, moja: 0 }; });
+
+  // ---- el obrero: se le manda lo acumulado en cuanto acaba lo anterior, así nunca se le junta cola ----
+  const O = new Worker(new URL('./obrero.js', import.meta.url), { type: 'module' }); let cola = [], libre = false, llega = null, msP = 0, listo = false; O.postMessage([]); O.onerror = (e) => aviso(`No se ha podido preparar la pintura: ${e.message || 'el hilo no arranca'}`);
+  O.onmessage = ({ data }) => { llega = llega ? { ...data, L: [...llega.L, ...data.L] } : data; msP = msP * 0.9 + data.ms * 0.1; libre = true; if (!listo) { listo = true; msP = 0; document.body.classList.add('listo'); } };
+  const reparte = () => { if (llega) { losa.pon(llega.L); llega.tinte.forEach((c, i) => { const p = utiles[i].e.pasta; p.visible = !!c && c.v > 0.05; if (p.visible) { p.material.color.setRGB(...c.c); p.scale.setScalar(0.55 + 0.45 * c.v); } }); llega = null; } if (libre && cola.length) { O.postMessage(cola); cola = []; libre = false; } };
+  const aviso = (t) => { $('#aviso').textContent = t; };
+  let son = null; const suena = () => { try { son ??= new Sonido(); son.ctx.resume(); } catch { /* sin sonido se puede jugar igual */ } };
+
+  // ---- utensilios: x, z en la losa; hondo es lo que la mano baja de la superficie, en metros ----
+  function remueve(u, p, hondo, giro, forma, dt) {
+    const mm = losa.altura(p.x, p.z), toca = hondo > -mm / 1000 && losa.dentro(p.x, p.z, -0.01); u.v = 0; u.gordo = 0; u.seco = 0; if (!toca) { u.pinta = null; u.moja = 0; return false; }
+    // la pasta gruesa retiene un poco el filo
+    const [x, y] = losa.punto(p.x, p.z); if (!u.pinta) { u.pinta = [x, y]; son?.toque(170, 0.07); return true; } const k = 1 - Math.exp(-dt / (0.006 + 0.007 * Math.min(mm, 6))), [ax, ay] = u.pinta, bx = ax + (x - ax) * k, by = ay + (y - ay) * k, l = Math.hypot(bx - ax, by - ay);
+    if (l > 0.35) { cola.push({ que: 'arrastra', id: u.id, ax, ay, bx, by, giro, aprieta: lim(0.3 + hondo * 28, 0.12, 0.95), ...forma }); u.pinta = [bx, by]; } u.v = l / PUNTOS / dt; u.gordo = lim(mm / 4, 0, 1); u.seco = lim(1 - mm / 0.6, 0, 1); return true;
+  }
+  function aprieta(t, u, f, dt) { // f: 0..1. Cae a plomo desde la boca
+    const p = t.position, sobre = losa.dentro(p.x, p.z, 0.012) && p.y > 0 && p.y < 0.3, va = sobre && f > 0.02; t.hilo.visible = va; u.chorro = va ? f : 0; if (!va) { t.ant = null; return; }
+    const [x, y] = losa.punto(p.x, p.z), h = losa.altura(p.x, p.z) / 1000, rr = 0.0044 + 0.0012 * f; t.hilo.position.set(p.x, p.y, p.z); t.hilo.scale.set(rr, Math.max(0.001, p.y - h), rr); const [ax, ay] = t.ant ?? [x, y], l = Math.hypot(x - ax, y - ay), n = Math.max(1, Math.ceil(l / 4)), mm = Math.min(3, dt * 34 * f) / n;
+    for (let i = 1; i <= n; i++) cola.push({ que: 'chorro', x: ax + (x - ax) * i / n, y: ay + (y - ay) * i / n, r: 12, color: t.id2, mm: Math.max(mm, l > 3 ? 0.45 * f : 0) }); t.ant = [x, y];
+  }
+  const limpia = () => { cola = [{ que: 'limpia' }]; for (const u of utiles) u.pinta = null; son?.toque(420, 0.12); };
+  const suelta = (u) => { if (!u.tubo) return; u.tubo.hilo.visible = false; u.tubo.ant = null; u.tubo.de = null; u.tubo = null; u.chorro = 0; son?.toque(150, 0.09); };
+  const coge = (u, t) => { u.tubo = t; t.de = u; u.pinta = null; son?.toque(260, 0.1); };
+  const vuelveACasa = (dt) => { for (const t of tubos) if (!t.de) { const k = 1 - Math.exp(-dt * 9); t.position.lerp(t.casa, k); t.quaternion.slerp(t.giroCasa, k); } };
+  const sombra = (i, a, b, ra, rb) => { const A = losa.u.uA.value[i], B = losa.u.uB.value[i]; if (!a) { A.w = 0; return; } A.set(a.x, a.y, a.z, ra); B.set(b.x, b.y, b.z, rb); };
+
+  // ---- las gafas ----
+  const manos = [0, 1].map((i) => { const m = { u: utiles[i], rayo: r.xr.getController(i), mano: r.xr.getHand(i), guante: new Guante(), f: null, ap: false, q: new THREE.Quaternion() }; escena.add(m.rayo, m.mano, m.guante.m); m.rayo.addEventListener('connected', (e) => { m.f = e.data; }); m.rayo.addEventListener('disconnected', () => { m.f = null; suelta(m.u); }); return m; });
+  const inv = new THREE.Matrix4(), giroInv = new THREE.Quaternion(), dir = V(), eje = V(), pt = V(), ABAJO = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.15, 0, 0)); let centrar = 0, secar = [0, 0], teniaA = false;
+  /** Delante de quien mira y a su altura: el centro de la losa queda a unos 65 cm de los ojos. */
+  function coloca() { const x = r.xr.getCamera(), p = V().setFromMatrixPosition(x.matrixWorld), d = V(0, 0, -1).transformDirection(x.matrixWorld); if (Math.hypot(d.x, d.z) < 0.2) d.set(0, 1, 0).transformDirection(x.matrixWorld); d.y = 0; d.normalize(); puesto.position.set(p.x + d.x * 0.4, Math.max(0.45, p.y - 0.5), p.z + d.z * 0.4); puesto.rotation.y = Math.atan2(-d.x, -d.z); T.rotation.x = 0.1; puesto.updateMatrixWorld(true); }
+  function enGafas(m, i, dt) {
+    const { u, f } = m, e = u.e; e.visible = false; m.guante.m.visible = false; sombra(i, null); if (!f) { suelta(u); u.v = 0; u.pinta = null; return; }
+    const J = f.hand ? m.mano.joints : null, D = J?.['index-finger-tip'], P = J?.['thumb-tip']; let fuerza = 0, puesta = !!m.rayo.visible;
+    if (f.hand) { puesta = !!D && m.mano.visible; if (!puesta) { suelta(u); u.v = 0; u.pinta = null; return; } m.guante.m.visible = true; m.guante.pon(J); const d = D.position.distanceTo(P.position); m.ap = d < (m.ap ? 0.032 : 0.018); fuerza = m.ap ? lim((0.032 - d) / 0.016, 0.35, 1) : 0; }
+    else { if (!puesta) { u.pinta = null; return; } const v = f.gamepad?.buttons[0]?.value ?? 0; m.ap = v > (m.ap ? 0.25 : 0.4); fuerza = lim((v - 0.5) / 0.5, 0, 1); }
+    // la punta, en coordenadas de la losa
+    if (f.hand) pt.copy(D.position); else pt.set(0, -0.012, -0.1).applyMatrix4(m.rayo.matrixWorld); pt.applyMatrix4(inv); m.q.copy(giroInv).multiply(m.rayo.quaternion);
+    if (m.ap && !m.antes && !u.tubo) { let mejor = null, q = 0.09; for (const t of tubos) { if (t.de) continue; for (const z of [0, 0.05, 0.1]) { const l = V(0, 0, z).applyQuaternion(t.quaternion).add(t.position).distanceTo(pt); if (l < q) { q = l; mejor = t; } } } if (mejor) { coge(u, mejor); vibra(m, 0.5, 40); } } m.antes = m.ap; if (!m.ap) suelta(u);
+    if (u.tubo) { const t = u.tubo; if (f.hand) { t.quaternion.copy(ABAJO); t.position.set(0, 0, -0.06).applyQuaternion(ABAJO).add(pt); } else { t.quaternion.copy(m.q); t.position.copy(pt); } t.position.y = Math.max(t.position.y, losa.dentro(pt.x, pt.z) ? losa.altura(pt.x, pt.z) / 1000 + 0.004 : -0.01); u.v = 0; u.pinta = null; aprieta(t, u, fuerza, dt); if (u.chorro) vibra(m, 0.12 + 0.2 * Math.random() * fuerza, 20); sombra(i, t.position, V(0, 0, 0.12).applyQuaternion(t.quaternion).add(t.position), 0.007, 0.018); return; }
+    if (f.hand) { const a = V().copy(J['index-finger-phalanx-intermediate'].position).applyMatrix4(inv); remueve(u, pt, 0.008 - pt.y, 0, DEDO, dt); sombra(i, pt, a, 0.007, 0.009); }
+    else {
+      eje.set(1, 0, 0).applyQuaternion(m.q); const giro = Math.atan2(eje.z, eje.x); remueve(u, pt, -pt.y, giro, ESPATULA, dt); const x = u.pinta ? (u.pinta[0] / W - 0.5) * ANCHO : pt.x, z = u.pinta ? (u.pinta[1] / (W * FONDO / ANCHO) - 0.5) * FONDO : pt.z;
+      e.visible = true; e.position.set(x, losa.dentro(pt.x, pt.z, -0.01) ? Math.max(pt.y, 0.0005) : pt.y, z); e.quaternion.copy(m.q).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.35)); sombra(i, e.position, V(0, 0.05, 0.1).applyQuaternion(e.quaternion).add(e.position), 0.013, 0.008);
+      if (u.v > 0.01) vibra(m, lim(u.v / 0.5, 0, 1) * (0.08 + 0.5 * u.gordo) * (0.6 + 0.8 * Math.random()), 20);
+    }
+    // el trapo: medio segundo encima y la losa queda limpia
+    const enPaño = Math.abs(pt.x - paño.position.x) < 0.09 && Math.abs(pt.z - paño.position.z) < 0.11 && pt.y < 0.03; if (enPaño && secar[i] >= 0) { secar[i] += dt; vibra(m, 0.15, 20); if (secar[i] > 0.5) { limpia(); vibra(m, 0.7, 120); secar[i] = -1; } } else if (!enPaño) secar[i] = 0;
+  }
+  const vibra = (m, a, ms) => m.f?.gamepad?.hapticActuators?.[0]?.pulse?.(lim(a, 0, 1), ms);
+
+  // ---- la pantalla: el dedo o el ratón remueve; si empieza en un tubo, lo coge ----
+  const rayo = new THREE.Raycaster(), dedos = new Map(), plano = new THREE.Plane(), nd = new THREE.Vector2();
+  const enLosa = (e, alto) => { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); rayo.setFromCamera(nd, cam); const n = V(0, 1, 0).transformDirection(T.matrixWorld); plano.setFromNormalAndCoplanarPoint(n, V(0, alto, 0).applyMatrix4(T.matrixWorld)); const p = rayo.ray.intersectPlane(plano, V()); return p && T.worldToLocal(p); };
+  cv.addEventListener('pointerdown', (e) => {
+    if (r.xr.isPresenting) return; suena(); const u = utiles.find((x) => !x.dedo); if (!u) return; const p = enLosa(e, 0); if (!p) return; if (Math.abs(p.x - paño.position.x) < 0.09 && Math.abs(p.z - paño.position.z) < 0.11) { limpia(); return; } cv.setPointerCapture(e.pointerId); u.dedo = e.pointerId; u.p = p; u.dir = u.dir ?? 0; dedos.set(e.pointerId, u);
+    if (p.z < -FONDO / 2 + 0.005) { const t = tubos.filter((x) => !x.de && Math.abs(x.casa.x - p.x) < 0.065).sort((a, b) => Math.abs(a.casa.x - p.x) - Math.abs(b.casa.x - p.x))[0]; if (t) coge(u, t); }
+  });
+  cv.addEventListener('pointermove', (e) => { const u = dedos.get(e.pointerId); if (u) u.p = enLosa(e, 0) ?? u.p; else if (e.pointerType === 'mouse') { const p = enLosa(e, 0); cv.style.cursor = p && (losa.dentro(p.x, p.z) || p.z < -FONDO / 2 || Math.abs(p.x - paño.position.x) < 0.09) ? 'grab' : ''; } });
+  for (const x of ['pointerup', 'pointercancel']) cv.addEventListener(x, (e) => { const u = dedos.get(e.pointerId); if (!u) return; dedos.delete(e.pointerId); u.dedo = null; u.pinta = null; u.v = 0; suelta(u); });
+  function enPantalla(u, i, dt) {
+    const e = u.e; e.visible = false; sombra(i, null); if (!u.dedo && u.dedo !== 0) { u.v = 0; return; }
+    if (u.tubo) { const t = u.tubo; t.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0, -0.35, 0)), 1 - Math.exp(-dt * 12)); t.position.lerp(V(u.p.x, 0.032, u.p.z), 1 - Math.exp(-dt * 22)); aprieta(t, u, Math.abs(t.position.y - 0.032) < 0.012 ? 0.8 : 0, dt); sombra(i, t.position, V(0, 0, 0.12).applyQuaternion(t.quaternion).add(t.position), 0.007, 0.018); return; }
+    const a = u.pinta; remueve(u, u.p, 0.012, u.dir, ESPATULA, dt); if (a && u.pinta && u.v > 0.02) { let g = Math.atan2(u.pinta[1] - a[1], u.pinta[0] - a[0]) + Math.PI / 2, d = g - u.dir; d = Math.atan2(Math.sin(2 * d), Math.cos(2 * d)) / 2; u.dir += d * Math.min(1, dt * 9); }
+    const p = u.pinta, x = p ? (p[0] / W - 0.5) * ANCHO : u.p.x, z = p ? (p[1] / (W * FONDO / ANCHO) - 0.5) * FONDO : u.p.z; e.visible = true; e.position.set(x, 0.0008, z); e.quaternion.setFromEuler(new THREE.Euler(0.12, -Math.atan2(Math.sin(u.dir), Math.abs(Math.cos(u.dir)) + 0.25) * 0.6 + 0.35, 0, 'YXZ')); sombra(i, e.position, V(0, 0.05, 0.1).applyQuaternion(e.quaternion).add(e.position), 0.013, 0.008);
+  }
+  /** Sin gafas la cámara mira la losa desde donde estarían los ojos, y en vertical se aleja hasta que cabe a lo ancho. */
+  function encaja() { if (r.xr.isPresenting) return; r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; const an = cam.aspect < 1; puesto.position.set(0, 0.75, 0); puesto.rotation.y = 0; T.rotation.x = 0.1; for (const o of lamp.tulipa) o.visible = !an; if (an) paño.position.set(0.15, -0.027, 0.325); else paño.position.set(0.4, -0.027, 0.06); const d = Math.max(0.98, (an ? 0.345 : 0.47) / Math.tan(cam.fov * Math.PI / 360) / cam.aspect), a = an ? 1.12 : 0.95; cam.position.set(0, 0.75 + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, 0.75 + (an ? 0 : 0.03), an ? 0.02 : -0.05); cam.updateProjectionMatrix(); }
+  addEventListener('resize', encaja); encaja();
+
+  // ---- cada fotograma ----
+  let ant = 0, cuenta = 0, suma = 0, peor = 0; const escribe = (a, b) => datos.pinta((x) => { x.fillStyle = '#efe7d6'; x.fillRect(0, 0, 512, 192); x.fillStyle = '#2a2018'; x.font = '700 76px Georgia, serif'; x.fillText(a, 26, 84); x.font = '42px Georgia, serif'; x.fillText(b, 26, 154, 460); }); escribe('Remolino', 'óleo sobre mármol');
+  r.setAnimationLoop((ahora) => {
+    const ms = ant ? ahora - ant : 14, dt = lim(ms / 1000, 0.001, 0.05); ant = ahora; const vr = r.xr.isPresenting;
+    if (vr) { if (centrar > 0 && r.xr.getCamera().matrixWorld.elements[13] !== 0 && --centrar === 0) coloca(); const A = manos.some((m) => m.f?.gamepad?.buttons[4]?.pressed); if (A && !teniaA) coloca(); teniaA = A; }
+    T.updateMatrixWorld(true); inv.copy(T.matrixWorld).invert(); losa.u.uInv.value.copy(inv); giroInv.setFromRotationMatrix(inv);
+    if (vr) manos.forEach((m, i) => enGafas(m, i, dt)); else utiles.forEach((u, i) => enPantalla(u, i, dt)); vuelveACasa(dt); reparte();
+    const a = utiles[0].v * (utiles[0].gordo + 0.2) > utiles[1].v * (utiles[1].gordo + 0.2) ? utiles[0] : utiles[1]; son?.actualiza(dt, a.v, a.gordo ?? 0, a.seco ?? 0, Math.max(utiles[0].chorro ?? 0, utiles[1].chorro ?? 0));
+    if (vr) { cuenta++; suma += ms; peor = Math.max(peor, ms); if (suma > 1000) { escribe(`${Math.round(1000 * cuenta / suma)} fps`, `pintura ${msP.toFixed(0)} ms · peor ${peor.toFixed(0)}`); cuenta = suma = peor = 0; } }
+    r.render(escena, cam);
+  });
+
+  // ---- entrar y salir ----
+  async function entra() {
+    const b = $('#entrar'); b.disabled = true; aviso(''); suena(); let s = null; for (const o of lamp.tulipa) o.visible = true; paño.position.set(0.4, -0.027, 0.06);
+    try { s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'layers'] }); for (const u of utiles) { suelta(u); u.dedo = null; u.pinta = null; u.e.visible = false; } dedos.clear();
+      s.addEventListener('end', () => { for (const m of manos) { m.guante.m.visible = false; m.f = null; suelta(m.u); m.u.pinta = null; } b.disabled = false; escribe('Remolino', 'óleo sobre mármol'); setTimeout(encaja); }); s.addEventListener('visibilitychange', () => (s.visibilityState === 'hidden' ? son?.ctx.suspend() : son?.ctx.resume())); centrar = 12; await r.xr.setSession(s); if ([...(s.supportedFrameRates ?? [])].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); }
+    catch (e) { console.warn(e); s?.end().catch(() => {}); b.disabled = false; aviso(`No se ha podido entrar en las gafas: ${e.message}`); }
+  }
+  $('#entrar').addEventListener('click', entra); document.addEventListener('visibilitychange', () => { if (!r.xr.isPresenting) document.hidden ? son?.ctx.suspend() : son?.ctx.resume(); });
+  (async () => { const hay = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); document.body.dataset.vr = hay ? 'si' : isSecureContext ? 'no' : 'inseguro'; $('#entrar').hidden = !hay; })();
+  window.__remolino = { THREE, r, cam, escena, losa, T, puesto, utiles, tubos, manos, coloca, get ms() { return msP; }, get cola() { return cola.length; }, get listo() { return listo; } };
+}
+try { arranca(); } catch (e) { console.error(e); $('#aviso').textContent = /webgl/i.test(e.message) ? 'Este navegador no puede usar WebGL2, y sin él no hay losa.' : `Algo ha fallado: ${e.message}`; }
