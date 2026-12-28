@@ -1,24 +1,30 @@
 # Banco de pruebas por CDP: abre Edge aparte (perfil temporal, puerto 9222), carga una URL y ejecuta pasos.
 # Uso:  powershell -File tools\cdp.ps1 -Url "http://localhost:8000/?scene=piscina" -Steps "wait 2500 ;; eval __oleaje.S.scene ;; shot C:\ruta\a.png"
 # Pasos: wait <ms> | eval <js> | shot <ruta.png> | key <tecla> | click <x> <y> | drag <x1> <y1> <x2> <y2> | reload
+#        waitfor <timeoutMs> <js>  (espera a que la expresión sea true) | save <ruta> <js>  (guarda el texto devuelto)
+# Flags de Edge extra: -Flags '--enable-webgpu-developer-features'
 param(
   [string]$Url = 'http://localhost:8000/',
   [string[]]$Steps = @(),
   [int]$W = 1600, [int]$H = 1000,
   [switch]$NoVsync,   # medir GPU: sin sincronía vertical
-  [switch]$Keep       # dejar Edge abierto al terminar
+  [switch]$Keep,      # dejar Edge abierto al terminar
+  [string[]]$Flags = @(),  # flags extra de Edge (p. ej. --enable-webgpu-developer-features)
+  [int]$Port = 9222,       # puerto de depuración: usar otro si hay otra sesión usando el 9222 (dos scripts con el mismo puerto/perfil se pisan y se matan el Edge)
+  [string]$ProfileName = 'oleaje-cdp-profile'   # perfil temporal de Edge (distinto por proyecto/sesión)
 )
 $ErrorActionPreference = 'Stop'
 # con -File, powershell no separa las comas: los pasos se pueden pasar como una sola cadena separada por " ;; "
 $Steps = @(($Steps -join ' ;; ') -split ' ;; ' | Where-Object { $_ })
-$port = 9222
+$port = $Port
 $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-$prof = Join-Path $env:TEMP 'oleaje-cdp-profile'
+$prof = Join-Path $env:TEMP $ProfileName
 function Test-Port { try { (Invoke-WebRequest "http://127.0.0.1:$port/json/version" -UseBasicParsing -TimeoutSec 1) | Out-Null; $true } catch { $false } }
 $started = $null
 if (-not (Test-Port)) {
   $a = @("--remote-debugging-port=$port", "--user-data-dir=$prof", "--window-size=$W,$H", '--no-first-run', '--no-default-browser-check', '--ignore-gpu-blocklist', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion', 'about:blank')
   if ($NoVsync) { $a += '--disable-gpu-vsync', '--disable-frame-rate-limit' }
+  if ($Flags.Count) { $a += $Flags }
   $started = Start-Process $edge -ArgumentList $a -PassThru
   for ($i = 0; $i -lt 40 -and -not (Test-Port); $i++) { Start-Sleep -Milliseconds 250 }
 }
@@ -71,9 +77,15 @@ foreach ($s in $Steps) {
                for ($i = 1; $i -le 12; $i++) { [void](Cmd 'Input.dispatchMouseEvent' @{ type = 'mouseMoved'; x = $x1 + ($x2 - $x1) * $i / 12; y = $y1 + ($y2 - $y1) * $i / 12; button = 'left'; buttons = 1 }); Start-Sleep -Milliseconds 16 }
                [void](Cmd 'Input.dispatchMouseEvent' @{ type = 'mouseReleased'; x = $x2; y = $y2; button = 'left'; clickCount = 1 }) }
     'reload' { [void](Cmd 'Page.reload' @{}); Start-Sleep -Milliseconds 1500 }
+    # waitfor <timeoutMs> <js>: sondea cada 500 ms hasta que la expresión sea verdadera (para bancos largos)
+    'waitfor' { $q = $p[1] -split ' ', 2; $t0 = Get-Date; $ok = $false
+                while (((Get-Date) - $t0).TotalMilliseconds -lt [int]$q[0]) { if ((Eval $q[1]) -eq 'true') { $ok = $true; break }; Start-Sleep -Milliseconds 500 }
+                if (-not $ok) { Write-Output "waitfor: tiempo agotado ($($q[0]) ms): $($q[1])" } }
+    # save <ruta> <js>: guarda en un archivo el texto que devuelve la expresión
+    'save'   { $q = $p[1] -split ' ', 2; $txt = Eval $q[1]; [IO.File]::WriteAllText($q[0], $txt, (New-Object Text.UTF8Encoding $false)); Write-Output "guardado $($q[0]) ($($txt.Length) car.)" }
     default  { Write-Output "paso desconocido: $s" }
   }
 }
 if ($script:log.Count) { Write-Output '--- consola ---'; $script:log | ForEach-Object { Write-Output $_ } }
 $ws.Dispose()
-if ($started -and -not $Keep) { Stop-Process -Id $started.Id -Force -ErrorAction SilentlyContinue; Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*oleaje-cdp-profile*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
+if ($started -and -not $Keep) { Stop-Process -Id $started.Id -Force -ErrorAction SilentlyContinue; Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*$ProfileName*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }

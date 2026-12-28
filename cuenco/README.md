@@ -18,13 +18,13 @@ Todo se procesa en el aparato y ninguna imagen sale de él. Solo se guarda un v�
 - `js/ayuda.js`: un cuenco y una mano plana vistos de frente son casi la misma imagen. Con los dedos juntos, los bordes y las yemas suben hacia quien mira; al presentar la palma, se da por nivelada. Cada punto se mueve solo a lo largo de su rayo de visión, así que en la imagen no cambia nada.
 - `js/mano.js`: de los puntos a un sólido de 48 cápsulas cónicas. La palma se hunde y los bordes suben al ahuecarla. Entre dos dedos pegados se cierra el hueco; al separarlos, es un hueco de verdad.
 - `js/mundo.js`: pasa la mano al sistema de la gravedad, calcula la velocidad de cada cápsula, centra la rejilla en ella y mueve el chorro. Limita la velocidad a 2,6 m/s; si el seguimiento salta más de 8 cm, la mano reaparece quieta en vez de barrer el agua.
-- `js/fluido.js` y `js/fluido.wgsl.js`: el agua. FLIP con rejilla en WebGPU, a partir de [Oleaje realista](../oleaje-realista/). Aquí las unidades son centímetros y segundos, las paredes son la mano y los bordes de la rejilla están abiertos: lo que sale sigue cayendo.
+- `js/fluido.js` y `js/fluido.wgsl.js`: el agua. FLIP con rejilla en WebGPU, a partir de [Oleaje realista](../oleaje/realista/). Aquí las unidades son centímetros y segundos, las paredes son la mano y los bordes de la rejilla están abiertos: lo que sale sigue cayendo.
 - `js/cinta.js`: guarda los últimos fotogramas y enseña siempre uno cuya mano ya se conoce. Hay algo más de retardo, a cambio de que agua, volumen e imagen vayan juntos.
 - `js/dibujo.js` y `js/dibujo.wgsl.js`: la superficie del agua en espacio de pantalla. Refracta el vídeo hasta la piel que hay debajo y la mano la tapa.
 - `js/gotas.js`: las gotas que cuelgan de las yemas. Son más pequeñas que una celda, así que se llevan aparte: la yema mojada las alimenta y, al caer, vuelven a la simulación.
 - **La piel mojada** es otra pasada de `dibujo.wgsl.js` (`fs_pelicula`): recuerda dónde ha tocado el agua, pegado a cada hueso de la mano, la deja resbalar y la seca en unos segundos. La mojada se ve más oscura y brilla en dos capas: un velo que sigue la forma de la mano y, solo dentro de él, destellos en las rayas de la piel, que salen del propio vídeo. En una versión anterior cada raya reflejaba por su cuenta y, en un móvil real, la mano parecía envuelta en papel de aluminio.
 - **La luz** también sale del vídeo: de qué lado viene, de qué color y cuánta. Con ella se calculan los brillos, la sombra y las cáusticas sobre la palma.
-- **Los cubitos** son uno por partícula, sobre la misma simulación, con los colores de [Piscina de voxels](../piscina-voxels/).
+- **Los cubitos** son uno por partícula, sobre la misma simulación, con los colores de [Piscina de voxels](../oleaje/voxels/).
 - `js/sonido.js`: todo se genera a partir del caudal, los goteos y las sacudidas. No hay grabaciones.
 - `js/reto.js` y `js/peli.js`: el reto y el vídeo de seis segundos.
 - `muestra.mp4`: lo que se enseña si no hay WebGPU. Se genera con `pruebas/muestra.cjs`.

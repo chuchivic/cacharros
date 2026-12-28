@@ -1,4 +1,4 @@
-// Motor de Oleaje: interfaz, mar, rocas, piscina, cielo, luz y sonido. Lo cargan ./index.html (Malla) y ../oleaje-realista/ (Realista).
+// Motor de Oleaje: interfaz, mar, rocas, piscina, cielo, luz y sonido. Lo cargan ./index.html (Malla) y ./realista/ (Realista).
 // Realista define antes window.AGUA3D (agua3d.js), que sustituye la simulación de aguas someras por un fluido 3D; sin él, esto es Malla.
 // ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
@@ -71,7 +71,7 @@ let A3 = REAL;                      // null también si el aparato no tiene WebG
 // rumbo del mar (radianes): el del mando; en las rocas de Realista, sin salirse de lo que deja el acantilado, para que dentro y fuera de la cala vaya igual
 const rumbo = () => (A3 && S.scene == 'rocas' ? A3.dirRocas(S.dir) : S.dir) * Math.PI / 180;
 // Los ajustes van en la URL (scene, light, wind, swell, foam, dir, rain, sound, mode, q, cam): los comparten todas las versiones de
-// Oleaje, los lee y escribe ../versiones-oleaje.js y están explicados en ../README.md. Además, para pruebas reproducibles:
+// Oleaje, los lee y escribe ./versiones.js y están explicados en ../README.md. Además, para pruebas reproducibles:
 //   ?t=segundos (congela el tiempo)  ?ui=0 (sin panel)
 //   ?gpu (tiempo de GPU en la cabecera); en la consola, await __oleaje.medir(3000) da fps y ms de GPU
 const QS = new URLSearchParams(location.search);

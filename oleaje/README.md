@@ -21,6 +21,6 @@ Agua hiperrealista en el navegador con WebGL: mar abierto y una piscina que se p
   - **Tormenta**: la lluvia crece y cada rayo trae su trueno: chasquido seco y retumbo grave con varios golpes, que llega más tarde y más sordo cuanto más lejos cae.
   - Los niveles se ajustaron midiendo la salida (RMS, bandas y granularidad) con un analizador, no a oído: conviene escucharlo y retocar las ganancias de `sndStep` si algún ambiente destaca.
 - La calidad (Ligera, Normal, Alta) cambia de verdad el coste, y la resolución baja sola si no se llega a 60 fps.
-- **Versiones**: el selector «Malla · Voxels · Realista» lleva la escena y los ajustes a [`../piscina-voxels/`](../piscina-voxels/) o [`../oleaje-realista/`](../oleaje-realista/) en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
+- **Versiones**: el selector «Malla · Voxels · Realista» lleva la escena y los ajustes a [`voxels/`](voxels/) o [`realista/`](realista/) en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
 
-La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js` (three.js desde CDN); el selector es `../versiones-oleaje.js`. Sin compilación. La versión Realista carga los mismos `estilo.css` y `oleaje.js` y sólo cambia el agua: lo que se toque aquí cambia en las dos. Cada push a `main` del repo cacharros se despliega solo en GitHub Pages.
+La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js` (three.js desde CDN); el selector es `versiones.js`. Sin compilación. La versión Realista carga los mismos `estilo.css` y `oleaje.js` y sólo cambia el agua: lo que se toque aquí cambia en las dos. Cada push a `main` del repo cacharros se despliega solo en GitHub Pages.

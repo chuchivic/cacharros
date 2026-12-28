@@ -11,7 +11,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
-| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/piscina-voxels/) ([código](piscina-voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)), que necesita WebGPU. |
+| [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
@@ -103,13 +103,13 @@ Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, si
 
 ## Versiones de Oleaje
 
-La misma experiencia dibujada de varias maneras, cada una en su carpeta. [`oleaje/`](oleaje/) es la referencia.
+La misma experiencia dibujada de varias maneras, todas dentro de [`oleaje/`](oleaje/). Malla es la referencia. Las direcciones antiguas (`piscina-voxels/` y `oleaje-realista/`) siguen llevando a su versión.
 
 | Versión | Carpeta | Escenas |
 |---|---|---|
 | Malla | [`oleaje/`](oleaje/) | Mar abierto, piscina y rocas |
-| Voxels | [`piscina-voxels/`](piscina-voxels/) | Mar abierto, piscina y rocas |
-| Realista | [`oleaje-realista/`](oleaje-realista/) | Mar abierto, piscina y rocas, con fluido 3D. Necesita WebGPU |
+| Voxels | [`oleaje/voxels/`](oleaje/voxels/) | Mar abierto, piscina y rocas |
+| Realista | [`oleaje/realista/`](oleaje/realista/) | Mar abierto, piscina y rocas, con fluido 3D. Necesita WebGPU |
 
 El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la escena ni los ajustes, que viajan en la dirección. También sirve para compartir un enlace: `oleaje/?scene=rocas&light=tormenta&wind=1.2`.
 
@@ -133,9 +133,9 @@ El selector «Malla · Voxels · Realista» pasa de una a otra sin perder la esc
 
 Realista es la misma página que Malla (carga [`oleaje/oleaje.js`](oleaje/oleaje.js) y `oleaje/estilo.css`) con otra agua, así que entiende todos los parámetros igual. Sin WebGPU avisa y enseña el agua de Malla.
 
-Todo esto vive en [`versiones-oleaje.js`](versiones-oleaje.js), que cargan todas las versiones. Para sumar otra:
+Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas las versiones. Para sumar otra:
 
-1. En su `index.html`, carga `../versiones-oleaje.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
+1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
 2. Añade su línea a `LISTA`. El botón aparece en todas.
 
 ## Estadísticas
@@ -274,7 +274,7 @@ Plan apuntado para el 29 de diciembre de 2026. Sin empezar.
 | Sencilla | casi cualquier aparato | 45–90 min |
 | La de [Trago](trago/), tina de cristal vista de frente (recomendada) | móviles, tablets y ordenador con WebGL 2 | 1,5–2,5 h |
 | 3D de [Cuenco](cuenco/) | solo con WebGPU; a los demás, agua sencilla | 2–3,5 h |
-| [Oleaje realista](oleaje-realista/) tal cual (descartada: hecho para olas y rocas) | solo con WebGPU | 3–5 h |
+| [Oleaje realista](oleaje/realista/) tal cual (descartada: hecho para olas y rocas) | solo con WebGPU | 3–5 h |
 
 **Por decidir:** con cuál de las aguas.
 
