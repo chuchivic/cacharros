@@ -252,6 +252,13 @@ Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede a
 - **Cómo**: que la propia cosa amague el gesto, como la contraventana de «¿De qué color es lo blanco?», que en reposo cede un poco, para y al rato repite. Nada de botones flotantes, iconos de flechas ni carteles.
 - **Por dónde empezar**: repasar una a una cuáles se arrastran sin que se note. Está sin hacer.
 
+### Ajedrez: una parada antes de la jugada siguiente
+
+Para más adelante, sin empezar. En las partidas que avanzan al deslizar hacia abajo, el control tiene que hacer una pequeña parada antes de pasar a la jugada siguiente. Ahora avanza sin pausa. Jesús lo ve como si le hiciera hacer alguna prueba, y quiere revisarlo.
+
+- **Qué revisar**: el umbral del gesto y si la siguiente jugada llega de golpe al pasar el dedo o el ratón.
+- **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
