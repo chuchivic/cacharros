@@ -37,7 +37,7 @@ export class Gato {
   /** En la estantería, a tu izquierda. */
   sentado() { this.bajo = false; this.grupo.position.copy(this.sitio.set(-17, 428, -5)); this.grupo.rotation.y = 0.78; this.cuerpo.visible = true; this.cabeza.position.set(...CUELLO); this.hombro = HOMBRO; this.u.uLuce.value = 0; this.u.uPup.value = 0.32; this.pata.position.set(...HOMBRO); this.asoma = 1; }
   /** Tumbado al otro lado del sofá: sólo la cabeza y una pata. */
-  tumbado() { this.bajo = true; this.grupo.position.copy(this.sitio.set(-3.5, 0.4, -1871)); this.grupo.rotation.y = 0.05; this.cuerpo.visible = false; this.hombro = [7.5, 3.4, -3]; this.pata.position.set(...this.hombro); this.u.uPup.value = 0.62; this.asoma = 0; }
+  tumbado() { this.bajo = true; this.grupo.position.copy(this.sitio.set(1.4, 0.4, -1874)); this.grupo.rotation.y = 0.05; this.cuerpo.visible = false; this.hombro = [7.5, 3.4, -3]; this.pata.position.set(...this.hombro); this.u.uPup.value = 0.62; this.asoma = 0; }
   /** ojos: a quién mira. pata: dónde poner la punta de la pata, en el mundo (o null). k: cuánto, de 0 a 1. */
   actualiza(dt, t, ojos, pata, k) {
     const G = this.grupo; G.position.copy(this.sitio); if (pata && !this.bajo) G.position.add(this.a.copy(pata).sub(this.sitio).setY(0).normalize().multiplyScalar(4.5 * k)); if (this.bajo) { this.cabeza.position.set((1 - this.asoma) * -16, 2.0, 0); this.u.uLuce.value = 0.55 * this.asoma; } G.updateMatrixWorld(true);

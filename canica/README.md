@@ -34,6 +34,7 @@ Parámetros: `?fps` medidor · `?modo=tope` o `calma` entra directamente en pant
 - `js/ruta.js`: la curva (una B-spline cúbica, sin tirones), de qué es cada pieza, los embudos, el peralte y dónde está cada canica y cada lámina. `js/viaje.js`: la física y el guion. Ninguno de los dos usa gráficos, así que el viaje se mide desde Node.
 - **La física**: hacia delante, la gravedad en la cuesta menos el rozamiento, que crece con el cuadrado de la velocidad. Hacia los lados, un péndulo dentro del canal: en las curvas la canica se sube sola por fuera, y tú empujas. **Lo que no es cierto:** en los embudos hay un freno de más para que no apriete la curva, y nadie se queda parado aunque le falte cuesta.
 - `js/mundo.js`: la luz. No hay mapas de sombras: cada punto mira si su rayo hacia el sol sale por el hueco de una de las cuatro ventanas. Las sombras de los suelos y las mesas se pintan una vez al cargar en una sola lámina (`Sombras`, en `js/casa.js`). También están ahí las materias: madera, cartón, tela, metal, baldosa…
+- `js/sirena.js`: la sirena de debajo del sofá, copiada a ojo de fotos de un juguete de verdad.
 - `js/riel.js` (canal, embudos, xilófono y postes), `js/casa.js` (las habitaciones), `js/canica.js` (la tuya, las otras y el dominó), `js/gato.js` y `esculpe`, en `js/obra.js`, que lo modela fundiendo bultos.
 - `js/jugador.js`, `js/manos.js`, `js/sonido.js`, `js/fps.js`: lo que dicen sus nombres.
 

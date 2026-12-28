@@ -4,6 +4,7 @@ import { U, ruido, Polvo } from './mundo.js';
 import { Casa } from './casa.js';
 import { Riel } from './riel.js';
 import { Gato } from './gato.js';
+import { sirena } from './sirena.js';
 import { Canica, Otras, Domino, CENTRO } from './canica.js';
 import { Manos } from './manos.js';
 import { Viaje, MODO, GUION, FINAL } from './viaje.js';
@@ -20,8 +21,8 @@ async function arranca() {
   const lienzo = $('#vista'), renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(1); renderer.xr.setFramebufferScaleFactor(num('escala', 1)); renderer.info.autoReset = false; renderer.setClearColor(0x3a2a1c);
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); aviso('Se ha perdido la tarjeta gráfica. Recarga la página.'); }); U.tRuido.value = ruido();
   const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera(78, 1, 0.09, 1600), jugador = new Jugador(renderer, camara), manos = new Manos(renderer, jugador.rig), escritorio = new Escritorio(lienzo, jugador), timon = new Timon(), viaje = new Viaje(), medidor = Q.has('fps') ? new Medidor(renderer, manos) : null;
-  const casa = new Casa(), riel = new Riel(), domino = new Domino(casa.s), gato = new Gato(), canica = new Canica(), otras = new Otras(), polvo = new Polvo(); { const pts = []; for (let s = 0; s <= LARGO - 150; s += 3) if (s < META.aire.s0 || s > META.aire.s1) pts.push([lugar('x', s), lugar('y', s), lugar('z', s)]); casa.acaba(pts, riel.apoyos); }
-  escena.add(casa.grupo, riel.grupo, domino.malla, gato.grupo, otras.grupo, polvo.malla, jugador.montura, jugador.velo.negro); jugador.montura.add(canica.grupo);
+  const casa = new Casa(), riel = new Riel(), domino = new Domino(casa.s), gato = new Gato(), canica = new Canica(), otras = new Otras(), polvo = new Polvo(), perdida = sirena(); perdida.position.set(-5.9, 0.72, -1862.5); perdida.rotation.y = 0.30; perdida.scale.setScalar(0.94); { const pts = []; for (let s = 0; s <= LARGO - 150; s += 3) if (s < META.aire.s0 || s > META.aire.s1) pts.push([lugar('x', s), lugar('y', s), lugar('z', s)]); casa.acaba(pts, riel.apoyos); }
+  escena.add(casa.grupo, riel.grupo, domino.malla, gato.grupo, perdida, otras.grupo, polvo.malla, jugador.montura, jugador.velo.negro); jugador.montura.add(canica.grupo);
 
   let t = 0, ant = 0, sonido = null, jugando = false, pide = 0, golpe = null, vuelve = 0; const suena = (fn) => { if (sonido?.ctx.state === 'running') fn(sonido); }, vP = new THREE.Vector3(), vO = new THREE.Vector3(), vR = new THREE.Vector3();
   viaje.al = (que, d) => ({
@@ -40,7 +41,7 @@ async function arranca() {
   function pon(dt, fuera = false) { // coloca a quien va dentro y todo lo que se mueve
     const p = viaje.p; jugador.situa({ px: p.x, py: p.y - CENTRO, pz: p.z }); canica.actualiza(dt, viaje.v, p.rumbo, fuera); timon.empujan.forEach((d, i) => canica.huella(i, renderer.xr.isPresenting && viaje.fase === 'rueda' ? d : null, dt)); U.uVel.value = viaje.v; vO.copy(jugador.cabeza).add(jugador.montura.position); polvo.uOjo.value.copy(vO); polvo.uAlto.value = renderer.xr.isPresenting ? 1900 : renderer.domElement.height;
     if (viaje.s < 330 || viaje.s > META.llega - 170) { gato.grupo.visible = true; const [q, k] = garra(); if (gato.bajo) gato.asoma = suave(FINAL.ojos - 0.9, FINAL.ojos + 0.3, viaje.fase === 'fin' ? viaje.parado : 0); gato.actualiza(dt, t, vO, q, k); if (gato.bajo && gato.asoma < 0.01) gato.grupo.visible = false; } else gato.grupo.visible = false;
-    if (viaje.s > DOMINO && viaje.fase === 'rueda') domino.cae(); const f = domino.actualiza(dt); if (f) suena((s) => s.ficha(domino.t / 4)); otras.actualiza(dt, (i) => { suena((s) => s.clac(14, (i % 5 - 2) * 0.3, i % 7)); manos.vibran(0.3, 25); });
+    perdida.visible = viaje.s > META.llega - 170; if (viaje.s > DOMINO && viaje.fase === 'rueda') domino.cae(); const f = domino.actualiza(dt); if (f) suena((s) => s.ficha(domino.t / 4)); otras.actualiza(dt, (i) => { suena((s) => s.clac(14, (i % 5 - 2) * 0.3, i % 7)); manos.vibran(0.3, 25); });
   }
   function mundo(dt) { t += dt; U.uT.value = t; if (jugando) viaje.actualiza(dt, pide); pon(dt); }
   /** La lámpara de cada cuarto. Sólo hay una encendida para el sombreador: se apaga, se muda y se enciende por el camino. */
