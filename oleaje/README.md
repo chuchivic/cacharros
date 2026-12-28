@@ -24,3 +24,5 @@ Agua hiperrealista en el navegador con WebGL: mar abierto y una piscina que se p
 - **Versiones**: el selector «Malla · Voxels · Realista» lleva la escena y los ajustes a [`voxels/`](voxels/) o [`realista/`](realista/) en la dirección. Los parámetros están en el [README principal](../README.md#versiones-de-oleaje).
 
 La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js` (three.js desde CDN); el selector es `versiones.js`. Sin compilación. La versión Realista carga los mismos `estilo.css` y `oleaje.js` y sólo cambia el agua: lo que se toque aquí cambia en las dos. Cada push a `main` del repo cacharros se despliega solo en GitHub Pages.
+
+`prueba-trago/` es una prueba suelta, sin enlazar: esta misma piscina con el agua de [Trago](../trago/). Usa `oleaje.js`, `estilo.css` y `../trago/js/fluido.js` sin cambiarlos; el puente es `prueba-trago/agua.js`. Trago es plano: la altura es la suma de varios cortes a lo largo y a lo ancho, y los anillos finos del toque van aparte.
