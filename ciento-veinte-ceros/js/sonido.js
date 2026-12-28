@@ -13,6 +13,7 @@ function prepara() {
 }
 export const sonido = {
   get mudo() { return mudo; },
+  enciende() { if (mudo) this.cambia(); else if (!document.hidden) ctx.resume(); },
   cambia() { mudo = !mudo; if (!ctx) prepara(); if (!mudo) ctx.resume(); master.gain.setTargetAtTime(mudo ? 0 : 0.9, ctx.currentTime, 0.05); return !mudo; },
   /** Un trazo suelto. */
   raya(v = 1, cuando = 0) { if (mudo || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sueltos[az() * sueltos.length | 0]; s.playbackRate.value = 0.85 + az() * 0.35; g.gain.value = v; s.connect(g); g.connect(master); s.start(ctx.currentTime + cuando); },

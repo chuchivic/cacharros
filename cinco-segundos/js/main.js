@@ -192,5 +192,7 @@ $('#bSigue').onclick = () => { $('#capa').innerHTML = ''; if (E.rondas.length ==
 $('#bOtra').onclick = () => { empieza(); scrollTo(0, 0); $('#aviso').textContent = 'Mismas reglas, posiciones nuevas.'; fase('listo'); $('#bAbrir').focus({ preventScroll: true }); };
 $('#bComparte').onclick = comparte;
 $('#bSonido').onclick = () => { const si = $('#bSonido').getAttribute('aria-pressed') !== 'true'; $('#bSonido').setAttribute('aria-pressed', si); S.cambia(si).then(() => si && S.posa('p')); };
+// El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if ($('#bSonido').getAttribute('aria-pressed') === 'true') S.cambia(true); }, true);
 empieza(); $('#diapo').innerHTML = PORTADA; fase('inicio');
 window.cinco = { E, S, N, revela };

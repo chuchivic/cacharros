@@ -95,7 +95,7 @@ function crearSonido(ac) {
   };
 }
 
-/* El botón. El sonido empieza apagado: el navegador no deja sonar sin que se pida. */
+/* El botón. El sonido viene puesto, pero el navegador no deja sonar hasta el primer toque o tecla. */
 (() => {
   const boton = document.getElementById('sonido'), AC = window.AudioContext || window.webkitAudioContext;
   if (!boton) return;
@@ -118,6 +118,7 @@ function crearSonido(ac) {
     }
   };
   boton.onclick = () => poner(!puesto);
+  for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if (boton.getAttribute('aria-pressed') === 'true' && !document.hidden) poner(true); }, true);
   addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.target.closest?.('input,select')) poner(!puesto); });
   document.addEventListener('visibilitychange', () => { if (puesto) document.hidden ? ac.suspend() : ac.resume(); });
 })();

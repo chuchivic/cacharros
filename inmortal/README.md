@@ -9,7 +9,7 @@ La partida Anderssen–Kieseritzky (Londres, 1851) contada en 3D y movida con el
 - **Tres pausas** (18.Ad6, 22.Df6+ y 23.Ae7#) para encontrar la jugada: arrastrando, tocando pieza y casilla, o con el teclado. Hay pistas y se pueden saltar.
 - **Tablero libre** al final: deslizador de jugadas, variantes propias y las casillas que controla cada bando. Ámbar, blancas; verde, negras. Toca una casilla y dice cuántas piezas llegan.
 - **Teclado**: ↓ ↑ avanzan y retroceden una jugada, Inicio y Fin van a los extremos. En el tablero, flechas, Intro y Escape.
-- **Sonido** apagado hasta que lo actives. En el mate se para el reloj de pared.
+- **Sonido** puesto: empieza con el primer toque o tecla. En el mate se para el reloj de pared.
 - Con movimiento reducido, las piezas cambian de sitio con un fundido y la cámara no viaja.
 
 `?calidad=0`, `1` o `2` fija la calidad. Si no se pone, se elige según el aparato y baja sola cuando faltan fotogramas.

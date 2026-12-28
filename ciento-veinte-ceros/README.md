@@ -7,7 +7,7 @@ Cuántas partidas de ajedrez son posibles, dibujadas a tinta hasta que no queda 
 - **Juegas por los dos bandos**, dos jugadas blancas y dos negras: tocando, arrastrando o con el teclado. Con cada una aparecen todas las alternativas y la tuya queda en rojo, con su número exacto: 20, 400, 8.902 y 197.281.
 - **El scroll aleja la vista** desde la punta de tu rama. Las ramas llenan el papel, los átomos salen como estrellas y no bastan, y todo se recoge por el hilo rojo hasta tu tablero.
 - **Lámina** de 2400 × 3200 con tu árbol, para guardar o compartir.
-- **Sonido** apagado hasta que lo actives: una plumilla que se multiplica hasta sonar a lluvia y se corta en el negro.
+- **Sonido** puesto: empieza con el primer toque o tecla: una plumilla que se multiplica hasta sonar a lluvia y se corta en el negro.
 - **Teclado**: flechas, Intro y Escape en el tablero; ↓ ↑, Inicio y Fin en el recorrido. Con movimiento reducido se salta de parada en parada, sin viaje.
 
 `?partida=d2d4-g8f6-c2c4-e7e6` empieza con una partida ya jugada. `?medidor` enseña fotogramas por segundo, resolución y trazos. `?dpr=1` fija la resolución; si no, baja sola cuando faltan fotogramas.

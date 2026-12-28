@@ -17,7 +17,7 @@ Se maneja con dedo, ratón, lápiz o teclado (flechas y Espacio). Con «reducir 
 - `js/pared.js`: la roca, la luz, la antorcha y las manos en relieve, en WebGL2. Cada pincelada toma una sola luz, la de su centro.
 - `js/mano.js`: la forma de la mano y el ocre que cae alrededor.
 - `js/cueva.js`: la historia, los botones y los gestos. El final está en `final`: `AÑOS` son los avisos y `RUTA`, por dónde anda la otra luz.
-- `js/eco.js`: el sonido, sintetizado. Empieza apagado.
+- `js/eco.js`: el sonido, sintetizado. Viene puesto y empieza con el primer toque o tecla.
 - `roca/`: altura, centro de la pincelada, color y grosor del óleo de cada pared, en apaisado y en vertical. Las hace `node taller/pared.mjs bulto-ancha` (o `bulto-alta`, `manos-ancha`, `manos-alta`), que necesita ImageMagick.
 - `fuentes/`: IM Fell Double Pica y EB Garamond, con licencia SIL Open Font.
 

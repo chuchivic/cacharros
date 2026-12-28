@@ -113,6 +113,8 @@ function pincel(dt) {
 // ——— sonido y música ———
 let ctx = null, son = null, mus = null; const audio = async () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') await ctx.resume(); return ctx; };
 $('#b-sonido').onclick = async e => { const b = e.currentTarget; await audio(); son ||= new Sonido(ctx); const v = !son.on; son.activa(v); b.setAttribute('aria-pressed', v); };
+// El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if ($('#b-sonido').getAttribute('aria-pressed') === 'true') { ctx ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume(); son ||= new Sonido(ctx); son.activa(true); }; }, true);
 const pm = $('#p-musica'), bm = $('#b-musica'); const cierra = () => { pm.hidden = true; if (!mus?.modo) bm.setAttribute('aria-expanded', false); };
 const paraMus = () => { mus?.para(); W.postMessage({ t: 'mus', v: { on: 0, g: 0, m: 0, a: 0 } }); bm.textContent = 'Música'; bm.setAttribute('aria-expanded', false); aviso.classList.remove('ver'); };
 bm.onclick = () => { if (mus?.modo) return paraMus(); pm.hidden = !pm.hidden; bm.setAttribute('aria-expanded', !pm.hidden); if (!pm.hidden) $('#b-archivo').focus(); };

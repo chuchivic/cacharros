@@ -9,7 +9,7 @@ Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Elige
 - **El reloj de la pared** marca la hora que haya en el reloj.
 - **Si pintas mucho y no sale nada**, una pista.
 - **Mandos**: dedo, lápiz o ratón; la rueda cambia la hora; con teclado, flechas y Espacio pintan, más y menos cambian la hora (Control+Z deshace).
-- **Sonido** apagado al entrar. Grillos o pájaros, según cuánta cocina esté de noche o amaneciendo.
+- **Sonido** puesto: empieza con el primer toque o tecla. Grillos o pájaros, según cuánta cocina esté de noche o amaneciendo.
 - Si nadie toca nada, una pincelada enseña cómo va y se deshace sola. Con «reducir movimiento» no sale, y los cambios son al momento.
 
 `?hora=7.2` abre a esa hora.

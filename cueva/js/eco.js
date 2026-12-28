@@ -14,4 +14,6 @@ const Eco=(()=>{const b=$('#sonido');let c=null,ruido,sala,gf,rg,sg,arde=false,t
   /* unos pasos que se alejan */
   const pasos=()=>{if(c)for(let i=0;i<6;i++)setTimeout(()=>{if(c){suena(130+Math.random()*50,1.2,.5-.05*i,.12);suena(1900,.8,.03,.07)}},300+i*520+Math.random()*70)};
   b.onclick=()=>{if(c){c.close();c=null;clearTimeout(tc);clearTimeout(tg)}else try{abre()}catch{c=null}b.setAttribute('aria-pressed',!!c)};
+  // El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+  for(const t of['pointerup','touchend','keydown'])addEventListener(t,()=>{if(b.getAttribute('aria-pressed')!=='true')return;if(c){if(!document.hidden)c.resume()}else try{abre()}catch{c=null;b.setAttribute('aria-pressed',false)}},true);
   document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend():c.resume()});return{fuego,roce,soplo,pasos,chasquido:()=>c&&suena(3200,3,.25,.02)}})();

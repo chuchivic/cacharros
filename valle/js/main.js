@@ -47,9 +47,9 @@ function camina(dt) {                                           // 365 días en 
 const manda = (eje) => ({ coge: () => { auto(false); eje.coge(); }, arrastra: (d) => eje.arrastra(d), suelta: (v) => eje.suelta(v), empuja: (d) => { auto(false); eje.empuja(d); }, ir: (d) => { auto(false); eje.ir(d); } });
 
 // ---------- El sonido, sólo después del primer toque ----------
-let sonido = null, quiere = true, encendido = 0;
-function enciende() { if (sonido && quiere && !sonido.vivo) { try { sonido.enciende(); encendido = performance.now(); interfaz.pon('b-sonido', true); } catch (e) { console.info('sin sonido:', e.message); } } }
-function cambiaSonido() { if (!sonido) return; if (!sonido.vivo) { quiere = true; enciende(); return; } if (performance.now() - encendido < 700) return; quiere = !quiere; sonido.silencia(!quiere); interfaz.pon('b-sonido', quiere); }
+let sonido = null, quiere = true;
+function enciende() { if (sonido && quiere && !sonido.vivo) { try { sonido.enciende(); interfaz.pon('b-sonido', true); } catch (e) { console.info('sin sonido:', e.message); } } }
+function cambiaSonido() { if (!sonido) return; if (!sonido.vivo) { quiere = true; enciende(); return; } quiere = !quiere; sonido.silencia(!quiere); interfaz.pon('b-sonido', quiere); }
 
 // ---------- El árbol se deja sacudir ----------
 const suelta = [-1, -1, -1]; let sacude = 99;

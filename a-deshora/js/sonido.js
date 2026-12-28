@@ -11,6 +11,8 @@ const Sonido=(()=>{const b=$('#sonido');let c=null,sale,ruido,gp,gg,gd,noche=0,a
     const lazo=(t,f,q)=>{const s=c.createBufferSource(),i=c.createBiquadFilter(),g=c.createGain();s.buffer=ruido;s.loop=true;i.type=t;i.frequency.value=f;i.Q.value=q;g.gain.value=0;s.connect(i).connect(g).connect(sale);s.start();return g};
     gp=lazo('bandpass',1500,.7);gd=lazo('lowpass',190,.5);gd.gain.value=.05*dia;c.resume?.();reloj();pajaro();grillo()};
   b.onclick=()=>{if(c){c.close();c=null;for(const t of[tr,tp,tg])clearTimeout(t)}else try{abre()}catch{c=null}b.setAttribute('aria-pressed',!!c)};
+  // El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+  for(const t of['pointerup','touchend','keydown'])addEventListener(t,()=>{if(b.getAttribute('aria-pressed')!=='true')return;if(c){if(!document.hidden)c.resume()}else try{abre()}catch{c=null;b.setAttribute('aria-pressed',false)}},true);
   document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend():c.resume()});
   return{tic,roce(v){if(!c)return;const t=c.currentTime;gp.gain.cancelScheduledValues(t);gp.gain.setTargetAtTime(Math.min(.10,.012+v*.004),t,.03);gp.gain.setTargetAtTime(0,t+.08,.06)},
     ambiente(n,a,d){noche=n;alba=a;dia=d;if(c)gd.gain.setTargetAtTime(.05*d,c.currentTime,.4)},

@@ -190,6 +190,8 @@ let hueco = null; const midePanel = () => { hueco = [8, 60, E.W - 8, E.H - $('#f
 function sal() { enFinal = false; $('#final').hidden = true; texto.hidden = false; cuerpo.classList.remove('libre'); lienzo.removeAttribute('tabindex'); lienzo.blur(); elige(null); mano = null; if (L !== PARTIDA) { L = PARTIDA; tLibre = N; } tMeta = N; pintaCalor(); for (const c of [0, 1, 5, 6]) E.marca.borra(c); }
 
 $('#bSonido').onclick = async (e) => { const si = !S.puesto; e.currentTarget.setAttribute('aria-pressed', si); await S.cambia(si); if (si) S.posa(0.6); };
+// El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if ($('#bSonido').getAttribute('aria-pressed') === 'true') S.cambia(true); }, true);
 
 // ---------- cámara ----------
 const planoDe = (f) => deForma(f, E.W, E.H);

@@ -145,6 +145,8 @@ $('go').onclick = async () => { await Sound.toggle(true); sndLabel(); scrollTo({
 $('tofree').onclick = $('efree').onclick = toFree; $('again').onclick = $('back').onclick = toStory; $('skip').onclick = finish;
 const sndLabel = () => { $('snd').textContent = Sound.on?'Silenciar':'Activar sonido'; $('snd').setAttribute('aria-pressed',Sound.on); };
 $('snd').onclick = async () => { await Sound.toggle(); sndLabel(); };
+// El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if ($('snd').getAttribute('aria-pressed') === 'true') Sound.toggle(true).then(sndLabel); }, true);
 document.querySelectorAll('[data-how]').forEach(b=>b.onclick=()=>$('how').showModal()); $('howx').onclick=()=>$('how').close();
 $('how').addEventListener('click',e=>{ if(e.target===$('how')) $('how').close(); });
 

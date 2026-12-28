@@ -9,7 +9,7 @@ Capablanca contra Marshall, Nueva York, 1918, en 3D y movida con el scroll. Tú 
 - **Tres pausas** para encontrar la jugada: 17.hxg4 y 23.Rd3, que son las únicas que te salvan, y 36.Axf7+, el remate. Se juega arrastrando, tocando pieza y casilla, o con el teclado. Hay pistas y se pueden saltar.
 - **Tablero libre** al final: deslizador de jugadas, variantes propias y las casillas que controla cada bando.
 - **Teclado**: ↓ ↑ avanzan y retroceden una parada, Inicio y Fin van a los extremos. En el tablero, flechas, Intro y Escape.
-- **Sonido** apagado hasta que lo actives: madera, un reloj que se acelera con el ataque y la calle al fondo.
+- **Sonido** puesto: empieza con el primer toque o tecla: madera, un reloj que se acelera con el ataque y la calle al fondo.
 - Con movimiento reducido, las piezas cambian de sitio con un fundido y la cámara no viaja.
 
 `?calidad=0`, `1` o `2` fija la calidad. Si no se pone, se elige según el aparato y baja sola cuando faltan fotogramas.

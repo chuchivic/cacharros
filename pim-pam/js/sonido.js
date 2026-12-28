@@ -1,4 +1,4 @@
-/* El sonido, sintetizado y apagado al entrar. Va con el tiempo: al frenar baja de tono y se hunde; en el contacto cruje la goma, más grave cuanto más despacio gira la pelota;
+/* El sonido, sintetizado y puesto al entrar. Va con el tiempo: al frenar baja de tono y se hunde; en el contacto cruje la goma, más grave cuanto más despacio gira la pelota;
    y en el instante en que no gira, nada. */
 const sua = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v) };
 export function Sonido(boton, { CON, PARA, golpes }) {
@@ -35,6 +35,8 @@ export function Sonido(boton, { CON, PARA, golpes }) {
     antes = t;
   }
   boton.onclick = () => { if (c) { c.close(); c = null } else try { abre() } catch { c = null } boton.setAttribute('aria-pressed', !!c) };
+  // El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+  for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if (boton.getAttribute('aria-pressed') !== 'true') return; if (c) { if (!document.hidden) c.resume() } else try { abre() } catch { c = null; boton.setAttribute('aria-pressed', false) } }, true);
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend() : c.resume() });
   const api = { suena: [], sigue, toca(x) { if (c) { SUENA[x](1); api.suena.push(x) } }, get nivel() { return c && { fin: fin.gain.value, cruje: cruje.g.gain.value, aire: aire.f.frequency.value } } };
   return api;

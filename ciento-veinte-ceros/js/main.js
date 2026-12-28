@@ -56,6 +56,8 @@ async function empieza() {
   $('bDeshacer').onclick = () => { linea.pop(); chess.undo(); crece[linea.length] = 0; ultima = chess.history({ verbose: true }).at(-1) || null; refresca(); };
   $('bAzar').onclick = () => { const l = jugadas(chess); mueve(l[Math.random() * l.length | 0]); };
   $('bSonido').onclick = (e) => { e.currentTarget.setAttribute('aria-pressed', sonido.cambia()); };
+  // El sonido viene puesto: arranca con el primer toque o tecla, que es cuando el navegador deja.
+  for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, () => { if ($('bSonido').getAttribute('aria-pressed') === 'true') sonido.enciende(); }, true);
   $('bOtra').onclick = otra; $('bCuentas').onclick = () => $('cuentas').showModal();
   let url = null; $('bLamina').onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true; try { const g = await lamina(L, { chess, ultima, notacion: notacion(), numero: miles(mia.indices[3] + 1), total: miles(arbol.N[3]), mate }); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(g); const n = `ciento-veinte-ceros-${mia.indices[3] + 1}.png`, f = new File([g], n, { type: 'image/png' }), c = $('bCompartir'); $('imagen').src = url; $('bBajar').href = url; $('bBajar').download = n; c.hidden = !navigator.canShare?.({ files: [f] }); c.onclick = () => navigator.share({ files: [f] }).catch(() => {}); $('lamina').showModal(); } catch (x) { console.error(x); } b.disabled = false; sucio = true;

@@ -10,7 +10,7 @@ Ves una posición de ajedrez durante cinco segundos, desaparece y la reconstruye
 - **Reconstruir**: tocar pieza y tocar casilla, o arrastrar. Tocar una pieza puesta la quita. Sin límite de tiempo.
 - **Teclado**: flechas para moverse; `R D T A C P` ponen blancas y, con Mayús, negras; Intro pone o quita la pieza elegida; Supr quita; Ctrl+Z deshace.
 - **Lector de pantalla**: se leen las casillas, la bandeja, la corrección y el resultado. Los cinco segundos no: leer 25 piezas en voz alta sería otro experimento.
-- **Sonido** apagado hasta que lo actives. Con movimiento reducido, la luz baja en cinco escalones y la corrección sale de una vez.
+- **Sonido** puesto: empieza con el primer toque o tecla. Con movimiento reducido, la luz baja en cinco escalones y la corrección sale de una vez.
 - **El resultado no sale del aparato.** En el almacén del navegador solo se apunta qué posiciones han salido, para no repetirlas.
 
 ## El tiempo
