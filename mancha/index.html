@@ -11,7 +11,7 @@
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/mancha.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&display=swap">
 <link rel="stylesheet" href="../volver.css">
-<link rel="stylesheet" href="./estilo.css?v=1">
+<link rel="stylesheet" href="./estilo.css?v=2">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -23,6 +23,7 @@
 <main>
   <div id="tabla"><canvas id="cuadro" role="img" aria-label="Tablero de pintura"></canvas><svg id="contorno" aria-hidden="true"><path/><path/></svg></div>
   <div id="mesa">
+    <div id="lleva" aria-hidden="true"><i></i></div>
     <div id="fila"><p id="quedan"></p><button id="repite" type="button">Repetir</button><button id="otro" type="button">Otro tablero</button></div>
     <p id="regla">Tu mancha es la mezcla de los dos últimos tubos.</p>
     <div id="tubos" role="group" aria-label="Tubos de pintura"></div>
@@ -32,7 +33,7 @@
 </main>
 <noscript><p>Este juego necesita JavaScript.</p></noscript>
 <script src="./js/pintura.js?v=1"></script>
-<script type="module" src="./js/main.js?v=1"></script>
+<script type="module" src="./js/main.js?v=2"></script>
 <script id="comparte" src="../compartir.js?v=2" defer data-en="#fin" data-corto></script>
 <script src="../siguiente.js?v=2" defer data-final="#fin.gana"></script>
 </body>

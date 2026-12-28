@@ -15,8 +15,16 @@ const listo = () => { despierta(); return ctx && quiere; };
 const nota = (hz, t, dura, vol, baja = 1, sube = .008) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz * baja, t + dura);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + sube); g.gain.exponentialRampToValueAtTime(.0001, t + dura); o.connect(g).connect(sale); o.start(t); o.stop(t + dura + .02); };
 
-export function pasta(comidas) {
+// Un soplo de ruido filtrado: la base del tubo que respira, de la tela y de la brocha
+const soplo = (t, dura, de, a, vol, q = 1.5, tipo = 'bandpass') => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido; f.type = tipo; f.Q.value = q;
+  f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(a, t + dura); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dura * .3); g.gain.linearRampToValueAtTime(0, t + dura); s.connect(f).connect(g).connect(sale); s.start(t, Math.random()); s.stop(t + dura + .02); };
+export function hueco() { if (!listo()) return; const t = ctx.currentTime + .01; soplo(t, .2, 1900, 900, .1, 4); nota(110, t, .14, .1, .7); }   // apretar y que solo salga aire
+export function lienzo() { if (!listo()) return; const t = ctx.currentTime + .01; nota(92, t, .16, .18, .6, .004); soplo(t, .08, 500, 260, .12); }   // un dedo en la tela
+export function barrido() { if (!ctx || !quiere) return; const t = ctx.currentTime + .02; for (let i = 0; i < 4; i++) soplo(t + i * .2, .34, i % 2 ? 2100 : 800, i % 2 ? 800 : 2100, .07, .9); }   // la brocha al poner el tablero
+export function poco(n) { if (!listo()) return; const t = ctx.currentTime + .45; nota(n === 1 ? 392 : 330, t, .22, .07, .97, .006); if (n === 1) nota(392, t + .16, .3, .07, .97, .006); }
+export function pasta(comidas, destapa) {
   if (!listo()) return;
+  if (destapa) { const c = ctx.currentTime + .005; nota(1500, c, .035, .07, .5, .002); nota(620, c + .05, .05, .06, .6, .002); }   // el tapón
   const t = ctx.currentTime + .01, k = Math.min(1, Math.sqrt(comidas / 22)), dura = .28 + .6 * k, hz = 1250 - 780 * k;
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido; f.type = 'bandpass'; f.Q.value = 2.6;
   f.frequency.setValueAtTime(hz * .6, t); f.frequency.exponentialRampToValueAtTime(hz * 1.5, t + dura * .35); f.frequency.exponentialRampToValueAtTime(hz * .5, t + dura);
