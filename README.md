@@ -227,8 +227,50 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 2. **La red.** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
 3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho* y aprobado en las gafas (27 de diciembre de 2026), pidiendo sujetar el objeto un poco más.
 4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, y Canica, la décima, ya entran con ellos, y también les faltan las gafas. En Parquesol el toque corto de B e Y sigue haciendo lo de antes, al soltar. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
-5. **Con las manos.** Solo Faro, Parquesol, Surco y Canica piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
+5. **Con las manos.** Solo Faro, Parquesol, Surco y Canica piden hoy el seguimiento de manos; faltan Viernes, Último aviso, No te muevas, Doce campanadas, Susto y Enviado. *Hecho cuando* se recorren todas sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
+
+### Cacharros nuevos
+
+- **La gota.** Realista, sin estilo de pintura: una gota cae en un vaso de leche, el tiempo se frena como en Pim, pam y se ve la corona de salpicaduras.
+- **Remolino.** Un cubo con chorros de óleo (amarillo, azul, rojo, blanco y negro) que se remueve con el dedo y mezcla como pintura, con el motor `color/pintura.js` de Aprender a mirar. Se para cuando está bonito y se guarda.
+- **Mármol.** Idea sin decidir.
+- **Paseo por los anillos de Saturno.** Realidad virtual: flotas entre rocas de hielo y las apartas con la mano.
+
+### Cajón virtual
+
+Que al abrir la portada con las gafas puestas se entre ya en realidad virtual y se elija la experiencia desde ahí; sin gafas, la portada de siempre. El navegador suele exigir un toque o gesto para entrar en la primera página (viniendo de otra experiencia sí llega `sessiongranted`, ver [`virtual/README.md`](virtual/README.md)).
+
+### Repaso de lo que es 3D
+
+De una en una, con las skills de 3D y de realidad virtual, y con un informe antes de arreglar nada.
+
+1. Faro, de piloto.
+2. El resto de realidad virtual, de dos en dos: comodidad, mareo, gestos, manos y planos en el mismo sitio que parpadean.
+3. Barrio y Jardín de la tortuga.
+4. Ajedrez en 3D: La Inmortal, Una noche en la Ópera, La emboscada y Jaque desde la órbita.
+5. Tictac, Cierre TSA007, Disipador y Más allá de tu ventana.
+
+En realidad virtual quedan además rayas finas que parpadean a lo lejos.
+
+### Por probar en aparatos de verdad
+
+- En las gafas: las experiencias de realidad virtual tras el último repaso, y Canica (fps, mareo en los embudos y en el salto, distancias, volumen y vibración; ver `?fps` y `?escala=0.8`).
+- En el móvil: Catapulta de sábana (fluidez, tirón, sonido y dificultad), los cacharros sin panel, Oleaje Realista con WebGPU y la palma en Ajena.
+- [`oleaje/prueba-trago/`](oleaje/prueba-trago/), el agua de Trago en la piscina: decidir si se queda, se mejora o se borra.
+
+### Diseño
+
+- Repaso de diseño de la portada y de las demos. Del plan por bloques queda el ajedrez; el recorrido corto de Blanco está anotado en Aprender a mirar.
+- Catapulta de sábana, sin decidir: una sorpresa cada pocas siestas y compartir el resultado como reto. Quest 2, más adelante (notas en [`catapulta/README.md`](catapulta/README.md)).
+
+### Difusión
+
+1. Inglés y vista previa al compartir.
+2. Vídeos de 20 segundos de Faro, Pim, pam y Barrio.
+3. Una por semana en Reddit (WebXR, three.js), Hacker News y redes.
+4. Mirar las visitas.
+5. Donativos, solo si viene gente.
 
 ### Barrio: cuatro vecinos más, y un minijuego sutil
 
