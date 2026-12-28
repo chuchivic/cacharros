@@ -264,14 +264,6 @@ En realidad virtual quedan además rayas finas que parpadean a lo lejos.
 - Repaso de diseño de la portada y de las demos. Del plan por bloques queda el ajedrez; el recorrido corto de Blanco está anotado en Aprender a mirar.
 - Catapulta de sábana, sin decidir: una sorpresa cada pocas siestas y compartir el resultado como reto. Quest 2, más adelante (notas en [`catapulta/README.md`](catapulta/README.md)).
 
-### Difusión
-
-1. Inglés y vista previa al compartir.
-2. Vídeos de 20 segundos de Faro, Pim, pam y Barrio.
-3. Una por semana en Reddit (WebXR, three.js), Hacker News y redes.
-4. Mirar las visitas.
-5. Donativos, solo si viene gente.
-
 ### Barrio: cuatro vecinos más, y un minijuego sutil
 
 Hay que añadir cuatro amigos a Barrio, cada uno con su descripción, y un minijuego pensado para ellos que no moleste a la exploración. Está pendiente de las descripciones: sin ellas no se empieza. Si se hace, no se escriben datos personales de nadie en el repositorio, que es público.
