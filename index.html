@@ -126,13 +126,13 @@ footer a{text-underline-offset:4px}
 <dialog id="menu" aria-labelledby="menu-t"><header><h2 id="menu-t">¿Qué cajón abro?</h2><button type="button">Cerrar</button></header><nav></nav></dialog>
 
 <!-- AQUÍ SE DA DE ALTA CADA DEMO, y en ningún otro sitio de la portada: el montón, los cajones y los filtros salen de esta lista.
-     <li>  data-para="minuto|rato"      cuánto pide
+     <li>  data-alta="2026-12-31T18:00"  cuándo se publica. Obligatorio: al entrar salen primero las más nuevas
+           data-para="minuto|rato"      cuánto pide
            data-min="5"                 minutos que se tarda en disfrutarla, a ojo; sale en la etiqueta
            data-con="sonido camara"     lo que tenga; si no tiene nada, se quita
            data-forma="…"               en qué cosa se convierte su captura: canica, chapa, lata, vinilo, sello, cerillas, dia, foto, vaso
                                         o suelto (recorte con fondo transparente). Sin ponerla: foto
            data-busca="…"               otras palabras con las que alguien la buscaría
-           data-primero="1"             solo si debe salir en el primer puñado de quien llega por primera vez
            data-dia="12-31 viernes"     solo si el paquete del día debe ser esta en una fecha (mes-día) o un día de la semana
      La imagen es portada/recortes/carpeta.webp (y carpeta-p.webp, pequeña). Si no existe, se usa portada/carpeta.jpg. -->
 <section id="lista">
@@ -149,82 +149,82 @@ footer a{text-underline-offset:4px}
   <div class="grupos" id="grupos">
   <div class="grupo"><h3>Para tocar</h3><p>Agua, fuego, tela y hormigón.</p>
   <ul>
-    <li data-min="2" data-para="minuto" data-forma="lata" data-primero="3" data-con="sonido" data-busca="ferrofluido imán"><a href="puas/">Púas</a> <span>Acerca el dedo y verás cómo se eriza.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="cerillas" data-primero="8" data-busca="humo llamas"><a href="humo-y-fuego/">Humo y fuego</a> <span>Sopla la hoguera con el dedo.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-primero="5" data-con="sonido" data-busca="tejido ropa"><a href="tela/">Tela</a> <span>Tira de la sábana hasta que se rasgue.</span></li>
-    <li data-min="4" data-para="minuto" data-forma="canica" data-con="sonido" data-busca="agua mar olas"><a href="oleaje/">Oleaje</a> <span>Un mar entero, y una piscina que puedes volcar.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="vaso" data-primero="9" data-con="sonido" data-busca="agua beber"><a href="trago/">Trago</a> <span>Tu móvil es un vaso lleno. No lo tires.</span></li>
-    <li data-min="5" data-para="minuto" data-forma="dia" data-primero="19" data-busca="romper explosivos"><a href="demolicion/">Demolición</a> <span>Una grúa, una bola y una torre que sobra.</span></li>
-    <li data-min="4" data-para="minuto" data-forma="suelto" data-primero="6" data-con="sonido" data-busca="juego puntería diana lanzar naranja sandía tela siesta vecinos pueblo"><a href="catapulta/">Catapulta de sábana</a> <span>Todos duermen la siesta. Tensa, suelta y despiértalos.</span></li>
-    <li data-min="4" data-para="minuto" data-forma="lata" data-con="sonido" data-busca="juego puzle colores mezcla óleo pintura coloroid flood tablero"><a href="mancha/">Mancha</a> <span>Tres tubos, seis colores. Que no quede uno distinto.</span></li>
-    <li data-min="10" data-para="rato" data-forma="sello" data-con="sonido" data-busca="óleo pintura cuadro cocina gato reloj tiempo"><a href="a-deshora/">A deshora</a> <span>Elige una hora y píntala. El gato está en todas.</span></li>
-    <li data-min="10" data-para="rato" data-forma="lata" data-con="sonido" data-busca="agua paisaje erosión"><a href="cauce/">Cauce</a> <span>Haz llover y mira cómo el río se come el monte.</span></li>
-    <li data-min="4" data-para="minuto" data-forma="chapa" data-busca="partículas"><a href="vida-artificial/">Vida artificial</a> <span>Son puntos, pero se comportan como bichos.</span></li>
+    <li data-alta="2026-12-23T00:09" data-min="2" data-para="minuto" data-forma="lata" data-con="sonido" data-busca="ferrofluido imán"><a href="puas/">Púas</a> <span>Acerca el dedo y verás cómo se eriza.</span></li>
+    <li data-alta="2026-12-19T12:26" data-min="3" data-para="minuto" data-forma="cerillas" data-busca="humo llamas"><a href="humo-y-fuego/">Humo y fuego</a> <span>Sopla la hoguera con el dedo.</span></li>
+    <li data-alta="2026-12-19T12:26" data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido" data-busca="tejido ropa"><a href="tela/">Tela</a> <span>Tira de la sábana hasta que se rasgue.</span></li>
+    <li data-alta="2026-12-19T13:03" data-min="4" data-para="minuto" data-forma="canica" data-con="sonido" data-busca="agua mar olas"><a href="oleaje/">Oleaje</a> <span>Un mar entero, y una piscina que puedes volcar.</span></li>
+    <li data-alta="2026-12-22T22:40" data-min="3" data-para="minuto" data-forma="vaso" data-con="sonido" data-busca="agua beber"><a href="trago/">Trago</a> <span>Tu móvil es un vaso lleno. No lo tires.</span></li>
+    <li data-alta="2026-12-19T12:26" data-min="5" data-para="minuto" data-forma="dia" data-busca="romper explosivos"><a href="demolicion/">Demolición</a> <span>Una grúa, una bola y una torre que sobra.</span></li>
+    <li data-alta="2026-12-28T17:06" data-min="4" data-para="minuto" data-forma="suelto" data-con="sonido" data-busca="juego puntería diana lanzar naranja sandía tela siesta vecinos pueblo"><a href="catapulta/">Catapulta de sábana</a> <span>Todos duermen la siesta. Tensa, suelta y despiértalos.</span></li>
+    <li data-alta="2026-12-28T22:39" data-min="4" data-para="minuto" data-forma="lata" data-con="sonido" data-busca="juego puzle colores mezcla óleo pintura coloroid flood tablero"><a href="mancha/">Mancha</a> <span>Tres tubos, seis colores. Que no quede uno distinto.</span></li>
+    <li data-alta="2026-12-25T14:01" data-min="10" data-para="rato" data-forma="sello" data-con="sonido" data-busca="óleo pintura cuadro cocina gato reloj tiempo"><a href="a-deshora/">A deshora</a> <span>Elige una hora y píntala. El gato está en todas.</span></li>
+    <li data-alta="2026-12-23T00:48" data-min="10" data-para="rato" data-forma="lata" data-con="sonido" data-busca="agua paisaje erosión"><a href="cauce/">Cauce</a> <span>Haz llover y mira cómo el río se come el monte.</span></li>
+    <li data-alta="2026-12-19T12:30" data-min="4" data-para="minuto" data-forma="chapa" data-busca="partículas"><a href="vida-artificial/">Vida artificial</a> <span>Son puntos, pero se comportan como bichos.</span></li>
   </ul></div>
   <div class="grupo"><h3>Para mirar</h3><p>Siéntate un rato.</p>
   <ul>
-    <li data-min="5" data-para="rato" data-forma="sello" data-primero="14" data-con="sonido" data-busca="estaciones primavera verano otoño invierno árbol cerezo nieve río paisaje montaña tormenta"><a href="valle/">Un año en el valle</a> <span>Arrastra el año con el dedo. Y sacude el árbol.</span></li>
-    <li data-min="5" data-para="rato" data-forma="suelto" data-primero="11" data-busca="japón vóxeles nubes"><a href="jardin-tortuga/">Jardín de la tortuga</a> <span>Espera a que enciendan las linternas.</span></li>
-    <li data-min="5" data-para="rato" data-forma="suelto" data-primero="22" data-con="sonido" data-busca="cueva manos prehistoria"><a href="cueva/">Alguien estuvo aquí</a> <span>Coge la antorcha. La pared esconde algo.</span></li>
-    <li data-min="2" data-para="rato" data-forma="canica" data-con="sonido" data-busca="óleo pintura deporte"><a href="pim-pam/">Pim, pam</a> <span>Un golpe de ping-pong pintado al óleo.</span></li>
-    <li data-min="8" data-para="rato" data-forma="dia" data-con="sonido" data-busca="El Escorial pueblo ciudad"><a href="barrio/">Barrio</a> <span>300 vecinos con prisa. Sigue a uno.</span></li>
-    <li data-min="1" data-para="minuto" data-forma="sello" data-primero="21" data-busca="cuadro pintura Leonardo"><a href="gioconda-ascii/">La Gioconda en ASCII</a> <span>Está hecha de letras. Y a veces pierde las formas.</span></li>
+    <li data-alta="2026-12-27T03:40" data-min="5" data-para="rato" data-forma="sello" data-con="sonido" data-busca="estaciones primavera verano otoño invierno árbol cerezo nieve río paisaje montaña tormenta"><a href="valle/">Un año en el valle</a> <span>Arrastra el año con el dedo. Y sacude el árbol.</span></li>
+    <li data-alta="2026-12-23T20:09" data-min="5" data-para="rato" data-forma="suelto" data-busca="japón vóxeles nubes"><a href="jardin-tortuga/">Jardín de la tortuga</a> <span>Espera a que enciendan las linternas.</span></li>
+    <li data-alta="2026-12-25T13:22" data-min="5" data-para="rato" data-forma="suelto" data-con="sonido" data-busca="cueva manos prehistoria"><a href="cueva/">Alguien estuvo aquí</a> <span>Coge la antorcha. La pared esconde algo.</span></li>
+    <li data-alta="2026-12-25T15:34" data-min="2" data-para="rato" data-forma="canica" data-con="sonido" data-busca="óleo pintura deporte"><a href="pim-pam/">Pim, pam</a> <span>Un golpe de ping-pong pintado al óleo.</span></li>
+    <li data-alta="2026-12-22T14:57" data-min="8" data-para="rato" data-forma="dia" data-con="sonido" data-busca="El Escorial pueblo ciudad"><a href="barrio/">Barrio</a> <span>300 vecinos con prisa. Sigue a uno.</span></li>
+    <li data-alta="2026-12-22T13:19" data-min="1" data-para="minuto" data-forma="sello" data-busca="cuadro pintura Leonardo"><a href="gioconda-ascii/">La Gioconda en ASCII</a> <span>Está hecha de letras. Y a veces pierde las formas.</span></li>
   </ul></div>
   <div class="grupo"><h3>Para entender</h3><p>Ábrelos y mira por qué funcionan.</p>
   <ul>
-    <li data-min="8" data-para="rato" data-forma="suelto" data-primero="1" data-con="sonido" data-busca="reloj engranajes"><a href="tictac/">Tictac</a> <span>Dale cuerda y desmóntalo pieza a pieza.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-primero="10" data-busca="maleta candado cerradura"><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
-    <li data-min="6" data-para="rato" data-forma="foto" data-con="sonido" data-busca="filosofía Peirce pragmatismo verdad duda creencia casa noche"><a href="ese-ruido/">¿Qué ha sido eso?</a> <span>Las tres de la mañana y un ruido. Resuélvelo con filosofía.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="foto" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-primero="20" data-busca="ordenador"><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
+    <li data-alta="2026-12-22T15:06" data-min="8" data-para="rato" data-forma="suelto" data-con="sonido" data-busca="reloj engranajes"><a href="tictac/">Tictac</a> <span>Dale cuerda y desmóntalo pieza a pieza.</span></li>
+    <li data-alta="2026-12-22T09:41" data-min="3" data-para="minuto" data-forma="suelto" data-busca="maleta candado cerradura"><a href="mecanismo-maleta/">Cierre TSA007</a> <span>La clave es 7-0-7. Mira qué pasa dentro.</span></li>
+    <li data-alta="2026-12-28T21:58" data-min="6" data-para="rato" data-forma="foto" data-con="sonido" data-busca="filosofía Peirce pragmatismo verdad duda creencia casa noche"><a href="ese-ruido/">¿Qué ha sido eso?</a> <span>Las tres de la mañana y un ruido. Resuélvelo con filosofía.</span></li>
+    <li data-alta="2026-12-22T13:58" data-min="2" data-para="minuto" data-forma="foto" data-busca="vapor Herón"><a href="eolipila/">Eolípila</a> <span>Una bola que gira con vapor desde hace dos mil años.</span></li>
+    <li data-alta="2026-12-22T09:14" data-min="3" data-para="minuto" data-forma="suelto" data-busca="ordenador"><a href="disipador-noctua/">Disipador NH-L12</a> <span>Desmóntalo y enciende los ventiladores.</span></li>
   </ul></div>
   <div class="grupo"><h3>Aprender a mirar</h3><p>Dibujo y pintura.</p>
   <ul>
-    <li data-min="15" data-para="rato" data-forma="sello" data-con="sonido" data-busca="limón óleo luz"><a href="https://chuchivic.github.io/aprender-a-mirar/blanco/">¿De qué color es lo blanco?</a> <span>Una tela blanca y nueve luces. Nunca es blanca.</span></li>
-    <li data-min="15" data-para="rato" data-forma="foto" data-con="sonido" data-busca="lápiz Leonardo Van Gogh"><a href="https://chuchivic.github.io/aprender-a-mirar/trazo/">Trazo</a> <span>Calca a Leonardo y a Van Gogh con sus materiales.</span></li>
-    <li data-min="8" data-para="minuto" data-forma="sello" data-busca="sombra volumen"><a href="https://chuchivic.github.io/aprender-a-mirar/sin-linea/">Sin línea</a> <span>Mancha solo la sombra y gírala: tiene volumen.</span></li>
-    <li data-min="10" data-para="rato" data-forma="foto" data-con="sonido" data-busca="lápiz papel"><a href="https://chuchivic.github.io/aprender-a-mirar/pensar-a-mano/">Pensar a mano</a> <span>Una hoja y seis verbos. Al final se redibuja sola.</span></li>
-    <li data-min="20" data-para="rato" data-forma="cerillas" data-busca="colores"><a href="https://chuchivic.github.io/aprender-a-mirar/color/">El color inocente</a> <span>Este gris no cambia. Tus ojos dirán que sí.</span></li>
-    <li data-min="5" data-para="minuto" data-forma="dia" data-busca="cuadro composición Cézanne Hokusai Degas"><a href="https://chuchivic.github.io/aprender-a-mirar/limon/">¿Dónde pongo el limón?</a> <span>Muévelo y cambia el cuadro entero.</span></li>
-    <li data-min="10" data-para="rato" data-forma="foto" data-busca="cuadro museo"><a href="https://chuchivic.github.io/aprender-a-mirar/cuadro/">Quedarse</a> <span>Diez minutos ante un solo cuadro. ¿Aguantas?</span></li>
+    <li data-alta="2026-12-24T14:53" data-min="15" data-para="rato" data-forma="sello" data-con="sonido" data-busca="limón óleo luz"><a href="https://chuchivic.github.io/aprender-a-mirar/blanco/">¿De qué color es lo blanco?</a> <span>Una tela blanca y nueve luces. Nunca es blanca.</span></li>
+    <li data-alta="2026-12-24T14:53" data-min="15" data-para="rato" data-forma="foto" data-con="sonido" data-busca="lápiz Leonardo Van Gogh"><a href="https://chuchivic.github.io/aprender-a-mirar/trazo/">Trazo</a> <span>Calca a Leonardo y a Van Gogh con sus materiales.</span></li>
+    <li data-alta="2026-12-24T17:37" data-min="8" data-para="minuto" data-forma="sello" data-busca="sombra volumen"><a href="https://chuchivic.github.io/aprender-a-mirar/sin-linea/">Sin línea</a> <span>Mancha solo la sombra y gírala: tiene volumen.</span></li>
+    <li data-alta="2026-12-24T14:53" data-min="10" data-para="rato" data-forma="foto" data-con="sonido" data-busca="lápiz papel"><a href="https://chuchivic.github.io/aprender-a-mirar/pensar-a-mano/">Pensar a mano</a> <span>Una hoja y seis verbos. Al final se redibuja sola.</span></li>
+    <li data-alta="2026-12-24T14:53" data-min="20" data-para="rato" data-forma="cerillas" data-busca="colores"><a href="https://chuchivic.github.io/aprender-a-mirar/color/">El color inocente</a> <span>Este gris no cambia. Tus ojos dirán que sí.</span></li>
+    <li data-alta="2026-12-24T16:00" data-min="5" data-para="minuto" data-forma="dia" data-busca="cuadro composición Cézanne Hokusai Degas"><a href="https://chuchivic.github.io/aprender-a-mirar/limon/">¿Dónde pongo el limón?</a> <span>Muévelo y cambia el cuadro entero.</span></li>
+    <li data-alta="2026-12-24T16:11" data-min="10" data-para="rato" data-forma="foto" data-busca="cuadro museo"><a href="https://chuchivic.github.io/aprender-a-mirar/cuadro/">Quedarse</a> <span>Diez minutos ante un solo cuadro. ¿Aguantas?</span></li>
   </ul></div>
   <div class="grupo"><h3>Ajedrez</h3><p>No hace falta saber jugar.</p>
   <ul>
-    <li data-min="4" data-para="minuto" data-forma="cerillas" data-busca="partida tablero mate reto"><a href="ajedrez/">La mesa de ajedrez</a> <span>Cuatro partidas famosas. El último golpe lo das tú.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="dia" data-con="sonido" data-busca="memoria"><a href="cinco-segundos/">Cinco segundos</a> <span>Mira el tablero cinco segundos. ¿Cuánto recuerdas?</span></li>
-    <li data-min="8" data-para="rato" data-forma="lata" data-con="sonido" data-busca="partida"><a href="inmortal/">La Inmortal</a> <span>Entrega la dama y las dos torres. Y gana.</span></li>
-    <li data-min="8" data-para="rato" data-forma="suelto" data-primero="13" data-con="sonido" data-busca="partida música"><a href="opera/">Una noche en la Ópera</a> <span>Cada pieza que sale es un instrumento más.</span></li>
-    <li data-min="10" data-para="rato" data-forma="dia" data-con="sonido" data-busca="partida Capablanca"><a href="emboscada/">La emboscada</a> <span>Te han tendido una trampa. Busca la salida.</span></li>
-    <li data-min="10" data-para="rato" data-forma="suelto" data-primero="18" data-con="sonido" data-busca="partida espacio"><a href="orbita/">Jaque desde la órbita</a> <span>Dos cosmonautas juegan contra la Tierra por radio.</span></li>
-    <li data-min="4" data-para="rato" data-forma="foto" data-con="sonido" data-busca="dibujo tinta"><a href="ciento-veinte-ceros/">Ciento veinte ceros</a> <span>Todas las partidas posibles no caben en el papel.</span></li>
+    <li data-alta="2026-12-26T14:26" data-min="4" data-para="minuto" data-forma="cerillas" data-busca="partida tablero mate reto"><a href="ajedrez/">La mesa de ajedrez</a> <span>Cuatro partidas famosas. El último golpe lo das tú.</span></li>
+    <li data-alta="2026-12-25T14:31" data-min="3" data-para="minuto" data-forma="dia" data-con="sonido" data-busca="memoria"><a href="cinco-segundos/">Cinco segundos</a> <span>Mira el tablero cinco segundos. ¿Cuánto recuerdas?</span></li>
+    <li data-alta="2026-12-25T12:35" data-min="8" data-para="rato" data-forma="lata" data-con="sonido" data-busca="partida"><a href="inmortal/">La Inmortal</a> <span>Entrega la dama y las dos torres. Y gana.</span></li>
+    <li data-alta="2026-12-25T14:06" data-min="8" data-para="rato" data-forma="suelto" data-con="sonido" data-busca="partida música"><a href="opera/">Una noche en la Ópera</a> <span>Cada pieza que sale es un instrumento más.</span></li>
+    <li data-alta="2026-12-26T03:19" data-min="10" data-para="rato" data-forma="dia" data-con="sonido" data-busca="partida Capablanca"><a href="emboscada/">La emboscada</a> <span>Te han tendido una trampa. Busca la salida.</span></li>
+    <li data-alta="2026-12-25T21:29" data-min="10" data-para="rato" data-forma="suelto" data-con="sonido" data-busca="partida espacio"><a href="orbita/">Jaque desde la órbita</a> <span>Dos cosmonautas juegan contra la Tierra por radio.</span></li>
+    <li data-alta="2026-12-25T14:04" data-min="4" data-para="rato" data-forma="foto" data-con="sonido" data-busca="dibujo tinta"><a href="ciento-veinte-ceros/">Ciento veinte ceros</a> <span>Todas las partidas posibles no caben en el papel.</span></li>
   </ul></div>
   <div class="grupo"><h3>Espacio</h3><p>Del fondo de un agujero negro al borde de todo.</p>
   <ul>
-    <li data-min="4" data-para="rato" data-forma="canica" data-primero="2" data-con="sonido" data-busca="espacio agujero negro"><a href="caida/">Caída</a> <span>Es un agujero negro. Tírate.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="canica" data-primero="16" data-busca="espacio galaxias colisión"><a href="galaxias/">Choque de galaxias</a> <span>Lanza una galaxia contra otra.</span></li>
-    <li data-min="6" data-para="rato" data-forma="canica" data-busca="espacio universo expansión Big Bang multiverso niños"><a href="mas-alla/">Más allá</a> <span>¿Qué hay más allá del universo? Un viaje para descubrirlo.</span></li>
-    <li data-min="8" data-para="rato" data-forma="dia" data-con="sonido" data-busca="espacio universo expansión galaxias multiverso niños ventana"><a href="mas-alla-de-tu-ventana/">Más allá de tu ventana</a> <span>Sal volando por la ventana y estira el espacio con las manos.</span></li>
+    <li data-alta="2026-12-22T12:54" data-min="4" data-para="rato" data-forma="canica" data-con="sonido" data-busca="espacio agujero negro"><a href="caida/">Caída</a> <span>Es un agujero negro. Tírate.</span></li>
+    <li data-alta="2026-12-18T18:21" data-min="3" data-para="minuto" data-forma="canica" data-busca="espacio galaxias colisión"><a href="galaxias/">Choque de galaxias</a> <span>Lanza una galaxia contra otra.</span></li>
+    <li data-alta="2026-12-26T20:54" data-min="6" data-para="rato" data-forma="canica" data-busca="espacio universo expansión Big Bang multiverso niños"><a href="mas-alla/">Más allá</a> <span>¿Qué hay más allá del universo? Un viaje para descubrirlo.</span></li>
+    <li data-alta="2026-12-27T02:14" data-min="8" data-para="rato" data-forma="dia" data-con="sonido" data-busca="espacio universo expansión galaxias multiverso niños ventana"><a href="mas-alla-de-tu-ventana/">Más allá de tu ventana</a> <span>Sal volando por la ventana y estira el espacio con las manos.</span></li>
   </ul></div>
   <div class="grupo"><h3>Con la cámara</h3><p>Tu cara y tus manos son el mando. La imagen no sale de tu aparato.</p>
   <ul>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-primero="4" data-con="sonido camara" data-busca="plastilina bicho"><a href="nadie/">Nadie</a> <span>Pon una cara. La que sea.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido camara" data-busca="manos"><a href="ajena/">Ajena</a> <span>Mira tu mano: ya no es tuya.</span></li>
-    <li data-min="5" data-para="rato" data-forma="suelto" data-primero="12" data-con="sonido camara" data-busca="dibujo papel"><a href="garabato/">Garabato</a> <span>Dibuja un bicho, hazle una foto y echará a andar.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido camara" data-busca="manos"><a href="cuenco/">Cuenco</a> <span>Junta los dedos o se te escapa el agua.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="cerillas" data-con="sonido camara" data-busca="manos"><a href="brasa/">Brasa</a> <span>Un dragón en la palma de tu mano. Baja la voz.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="lata" data-con="sonido camara" data-busca="ventana acuario"><a href="hueco/">Hueco</a> <span>Asómate a la pantalla. Hay algo detrás del borde.</span></li>
+    <li data-alta="2026-12-23T08:35" data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido camara" data-busca="plastilina bicho"><a href="nadie/">Nadie</a> <span>Pon una cara. La que sea.</span></li>
+    <li data-alta="2026-12-23T11:50" data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido camara" data-busca="manos"><a href="ajena/">Ajena</a> <span>Mira tu mano: ya no es tuya.</span></li>
+    <li data-alta="2026-12-22T22:43" data-min="5" data-para="rato" data-forma="suelto" data-con="sonido camara" data-busca="dibujo papel"><a href="garabato/">Garabato</a> <span>Dibuja un bicho, hazle una foto y echará a andar.</span></li>
+    <li data-alta="2026-12-23T00:04" data-min="3" data-para="minuto" data-forma="suelto" data-con="sonido camara" data-busca="manos"><a href="cuenco/">Cuenco</a> <span>Junta los dedos o se te escapa el agua.</span></li>
+    <li data-alta="2026-12-22T15:26" data-min="3" data-para="minuto" data-forma="cerillas" data-con="sonido camara" data-busca="manos"><a href="brasa/">Brasa</a> <span>Un dragón en la palma de tu mano. Baja la voz.</span></li>
+    <li data-alta="2026-12-22T15:24" data-min="2" data-para="minuto" data-forma="lata" data-con="sonido camara" data-busca="ventana acuario"><a href="hueco/">Hueco</a> <span>Asómate a la pantalla. Hay algo detrás del borde.</span></li>
   </ul></div>
   <div class="grupo"><h3>Virtual</h3><p>Para gafas de realidad virtual. Sin ellas también se ve.</p>
   <ul>
-    <li data-min="1" data-para="minuto" data-forma="dia" data-dia="viernes" data-con="sonido" data-busca="gafas vr realidad virtual quest silla oficina rascacielos ciudad tobogán vértigo"><a href="viernes-a-las-tres/">Viernes, 15:00</a> <span>Sal del trabajo por la fachada, sentado en tu silla.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="foto" data-con="sonido" data-busca="gafas vr realidad virtual quest aeropuerto avión maletas equipaje cinta carrito velocidad saltos vértigo"><a href="ultimo-aviso/">Último aviso</a> <span>Llegas tarde. Cuélate por la cinta de las maletas.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="sello" data-con="sonido" data-busca="gafas vr realidad virtual quest sillón Tierra vuelta al mundo velocidad sonido vecinos gato viaje"><a href="no-te-muevas/">No te muevas</a> <span>Quédate quieto en el sillón. Que gire la Tierra.</span></li>
-    <li data-min="1" data-para="minuto" data-forma="chapa" data-primero="17" data-dia="12-31 01-01" data-con="sonido" data-busca="gafas vr realidad virtual quest nochevieja navidad año nuevo uvas campanadas cohete fuegos artificiales ciudad velocidad vértigo"><a href="doce-campanadas/">Doce campanadas</a> <span>Nochevieja atado a un cohete. No te atragantes.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="canica" data-dia="02-14" data-con="sonido" data-busca="gafas vr realidad virtual quest corazón sangre venas cuerpo glóbulo amor latido montaña rusa curvas velocidad"><a href="susto/">Susto</a> <span>Baja por las venas de alguien que acaba de enamorarse.</span></li>
-    <li data-min="2" data-para="minuto" data-forma="sello" data-con="sonido" data-busca="gafas vr realidad virtual quest mensaje móvil teléfono internet fibra óptica cable submarino satélite neón ok madre velocidad"><a href="enviado/">Enviado</a> <span>Eres un «ok» y te acaban de mandar. Agárrate.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="canica" data-con="sonido" data-busca="gafas vr realidad virtual quest canica bola gato casa gigante rampa embudo xilófono circuito velocidad manos"><a href="canica/">Canica</a> <span>Vas dentro, en lo alto de la estantería. Y hay gato.</span></li>
-    <li data-min="10" data-para="rato" data-forma="cerillas" data-con="sonido" data-busca="gafas vr realidad virtual quest mar temporal tormenta olas noche soledad lluvia"><a href="faro/">Faro</a> <span>Temporal, una radio y un quinqué. No vendrá nadie.</span></li>
-    <li data-min="3" data-para="minuto" data-forma="vinilo" data-primero="7" data-con="sonido" data-busca="gafas vr realidad virtual quest música canción mp3 vinilo disco tocadiscos gato velocidad saltos"><a href="surco/">Surco</a> <span>Móntate en la aguja de un tocadiscos. El camino es la canción.</span></li>
+    <li data-alta="2026-12-27T12:22" data-min="1" data-para="minuto" data-forma="dia" data-dia="viernes" data-con="sonido" data-busca="gafas vr realidad virtual quest silla oficina rascacielos ciudad tobogán vértigo"><a href="viernes-a-las-tres/">Viernes, 15:00</a> <span>Sal del trabajo por la fachada, sentado en tu silla.</span></li>
+    <li data-alta="2026-12-27T14:07" data-min="2" data-para="minuto" data-forma="foto" data-con="sonido" data-busca="gafas vr realidad virtual quest aeropuerto avión maletas equipaje cinta carrito velocidad saltos vértigo"><a href="ultimo-aviso/">Último aviso</a> <span>Llegas tarde. Cuélate por la cinta de las maletas.</span></li>
+    <li data-alta="2026-12-27T18:12" data-min="2" data-para="minuto" data-forma="sello" data-con="sonido" data-busca="gafas vr realidad virtual quest sillón Tierra vuelta al mundo velocidad sonido vecinos gato viaje"><a href="no-te-muevas/">No te muevas</a> <span>Quédate quieto en el sillón. Que gire la Tierra.</span></li>
+    <li data-alta="2026-12-27T18:33" data-min="1" data-para="minuto" data-forma="chapa" data-dia="12-31 01-01" data-con="sonido" data-busca="gafas vr realidad virtual quest nochevieja navidad año nuevo uvas campanadas cohete fuegos artificiales ciudad velocidad vértigo"><a href="doce-campanadas/">Doce campanadas</a> <span>Nochevieja atado a un cohete. No te atragantes.</span></li>
+    <li data-alta="2026-12-27T18:51" data-min="2" data-para="minuto" data-forma="canica" data-dia="02-14" data-con="sonido" data-busca="gafas vr realidad virtual quest corazón sangre venas cuerpo glóbulo amor latido montaña rusa curvas velocidad"><a href="susto/">Susto</a> <span>Baja por las venas de alguien que acaba de enamorarse.</span></li>
+    <li data-alta="2026-12-27T21:19" data-min="2" data-para="minuto" data-forma="sello" data-con="sonido" data-busca="gafas vr realidad virtual quest mensaje móvil teléfono internet fibra óptica cable submarino satélite neón ok madre velocidad"><a href="enviado/">Enviado</a> <span>Eres un «ok» y te acaban de mandar. Agárrate.</span></li>
+    <li data-alta="2026-12-28T17:24" data-min="3" data-para="minuto" data-forma="canica" data-con="sonido" data-busca="gafas vr realidad virtual quest canica bola gato casa gigante rampa embudo xilófono circuito velocidad manos"><a href="canica/">Canica</a> <span>Vas dentro, en lo alto de la estantería. Y hay gato.</span></li>
+    <li data-alta="2026-12-27T13:06" data-min="10" data-para="rato" data-forma="cerillas" data-con="sonido" data-busca="gafas vr realidad virtual quest mar temporal tormenta olas noche soledad lluvia"><a href="faro/">Faro</a> <span>Temporal, una radio y un quinqué. No vendrá nadie.</span></li>
+    <li data-alta="2026-12-27T13:54" data-min="3" data-para="minuto" data-forma="vinilo" data-con="sonido" data-busca="gafas vr realidad virtual quest música canción mp3 vinilo disco tocadiscos gato velocidad saltos"><a href="surco/">Surco</a> <span>Móntate en la aguja de un tocadiscos. El camino es la canción.</span></li>
   </ul></div>
   </div>
 </section>
@@ -233,6 +233,6 @@ footer a{text-underline-offset:4px}
 <script src="portada/lib/matter.min.js"></script>
 <script src="portada/formas.js"></script>
 <script src="frases.js"></script>
-<script src="portada/portada.js?v=3"></script>
+<script src="portada/portada.js?v=4"></script>
 </body>
 </html>
