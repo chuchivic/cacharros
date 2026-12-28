@@ -4,15 +4,17 @@ Visores HTML de la Gioconda de Leonardo da Vinci hecha con caracteres. Se abren 
 
 | Archivo | Qué es |
 |---------|--------|
-| `gioconda_color.html` | Visor a color, 200×180. Cada celda usa el carácter que mejor encaja con la forma del cuadro, sobre un fondo de color suave |
+| `gioconda_color.html` | Visor a color, 200×180. Cada celda usa el carácter que mejor encaja con la forma del cuadro |
 | `gioconda.html` | Visor mono 220×164, ámbar sobre negro |
 | `gioconda_110.html` | Visor mono de 110 columnas |
 | `gioconda_mano.html` | La mano pintada que respira (deforma las celdas del cuadro) |
-| `gioconda_anim.html` | Animación a color (bucle de 11 s): la mano sube al pecho y se acaricia en círculos mientras guiña un ojo y sonríe. Espacio = pausa, ← → = fotograma, `F`, `C`, `B` |
+| `gioconda_anim.html` | Animación a color (bucle de 11 s): la mano sube al pecho y se acaricia en círculos mientras guiña un ojo y sonríe. Espacio = pausa, ← → = fotograma, `F`, `C` |
 | `gioconda_dedo.html` | Animación a color (bucle de 12 s): levanta el brazo hacia el espectador, cierra el puño y saca el dedo corazón; luego lo recoge y baja el brazo. Mismas teclas que `gioconda_anim.html` |
 | `mona.jpg` | La obra original (Wikimedia Commons) |
 
-Teclas de `gioconda_color.html`: `F` pantalla completa, `C` cubrir todo / ver entero, `B` fondo (tenue / fuerte / solo texto).
+Teclas de `gioconda_color.html`: `F` pantalla completa, `C` cubrir todo / ver entero.
+
+Las tres versiones de la portada pintan las letras en un lienzo con `lienzo.js`, sin ninguna imagen detrás. Para que las sombras no se queden en negro, los glifos ralos se cambian por uno denso y el color se sube.
 
 ## Regenerar `gioconda_color.html`
 
@@ -29,7 +31,6 @@ Parámetros de `tools/gen.js` (entre paréntesis, el valor por defecto):
 | `--cols` (200) | columnas; las filas salen solas para que el cuadro quede 2:3 |
 | `--gamma` (0.62) | menor = más textura en las sombras (solo afecta a la forma) |
 | `--gk` (1.3) | brillo de la tinta respecto al color real |
-| `--bg` (0.45) | opacidad inicial del fondo de color |
 | `--dens` / `--dp` (0.6 / 1.35) | densidad máxima y curva de densidad de los glifos |
 | `--lc` / `--lcr` (1.4 / 7) | contraste local (detalle) y radio |
 | `--cgamma` / `--cwhite` / `--csat` (1 / 238 / 1) | tono del color: gamma, blanco de salida, saturación |
@@ -38,8 +39,8 @@ Parámetros de `tools/gen.js` (entre paréntesis, el valor por defecto):
 
 1. Se reescala la foto en luz lineal a una rejilla de celdas y, además, a 4×6 submuestras por celda.
 2. `tools/glyphs.json` guarda cuánta tinta tiene cada carácter ASCII en esa misma rejilla 4×6 (medido con `tools/glyphs.html` en Cascadia Mono 600). Para cada celda se elige el carácter cuya tinta se parece más a la forma del cuadro.
-3. El color de cada carácter es el de la foto; debajo va un JPEG pequeño con el mismo color como fondo.
-4. El visor mide la fuente real y ajusta el interlineado para que el cuadro salga siempre en 2:3.
+3. El color de cada carácter es el de la foto; no hay fondo.
+4. `lienzo.js` dibuja cada glifo una vez como máscara y copia sus píxeles en un lienzo de 200×180 celdas de 6×10, que sale en 2:3.
 
 Para volver a medir los glifos con otra fuente: abrir `tools/glyphs.html` en un navegador, copiar el JSON que escribe en pantalla a `tools/glyphs.json` (y cambiar la fuente en el visor para que coincida).
 

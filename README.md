@@ -262,10 +262,6 @@ Para más adelante, sin empezar. En las partidas que avanzan al deslizar hacia a
 - **Fluidez**: cuando te pide mover, coges la pieza y la mueves, y se queda todo parado hasta que empieza la animación de la jugada. Se siente raro. Hay que hacerlo más fluido.
 - **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
 
-### Pim, pam: en tablet se pierden botones
-
-En la tablet, algunos botones de [Pim, pam](pim-pam/) no se llegan a pulsar: el toque se pierde y no pasa nada. Pasa una vez que ha terminado la película. Sin arreglar todavía; hay que revisar el diseño de los botones en pantalla de tablet en `pim-pam/`.
-
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
