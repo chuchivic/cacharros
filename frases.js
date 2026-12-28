@@ -23,6 +23,7 @@ window.FRASES = {
   'gioconda-ascii': 'He visto a la Gioconda perder las formas. Yo no digo nada, pero mira.',
   tictac: 'He desmontado un reloj pieza a pieza. Si llego tarde, ya sabes por qué.',
   'mecanismo-maleta': 'Confidencial: así es por dentro el candado de tu maleta. La clave es 7-0-7.',
+  'ese-ruido': 'Son las tres de la mañana y algo ha sonado en la cocina. Ve tú, que yo ya sé filosofía.',
   eolipila: 'Alejandría, siglo I: un señor pone a girar el vapor y no le saca partido. Te entiendo, Herón.',
   'disipador-noctua': 'He desmontado un disipador sin que sobre ningún tornillo. Quiero un testigo.',
   ajedrez: 'Me han dejado dar el último golpe de una partida famosa. Me he venido muy arriba.',
