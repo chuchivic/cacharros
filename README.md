@@ -44,7 +44,6 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 | Demo | Qué es |
 |---|---|
-| [El recorrido entero](https://chuchivic.github.io/aprender-a-mirar/) | Un limón y una jarra, y cinco maneras de mirarlos, en orden. |
 | [¿De qué color es lo blanco?](https://chuchivic.github.io/aprender-a-mirar/blanco/) | Nueve luces, nueve pintores y un limón. Pintas al óleo y miras de qué color es una tela blanca. |
 | [Trazo](https://chuchivic.github.io/aprender-a-mirar/trazo/) | Cuatro siglos de dibujo en seis hojas originales. Prueba sus materiales y calca sus obras. |
 | [Sin línea](https://chuchivic.github.io/aprender-a-mirar/sin-linea/) | Mancha solo la sombra de una silueta, gírala y mira el volumen que le has puesto. |
