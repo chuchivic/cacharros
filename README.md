@@ -98,6 +98,7 @@ Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, si
 | [Doce campanadas](https://chuchivic.github.io/cacharros/doce-campanadas/) ([código](doce-campanadas/)) | Nochevieja en una silla de camping atada a un cohete de feria. Por las calles, un salón y la plaza llena: con cada campanada, un acelerón y una uva. En la última, el fuego artificial eres tú. |
 | [Susto](https://chuchivic.github.io/cacharros/susto/) ([código](susto/)) | Vas montado en un glóbulo rojo por las venas de alguien que acaba de ver a quien le gusta: el pulso pasa de 60 a 180 y no paran las curvas. Del brazo al corazón, los pulmones y la mejilla, que se pone colorada. |
 | [Enviado](https://chuchivic.github.io/cacharros/enviado/) ([código](enviado/)) | Eres un «ok» y te mandan de un móvil a otro: circuitos, tejados, fibra óptica, el fondo del mar y un satélite, en 92 milisegundos que duran minuto y medio. Y luego toca esperar a que te contesten. |
+| [Canica](https://chuchivic.github.io/cacharros/canica/) ([código](canica/)) | Vas sentado dentro de una canica, en lo alto de una estantería, y el gato te tira de un zarpazo. Rampas, un tubo de cartón, dos embudos, una escalera que es un xilófono y un salto por una casa cien veces más grande que tú, hasta debajo del sofá. |
 | [Faro](https://chuchivic.github.io/cacharros/faro/) ([código](faro/)) | La sala alta de un faro en mitad del mar, con temporal, mientras cae la noche. Se abre la ventana, se busca voz en la radio y se lee el cuaderno, sentado o de pie. |
 | [Surco](https://chuchivic.github.io/cacharros/surco/) ([código](surco/)) | Vas sentado en la aguja de un tocadiscos y el cañón que recorres es la canción que suena. Trae una, o pon la tuya, que no sale del navegador. |
 
@@ -224,8 +225,8 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 1. **Prueba en las gafas.** Hecha: vale cambiar de página.
 2. **La red.** Al terminar o salir de una, su portada enseña tres siguientes, también en pantalla normal. El enlace lleva `?sigue=calma` y la página que lo recibe destaca «Seguir». *Hecho cuando* se va de cualquiera a cualquiera con dos toques.
 3. **Los objetos, en dos.** Un módulo común, `virtual/siguiente.js`, en Viernes y Faro: una con final y otra sin él. *Hecho* y aprobado en las gafas (27 de diciembre de 2026), pidiendo sujetar el objeto un poco más.
-4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, ya entra con ellos, y también le faltan las gafas. En Parquesol el toque corto de B e Y sigue haciendo lo de antes, al soltar. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
-5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
+4. **En las ocho.** *Hecho* y probado con emulador (27 de diciembre de 2026); falta en las gafas. Enviado, la novena, y Canica, la décima, ya entran con ellos, y también les faltan las gafas. En Parquesol el toque corto de B e Y sigue haciendo lo de antes, al soltar. Cómo se añade una nueva y qué revisar: [`virtual/README.md`](virtual/README.md).
+5. **Con las manos.** Solo Faro, Parquesol, Surco y Canica piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
 
 ### Barrio: cuatro vecinos más, y un minijuego sutil

@@ -1,0 +1,30 @@
+@font-face { font-family: "Bagel Fat One"; src: url(vendor/fuentes/BagelFatOne.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Nunito Sans"; font-weight: 400; src: url(vendor/fuentes/NunitoSans-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Nunito Sans"; font-weight: 700; src: url(vendor/fuentes/NunitoSans-700.woff2) format("woff2"); font-display: swap; }
+:root { --siesta: #2a1a10; --miel: #f0b45a; --gato: #e8772a; --papel: #fff3e0; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--siesta); color: var(--papel); font: 1.05rem/1.5 "Nunito Sans", system-ui, sans-serif; }
+#vista { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; outline: none; touch-action: none; }
+.listo #vista { opacity: 1; } .dentro #vista { cursor: grab; } .dentro #vista:active { cursor: grabbing; }
+#portada { position: fixed; inset: 0; z-index: 1; overflow: hidden auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; padding: clamp(1.25rem, 4.5vw, 4rem); background: linear-gradient(90deg, #2a1a10f0, #2a1a10c0 34%, #2a1a1000 66%); }
+#portada > :first-child { margin-top: auto; }
+h1 { font: 400 clamp(4.6rem, 13vw, 10rem)/.86 "Bagel Fat One", "Nunito Sans", sans-serif; letter-spacing: -.015em; color: var(--miel); }
+.lema { max-width: 24ch; font-size: 1.5rem; line-height: 1.3; }
+.modos { display: flex; flex-wrap: wrap; gap: .9rem; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.modos button { width: 17.5rem; max-width: 100%; padding: .9rem 1.35rem 1.05rem; border-radius: 1.6rem; background: #4a2f1ce8; transition: transform .15s, background .15s; }
+.modos button:first-child { background: var(--gato); color: #2a1208; }
+.modos b { display: block; font: 400 1.75rem/1.2 "Bagel Fat One", sans-serif; } .modos span { display: block; line-height: 1.3; font-size: 1rem; }
+.modos button:hover:not(:disabled) { transform: rotate(-1deg) translateY(-3px); }
+button:disabled { opacity: .5; cursor: default; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#sin-gafas { text-decoration: underline; text-underline-offset: .25em; padding: .5rem 0; min-height: 44px; }
+.ayuda { max-width: 56ch; display: none; } [data-vr=si] .en-gafas, [data-vr=no] .en-pantalla, [data-vr=inseguro] :is(.en-pantalla, .inseguro) { display: block; }
+#aviso:empty { display: none; } #aviso { padding: .5rem .8rem; background: #4a1c10; border-radius: .6rem; }
+#mandos { position: fixed; z-index: 2; inset: max(.8rem, env(safe-area-inset-top)) .8rem auto; display: none; justify-content: space-between; pointer-events: none; } .dentro #mandos { display: flex; }
+#mandos button { pointer-events: auto; min-height: 44px; padding: .4rem 1.1rem; border-radius: 1.4rem; background: #2a1a10b8; } #suena[aria-pressed=false] { text-decoration: line-through; opacity: .75; }
+#fps { position: fixed; top: 4.2rem; right: .6rem; z-index: 5; padding: .5rem .7rem; background: #1a0f08d9; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+#aviso-js { position: fixed; inset: auto 1rem 1rem; }
+@media (max-width: 640px) { #portada { background: linear-gradient(0deg, #2a1a10f7, #2a1a10d0 52%, #2a1a1000 88%); } .lema { font-size: 1.3rem; } }
+@media (max-height: 520px) { h1 { font-size: 3rem; } .lema { max-width: none; font-size: 1.2rem; } main#portada { gap: .55rem; padding-top: 3.4rem !important; padding-bottom: .8rem; } .modos button { padding: .55rem 1.2rem .65rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
