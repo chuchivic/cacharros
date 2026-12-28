@@ -22,7 +22,7 @@ function cristal(T) { // bajo la oficina no hay cristal: al volcarse, su suelo q
 }
 
 const matCristal = () => material({
-  vert: /* glsl */`attribute vec3 aT; attribute vec2 aS; varying vec3 vW, vN, vT; varying vec2 vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vT = aT; vS = aS; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+  vert: /* glsl */`attribute vec3 aT; attribute vec2 aS; varying vec3 vW, vN, vT; varying vec2 vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vT = aT; vS = aS; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
   frag: /* glsl */`varying vec3 vW, vN, vT; varying vec2 vS;
     const float AN = 3.0, AL = float(${JUNTA}), HO = 4.2;
     void main(){
@@ -63,7 +63,7 @@ function casco(T) { // costados, vientre y remates
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 const matCasco = () => material({ side: THREE.DoubleSide,
-  vert: `attribute vec2 aS; varying vec3 vW, vN; varying vec2 vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vS = aS; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+  vert: `attribute vec2 aS; varying vec3 vW, vN; varying vec2 vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vS = aS; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
   frag: PARED + /* glsl */`varying vec3 vW, vN; varying vec2 vS; void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), b = vec3(0.90, 0.87, 0.80), c = pared(vS, b, n, v, 0.93); c = mix(c, vec3(0.90, 0.16, 0.06) * luz(n, 1.0), step(vS.y, 0.9)); if (n.y < -0.3) c *= 0.75; gl_FragColor = vec4(revela(bruma(c, cameraPosition, vW)), 1.0); }` });
 
 /** Una persona de juguete. brazos: 0 abajo, 1 arriba. */
@@ -121,6 +121,6 @@ export function torres() {
   const caja = new Obra(); for (const [y, g, k] of [[0.2, 0.1, 0xffffff], [0.61, -0.2, 0xffffff], [1.02, 0.3, 0xffffff]]) caja.blanda(0.86, 0.4, 0.62, 0.02, { en: [0, y, 0], giro: [0, g, 0], color: k }, 1).caja(0.3, 0.16, 0.64, { en: [0, y, 0], giro: [0, g, 0], color: 0x30383c });
   const tintes = [0xf2502e, 0xffc23d, 0x2a9aa8, 0xf6f2ea], pilas = serie(caja.geometria(), solido({ tinte: true }), MONTONES.map((q, i) => ({ m: marco(q.s, q.x, 0, q.giro), tinte: tintes[i % 4] }))); pilas.name = 'archivadores'; pilas.frustumCulled = false; G.add(pilas); const buenas = pilas.instanceMatrix.array.slice(), nada = new THREE.Matrix4().makeScale(0, 0, 0);
   pilas.userData = { quita: (k) => { pilas.setMatrixAt(k, nada); pilas.instanceMatrix.needsUpdate = true; }, repone: () => { pilas.instanceMatrix.array.set(buenas); pilas.instanceMatrix.needsUpdate = true; } };
-  const sitios = ARCOS.filter((_, i) => i % 2 === 0), let_ = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.2, 1), material({ propios: { tLetra: { value: letrero() } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', frag: 'uniform sampler2D tLetra; varying vec2 vU; varying vec3 vW; void main(){ vec3 c = texture2D(tLetra, vU).rgb; gl_FragColor = vec4(revela(bruma(c * c * 1.5, cameraPosition, vW)), 1.0); }' }), sitios.length); sitios.forEach((s, i) => let_.setMatrixAt(i, marco(s, 0, 4.98).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.27)))); let_.computeBoundingSphere(); let_.name = 'letreros'; G.add(let_);
+  const sitios = ARCOS.filter((_, i) => i % 2 === 0), let_ = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.2, 1), material({ propios: { tLetra: { value: letrero() } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * (viewMatrix * q); }', frag: 'uniform sampler2D tLetra; varying vec2 vU; varying vec3 vW; void main(){ vec3 c = texture2D(tLetra, vU).rgb; gl_FragColor = vec4(revela(bruma(c * c * 1.5, cameraPosition, vW)), 1.0); }' }), sitios.length); sitios.forEach((s, i) => let_.setMatrixAt(i, marco(s, 0, 4.98).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.27)))); let_.computeBoundingSphere(); let_.name = 'letreros'; G.add(let_);
   return { grupo: G, pilas, dentro };
 }

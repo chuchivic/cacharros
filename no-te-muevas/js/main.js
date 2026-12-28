@@ -39,7 +39,7 @@ async function arranca() {
   function mundo(dt) {
     t += dt; U.uT.value = t; if (jugando) viaje.actualiza(dt, mueve); pon(); const mar = enMar(viaje.s); if (mar && viaje.v > 60) { tEst += dt * 60; while (tEst > 1) { tEst--; vuelo.estela(viaje.v, t - Math.random() * dt, 2); } } vuelo.actualiza(dt, t, viaje.v); return mar;
   }
-  const sig = new Siguiente({ yo: 'no-te-muevas', padre: jugador.montura, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  const sig = new Siguiente({ yo: 'no-te-muevas', padre: jugador.montura, renderer, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const vista = { portada: true }; function pinta() {
     if (vista.portada && !renderer.xr.isPresenting) { // el sillón, visto desde fuera, sobre el Atlántico
       const s = sitio(41.4) + (t * 26) % 1400, k = Math.min(1, camara.aspect / 1.5); viaje.s = s; viaje.v = 60; viaje.dentro = 0; pon(); U.uVel.value = 40; jugador.rig.position.set(0, 0, 0); camara.position.set(-2.7 - 0.25 * Math.sin(t * 0.3), 1.75, 2.9 + (1 - k) * 1.5); camara.lookAt(-0.55 * k - 0.2, 1.25 - (1 - k) * 1.6, -4); jugador.montura.updateMatrixWorld(true);
@@ -48,7 +48,7 @@ async function arranca() {
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.fov = camara.aspect < 1 ? 88 : 78; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.velo.hacia(0, 1);
   let gat = false; renderer.setAnimationLoop((ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000);
-    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, MODO[viaje.modo].vineta * suave(8, 60, viaje.v)); mueve = renderer.xr.isPresenting ? quietud.mide(real, jugador, manos) : escritorio.mueve(real);
+    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, Math.max(MODO[viaje.modo].vineta, sig.tira) * suave(8, 60, viaje.v)); mueve = renderer.xr.isPresenting ? quietud.mide(real, jugador, manos) : escritorio.mueve(real);
     if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.fase === 'vuelta' && viaje.parado > 3) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMandos(manos), jugador.cabeza, jugador.frente); }
     dt = sig.frena(real, renderer.xr.isPresenting); const elige = sig.abierto && !sig.fin; if (sig.abierto) { quietud.olvida(); mueve = 0; } // alargar la mano para elegir no frena el mundo
     const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; if (jugador.pendiente > 0) { quietud.olvida(); pinta(); return; } const mar = mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x, mar)); pinta(); medidor?.cuadro(ms, performance.now() - c0);

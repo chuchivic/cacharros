@@ -50,9 +50,9 @@ function letrero(ancho, lineas) { // [texto, px, peso]
 const CERCA = 0.15, LLENA = 1.3, PIDE = 1, SOLO = 14; // m a los que se llega; s con el objeto en la mano; s de botón o de muñeca; s sin hacer caso, y se van
 export class Siguiente {
   /** yo: la carpeta. padre: de dónde cuelgan. alIr(): funde la vista; al acabar se cambia de página. lleva(): el ritmo elegido. vibra(id, f, ms). cabe(p): mete el sitio dentro de la sala. */
-  constructor({ yo, padre, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1, sonido = null }) {
+  constructor({ yo, padre, renderer = null, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1, sonido = null }) {
     this.son = sonido; this.marcha = 1;
-    Object.assign(this, { yo, padre, alIr, lleva, vibra, cabe }); uLuz.value = luz; this.abierto = false; this.a = 0; this.yendo = false; this.manos = new Map(); this.solo = 0; this.t = 0; this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
+    Object.assign(this, { yo, padre, renderer, alIr, lleva, vibra, cabe }); uLuz.value = luz; this.abierto = false; this.a = 0; this.yendo = false; this.manos = new Map(); this.solo = 0; this.t = 0; this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
     this.grupo = new THREE.Group(); this.grupo.name = 'siguiente'; this.grupo.visible = false; padre.add(this.grupo); const mat = materia(), vistas = new Set(lee(ABIERTOS, []));
     const van = Object.entries(DEMOS).filter(([id]) => id !== yo).sort((a, b) => vistas.has(a[0]) - vistas.has(b[0])); // primero, las que no se han abierto
     if (!DEMOS[yo]?.tranquila && !van.slice(0, 3).some(([, d]) => d.tranquila)) { const i = van.findIndex(([, d]) => d.tranquila); if (i >= 3) van.splice(2, 0, ...van.splice(i, 1)); } // tras una rápida, siempre hay una tranquila a la vista
@@ -73,9 +73,13 @@ export class Siguiente {
     const v = this.todas.slice(this.pagina * 3, this.pagina * 3 + 3); v.forEach((c, i) => { c.G.visible = true; c.G.position.set((i - (v.length - 1) / 2) * 0.27, 0, 0); if (this.abierto) this.#descarga(c.id); });
     this.cosas = [...v]; if (this.mas) { this.mas.G.visible = true; this.mas.G.position.set(0, -0.23, 0.04); this.cosas.push(this.mas); }
   }
-  /** Frena el viaje mientras se elige a medias. Devuelve cuánto avanza el tiempo en este fotograma. */
+  /** ¿Está delante el menú de las gafas? La página se sigue dibujando detrás, sin manos: el viaje espera. */
+  get tapada() { return this.renderer?.xr.getSession()?.visibilityState === 'visible-blurred'; }
+  /** 1 mientras el viaje frena o arranca: la vista se cierra, que ese tirón es lo que marea. */
+  get tira() { return this.marcha > 0 && this.marcha < 1 ? 1 : 0; }
+  /** Frena el viaje mientras se elige a medias o está el menú de las gafas. Devuelve cuánto avanza el tiempo en este fotograma. */
   frena(real, enVR) {
-    const para = enVR && this.abierto && !this.fin, antes = this.marcha; this.marcha = acota(this.marcha + (para ? -real : real) / 1.6);
+    const para = enVR && (this.tapada || (this.abierto && !this.fin)), antes = this.marcha; this.marcha = acota(this.marcha + (para ? -real : real) / 1.6);
     if (this.marcha !== antes && this.son && !this.yendo) this.#volumen(); const k = this.marcha; return real * k * k * (3 - 2 * k);
   }
   #volumen() { const [g, base] = this.son?.() ?? []; if (g) g.value = base * this.marcha; }

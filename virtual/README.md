@@ -16,6 +16,8 @@
    - `new Siguiente({ yo, padre, vibra, alIr, lleva, sonido })`; `padre` es lo que viaja con quien mira.
    - En cada fotograma, con las gafas puestas: `saca({ …, fin: true })` si ha acabado y `actualiza(dt, manos, cabeza, frente)`. Las manos se dan con `aMandos` o `deMano`.
    - Mientras `sig.abierto && !sig.fin`, el viaje se para (`frena`, o lo que pare su reloj) y lo que hagan las manos no cuenta para nada más.
+   - Pásale `renderer`: con el menú de las gafas delante (`sig.tapada`), el viaje también espera. Mientras frena o arranca (`sig.tira`), cierra la vista con la viñeta aunque el modo no la lleve.
+   - En los sombreadores, `projectionMatrix * (viewMatrix * p)`, con ese paréntesis: sin él, lejos del origen se pierde precisión y lo que está muy junto parpadea.
    - El gatillo no repite si `sig.suyo(manos)`. `guarda(true)` al repetir y al salir.
    - Al cargar: `await viene(yo)`; si devuelve algo, entrar en las gafas, y si falla, `botonSeguir`.
 

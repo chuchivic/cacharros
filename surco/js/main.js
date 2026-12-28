@@ -36,7 +36,7 @@ async function arranca() {
   }
   prepara('gas');
 
-  const sig = new Siguiente({ yo: 'surco', padre: jugador.montura, lleva: () => (surco === disco.S.calma ? 'calma' : 'tope'), vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 1], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  const sig = new Siguiente({ yo: 'surco', padre: jugador.montura, renderer, lleva: () => (surco === disco.S.calma ? 'calma' : 'tope'), vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 1], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const aMano = () => manos.lados.flatMap((L) => { if (!L.viva) return []; if (!L.fuente.hand) return aMandos({ lados: [L] }); const otra = manos.lados.find((o) => o !== L && o.viva && o.fuente.hand), m = deMano(L.fuente.handedness, L.dedos, otra?.dedos, camara); return m ? [m] : []; });
 
   function mundo(dt, T) {
@@ -60,11 +60,11 @@ async function arranca() {
   const adelanto = () => (renderer.xr.isPresenting ? 0.024 : 0.012) + desfase;
   const cuadro = (ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), dt = Math.min(0.05, ms / 1000);
-    manos.actualiza(); jugador.actualiza(dt, manos, surco.modo.viñeta * suave(9, 24, viaje.rapidez)); if (renderer.xr.isPresenting) cuerpo(jugador, manos, pide, surco, viaje.p.s); else escritorio.pide(dt, pide); if (!jugando) pide.freno = 0;
+    manos.actualiza(); jugador.actualiza(dt, manos, Math.max(surco.modo.viñeta, renderer.xr.isPresenting && sonido?.parado ? 1 : 0) * suave(9, 24, viaje.rapidez)); if (renderer.xr.isPresenting) cuerpo(jugador, manos, pide, surco, viaje.p.s); else escritorio.pide(dt, pide); if (!jugando) pide.freno = 0;
     if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.acabado) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(dt, aMano(), jugador.cabeza, jugador.frente); }
-    const elige = renderer.xr.isPresenting && sig.abierto && !sig.fin; if (elige) pide.gira = pide.freno = pide.lado = pide.prisa = 0;
+    const elige = renderer.xr.isPresenting && (sig.tapada || (sig.abierto && !sig.fin)); if (elige) pide.gira = pide.freno = pide.lado = pide.prisa = 0;
     const g = manos.aprieta(); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; // sólo al apretar: quien llega al final acelerando tiene que soltar primero
-    if (jugando && sonido?.listo) { if (jugador.pendiente > 0) { pinta(); return; } if (!sonido.gira) { sonido.gira = true; sonido.parado = false; sonido.anda(true); } if (sonido.parado !== elige) { sonido.parado = elige; sonido.anda(!elige); } /* mientras se elige, el disco se para */ const T = sonido.reloj.actualiza(Math.min(0.5, ms / 1000), c0, adelanto()); sonido.freno(viaje.vuelo || !viaje.tocado ? 0 : pide.freno); sonido.acelera(pide.freno > 0.01 ? 0 : pide.prisa); mundo(dt, T); sonido.actualiza(viaje.rapidez, viaje.vuelo ? 1 : 0, roza, pide.lado); }
+    if (jugando && sonido?.listo) { if (jugador.pendiente > 0) { pinta(); return; } if (!sonido.gira) { sonido.gira = true; sonido.parado = false; sonido.anda(true); } if (sonido.parado !== elige) { sonido.parado = elige; sonido.anda(!elige); } /* mientras se elige, o con el menú de las gafas, el disco se para */ const T = sonido.reloj.actualiza(Math.min(0.5, ms / 1000), c0, adelanto()); sonido.freno(viaje.vuelo || !viaje.tocado ? 0 : pide.freno); sonido.acelera(pide.freno > 0.01 ? 0 : pide.prisa); mundo(dt, T); sonido.actualiza(viaje.rapidez, viaje.vuelo ? 1 : 0, roza, pide.lado); }
     else if (vista.portada) { Tp += dt * 0.25; if (Tp > 28) Tp = 24; mundo(dt, Tp); }
     pinta(); medidor?.cuadro(ms, performance.now() - c0);
   };

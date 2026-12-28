@@ -55,7 +55,7 @@ export function solido({ tinte = false, antes = '', cabeza = '', brillo = 0, ray
         #ifdef USE_INSTANCING
           q = instanceMatrix * q; n = mat3(instanceMatrix) * n;
         #endif
-        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * q; }`,
+        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * (viewMatrix * q); }`,
     frag: /* glsl */`varying vec3 vN, vW; varying vec4 vC; uniform float uRayos;
       void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 c = vC.rgb * alumbra(n) + vC.rgb * vC.a * 2.2;
         ${brillo ? `vec3 v = normalize(vW - cameraPosition), r = reflect(v, n); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 5.0); c += (mix(uReb, uAmb, r.y * 0.5 + 0.5) * fr + uSolC * pow(max(dot(r, uSol), 0.0), 60.0)) * float(${brillo});` : ''}
@@ -65,7 +65,7 @@ export function solido({ tinte = false, antes = '', cabeza = '', brillo = 0, ray
 /** Lo que se ve al trasluz: tiñe lo que tiene detrás, más cuanto más de canto. Se multiplica, así que no hay que ordenar nada. */
 export function trasluz(fondo = 0.45) {
   return material({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.MultiplyBlending, premultipliedAlpha: true,
-    vert: 'attribute vec4 aCol; varying vec3 vN, vW; varying vec4 vC; void main(){ vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; vN = mat3(modelMatrix) * normal; vC = aCol; gl_Position = projectionMatrix * viewMatrix * q; }',
+    vert: 'attribute vec4 aCol; varying vec3 vN, vW; varying vec4 vC; void main(){ vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; vN = mat3(modelMatrix) * normal; vC = aCol; gl_Position = projectionMatrix * (viewMatrix * q); }',
     frag: `varying vec3 vN, vW; varying vec4 vC; void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vW - cameraPosition))); gl_FragColor = vec4(mix(vec3(1.0), pow(vC.rgb, vec3(0.4545)), min(1.0, ${fondo.toFixed(2)} + vC.a + ${(1 - fondo).toFixed(2)} * f * f)), 1.0); }` });
 }
 
@@ -111,7 +111,7 @@ export class Letreros {
   malla(nombre, luz) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); g.setIndex(this.I); this.L.t.needsUpdate = true; const m = new THREE.Mesh(g, cartel(this.L.t, luz)); m.name = nombre; return m; }
 }
 /** Imagen sin luz pero con la bruma del sitio. calado: lo transparente no se pinta. */
-export function cartel(tex, luz, calado = false) { return material({ luz, propios: { tImg: { value: tex } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', frag: `uniform sampler2D tImg; varying vec2 vU; varying vec3 vW; void main(){ vec4 c = texture2D(tImg, vU); ${calado ? 'if (c.a < 0.5) discard;' : ''} gl_FragColor = vec4(mix(revela(uNie.rgb), c.rgb, exp(-length(vW - cameraPosition) * uNie.w * 0.6)) * (1.0 - uNegro), 1.0); }` }); }
+export function cartel(tex, luz, calado = false) { return material({ luz, propios: { tImg: { value: tex } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * (viewMatrix * q); }', frag: `uniform sampler2D tImg; varying vec2 vU; varying vec3 vW; void main(){ vec4 c = texture2D(tImg, vU); ${calado ? 'if (c.a < 0.5) discard;' : ''} gl_FragColor = vec4(mix(revela(uNie.rgb), c.rgb, exp(-length(vW - cameraPosition) * uNie.w * 0.6)) * (1.0 - uNegro), 1.0); }` }); }
 /** Rótulo sencillo: fondo, texto grande y, si acaso, una línea pequeña debajo. */
 export const rotulo = (fondo, tinta, grande, chico) => (x, w, h) => { x.fillStyle = fondo; x.fillRect(0, 0, w, h); x.fillStyle = tinta; const cabe = (t, p) => { x.font = letra(700, p); const a = x.measureText(t).width; if (a > w * 0.9) x.font = letra(700, p * w * 0.9 / a); }; cabe(grande, h * (chico ? 0.52 : 0.68)); x.fillText(grande, w / 2, h * (chico ? 0.38 : 0.53)); if (chico) { cabe(chico, h * 0.27); x.fillText(chico, w / 2, h * 0.78); } };
 /** La nube de tu aerolínea, centrada en (a, b). */

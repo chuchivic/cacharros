@@ -35,7 +35,7 @@ export function solido({ tinte = false, antes = '', cabeza = '', luzDe = '', cab
         #ifdef USE_INSTANCING
           q = instanceMatrix * q; n = mat3(instanceMatrix) * n;
         #endif
-        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * q; }`,
+        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * (viewMatrix * q); }`,
     frag: /* glsl */`varying vec3 vN, vW, vL; varying vec4 vC; ${cabezaF}
       void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float sol = 1.0, amb = 1.0; vec3 suma = vec3(0.0); ${luzDe}
         vec3 c = vC.rgb * (SOLC * max(dot(n, uSol), 0.0) * sol + mix(REB, AMB, n.y * 0.5 + 0.5) * amb + suma) + vC.rgb * vC.a * 2.2;

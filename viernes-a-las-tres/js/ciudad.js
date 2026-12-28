@@ -41,7 +41,7 @@ export function ciudad() {
   g.setAttribute('aTinte', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('aMed', new THREE.InstancedBufferAttribute(D, 3));
   M.material = material({
     vert: /* glsl */`attribute vec4 aTinte; attribute vec3 aMed; varying vec3 vW, vL; flat varying vec3 vN, vMed; flat varying vec4 vC;
-      void main(){ vec4 q = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = q.xyz; vL = position * aMed; vMed = aMed; vN = normal; vC = aTinte; gl_Position = projectionMatrix * viewMatrix * q; }`,
+      void main(){ vec4 q = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = q.xyz; vL = position * aMed; vMed = aMed; vN = normal; vC = aTinte; gl_Position = projectionMatrix * (viewMatrix * q); }`,
     frag: PARED + /* glsl */`varying vec3 vW, vL; flat varying vec3 vN, vMed; flat varying vec4 vC;
       void main(){ vec3 n = vN, v = normalize(vW - cameraPosition), c;
         if (n.y > 0.5) { vec2 q = vL.xz, m = vMed.xz * 0.5 - abs(q); float borde = min(m.x, m.y), a = fwidth(q.x) + fwidth(q.y); vec3 suelo = mix(vC.rgb, vec3(0.62, 0.55, 0.48), 0.55);
@@ -58,7 +58,7 @@ export function ciudad() {
 export function suelo() {
   const g = new THREE.PlaneGeometry(26000, 26000, 32, 32).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, material({ // en trozos: con dos triángulos enormes, a ras de agua se pierde precisión y el mar puede tapar lo que tienes delante
     propios: { uCosta: { value: COSTA } },
-    vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+    vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
     frag: GLSL_MAR + /* glsl */`varying vec3 vW; uniform float uCosta;
       void main(){ vec3 v = vW - cameraPosition; float l = length(v); v /= l; vec2 p = vW.xz; float d = -p.y, o = uCosta + 26.0 * (texture2D(tRuido, vec2(p.x * 0.0006, 0.31)).r - 0.5) * 4.0, e = d - o; vec3 c;
         if (e > 0.0) c = mar(vW, v, l, e);

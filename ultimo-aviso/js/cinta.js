@@ -12,7 +12,7 @@ export function tira(s0, s1, ancho, mat, nombre) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 3)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = nombre; m.renderOrder = 10; return m;
 }
 const superficie = (luz, frag) => material({ luz, side: THREE.DoubleSide,
-  vert: 'attribute vec3 aS; varying vec3 vW, vN, vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vS = aS; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+  vert: 'attribute vec3 aS; varying vec3 vW, vN, vS; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normal; vS = aS; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }',
   frag: /* glsl */`varying vec3 vW, vN, vS; void main(){ vec3 c; float s = vS.x, x = vS.y, w = vS.z; ${frag}
     c *= alumbra(normalize(vN)); vec3 q = vW - uJugador; q.y *= 0.35; c *= 1.0 - 0.55 * smoothstep(0.85, 0.2, length(q)); // sombra del carrito
     gl_FragColor = vec4(revela(bruma(c, cameraPosition, vW)), 1.0); }` });

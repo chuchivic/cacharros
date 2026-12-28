@@ -48,7 +48,7 @@ async function arranca() {
   function mundo(dt) {
     t += dt; U.uT.value = t; if (jugando) viaje.actualiza(dt, pide); while (iG < GATOS.length && GATOS[iG][0] < viaje.tau + 0.8) { const g = GATOS[iG++]; if (viaje.tau - g[0] < 1) suena((s) => s.gato(Math.sign(g[1]) * 0.7)); } pon(dt);
   }
-  const sig = new Siguiente({ yo: 'enviado', padre: jugador.montura, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
+  const sig = new Siguiente({ yo: 'enviado', padre: jugador.montura, renderer, lleva: () => viaje.modo, vibra: vibraMandos(manos), sonido: () => [sonido?.sale.gain, 0.85], alIr: () => { jugador.velo.hacia(1, 0.5); sonido?.sale.gain.setTargetAtTime(0, sonido.ctx.currentTime, 0.12); return new Promise((r) => setTimeout(r, 550)); } });
   const vista = { portada: true }; function pinta() {
     if (vista.portada && !renderer.xr.isPresenting) { // tu bocadillo, visto desde fuera, en mitad de la fibra
       viaje.fase = 'anda'; viaje.tau = 29.6 + (t * 0.22) % 3.0; viaje.s = sitio(viaje.tau); viaje.v = 60; viaje.x = 0; viaje.y = 0; viaje.actualiza(0, 0); pon(1 / 60); U.uVel.value = 50; const k = Math.min(1, camara.aspect / 1.5); jugador.rig.position.set(0, 0, 0); camara.position.set(-3.0 - 0.3 * Math.sin(t * 0.3), 2.5, 4.3 + (1 - k) * 3); camara.lookAt(-1.9 * k, 1.2 - (1 - k) * 2.2, -3); jugador.montura.updateMatrixWorld(true);
@@ -57,7 +57,7 @@ async function arranca() {
   const encaja = () => { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.fov = camara.aspect < 1 ? 88 : 78; camara.updateProjectionMatrix(); }; addEventListener('resize', encaja); encaja(); jugador.velo.hacia(0, 1);
   let gat = false; const bucle = (ahora) => {
     const ms = ant ? ahora - ant : 14; ant = ahora; const c0 = performance.now(), real = Math.min(0.05, ms / 1000);
-    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, viaje.fase === 'anda' ? MODO[viaje.modo].vineta * suave(4, 24, viaje.v) : 0); pide = renderer.xr.isPresenting ? inclina(jugador, manos) : escritorio.lado(real);
+    let dt = real; manos.actualiza(); jugador.actualiza(real, manos, viaje.fase === 'anda' ? Math.max(MODO[viaje.modo].vineta, sig.tira) * suave(4, 24, viaje.v) : 0); pide = renderer.xr.isPresenting ? inclina(jugador, manos) : escritorio.lado(real);
     if (renderer.xr.isPresenting && jugando && jugador.pendiente <= 0) { if (viaje.listo) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true }); sig.actualiza(real, aMandos(manos), jugador.cabeza, jugador.frente); }
     dt = sig.frena(real, renderer.xr.isPresenting); const elige = sig.abierto && !sig.fin; if (elige) pide = 0; // echarse a coger un objeto no elige camino
     const g = manos.boton(0); if (g && !gat && renderer.xr.isPresenting && !elige && !sig.suyo(manos)) accion(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } if (vista.portada) { t += dt; U.uT.value = t; } else mundo(dt); suena((s) => s.actualiza(dt, viaje, jugador.frente.x, mensajes.audioCerca)); pinta(); medidor?.cuadro(ms, performance.now() - c0);
