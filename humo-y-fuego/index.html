@@ -6,7 +6,7 @@
 <meta name="description" content="Sopla la hoguera con el dedo.">
 <meta name="theme-color" content="#0b0807">
 <title>Humo y fuego</title>
-<meta name="claude:search" content="Simulador de fuego y humo en el navegador con dinámica de fluidos 2D: llamas que suben por flotabilidad, remolinos de humo, viento y obstáculos. Escenas de hoguera, vela, chimenea, explosión con hongo, dos fuegos y cerilla. Puedes soplar, encender fuego o dibujar paredes con el dedo o el ratón. Aspecto nocturno con brasas rojas y humo gris.">
+<meta name="claude:search" content="Simulador de fuego y humo en el navegador con dinámica de fluidos 2D: llamas que suben por flotabilidad, remolinos de humo, viento y obstáculos. Escenas de hoguera, vela, chimenea, explosión con hongo, dos fuegos y cerilla. Soplas con el dedo o el ratón, te llevas la llama a otro sitio, mueves un caldero colgado o dibujas paredes. Aspecto nocturno con brasas rojas y humo gris.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -18,70 +18,42 @@ button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
-header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
-h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
-#stats{margin-top:6px;color:var(--mute);font-size:14px}
-#stats b{color:var(--sup);font-weight:500}
-#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
-aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
-aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
-.chips button:hover,.row button:hover{filter:brightness(1.15)}
-.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.info{margin:8px 0 0;color:var(--mute);font-size:14px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
-.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
-.row{display:flex;gap:6px}
-.row button{flex:1}
-.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
-label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
-label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
-label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
-label.tg input{width:20px;height:20px;accent-color:var(--acc)}
-select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
+header{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));pointer-events:none;max-width:min(620px,calc(100vw - 150px));z-index:2}
+h1{margin:0;font:700 clamp(23px,3.6vw,38px)/1.08 Sora,sans-serif}
+#hint{margin:8px 0 0;font:400 clamp(17px,2vw,21px)/1.3 Sora,sans-serif;text-wrap:balance;transition:opacity .5s}
+#hint.used{opacity:0}
+@media (max-height:500px) and (min-aspect-ratio:1/1){header{max-width:250px}#hint{font-size:15px}}
+button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:4px 14px;cursor:pointer}
+button:hover{filter:brightness(1.15)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+#toggle{position:fixed;z-index:4;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+/* lo que sale cuando ya ha caído */
+#fin{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+#fin[hidden],body:has(#panel:not([hidden])) #fin{display:none}
+#fin button{white-space:nowrap}
+/* los ajustes, plegados tras su botón */
+#panel{position:fixed;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:320px;max-width:calc(100vw - 28px);max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px}
+#panel[hidden]{display:none}
+#panel h2{margin:0 0 7px;font-size:14px;font-weight:500;color:var(--mute)}
+#panel button{background:var(--btn)}
+.chips,.row{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:1 1 auto}
+.row button{flex:1 1 auto;padding:4px 10px}
+#panel button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px}
+label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:32px;margin:0}
+label.tg{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
 .note{margin:0;color:var(--mute);font-size:13px}
 kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-.row .toggle,.short{display:none}
+@media (hover:none){.keys{display:none}}
 button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* móvil: vertical (hoja inferior) y horizontal (columna lateral estrecha) */
-@media (max-width:760px),(max-height:500px){
-  aside{padding:10px;gap:8px;overscroll-behavior:contain}
-  aside h2,.info,#info,.long,.keys{display:none}
-  aside.closed>:not(.keep){display:none!important}
-  aside>section:not(.keep) h2{display:block}
-  .row .toggle{display:block}
-  .short{display:inline}
-  .row button,.chips button,.seg button{min-height:44px;padding:4px 8px;font-size:14px}
-  .row button{flex:1 1 auto;white-space:nowrap}
-  .chips button{flex:1 0 auto;padding:4px 11px}
-  label.rng input{height:34px}
-  label.tg{min-height:44px}
-  header{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:none}
-  h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px;white-space:nowrap}
-  #hint{top:calc(66px + env(safe-area-inset-top));bottom:auto;left:calc(14px + env(safe-area-inset-left));right:14px;max-width:none;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;transition:opacity .4s}
-  #hint.used{opacity:0}
-}
-@media (max-width:760px) and (min-height:501px),(max-width:559px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;max-height:58dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-  #scenes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 22px 0 10px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-  #scenes::-webkit-scrollbar{display:none}
-}
-@media (max-height:500px) and (min-width:560px){
-  aside{top:8px;bottom:8px;right:calc(8px + env(safe-area-inset-right));width:232px}
-  .row{display:grid;grid-template-columns:1fr 1fr}
-  .row button,.chips button,.seg button{min-height:40px}
-  .seg button{font-size:13px;padding:4px 2px}
-  .chips button{padding:4px 8px}
-  #hint{right:calc(256px + env(safe-area-inset-right));font-size:13px;line-height:1.3}
-}
-
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
+.info{margin:8px 0 0;color:var(--mute);font-size:14px}
 </style>
 <link rel="stylesheet" href="../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
@@ -91,39 +63,34 @@ body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-
 <div id="stage"></div>
 <header>
   <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Humo y fuego</h1>
-  <div id="stats">&nbsp;</div>
+  <p id="hint"></p>
 </header>
-<p id="hint"></p>
-<aside id="panel">
-  <section class="keep">
-    <h2>Al arrastrar</h2>
-    <div class="seg" id="modes">
-      <button data-m="blow">Soplar</button>
-      <button data-m="fire">Encender</button>
-      <button data-m="wall">Obstáculo</button>
-    </div>
+<p class="oculto" role="status" id="dice"></p>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+<div id="fin" hidden><button id="again" class="main"></button><button id="next"></button></div>
+<aside id="panel" aria-label="Ajustes" hidden>
+  <section>
+    <h2>Qué arde</h2>
+    <div class="chips" id="scenes"></div>
   </section>
-  <section class="keep">
-    <h2>Escena</h2>
-    <div class="chips keepline" id="scenes"></div>
-  </section>
-  <div class="row keep">
-    <button id="pause" class="main">Pausa</button>
-    <button id="reset">Reiniciar</button>
-    <button id="erase" aria-label="Borrar paredes">Borrar<span class="long"> paredes</span></button>
-    <button id="toggle" class="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+  <div class="row">
+    <button id="reset">Empezar otra vez</button>
+    <button id="pause">Pausa</button>
   </div>
-  <section style="display:grid;gap:8px">
+  <section>
     <label class="rng">Viento lateral <output id="windO"></output><input id="wind" type="range" min="-1" max="1" step="0.05" value="0"></label>
     <label class="rng">Flotabilidad <output id="buoyO"></output><input id="buoy" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label class="rng">Remolinos <output id="vortO"></output><input id="vort" type="range" min="0" max="2.5" step="0.05" value="1"></label>
     <label class="rng">Enfriamiento <output id="coolO"></output><input id="cool" type="range" min="0.3" max="3" step="0.05" value="1"></label>
   </section>
-  <section style="display:grid;gap:2px">
+  <section>
+    <label class="tg"><input type="checkbox" id="pot" checked> Caldero</label>
+    <label class="tg"><input type="checkbox" id="wall"> Dibujar paredes al arrastrar</label>
     <label class="tg"><input type="checkbox" id="glow" checked> Resplandor de las llamas</label>
+    <div class="row"><button id="erase" hidden>Borrar las paredes</button></div>
   </section>
   <section>
-    <h2>Calidad (resolución de la rejilla)</h2>
+    <h2>Calidad</h2>
     <select id="quality">
       <option value="auto">Automática</option>
       <option value="120">Baja</option>
@@ -132,37 +99,23 @@ body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-
     </select>
   </section>
   <p class="note">El aire se simula como un fluido incompresible (método de fluidos estables de Jos Stam). El aire caliente sube, el humo pesa un poco, y al enfriarse la llama se convierte en humo. Los remolinos se refuerzan con confinamiento de vorticidad.</p>
-  <p class="note keys">Teclado: <kbd>Espacio</kbd> pausa · <kbd>R</kbd> reinicia · <kbd>1</kbd>–<kbd>6</kbd> escenas · en modo Obstáculo, clic derecho borra.</p>
+  <p class="note keys"><kbd>←</kbd> <kbd>→</kbd> soplan, <kbd>1</kbd> a <kbd>6</kbd> cambian lo que arde, <kbd>R</kbd> empieza otra vez y <kbd>Espacio</kbd> pausa. Al dibujar paredes, el botón derecho borra.</p>
 </aside>
 
+<script src="../amago.js"></script>
 <script>// ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
 const Shell = {
-  sheet: matchMedia('(max-width:760px) and (min-height:501px),(max-width:559px)'), // mismo corte que en el CSS
-  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
-  layout(onResize, opts = {}) {
-    const stage = $('stage'), panel = $('panel');
-    const fit = () => {
-      const W = innerWidth, H = innerHeight, sheet = Shell.sheet.matches, open = !panel.classList.contains('closed');
-      let r = panel.getBoundingClientRect(), shift = 0;
-      if (sheet && open) { // el lienzo conserva su tamaño al abrir los ajustes: así la simulación no se reinicia
-        const top = r.top, sc = panel.scrollTop;
-        panel.classList.add('closed'); r = panel.getBoundingClientRect(); panel.classList.remove('closed'); panel.scrollTop = sc;
-        if (opts.shift) shift = r.top - top;
-      }
-      stage.style.right = sheet ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = sheet ? Math.max(0, H - r.top - 18) + 'px' : '0px'; // asoma bajo las esquinas redondeadas
-      stage.style.transform = shift ? `translateY(${-shift}px)` : '';
-      onResize(stage.clientWidth, stage.clientHeight);
-    };
+  // el lienzo ocupa toda la pantalla; los ajustes se abren encima
+  layout(onResize) {
+    const stage = $('stage'), tg = $('toggle'), panel = $('panel');
+    const fit = () => onResize(stage.clientWidth, stage.clientHeight);
+    const abre = si => { panel.hidden = !si; tg.setAttribute('aria-expanded', si); tg.textContent = si ? 'Cerrar' : 'Ajustes'; };
     addEventListener('resize', fit);
-    new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Cerrar'];
-    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
-    panel.classList.add('closed');
+    tg.addEventListener('click', () => abre(panel.hidden));
+    addEventListener('keydown', e => { if (e.key == 'Escape' && !panel.hidden) { abre(false); tg.focus(); } });
+    stage.addEventListener('pointerdown', () => abre(false));
     fit();
-    setTimeout(() => document.querySelector('#scenes [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }), 50);
-    return fit;
   },
   // grupo de botones con uno pulsado
   pick(id, attr, value, onPick) {
@@ -170,7 +123,6 @@ const Shell = {
     const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
     set(value);
-    box.addEventListener('click', e => e.target.closest('button')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
     return set;
   },
   range(id, fmt, on) {
@@ -180,11 +132,6 @@ const Shell = {
     return v => { inp.value = v; f(); };
   },
   check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
-  fps(text) {
-    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
-    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
-    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
-  },
   snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
   start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
   dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
@@ -227,7 +174,7 @@ class Fire {
     const { nx, ny, T, D, v, u, solid, noise } = this;
     for (const e of this.emitters) {
       let k = e.k ?? 1;
-      if (e.decay) { k = Math.max(0, 1 - this.t / e.decay); k = k * k; if (k <= 0) continue; }
+      if (e.decay) { k = Math.max(0, 1 - (this.t - (e.t0 || 0)) / e.decay); k = k * k; if (k <= 0) continue; }
       const i0 = Math.max(1, Math.round((e.x - e.w / 2) * nx)), i1 = Math.min(nx - 2, Math.round((e.x + e.w / 2) * nx));
       const j0 = Math.max(1, Math.round((e.y - e.h) * ny)), j1 = Math.min(ny - 2, Math.round(e.y * ny));
       const wspan = Math.max(1, i1 - i0);
@@ -334,28 +281,31 @@ class Fire {
   }
 }
 
+// una bola de fuego que se abre (cx, cy en celdas)
+function revienta(f, cx, cy) {
+  f.disc(cx, cy, Math.min(f.nx, f.ny) * 0.14, (c, w, dx, dy) => { if (f.solid[c]) return; f.T[c] = 2.0 * w + 0.4; f.D[c] = 2.2 * w; const l = Math.hypot(dx, dy) + 1e-3; f.u[c] = dx / l * 70 * w; f.v[c] = dy / l * 50 * w - 40 * w; });
+}
 const SCENES = {
-  hoguera: { name: 'Hoguera', P: { wind: 0, buoy: 1, vort: 1, cool: 1 }, setup(f) {
+  hoguera: { name: 'Hoguera', la: 'la hoguera', pot: [0.5, 0.36], P: { wind: 0, buoy: 1, vort: 1, cool: 1 }, setup(f) {
     f.rect(0.36, 0.93, 0.64, 0.955); f.rect(0.41, 0.9, 0.59, 0.925);
     f.emitters.push({ x: 0.5, y: 0.9, w: 0.22, h: 0.07, T: 1.35, D: 0.45, up: 26 });
   } },
-  vela: { name: 'Vela', P: { wind: 0, buoy: 0.8, vort: 0.25, cool: 1.6 }, setup(f) {
+  vela: { name: 'Vela', la: 'la vela', pot: [0.76, 0.42], P: { wind: 0, buoy: 0.8, vort: 0.25, cool: 1.6 }, setup(f) {
     f.rect(0.475, 0.62, 0.525, 1);
     f.emitters.push({ x: 0.5, y: 0.605, w: 0.022, h: 0.03, T: 1.05, D: 0.05, up: 12, steady: true });
   } },
-  chimenea: { name: 'Chimenea', P: { wind: 0.45, buoy: 0.9, vort: 1.1, cool: 1.4 }, setup(f) {
+  chimenea: { name: 'Chimenea', la: 'la chimenea', pot: [0.62, 0.3], P: { wind: 0.45, buoy: 0.9, vort: 1.1, cool: 1.4 }, setup(f) {
     f.rect(0.18, 0.42, 0.25, 1); f.rect(0.0, 0.9, 1, 1);
     f.emitters.push({ x: 0.215, y: 0.41, w: 0.05, h: 0.03, T: 0.6, D: 4, up: 18, steady: true });
   } },
-  explosion: { name: 'Explosión', P: { wind: 0, buoy: 1.2, vort: 1.4, cool: 0.8 }, setup(f) {
-    const cx = f.nx * 0.5, cy = f.ny * 0.84, r = f.ny * 0.14;
-    f.disc(cx, cy, r, (c, w, dx, dy) => { f.T[c] = 2.0 * w + 0.4; f.D[c] = 2.2 * w; const l = Math.hypot(dx, dy) + 1e-3; f.u[c] = dx / l * 70 * w; f.v[c] = dy / l * 50 * w - 40 * w; });
+  explosion: { name: 'Explosión', la: 'la explosión', pot: [0.8, 0.42], P: { wind: 0, buoy: 1.2, vort: 1.4, cool: 0.8 }, setup(f) {
+    revienta(f, f.nx * 0.5, f.ny * 0.84);
   } },
-  dos: { name: 'Dos fuegos', P: { wind: 0, buoy: 1, vort: 1.2, cool: 1 }, setup(f) {
+  dos: { name: 'Dos fuegos', la: 'dos fuegos', pot: [0.5, 0.42], P: { wind: 0, buoy: 1, vort: 1.2, cool: 1 }, setup(f) {
     f.emitters.push({ x: 0.36, y: 0.97, w: 0.12, h: 0.04, T: 1.1, D: 0.2, up: 20 });
     f.emitters.push({ x: 0.64, y: 0.97, w: 0.12, h: 0.04, T: 1.1, D: 0.2, up: 20 });
   } },
-  cerilla: { name: 'Cerilla', P: { wind: 0.05, buoy: 0.9, vort: 0.8, cool: 1.2 }, setup(f) {
+  cerilla: { name: 'Cerilla', la: 'la cerilla', pot: [0.76, 0.42], P: { wind: 0.05, buoy: 0.9, vort: 0.8, cool: 1.2 }, setup(f) {
     f.rect(0.495, 0.66, 0.505, 1);
     f.emitters.push({ x: 0.5, y: 0.65, w: 0.035, h: 0.04, T: 1.2, D: 0.4, up: 14, decay: 7 });
   } }
@@ -364,12 +314,7 @@ const SCENES = {
 <script>
 {
 const MOB = Math.min(innerWidth, innerHeight) <= 760;
-const S = { mode: 'blow', scene: 'hoguera', wind: 0, buoy: 1, vort: 1, cool: 1, glow: true, quality: 'auto', paused: false };
-const HINT = {
-  blow: 'Arrastra para soplar: el aire empuja las llamas y el humo en la dirección del gesto.',
-  fire: 'Arrastra para prender fuego donde pases el dedo o el ratón.',
-  wall: 'Arrastra para dibujar paredes y obstáculos; ' + (matchMedia('(pointer:coarse)').matches ? '«Borrar» las quita todas.' : 'clic derecho (o Mayús) borra.')
-};
+const S = { wall: false, pot: true, scene: 'hoguera', wind: 0, buoy: 1, vort: 1, cool: 1, glow: true, quality: 'auto', paused: false };
 let f, W = 1, H = 1, scale = 1;
 const stage = $('stage');
 const cv = document.createElement('canvas'); stage.appendChild(cv);
@@ -404,10 +349,51 @@ function loadScene(k, keepParams) {
   f.clear();
   const sc = SCENES[k];
   sc.setup(f);
+  base = f.solid.slice(); $('erase').hidden = true;
+  caldero.x = sc.pot[0]; caldero.y = sc.pot[1]; caldero.vx = caldero.vy = 0; ponCaldero();
   if (!keepParams) for (const p in sc.P) setters[p](sc.P[p]);
   Object.assign(f.P, { wind: S.wind, buoy: S.buoy, vort: S.vort, cool: S.cool });
-  setScene(k); snap();
+  setScene(k); snap(); $('fin').hidden = true; soplos = 0; ofrece = 0;
+  if (!keepParams) frase(FRASE[k] || FRASE.todas);
 }
+
+// ---------- el caldero: cuelga de una cadena y se lleva a donde sea ----------
+const caldero = { x: 0.5, y: 0.36, vx: 0, vy: 0 };
+let base = null; // lo sólido de la escena y las paredes dibujadas, sin el caldero
+const radio = () => Math.min(nx, ny) * 0.1;
+function ponCaldero() {
+  if (!f || !base) return;
+  const s = f.solid; s.set(base);
+  if (!S.pot) return;
+  const cx = caldero.x * nx, cy = caldero.y * ny, r = radio();
+  f.disc(cx, cy, r, (c, w, dx, dy) => { if (dy > -r * 0.55) { s[c] = 1; f.T[c] = f.D[c] = 0; } });
+}
+function mueveCaldero(x, y) {
+  const r = radio(), px = caldero.x, py = caldero.y;
+  caldero.x = Math.max(r / nx, Math.min(1 - r / nx, x)); caldero.y = Math.max(r / ny, Math.min(1 - r * 1.1 / ny, y));
+  const dx = (caldero.x - px) * nx * 60, dy = (caldero.y - py) * ny * 60, l = Math.hypot(dx, dy); if (!l) return;
+  const k = Math.min(1, 90 / l); // se lleva el aire por delante
+  f.disc(caldero.x * nx, caldero.y * ny, r * 1.5, c => { if (!f.solid[c]) { f.u[c] += (dx * k - f.u[c]) * 0.3; f.v[c] += (dy * k - f.v[c]) * 0.3; } });
+  ponCaldero();
+}
+function dibujaCaldero() {
+  const e = cv.width / nx, r = radio() * e, x = caldero.x * cv.width, y = caldero.y * cv.height;
+  // cuánto fuego le da por debajo
+  let calor = 0; { const i = Math.round(caldero.x * nx), j = Math.min(ny - 2, Math.round(caldero.y * ny + radio() * 1.25)); for (let k = -3; k <= 3; k++) calor += f.T[Math.max(1, Math.min(nx - 2, i + k * 2)) + j * nx]; calor = Math.min(1, calor / 5); }
+  brasa += (calor - brasa) * 0.03;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#57504b'; ctx.lineWidth = r * 0.1; ctx.setLineDash([r * 0.16, r * 0.2]);
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y - r * 1.5); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#3d3733'; ctx.lineWidth = r * 0.09;
+  ctx.beginPath(); ctx.moveTo(x - r * 0.86, y - r * 0.5); ctx.quadraticCurveTo(x - r * 0.7, y - r * 1.5, x, y - r * 1.5); ctx.quadraticCurveTo(x + r * 0.7, y - r * 1.5, x + r * 0.86, y - r * 0.5); ctx.stroke();
+  const g = ctx.createLinearGradient(0, y - r * 0.6, 0, y + r);
+  g.addColorStop(0, '#4a423d'); g.addColorStop(0.45, '#2b2522'); g.addColorStop(1, `rgb(${36 + 190 * brasa | 0},${26 + 40 * brasa | 0},${22 + 4 * brasa | 0})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.04, -0.57, Math.PI + 0.57); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5b514b'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.56, r * 0.98, r * 0.15, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#17110f'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.57, r * 0.84, r * 0.1, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+let brasa = 0;
 function onResize(w, h) {
   const dpr = Shell.dpr(MOB ? 1.5 : 2);
   const changed = Math.abs(w / h - W / H) > 0.08 || !f;
@@ -420,6 +406,7 @@ function onResize(w, h) {
 function render() {
   const { T, D, solid } = f, n = nx * ny, d = img.data, g = gimg.data;
   for (let c = 0, o = 0; c < n; c++, o += 4) {
+    if (solid[c] && !base[c]) { d[o] = 11; d[o + 1] = 8; d[o + 2] = 7; d[o + 3] = 255; g[o + 3] = 0; continue; } // detrás del caldero, que se dibuja aparte
     if (solid[c]) {
       const y = (c / nx) | 0, sh = 40 + 10 * ((c * 7919) % 5) / 5;
       d[o] = sh + 18; d[o + 1] = sh + 10; d[o + 2] = sh + 4; d[o + 3] = 255; g[o + 3] = 0; continue;
@@ -442,62 +429,120 @@ function render() {
     else { ctx.globalAlpha = 0.35; ctx.drawImage(glowC, -cv.width * 0.01, -cv.height * 0.01, cv.width * 1.02, cv.height * 1.02); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
+  if (S.pot) dibujaCaldero();
 }
 
-// ---------- entrada ----------
+// ---------- las frases ----------
+const FRASE = {
+  todas: 'Arrastra para soplar.',
+  explosion: 'Toca donde quieras la siguiente.',
+  cerilla: 'Sopla antes de que se acabe.'
+};
+let soplos = 0, ofrece = 0, contado = 0, callaT = 0;
+function frase(t, ms) { clearTimeout(callaT); $('hint').textContent = t; $('hint').classList.remove('used'); if (ms) callaT = setTimeout(() => $('hint').classList.add('used'), ms); }
+// tras un par de soplos se cuenta lo que queda por coger, y a los seis asoma otra cosa que quemar
+function cuenta() {
+  soplos++;
+  if (!contado && soplos >= 2) { contado = 1; setTimeout(() => frase(S.pot ? 'También puedes llevarte el fuego, o mover el caldero.' : 'También puedes llevarte el fuego.', 8000), 1200); }
+  if (soplos >= 6) asoma();
+}
+const sigue = () => { const k = Object.keys(SCENES); return k[(k.indexOf(S.scene) + 1) % k.length]; };
+function asoma() {
+  if (ofrece) return; ofrece = 1;
+  $('again').textContent = { explosion: 'Otra explosión', cerilla: 'Otra cerilla' }[S.scene] || 'Empezar otra vez';
+  $('next').textContent = 'Ahora, ' + SCENES[sigue()].la; $('fin').hidden = false;
+}
+
+// ---------- entrada: lo que hay bajo el dedo decide ----------
 const drags = new Map(); // un trazo por dedo
 function cell(ev) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * nx, (ev.clientY - r.top) / r.height * ny]; }
-function apply(x, y, px, py, erase) {
-  const rad = Math.max(2.5, nx * (MOB ? 0.04 : 0.028));
-  if (S.mode == 'blow') {
-    const dx = (x - px) * 60, dy = (y - py) * 60, l = Math.hypot(dx, dy), k = l > 220 ? 220 / l : 1;
-    f.disc(x, y, rad * 1.4, (c, w) => { if (!f.solid[c]) { f.u[c] += (dx * k - f.u[c]) * w * 0.5; f.v[c] += (dy * k - f.v[c]) * w * 0.5; } });
-  } else if (S.mode == 'fire') {
-    f.disc(x, y, rad, (c, w) => { if (!f.solid[c]) { f.T[c] = Math.max(f.T[c], 1.25 * w + 0.2); f.D[c] += 0.05 * w; } });
-  } else {
-    const steps = Math.max(1, Math.ceil(Math.hypot(x - px, y - py)));
-    for (let s = 0; s <= steps; s++) {
-      const qx = px + (x - px) * s / steps, qy = py + (y - py) * s / steps;
-      f.disc(qx, qy, rad * 0.6, c => { const j = (c / nx) | 0; if (j < ny - 1) { f.solid[c] = erase ? 0 : 1; if (!erase) { f.T[c] = 0; f.D[c] = 0; f.u[c] = 0; f.v[c] = 0; } } });
-    }
-  }
+const grueso = () => Math.max(2.5, Math.min(nx, ny * 1.4) * (MOB ? 0.04 : 0.028));
+// ¿ahí hay llama? Mira alrededor, que el dedo es gordo
+function hayFuego(x, y) { let t = 0; f.disc(x, y, Math.max(4, Math.min(nx, ny) * 0.05), c => { if (f.T[c] > t) t = f.T[c]; }); return t > 0.42; }
+function que(x, y) {
+  if (S.wall) return 'pared';
+  if (S.pot && Math.hypot(x - caldero.x * nx, y - caldero.y * ny) < radio() * 1.25) return 'caldero';
+  return hayFuego(x, y) ? 'fuego' : 'aire';
+}
+function sopla(x, y, dx, dy) {
+  const l = Math.hypot(dx, dy), k = l > 220 ? 220 / l : 1;
+  f.disc(x, y, grueso() * 1.4, (c, w) => { if (!f.solid[c]) { f.u[c] += (dx * k - f.u[c]) * w * 0.5; f.v[c] += (dy * k - f.v[c]) * w * 0.5; } });
+}
+function prende(x, y) { f.disc(x, y, grueso(), (c, w) => { if (!f.solid[c]) { f.T[c] = Math.max(f.T[c], 1.25 * w + 0.2); f.D[c] += 0.05 * w; } }); }
+function pared(x, y, px, py, borra) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(x - px, y - py)));
+  for (let s = 0; s <= steps; s++) f.disc(px + (x - px) * s / steps, py + (y - py) * s / steps, grueso() * 0.6, c => { base[c] = borra ? 0 : 1; if (!borra) f.T[c] = f.D[c] = f.u[c] = f.v[c] = 0; });
+  $('erase').hidden = false; ponCaldero();
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', ev => {
   cv.setPointerCapture(ev.pointerId);
-  const [x, y] = cell(ev), g = { x, y, erase: ev.button == 2 || ev.shiftKey };
-  drags.set(ev.pointerId, g); $('hint').classList.add('used');
-  apply(x, y, x, y, g.erase);
+  const [x, y] = cell(ev), g = { x, y, x0: x, y0: y, t: performance.now(), que: que(x, y), borra: ev.button == 2 || ev.shiftKey };
+  if (g.que == 'caldero') { g.dx = caldero.x * nx - x; g.dy = caldero.y * ny - y; }
+  if (g.que == 'pared') pared(x, y, x, y, g.borra);
+  drags.set(ev.pointerId, g);
 });
 cv.addEventListener('pointermove', ev => {
-  const g = drags.get(ev.pointerId); if (!g) return;
-  const [x, y] = cell(ev); apply(x, y, g.x, g.y, g.erase); g.x = x; g.y = y;
+  const g = drags.get(ev.pointerId), [x, y] = cell(ev);
+  if (!g) { if (ev.pointerType == 'mouse') cv.style.cursor = { caldero: 'grab', fuego: 'grab', pared: 'cell', aire: 'default' }[que(x, y)]; return; }
+  if (g.que == 'aire') sopla(x, y, (x - g.x) * 60, (y - g.y) * 60);
+  else if (g.que == 'caldero') mueveCaldero((x + g.dx) / nx, (y + g.dy) / ny);
+  else if (g.que == 'pared') pared(x, y, g.x, g.y, g.borra);
+  else { const n = Math.min(12, Math.ceil(Math.hypot(x - g.x, y - g.y) / 3)); for (let i = 1; i < n; i++) prende(g.x + (x - g.x) * i / n, g.y + (y - g.y) * i / n); }
+  if (g.que != 'pared') cv.style.cursor = 'grabbing';
+  g.x = x; g.y = y;
 });
-const up = ev => drags.delete(ev.pointerId);
+const up = ev => {
+  const g = drags.get(ev.pointerId); if (!g) return; drags.delete(ev.pointerId); cv.style.cursor = '';
+  const toque = ev.type == 'pointerup' && Math.hypot(g.x - g.x0, g.y - g.y0) < nx * 0.025 && performance.now() - g.t < 400;
+  if (toque) {
+    if (S.wall) return;
+    if (S.scene == 'explosion') { revienta(f, g.x, g.y); cuenta(); }
+    else if (S.scene == 'cerilla' && apagada()) enciende();
+    else sopla(g.x, g.y, 0, -60);
+    return;
+  }
+  $('hint').classList.add('used'); cuenta();
+};
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// la cerilla se gasta: al acabarse, un toque enciende otra
+const apagada = () => { const e = f.emitters[0]; return !!e?.decay && f.t - (e.t0 || 0) > e.decay; };
+function enciende() { f.emitters[0].t0 = f.t; avisada = false; $('hint').classList.add('used'); cuenta(); }
+let avisada = false;
 
 // ---------- panel ----------
 $('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}">${s.name}</button>`).join('');
 const setScene = Shell.pick('scenes', 's', S.scene, k => loadScene(k));
-const setMode = Shell.pick('modes', 'm', S.mode, m => { S.mode = m; $('hint').textContent = HINT[m]; $('hint').classList.remove('used'); cv.style.cursor = m == 'wall' ? 'cell' : 'crosshair'; snap(); });
 const fmt = { wind: v => v == 0 ? 'sin viento' : (v < 0 ? '← ' : '→ ') + Math.round(Math.abs(v) * 100) + '%', buoy: v => Math.round(v * 100) + '%', vort: v => Math.round(v * 100) + '%', cool: v => '×' + v.toFixed(2) };
 const setters = {};
 for (const k of ['wind', 'buoy', 'vort', 'cool']) setters[k] = Shell.range(k, fmt[k], v => { S[k] = v; if (f) f.P[k] = v; snap(); });
 Shell.check('glow', v => { S.glow = v; snap(); });
+Shell.check('pot', v => { S.pot = v; ponCaldero(); snap(); });
+Shell.check('wall', v => { S.wall = v; snap(); });
 $('quality').addEventListener('change', e => { S.quality = e.target.value; build(); snap(); });
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
 $('pause').addEventListener('click', togglePause);
-$('reset').addEventListener('click', () => loadScene(S.scene, true));
-$('erase').addEventListener('click', () => { const s = f.solid; s.fill(0); f.floor(); });
+const otraVez = () => { avisada = false; loadScene(S.scene, true); };
+$('reset').addEventListener('click', otraVez); $('again').addEventListener('click', otraVez);
+$('next').addEventListener('click', () => loadScene(sigue()));
+$('erase').addEventListener('click', () => { // vuelve lo de la escena, sin lo dibujado
+  const g = new Fire(nx, ny); SCENES[S.scene].setup(g); base = g.solid; ponCaldero(); $('erase').hidden = true;
+});
+// con las flechas se sopla desde un lado, a la altura del fuego
+function soplaTecla(s) {
+  const e = f.emitters[0], x = (e ? e.x : 0.5) * nx - s * nx * 0.1, y = ((e ? e.y : 0.7) - 0.06) * ny;
+  for (let i = 0; i < 5; i++) sopla(x + s * i * nx * 0.04, y, s * 170, 0);
+  $('hint').classList.add('used'); cuenta();
+}
 addEventListener('keydown', ev => {
-  if (ev.target.closest && ev.target.closest('select,input')) return;
+  if (ev.target.closest && ev.target.closest('select,input') || ev.key == ' ' && ev.target.closest?.('button')) return;
   const k = ev.key.toLowerCase();
-  if (k == ' ') togglePause(); else if (k == 'r') loadScene(S.scene, true);
+  if (k == ' ') togglePause(); else if (k == 'r') otraVez(); else if (k == 'arrowleft') soplaTecla(-1); else if (k == 'arrowright') soplaTecla(1);
   else if ('123456'.includes(k) && k) loadScene(Object.keys(SCENES)[+k - 1]);
   else return;
   ev.preventDefault();
 });
-function snap() { const { mode, scene, wind, buoy, vort, cool, glow, quality } = S; Shell.snap(() => ({ mode, scene, wind, buoy, vort, cool, glow, quality })); }
+function snap() { const { scene, wind, buoy, vort, cool, glow, pot, quality } = S; Shell.snap(() => ({ scene, wind, buoy, vort, cool, glow, pot, quality })); }
 
 // ---------- bucle ----------
 let last = performance.now(), acc = 0;
@@ -506,25 +551,28 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1;
   if (!S.paused) {
     acc += dt; let n = 0;
+    for (const g of drags.values()) if (g.que == 'fuego') prende(g.x, g.y); // la llama que llevas en la mano
     while (acc >= 1 / 60 && n < 2) { f.step(1 / 60, MOB ? 14 : 20); acc -= 1 / 60; n++; }
     if (acc > 0.05) acc = 0;
   }
   render();
-  Shell.fps(fps => `<b>${nx}×${ny}</b> celdas de aire · ${SCENES[S.scene].name} · ${fps} fps`);
+  if (!avisada && apagada()) { avisada = true; frase('Tócala y se enciende otra vez.'); asoma(); }
 }
 Shell.start(d => {
-  for (const k of ['mode', 'scene', 'quality']) if (d[k] && (k != 'scene' || SCENES[d[k]])) S[k] = d[k];
+  for (const k of ['scene', 'quality']) if (d[k] && (k != 'scene' || SCENES[d[k]])) S[k] = d[k];
   for (const k of ['wind', 'buoy', 'vort', 'cool']) if (typeof d[k] == 'number') setters[k](d[k]);
   if (typeof d.glow == 'boolean') { S.glow = d.glow; $('glow').checked = d.glow; }
   $('quality').value = S.quality;
-  setMode(S.mode); $('hint').textContent = HINT[S.mode]; cv.style.cursor = S.mode == 'wall' ? 'cell' : 'crosshair';
-  Shell.layout(onResize, { shift: true });
-  if (!d.scene) loadScene(S.scene);
+  if (typeof d.pot == 'boolean') { S.pot = d.pot; $('pot').checked = d.pot; }
+  Shell.layout(onResize);
+  loadScene(S.scene, !!d.scene); if (d.scene) frase(FRASE[S.scene] || FRASE.todas);
+  // la pista: el caldero se mece
+  let x0; window.Amago?.(cv, g => { if (!g) { x0 = null; return; } x0 ??= caldero.x; caldero.x = x0 + g * 0.05; ponCaldero(); }, { puede: () => S.pot && !contado && !S.paused });
   requestAnimationFrame(t => { last = t; frame(t); });
 });
 }
 </script>
-<script src="../compartir.js?v=2" defer data-en="#panel .row" data-icono></script>
+<script src="../compartir.js?v=2" defer data-en="#fin" data-icono></script>
 <script src="../siguiente.js" defer></script>
 </body>
 </html>
