@@ -393,7 +393,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 function frase(t) { $('hint').textContent = t; $('hint').classList.remove('used'); clearTimeout(frase.t); frase.t = setTimeout(() => $('hint').classList.add('used'), 9000); }
 function cuenta() {
   contado++;
-  if (contado == 1) { $('hint').classList.add('used'); setTimeout(() => frase('Si dejas el dedo quieto, se apartan.'), 1500); }
+  if (contado == 1) { $('hint').classList.add('used'); setTimeout(() => frase('Si paras sin soltar, se apartan.'), 1500); }
   if (contado >= 3) $('fin').hidden = false;
 }
 let otra = 'serpientes';
