@@ -16,7 +16,7 @@ const PNGDIR = arg('frames-png', '');
 const ONLY = arg('only', '');
 const DUR = 11.0;                                   // segundos del bucle
 const NF = Math.round(DUR * FPS);
-const BGOP = 0.45, GK = 1.3;
+const GK = 1.3;
 
 // ---------- geometria (px de mona.jpg, 960x1431) ----------
 const HAND = JSON.parse(fs.readFileSync(__dirname + '/mano_contorno.json', 'utf8')).mano;   // contorno dibujado a mano
@@ -405,12 +405,7 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
 <style>
   html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  #stage{position:relative;width:max-content;font-family:"Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
-         letter-spacing:0;font-size:16px;font-weight:600}
-  #bg{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
-  #art{position:relative;margin:0;display:block;width:max-content;white-space:pre}
-  .ov{position:absolute;margin:0;white-space:pre}
-  .ov div{white-space:pre}
+  #stage{flex:none}
   #hint{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);font:10px/1 monospace;color:#4a4438;
         letter-spacing:.18em;white-space:nowrap;transition:opacity .6s}
 </style>
@@ -418,81 +413,29 @@ async function polyMask(polys, feather) {           // mascara 0..1 de la ventan
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<div id="wrap"><div id="stage"><canvas id="bg"></canvas><pre id="art"></pre></div></div>
-<div id="hint">ESPACIO = PAUSA &nbsp;/&nbsp; &larr; &rarr; = FOTOGRAMA &nbsp;/&nbsp; F = PANTALLA COMPLETA &nbsp;/&nbsp; C = CUBRIR &nbsp;/&nbsp; B = FONDO</div>
+<div id="wrap"><div id="stage"></div></div>
+<div id="hint">ESPACIO = PAUSA &nbsp;/&nbsp; &larr; &rarr; = FOTOGRAMA &nbsp;/&nbsp; F = PANTALLA COMPLETA &nbsp;/&nbsp; C = CUBRIR</div>
+<script src="lienzo.js"></script>
 <script>
 var COLS = ${COLS}, ROWS = ${ROWS}, N = COLS * ROWS, NF = ${NF}, FPS = ${FPS};
 var CHARS = ${ramp};
-var WINS = ${JSON.stringify(wins)};
 var LENS = ${JSON.stringify(lens)};
 var BLOB = "${blob.toString('base64')}";
-var stage = document.getElementById('stage'), art = document.getElementById('art'), bgc = document.getElementById('bg'), hint = document.getElementById('hint');
-var CH = new Uint8Array(N), RGB = new Uint8Array(N * 3), DATA, OFF = [], ovs = [], dirty = [];
-var cover = false, playing = true, fi = 0, acc = 0, last = 0, cw = 8, lh = 12;
-var bgLevels = [0, ${BGOP}, 0.9], bgI = 0, GK = ${GK};
-var bctx = bgc.getContext('2d'); bgc.width = COLS; bgc.height = ROWS;
-var bimg = bctx.createImageData(COLS, ROWS);
+var stage = document.getElementById('stage'), hint = document.getElementById('hint');
+var CH = new Uint8Array(N), RGB = new Uint8Array(N * 3), DATA, OFF = [];
+var cover = false, playing = true, fi = 0, acc = 0, last = 0;
+var lienzo = Lienzo(stage, COLS, ROWS, CHARS, CH, RGB);
 
-function esc(c){ return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c; }
-function hx(v){ return (v < 16 ? '0' : '') + v.toString(16); }
-// fila y, columnas x0..x1-1; las celdas de 'skip' (ventanas) se dejan en blanco
-function rowHtml(y, x0, x1, skip){
-  var s = '', run = '', cur = -1, b = y * COLS;
-  for (var x = x0; x < x1; x++){
-    var i = b + x, blank = false;
-    if (skip) for (var k = 0; k < skip.length; k++){ var w = skip[k]; if (y >= w[1] && y < w[3] && x >= w[0] && x < w[2]) blank = true; }
-    var c = CHARS[CH[i]];
-    if (blank || c === ' '){ if (run){ s += '<span style="color:#' + cur + '">' + run + '</span>'; run = ''; cur = -1; } s += ' '; continue; }
-    var col = hx(RGB[i * 3]) + hx(RGB[i * 3 + 1]) + hx(RGB[i * 3 + 2]);
-    if (col !== cur){ if (run) s += '<span style="color:#' + cur + '">' + run + '</span>'; cur = col; run = esc(c); }
-    else run += esc(c);
-  }
-  if (run) s += '<span style="color:#' + cur + '">' + run + '</span>';
-  return s;
-}
-function paintBg(i){
-  var o = i * 4;
-  bimg.data[o] = Math.min(255, RGB[i * 3] / GK); bimg.data[o + 1] = Math.min(255, RGB[i * 3 + 1] / GK);
-  bimg.data[o + 2] = Math.min(255, RGB[i * 3 + 2] / GK); bimg.data[o + 3] = 255;
-}
 function applyFrame(f){
   var p = OFF[f], n = LENS[f];
   for (var k = 0; k < n; k++, p += 6){
     var i = DATA[p] | (DATA[p + 1] << 8);
     CH[i] = DATA[p + 2]; RGB[i * 3] = DATA[p + 3]; RGB[i * 3 + 1] = DATA[p + 4]; RGB[i * 3 + 2] = DATA[p + 5];
-    paintBg(i);
-    var y = (i / COLS) | 0, x = i - y * COLS;
-    for (var w = 0; w < WINS.length; w++){ var W = WINS[w]; if (x >= W[0] && x < W[2] && y >= W[1] && y < W[3]) dirty[w][y - W[1]] = 1; }
+    lienzo.celda(i);
   }
-  bctx.putImageData(bimg, 0, 0);
-  for (var w2 = 0; w2 < WINS.length; w2++){
-    var Wn = WINS[w2];
-    for (var r = 0; r < dirty[w2].length; r++) if (dirty[w2][r]){ ovs[w2].children[r].innerHTML = rowHtml(Wn[1] + r, Wn[0], Wn[2]); dirty[w2][r] = 0; }
-  }
+  lienzo.pinta();
 }
-function buildStatic(){
-  var rows = [];
-  for (var y = 0; y < ROWS; y++) rows.push(rowHtml(y, 0, COLS, WINS));
-  art.innerHTML = rows.join('\\n');
-  for (var w = 0; w < WINS.length; w++){
-    var W = WINS[w], pre = document.createElement('pre'); pre.className = 'ov';
-    for (var r = 0; r < W[3] - W[1]; r++){ var d = document.createElement('div'); d.innerHTML = rowHtml(W[1] + r, W[0], W[2]); pre.appendChild(d); }
-    stage.appendChild(pre); ovs.push(pre); dirty.push(new Uint8Array(W[3] - W[1]));
-  }
-}
-function fit(){
-  stage.style.fontSize = '100px'; art.style.lineHeight = '1';
-  cw = art.getBoundingClientRect().width / COLS;
-  var lhr = COLS * cw * 1.5 / ROWS / 100;
-  stage.style.lineHeight = lhr.toFixed(5); art.style.lineHeight = lhr.toFixed(5);
-  var r = art.getBoundingClientRect();
-  var s = cover ? Math.max(innerWidth / r.width, innerHeight / r.height) : Math.min(innerWidth / r.width, innerHeight / r.height);
-  stage.style.fontSize = (100 * s * 0.996) + 'px';
-  r = art.getBoundingClientRect();
-  cw = r.width / COLS; lh = r.height / ROWS;
-  for (var w = 0; w < WINS.length; w++){ ovs[w].style.left = (WINS[w][0] * cw) + 'px'; ovs[w].style.top = (WINS[w][1] * lh) + 'px'; }
-}
-function setBg(){ bgc.style.opacity = bgLevels[bgI]; stage.style.filter = bgLevels[bgI] === 0 ? 'brightness(1.45) saturate(1.1)' : ''; }
+function fit(){ lienzo.ajusta(cover); }
 function step(d){
   // los fotogramas son diferencias: solo se avanza hacia delante; hacia atras se recorre el bucle entero
   if (d > 0){ applyFrame(fi); fi = (fi + 1) % NF; }
@@ -500,9 +443,7 @@ function step(d){
 }
 function reset(){
   CH.set(DATA.subarray(0, N)); RGB.set(DATA.subarray(N, N * 4));
-  for (var i = 0; i < N; i++) paintBg(i);
-  bctx.putImageData(bimg, 0, 0);
-  for (var w = 0; w < WINS.length; w++){ var W = WINS[w]; for (var r = 0; r < W[3] - W[1]; r++) ovs[w].children[r].innerHTML = rowHtml(W[1] + r, W[0], W[2]); }
+  lienzo.todo();
 }
 function loop(ts){
   if (!last) last = ts;
@@ -521,7 +462,6 @@ addEventListener('keydown', function(e){
   else if (e.key === 'ArrowLeft'){ playing = false; step(-1); e.preventDefault(); }
   else if (k === 'f'){ if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
   else if (k === 'c'){ cover = !cover; fit(); }
-  else if (k === 'b'){ bgI = (bgI + 1) % bgLevels.length; setBg(); }
   hint.style.opacity = 0;
 });
 // controles tactiles (movil): tap = pausa, swipe = fotograma, doble tap = pantalla completa
@@ -542,11 +482,7 @@ function b64bytes(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i 
 new Response(new Blob([b64bytes(BLOB)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function(ab){
   DATA = new Uint8Array(ab);
   var p = N * 4; for (var f = 0; f < NF; f++){ OFF.push(p); p += LENS[f] * 6; }
-  CH.set(DATA.subarray(0, N)); RGB.set(DATA.subarray(N, N * 4));
-  for (var i = 0; i < N; i++) paintBg(i);
-  bctx.putImageData(bimg, 0, 0);
-  buildStatic(); setBg(); fit();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  reset(); fit();
   setTimeout(function(){ hint.style.opacity = 0; }, 6000);
   var m = /^#f=(\\d+)$/.exec(location.hash);          // #f=N: pausa en el fotograma N
   if (m){ playing = false; for (var k = 0; k <= +m[1] % NF; k++) applyFrame(k); fi = (+m[1] + 1) % NF; }
