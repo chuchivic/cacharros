@@ -13,6 +13,7 @@ window.FRASES = {
   demolicion: 'Para hoy que tienes ganas de romper algo: una torre, una bola y cero explicaciones.',
   catapulta: 'He tirado una sandía con una sábana a la hora de la siesta. Si preguntan los vecinos, yo estaba contigo.',
   'a-deshora': 'Estoy en una cocina donde cada rincón va a una hora. He perdido al gato y la tarde.',
+  mancha: 'He tocado tres tubos y ahora todo es verde. No me arrepiento.',
   cauce: 'He hecho llover mil años y me he cargado un monte. En un minuto, ni un día más.',
   'vida-artificial': 'Son puntos. Te lo repito: solo puntos. A los dos minutos les habrás puesto nombre.',
   valle: 'Estoy en un valle y me he ido directo a abril. No me esperéis hasta que caiga la hoja.',

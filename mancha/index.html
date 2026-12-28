@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mancha</title>
+<meta name="description" content="Tres tubos de óleo y un tablero de seis colores. Mezcla, extiende la mancha y cúbrelo todo antes de quedarte sin pintura.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#33413f">
+<meta property="og:title" content="Mancha">
+<meta property="og:description" content="Tres tubos de óleo, seis colores y una mancha que se lo come todo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/mancha.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800&display=swap">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="./estilo.css?v=1">
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header>
+  <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Mancha</h1>
+  <button id="sonido" type="button" aria-pressed="true" aria-label="Sonido" title="Sonido"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="ondas" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mudo" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+</header>
+<main>
+  <div id="tabla"><canvas id="cuadro" role="img" aria-label="Tablero de pintura"></canvas><svg id="contorno" aria-hidden="true"><path/><path/></svg></div>
+  <div id="mesa">
+    <div id="fila"><p id="quedan"></p><button id="repite" type="button">Repetir</button><button id="otro" type="button">Otro tablero</button></div>
+    <p id="regla">Tu mancha es la mezcla de los dos últimos tubos.</p>
+    <div id="tubos" role="group" aria-label="Tubos de pintura"></div>
+    <section id="fin" data-aparta hidden><h2 id="dice"></h2><p id="cuanto"></p><button id="sigue" type="button"></button></section>
+  </div>
+  <p id="voz" class="oculto" aria-live="polite"></p>
+</main>
+<noscript><p>Este juego necesita JavaScript.</p></noscript>
+<script src="./js/pintura.js?v=1"></script>
+<script type="module" src="./js/main.js?v=1"></script>
+<script id="comparte" src="../compartir.js?v=2" defer data-en="#fin" data-corto></script>
+<script src="../siguiente.js?v=2" defer data-final="#fin.gana"></script>
+</body>
+</html>
