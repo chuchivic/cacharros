@@ -6,6 +6,10 @@ Nochevieja, 23:59. Estás en la azotea, en una silla de camping atada a un cohet
 
 El cohete sale torcido y se mete por las calles: balcones, guirnaldas, un salón con la tele puesta y la plaza llena. Cada campanada es un acelerón, enciende otro tramo de ciudad y trae una uva. En la duodécima se sube pegado a un rascacielos, el cohete revienta y se cae despacio hasta la mesa de la familia. Dura 60 segundos a tope y 90 con calma.
 
+Al trepar por el rascacielos asoma un cerdito de peluche de 54 metros, sentado en su plaza. Se enciende con la duodécima campanada, te sigue con la cabeza mientras caes y acaba presidiendo la cena.
+
+![El cerdito, desde el cielo](docs/cerdito.jpg)
+
 Web estática, sin compilación ni servidor propio. Three.js r188 va incluido en `vendor/three` (licencia MIT) y la letra es Barlow Condensed (SIL OFL 1.1, en `vendor/fuentes`). Lo demás, imágenes, mallas, campanas y música, se genera en el momento.
 
 ## Estado
@@ -42,6 +46,7 @@ No hay que conducir nada. Si se deja pasar una uva, queda pendiente. El reloj de
 - `js/mundo.js`: la luz de la noche. La ciudad se enciende por un frente que cada campanada empuja calle adelante.
 - `js/ciudad.js`: unos 2.300 edificios en cinco llamadas, con las ventanas pintadas en el sombreador.
 - `js/calle.js`, `js/hogar.js`, `js/gente.js`, `js/silla.js`, `js/particulas.js`, `js/sonido.js`: lo que dicen sus nombres.
+- `js/cerdito.js`: el peluche gigante, modelado a mano a partir de uno de verdad. Una malla de 20.000 triángulos en una llamada; ojos, hocico y costuras los pinta el sombreador sobre la tela. Su sitio y su plaza están en `CERDITO`, en `js/plano.js`.
 - `js/jugador.js`: la cabeza, el recentrado y la viñeta.
 
 **Contra el mareo:** la vista nunca gira ni se inclina sola, las curvas son desplazamientos de lado, la silla se ve en todo momento y el modo «Con calma» va a la mitad y cierra la visión al correr. La caída final dura lo mismo en los dos modos.

@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { Obra, solido, serie, pose, bombillas, lienzo, pantalla } from './obra.js';
 import { gente, multitud } from './gente.js';
-import { BALCONES, GUIRNALDAS, ARCOS, PORTALES, TORRE, RASCA, CASA, dS0, dS1, dP1, dT, dF, calle } from './plano.js';
+import { BALCONES, GUIRNALDAS, ARCOS, PORTALES, TORRE, RASCA, CASA, CERDITO, dS0, dS1, dP1, dT, dF, calle } from './plano.js';
 import { desvio, AZOTEA, TERRAZA, SALON, PLAZA } from './pista.js';
+import { cerdito } from './cerdito.js';
 import { azar } from './ritmo.js';
 
 const ORO = 0xff9a2a, FIESTA = [0xffa02a, 0xff2a2a, 0x30e050, 0x2a80ff, 0xffa02a, 0xff40b0];
@@ -69,9 +70,11 @@ export function calles(tele, esfera) {
   for (let i = 0; i <= 14; i++) { const t = i / 14; bom(-6 + 12 * t, AZOTEA + 3.1 - 0.8 * Math.sin(Math.PI * t), 3.4, FIESTA[i % 6], 0.05, true); bom(-6.3, AZOTEA + 3.1 - 0.7 * Math.sin(Math.PI * t), -7 + 10 * t, FIESTA[(i + 2) % 6], 0.05, true); }
   for (const l of [-1, 1]) for (let i = 0; i <= 20; i++) { const t = i / 20; bom(CASA.x + l * (2.9 - 0.1 * t), TERRAZA + 3.0 - 0.75 * Math.sin(Math.PI * t), dF - 3.4 + 10.6 * t, i % 2 ? ORO : 0xffe2a8, 0.05); } for (let i = 0; i <= 12; i++) { const t = i / 12; bom(CASA.x - 2.8 + 5.6 * t, TERRAZA + 3.0 - 0.5 * Math.sin(Math.PI * t), dF + 7.2, FIESTA[i % 6], 0.055); }
   for (const x of [RASCA.x0 + 1, RASCA.x0 + RASCA.ancho - 1]) for (const d of [RASCA.d0 + 1, RASCA.d1 - 1]) bom(x, RASCA.alto + 0.8, d, 0xff3020, 0.35, true);
-  for (let i = -20; i <= 20; i++) for (let j = -4; j < 48; j++) { const x = (i + 0.5) * 37, d = (j + 0.5) * 37; if (d > -20 && d < dF + 50 && Math.abs(x - desvio(Math.min(Math.max(d, 0), dF))) < 40) continue; bom(x + 5 * azar(i * 61 + j), 7, d + 5 * azar(i * 67 + j + 5), azar(i * 71 + j) > 0.25 ? 0xffa040 : 0xbfd8ff, 0.30); }
-  const luces = bombillas(B); G.add(balc, vecinos, masa, cerca, marco, gigante, coches, torre, cara, luces);
+  for (let i = -20; i <= 20; i++) for (let j = -4; j < 48; j++) { const x = (i + 0.5) * 37, d = (j + 0.5) * 37; if (d > -20 && d < dF + 50 && Math.abs(x - desvio(Math.min(Math.max(d, 0), dF))) < 40 || Math.abs(x) < 50 && d > CERDITO.d0 && d < CERDITO.d1) continue; bom(x + 5 * azar(i * 61 + j), 7, d + 5 * azar(i * 67 + j + 5), azar(i * 71 + j) > 0.25 ? 0xffa040 : 0xbfd8ff, 0.30); }
+  // ---- la plaza del cerdito: un corro de farolas con guirnaldas ----
+  { const n = 14, pie = (k) => { const a = (k + 0.5) / n * 2 * Math.PI; return [CERDITO.x + 37 * Math.sin(a), CERDITO.d - 29 * Math.cos(a)]; }; for (let k = 0; k < n; k++) { const [x, d] = pie(k), [X, D] = pie(k + 1); bom(x, 7.6, d, 0xffa040, 0.34); for (let i = 1; i < 9; i++) { const t = i / 9; bom(x + (X - x) * t, 7.2 - 5 * t * (1 - t), d + (D - d) * t, FIESTA[(i + k) % 6], 0.16); } } }
+  const puerco = cerdito(), luces = bombillas(B); G.add(balc, vecinos, masa, cerca, marco, gigante, coches, torre, cara, puerco, luces);
   /** Sólo se dibuja lo que se puede ver desde donde se va. */
-  const mira = (d, y) => { const alto = y > 45; balc.visible = vecinos.visible = d < dS0; masa.visible = marco.visible = d > dS0 - 25 && d < dP1 + 4 || alto; cerca.visible = d > dS1 - 3 && d < dP1; gigante.visible = d > dS0 - 25 && d < dP1; coches.visible = d > dP1 - 45; torre.visible = cara.visible = d < TORRE.d + 6; };
+  const mira = (d, y) => { const alto = y > 45; balc.visible = vecinos.visible = d < dS0; masa.visible = marco.visible = d > dS0 - 25 && d < dP1 + 4 || alto; cerca.visible = d > dS1 - 3 && d < dP1; gigante.visible = d > dS0 - 25 && d < dP1; coches.visible = d > dP1 - 45; torre.visible = cara.visible = d < TORRE.d + 6; puerco.visible = d > dP1; puerco.userData.mira(d, y); };
   return { grupo: G, mira, luces };
 }

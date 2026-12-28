@@ -9,6 +9,8 @@ export const TORRE = { x: 14.5, d: 60, ancho: 9, alto: 44, esfera: 36, radio: 3.
 export const RASCA = { x0: xF + 4.4, ancho: 34, d0: dT, d1: Math.max(dR + 4, dT + 34), alto: CIMA - 15 };  // el rascacielos de la subida
 export const CASA = { x: xF, d: dF, medio: 9, atras: 5, delante: 12 };                                   // la terraza de la familia
 
+export const CERDITO = { x: -1.5, d: 945, talla: 17, x0: -54, x1: 55, d0: 905, d1: 982 };                   // el peluche gigante y su plaza, delante de la terraza: se ve desde que se sube hasta la mesa
+
 /** Media anchura de la calle por la que se va, según el sitio. */
 export function calle(d) { const u = cuando(d); return d < dS0 ? (u < 7.2 ? 5.3 : 6.6) : d < dP1 ? PLAZA.medio : d < dT ? 12 : 15; }
 
@@ -48,6 +50,7 @@ pon(CASA.x - CASA.medio, CASA.x + CASA.medio, CASA.d - CASA.atras, CASA.d + CASA
     const centro = Math.exp(-(((x - 60) / 240) ** 2) - ((d - dC) / 260) ** 2), lejos = Math.abs(x - px); let h = 11 + 13 * b + 70 * centro * azar(k + 60000) ** 1.8 * suave(40, 110, lejos); if (d > dT - 20 && d < dF + 250 && lejos < 80) h = Math.min(h, 20); pon(x - w / 2, x + w / 2, d - l / 2, d + l / 2, h, h > 44 ? TIPO.cristal : TIPO.ciudad, k);
   }
 }
+{ const C = CERDITO; CAJAS.splice(0, CAJAS.length, ...CAJAS.filter((b) => b.x1 < C.x0 || b.x0 > C.x1 || b.d1 < C.d0 || b.d0 > C.d1)); } // su plaza, vacía
 
 // ---- lo que se cruza, por tiempo ----
 /** Balcones: alternos, para que no pasen más de tres por segundo entre los dos lados. */

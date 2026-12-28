@@ -2,7 +2,7 @@
 // Las ventanas que pasan más de tres veces por segundo se convierten en rayas de luz (borra), a lo largo al volar y a lo alto al subir.
 import * as THREE from 'three';
 import { material } from './mundo.js';
-import { CAJAS, TORRE, RASCA, BANDA } from './plano.js';
+import { CAJAS, TORRE, RASCA, BANDA, CERDITO } from './plano.js';
 
 const FACHADA = /* glsl */`
 vec3 calido(float a){ return a < 0.62 ? vec3(1.0, 0.36, 0.06) : a < 0.84 ? vec3(1.0, 0.56, 0.20) : a < 0.92 ? vec3(0.10, 0.30, 1.0) : vec3(1.0, 0.12, 0.12); }
@@ -52,7 +52,8 @@ export function suelo() {
     vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
     frag: /* glsl */`varying vec3 vW; void main(){ vec2 p = vW.xz; float l = length(vW - cameraPosition), enc = encendido(vW), lejos = smoothstep(60.0, 220.0, l); vec2 q = p / 37.0, f = abs(fract(q + 0.5) - 0.5) * 37.0, w = vec2(fwidth(p.x), fwidth(p.y)); float r = max(f.x, f.y), calle = smoothstep(15.0, 17.5, r);
       float n = texture2D(tRuido, p * vec2(0.021, 0.006), 4.5 * borra(uMov.x, 12.0) * (1.0 - lejos)).r, mojado = smoothstep(0.40, 0.75, n); vec3 c = vec3(0.075, 0.075, 0.095) * luz(vW, vec3(0.0, 1.0, 0.0), enc) * (0.7 + 0.8 * n) * 3.0; c += FAROL * mojado * 0.14 * enc * (1.0 - lejos);
-      float hilo = calle * (0.5 + 0.9 * texture2D(tRuido, p * 0.031).b); c += FAROL * hilo * lejos * 0.60 * enc; // de lejos, cada calle es un hilo de farolas
+      vec2 g = (p - vec2(${CERDITO.x.toFixed(1)}, ${(-CERDITO.d).toFixed(1)})) / ${CERDITO.talla.toFixed(1)}; float ruedo = smoothstep(2.35, 1.95, length(g * vec2(1.0, 1.28))), sombra = smoothstep(1.75, 0.75, length((g - vec2(0.05, -0.12)) * vec2(1.0, 0.92))); c = mix(c, vec3(0.30, 0.215, 0.175) * (0.30 + 0.70 * enc) * (0.85 + 0.3 * n), ruedo * (0.15 + 0.85 * enc)) * (1.0 - 0.72 * sombra); // la plaza del cerdito, y su sombra
+      float hilo = (1.0 - ruedo) * calle * (0.5 + 0.9 * texture2D(tRuido, p * 0.031).b); c += FAROL * hilo * lejos * 0.60 * enc; // de lejos, cada calle es un hilo de farolas
       gl_FragColor = vec4(revela(bruma(c, cameraPosition, vW)), 1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 30; m.name = 'suelo'; return m;
 }
