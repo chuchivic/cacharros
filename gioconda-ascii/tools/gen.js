@@ -1,5 +1,5 @@
-// Genera gioconda_color.html desde mona.jpg: glifo elegido por ajuste de forma + fondo de color suave.
-// Uso: node tools/gen.js [--cols 200 --gamma 0.62 --gk 1.3 --bg 0.45 --dens 0.6 --lc 1.4 --out fichero.html]
+// Genera gioconda_color.html desde mona.jpg: glifo elegido por ajuste de forma, pintado en un lienzo por lienzo.js.
+// Uso: node tools/gen.js [--cols 200 --gamma 0.62 --gk 1.3 --dens 0.6 --lc 1.4 --out fichero.html]
 const fs = require('fs');
 const sharp = require('sharp');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -15,9 +15,7 @@ const CWH   = +arg('cwhite', 238);           // color: blanco de salida
 const CSAT  = +arg('csat', 1.0);
 const SAT   = +arg('sat', 1.12);
 const GK    = +arg('gk', 1.3);              // brillo de la tinta respecto al color real
-const BGOP  = +arg('bg', 0.45);              // opacidad inicial del fondo
 const SHARP = +arg('sharp', 1.2);            // realce de bordes para elegir glifo
-const BGRES = +arg('bgres', 2);
 const DENS  = +arg('dens', 0.6);           // densidad maxima objetivo (los glifos mas densos cubren ~0.6)
 const DP    = +arg('dp', 1.35);             // curva de densidad
 const LC    = +arg('lc', 1.4);              // contraste local (detalle) sobre el tono
@@ -82,8 +80,8 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
   }
 
   // 3) glifo por celda
-  const lines = [];
-  const hex = v => { v = Math.min(255, Math.max(0, Math.round(v))) & 0xF8; return v.toString(16).padStart(2, '0'); };
+  const CHB = Buffer.alloc(COLS * ROWS), RGB = Buffer.alloc(COLS * ROWS * 3);
+  const hex = v => Math.min(255, Math.max(0, Math.round(v))) & 0xF8;
   const esc = c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c;
   const t = new Float32Array(NS);
   let used = {};
@@ -99,27 +97,11 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
         if (e < be) { be = e; best = k; }
       }
       const ch = chars[best]; used[ch] = (used[ch] || 0) + 1;
-      if (ch === ' ') { line += cur === null ? ' ' : ' '; continue; }
       const i = cy * COLS + cx;
       const [r, g, b] = tone(cellRGB[i * 3], cellRGB[i * 3 + 1], cellRGB[i * 3 + 2], CGAM, CWH, CSAT);
-      const col = '#' + hex(r * GK) + hex(g * GK) + hex(b * GK);
-      if (col !== cur) { if (cur !== null) line += '</span>'; line += '<span style="color:' + col + '">'; cur = col; }
-      line += esc(ch);
+      CHB[i] = best; RGB.set([hex(r * GK), hex(g * GK), hex(b * GK)], i * 3);
     }
-    if (cur !== null) line += '</span>';
-    lines.push(line.replace(/ +$/, ''));
   }
-
-  // 4) fondo suave: imagen tonal a BGRES x resolucion de celda, JPEG
-  const bgW = COLS * BGRES, bgH = ROWS * BGRES;
-  const bgRaw = await sharp(SRC).gamma().resize(bgW, bgH, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer();
-  const bgOut = Buffer.alloc(bgRaw.length);
-  for (let i = 0; i < bgW * bgH; i++) {
-    const [r, g, b] = tone(bgRaw[i * 3], bgRaw[i * 3 + 1], bgRaw[i * 3 + 2], CGAM, CWH, CSAT);
-    bgOut[i * 3] = r; bgOut[i * 3 + 1] = g; bgOut[i * 3 + 2] = b;
-  }
-  const jpg = await sharp(bgOut, { raw: { width: bgW, height: bgH, channels: 3 } }).blur(0.8).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer();
-  console.log('fondo jpeg', (jpg.length / 1024).toFixed(0), 'KB');
 
   const html = `<!doctype html>
 <html lang="es">
@@ -129,11 +111,7 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
 <style>
   html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  #stage{position:relative;width:max-content}
-  #bg{position:absolute;inset:0;background:url(data:image/jpeg;base64,${jpg.toString('base64')}) 0 0/100% 100% no-repeat;opacity:${BGOP}}
-  #art{position:relative;margin:0;display:block;width:max-content;white-space:pre;
-       font-family:"Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
-       letter-spacing:0;font-size:16px;font-weight:600}
+  #stage{flex:none}
   #hint{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);
         font:10px/1 monospace;color:#4a4438;letter-spacing:.18em;white-space:nowrap}
 </style>
@@ -141,34 +119,27 @@ const chars = Object.keys(G.res), vecs = chars.map(c => G.res[c]);
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<div id="wrap"><div id="stage"><div id="bg"></div><pre id="art">${lines.join('\n')}</pre></div></div>
-<div id="hint">F = PANTALLA COMPLETA &nbsp;/&nbsp; C = CUBRIR TODO &nbsp;/&nbsp; B = FONDO &nbsp;/&nbsp; ESC = SALIR</div>
+<div id="wrap"><div id="stage"></div></div>
+<div id="hint">F = PANTALLA COMPLETA &nbsp;/&nbsp; C = CUBRIR TODO &nbsp;/&nbsp; ESC = SALIR</div>
+<script src="lienzo.js"></script>
 <script>
 var COLS = ${COLS}, ROWS = ${ROWS};
-var art = document.getElementById('art'), bg = document.getElementById('bg');
-var cover = false, bgLevels = [${BGOP}, 0.9, 0], bgI = 0;
-function setBg(){ bg.style.opacity = bgLevels[bgI]; art.style.filter = bgLevels[bgI] === 0 ? 'brightness(1.45) saturate(1.1)' : ''; }
-function fit(){
-  // la rejilla se mide con la fuente real y se ajusta el interlineado para que el cuadro salga 2:3
-  art.style.fontSize = '100px'; art.style.lineHeight = '1';
-  var cw = art.getBoundingClientRect().width / COLS;
-  art.style.lineHeight = (COLS * cw * 1.5 / ROWS / 100).toFixed(5);
-  var r = art.getBoundingClientRect(), w = r.width, h = r.height;
-  var s = cover ? Math.max(innerWidth / w, innerHeight / h)
-                : Math.min(innerWidth / w, innerHeight / h);
-  art.style.fontSize = (100 * s * 0.996) + 'px';
-}
+var CHARS = ${JSON.stringify(chars)};
+function bytes(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+var lienzo = Lienzo(document.getElementById('stage'), COLS, ROWS, CHARS,
+  bytes("${CHB.toString('base64')}"),
+  bytes("${RGB.toString('base64')}"));
+var cover = false;
+function fit(){ lienzo.ajusta(cover); }
 addEventListener('resize', fit);
-document.fonts && document.fonts.ready.then(fit);
 addEventListener('keydown', function(e){
   var k = e.key.toLowerCase();
   if (k === 'f') {
     if (!document.fullscreenElement) { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
     else { document.exitFullscreen(); }
   } else if (k === 'c') { cover = !cover; fit(); }
-  else if (k === 'b') { bgI = (bgI + 1) % bgLevels.length; setBg(); }
 });
-if (/^#b[0-2]$/.test(location.hash)) { bgI = +location.hash[2]; setBg(); }
+lienzo.todo();
 fit();
 </script>
 </body>
