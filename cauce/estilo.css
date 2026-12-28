@@ -117,6 +117,7 @@ dt{color:var(--tenue)}dd{margin:0;text-align:right}
   #pista{bottom:176px}
   #titulo{left:16px;top:max(12px,env(safe-area-inset-top))}h1{font-size:31px}
   #esquina{right:6px;gap:0}#esquina button{min-width:48px}#esquina span{display:none}#esquina button{place-content:center;min-height:46px}
+  @media (max-width:420px){#esquina button{min-width:40px;padding-inline:0}}
 }
 @media(max-height:480px){#manos{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 48px)}#historia{grid-column:auto;grid-row:auto}#tiempo{grid-template-columns:44px auto minmax(0,1fr) auto}#manos button span{display:none}#manos button{min-height:40px;min-width:48px}#pista{bottom:104px}body::after{height:130px}#aviso{top:14px;max-width:44vw;width:auto}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}

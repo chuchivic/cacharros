@@ -96,8 +96,8 @@ body:not(.ex) .hot{display:none}.hot.on,.hot:hover{text-decoration:underline;tex
  #steps p{font-size:14px;line-height:1.35;min-height:4.05em;margin-bottom:0}
  #say{font-size:13px;padding:6px 10px;margin-top:4px}
  .dial{height:46px;grid-template-columns:minmax(28px,1fr) 40px minmax(28px,1fr)}.reel b{line-height:46px}
- #do{grid-template-columns:minmax(0,1fr) auto}#go{min-height:46px;font-size:16px}#do .chip{min-height:46px}
- [data-mode=ex] #guide,[data-mode=ex] #dials{display:none}[data-mode=ex] #do{grid-template-columns:1fr}.cue i{width:36px;height:36px;margin:-18px}
+ #do{grid-template-columns:minmax(0,1fr) auto auto}#go{min-height:46px;font-size:16px}#do .chip{min-height:46px}
+ [data-mode=ex] #guide,[data-mode=ex] #dials{display:none}[data-mode=ex] #do{grid-template-columns:1fr auto}.cue i{width:36px;height:36px;margin:-18px}
  .hot{font-size:13px}.cue b{font-size:13px;padding:2px 8px}
 }
 @media(orientation:landscape) and (max-height:520px){
@@ -914,6 +914,6 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ code: st.code, d: st.d,
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 } catch (e) { console.error(e); fail('No se ha podido iniciar el modelo 3D. Este visor necesita WebGL y conexión para cargar Three.js.'); }
 </script>
-<script src="../compartir.js" defer data-en="section#hud"></script>
+<script src="../compartir.js?v=2" defer data-en="#do" data-icono></script>
 </body>
 </html>

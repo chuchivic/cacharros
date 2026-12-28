@@ -97,6 +97,6 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 <div id="lost" hidden><p>El dibujo se ha interrumpido. Brasa está a salvo.</p><button id="reload">Volver a abrir</button></div>
 <div id="debug" hidden><canvas id="dbg"></canvas><div><pre id="dt"></pre><label>confianza <input id="trust" type="range" min="0" max="1" step=".01"></label><label><input id="mesh" type="checkbox"> ver la mano calculada</label><button id="again">Empezar desde el huevo</button></div></div>
 <script type="module" src="main.js"></script>
-<script src="../compartir.js" defer data-en="div#ui"></script>
+<script src="../compartir.js?v=2" defer data-en="#ui > div:first-child" data-icono></script>
 </body>
 </html>

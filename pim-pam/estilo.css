@@ -29,3 +29,4 @@ html,body{margin:0;height:100%;background:#0c0705;color:#f0ddb8;font:16px/1.35 F
 @media(max-width:640px){#abajo>#vistas{width:100%;justify-content:space-between}#vistas button{padding:0 .7rem;flex:1}[data-modo] #v{order:0}[data-modo=peli] #son,[data-modo=peli] #libre{order:2;flex:1}}
 @media(max-height:460px){#ayuda{top:3.8rem}[data-modo] #credito{max-width:11rem}}
 @media(prefers-reduced-motion:reduce){#mandos,.volver,#credito,#ayuda{transition:none}}
+#mandos .comparte-fin{order:3}
