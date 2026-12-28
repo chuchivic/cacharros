@@ -144,6 +144,7 @@ body:not(.ex) .hot{display:none}.hot.on,.hot:hover{text-decoration:underline;tex
 <div id="tip" class="glass" role="tooltip"><b></b><span></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="../amago.js"></script>
 <script type="module">
 /* Unidades: 1 = 1 cm. Sistema local del producto: X transversal, Y eje largo del cierre, Z hacia fuera. */
 const $ = s => document.querySelector(s), body = document.body;
@@ -889,6 +890,8 @@ addEventListener('pointerup', e => {
   if (h.k === 'button') act(press); else if (h.k === 'reset') act(pushPin); else st.open ? act(close) : say('El pestillo los sujeta. Primero la clave y luego el botón metálico.');
 });
 addEventListener('pointercancel', () => { downAt = null; canvas.classList.remove('drag'); });
+// cede un poco y vuelve: se puede girar
+{ let a = 0; const eje = new THREE.Vector3(0, 1, 0); window.Amago?.(canvas, g => { camera.position.sub(controls.target).applyAxisAngle(eje, (a - g) * .09).add(controls.target); a = g; wake(.3); }, { puede: () => !flying && !st.busy && !controls.autoRotate && !moved }); }
 controls.addEventListener('start', () => { moved = true; wake(1); }); controls.addEventListener('change', () => wake(.25));
 canvas.addEventListener('keydown', e => { const m = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key]; if (!m || flying) return; e.preventDefault(); sph.setFromVector3(off.copy(camera.position).sub(controls.target)); moved = true;
   setCam({ d: sph.radius, po: min(controls.maxPolarAngle, max(controls.minPolarAngle, sph.phi + m[1])), az: sph.theta + m[0], t: controls.target.clone() }); wake(.5); });
@@ -915,5 +918,6 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 } catch (e) { console.error(e); fail('No se ha podido iniciar el modelo 3D. Este visor necesita WebGL y conexión para cargar Three.js.'); }
 </script>
 <script src="../compartir.js?v=2" defer data-en="#do" data-icono></script>
+<script src="../siguiente.js" defer></script>
 </body>
 </html>

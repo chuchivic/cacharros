@@ -57,6 +57,8 @@ const dif=h=>mod(h-ahora()+12)-12;
 let tp=null;const lee=e=>{const r=tira.getBoundingClientRect(),m=parseFloat(getComputedStyle(tira).getPropertyValue('--m'));return(e.clientX-r.left-m)/(r.width-2*m)*24};
 tira.addEventListener('pointerdown',e=>{if(tp!==null||e.button>0)return;toca();tp=e.pointerId;try{tira.setPointerCapture(tp)}catch{}elige(lee(e),true)});
 tira.addEventListener('pointermove',e=>{if(e.pointerId===tp)elige(lee(e),true)});
+/* la hora cede un poco: se puede arrastrar */
+window.Amago?.(tira,g=>{pomo.style.marginLeft=g*12+'px'},{puede:()=>listo&&!tocado&&hp<20});
 /* al soltar cerca de una marca, se va a ella */
 const deja=e=>{if(e.pointerId!==tp)return;tp=null;const o=LISTA().filter(o=>!tengo.has(o)).sort((a,b)=>Math.abs(a.h-hp)-Math.abs(b.h-hp))[0];if(o&&Math.abs(o.h-hp)<.8)elige(o.h);if(!pila.length)di(`Tu pincel lleva ${las(hp)}. Ahora pinta la cocina.`,1500,true)};
 for(const n of['pointerup','pointercancel','lostpointercapture'])tira.addEventListener(n,deja);

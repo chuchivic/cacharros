@@ -361,6 +361,8 @@ lienzo.addEventListener('pointermove', e => {
 const suelto = e => { if (!dedos.delete(e.pointerId)) return; lienzo.classList.remove('agarra'); if (toque && e.type === 'pointerup' && toque.mov < 7 && performance.now() - toque.t < 500) elegir(toque.p === est.sel ? null : toque.p); if (!dedos.size) toque = null; pellizco = 0; };
 lienzo.addEventListener('pointerup', suelto); lienzo.addEventListener('pointercancel', suelto);
 lienzo.addEventListener('wheel', e => { e.preventDefault(); if (intro) terminarIntro(); cambiaVista(); meta.d = lim(meta.d * Math.exp(lim(e.deltaY, -90, 90) * 0.0016), 12, 420); }, { passive: false });
+// el reloj cede un poco y vuelve: se puede girar
+{ let a = 0; window.Amago?.(lienzo, g => { meta.az += (a - g) * 9; a = g; }, { puede: () => !intro && !manda && est.modo === 'reloj' }); }
 lienzo.addEventListener('dblclick', () => irA(VISTAS[est.modo]?.() || VISTAS.reloj()));
 let hover = null;
 const mantener = (b, k) => { const on = e => { if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return; if (e.type === 'keydown') e.preventDefault(); son.arrancar(); est[k] = true; est.ritmo = 0; }, off = () => { if (!est[k]) return; est[k] = false; if (k === 'correPuls') { limpiaMarcha(); if (r.marchando) ponerEnHora(); } }; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); on(e); }); b.addEventListener('keydown', on); for (const t of ['pointerup', 'pointercancel', 'keyup', 'blur']) b.addEventListener(t, off); b.addEventListener('contextmenu', e => e.preventDefault()); };

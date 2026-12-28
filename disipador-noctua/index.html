@@ -144,6 +144,7 @@ window.espera=setTimeout(()=>fallo('La librería 3D no ha cargado. Comprueba la 
 "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
 "gsap":"https://cdn.jsdelivr.net/npm/gsap@3.13.0/index.js"}}</script>
+<script src="../amago.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -694,6 +695,8 @@ function wake(){if(!raf&&!document.hidden){lastT=performance.now();raf=requestAn
 // cualquier cambio despierta el bucle
 {const p=Object.getOwnPropertyDescriptor(window,'dirty');void p;gsap.ticker.add(()=>{if(dirty||shadowDirty)wake()});gsap.ticker.lagSmoothing(200,33)}
 controls.addEventListener('change',()=>{dirty=true;moved=performance.now()});
+// cede un poco y vuelve: se puede girar
+{let a=0;const eje=new THREE.Vector3(0,1,0);window.Amago?.(canvas,g=>{camera.position.sub(controls.target).applyAxisAngle(eje,(a-g)*.09).add(controls.target);a=g;dirty=true;wake()},{puede:()=>!st.spin&&!gsap.isTweening(cam)})}
 canvas.addEventListener('pointerdown',wake);canvas.addEventListener('wheel',()=>{gsap.killTweensOf(cam);wake()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else{touch();wake()}});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallo('Se ha perdido el contexto gráfico. Recarga la página.')});
@@ -792,5 +795,6 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>$('#msg').classList.add('gon
 window.showroom={gsap,pick,st,ex,re,om,camera,controls,renderer,scene,parts:PARTS,setOff:o=>{off=o;view()},touch,get refined(){return accN},get idle(){return !raf},get q(){return Q[qi]}};
 </script>
 <script src="../compartir.js?v=2" defer data-en="#seg" data-icono></script>
+<script src="../siguiente.js" defer></script>
 </body>
 </html>
