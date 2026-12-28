@@ -103,7 +103,7 @@ Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, si
 
 ## Versiones de Oleaje
 
-La misma experiencia dibujada de varias maneras, todas dentro de [`oleaje/`](oleaje/). Malla es la referencia. Las direcciones antiguas (`piscina-voxels/` y `oleaje-realista/`) siguen llevando a su versión.
+La misma experiencia dibujada de varias maneras, todas dentro de [`oleaje/`](oleaje/). Malla es la referencia.
 
 | Versión | Carpeta | Escenas |
 |---|---|---|
