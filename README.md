@@ -13,6 +13,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
+| [Añil](https://chuchivic.github.io/cacharros/anil/) ([código](anil/)) | Dobla un paño, átalo y húndelo en una tina de añil. Sale verde, se vuelve azul al aire y el dibujo no se conoce hasta abrirlo. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
@@ -260,25 +261,6 @@ Para más adelante, sin empezar. En las partidas que avanzan al deslizar hacia a
 - **Modo automático**: incluso un modo que avance solo, sin deslizar en cada jugada.
 - **Fluidez**: cuando te pide mover, coges la pieza y la mueves, y se queda todo parado hasta que empieza la animación de la jugada. Se siente raro. Hay que hacerlo más fluido.
 - **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
-
-### Añil: teñido con nudos (experiencia nueva)
-
-Plan apuntado para el 29 de diciembre de 2026. Sin empezar.
-
-**La idea.** Se ata un paño (pinzas, gomas, pliegues, canicas), se hunde en una tina de añil (cuanto más rato y más veces, más azul), se ve pasar de verde a azul al aire, se desata, se despliega y se guarda o se comparte. Lo atado queda blanco y el dibujo no se conoce hasta abrirlo.
-
-**El agua** (tiempos a ojo para construirlo):
-
-| Opción | Dónde va | Tiempo |
-|---|---|---|
-| Sencilla | casi cualquier aparato | 45–90 min |
-| La de [Trago](trago/), tina de cristal vista de frente (recomendada) | móviles, tablets y ordenador con WebGL 2 | 1,5–2,5 h |
-| 3D de [Cuenco](cuenco/) | solo con WebGPU; a los demás, agua sencilla | 2–3,5 h |
-| [Oleaje realista](oleaje/realista/) tal cual (descartada: hecho para olas y rocas) | solo con WebGPU | 3–5 h |
-
-**Por decidir:** con cuál de las aguas.
-
-**Por hacer en todas:** el paño y los atados, cómo entra el tinte, el paso de verde a azul, desplegar, guardar y compartir. Con la de Trago o la 3D, además, el paño como obstáculo dentro del líquido.
 
 ## Licencia
 

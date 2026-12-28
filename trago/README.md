@@ -12,7 +12,7 @@ La cámara es opcional y solo sirve para saber si el vaso está cerca de la boca
 
 ## Cómo funciona
 
-- `js/fluido.js`: el líquido. Partículas y rejilla (FLIP), presión por gradiente conjugado con multimalla, viscosidad implícita, tensión superficial por curvatura y dos fases con densidades distintas. Una segunda proyección mantiene el volumen sin añadir energía.
+- `js/fluido.js`: el líquido. Partículas y rejilla (FLIP), presión por gradiente conjugado con multimalla, viscosidad implícita, tensión superficial por curvatura y dos fases con densidades distintas. Una segunda proyección mantiene el volumen sin añadir energía. También lo usa [Añil](../anil/): si lo cambias, prueba las dos.
 - `js/liquidos.js`: densidad, viscosidad y tensión de cada líquido, con valores reales. La única trampa grande es la tensión del mercurio, multiplicada por cinco para que las bolas se vean.
 - `js/vaso.js`: lo que vive en el vaso (hielo, burbujas, espuma, costra) y lo que se le hace (volcar, llenar, beber, meter el dedo).
 - `js/gotas.js`: gotas que resbalan por el cristal y se juntan.

@@ -9,6 +9,7 @@ window.FRASES = {
   realista: 'Estoy en el mar y salpica gota a gota. No he traído toalla, ven con una.',
   voxels: 'Me he bañado en un mar de cubitos. Pincha un poco, pero refresca.',
   trago: 'Tengo el móvil lleno hasta arriba y no quiero tirarlo. Ven a brindar antes de que se derrame.',
+  anil: 'He atado un trapo, lo he hundido en algo verde y ha salido azul. Tengo las manos limpias, que es lo raro.',
   demolicion: 'Para hoy que tienes ganas de romper algo: una torre, una bola y cero explicaciones.',
   'a-deshora': 'Estoy en una cocina donde cada rincón va a una hora. He perdido al gato y la tarde.',
   cauce: 'He hecho llover mil años y me he cargado un monte. En un minuto, ni un día más.',
