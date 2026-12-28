@@ -8,7 +8,7 @@ const M = window.Matter;
 const grupos = $$('.grupo').map(g => ({ g, nombre: $('h3', g).textContent, frase: $('p', g).textContent, demos: [] }));
 const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = $('a', li), s = li.dataset; return {
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
-  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
+  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 grupos.forEach(c => c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'));
@@ -178,8 +178,8 @@ inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide)
 const palma = $('#palma'), pieza = $('.pieza', palma); let cogida = null;
 async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa = !!k.envuelto, r0 = { ...k.cuerpo.position }, giro = k.cuerpo.angle; señala(null);
   M.Composite.remove(motor.world, k.cuerpo); cosas = cosas.filter(z => z !== k); despierta();
-  $('h2', palma).textContent = d.nombre; $('.de-rv', palma).hidden = d.cajon !== 'Virtual'; $('.frase', palma).textContent = d.frase;
-  $('.datos', palma).textContent = (sorpresa ? 'El paquete de hoy. ' : '') + [d.con.includes('rato') ? 'Para un rato' : 'Para un minuto', d.con.includes('sonido') && 'con sonido', d.con.includes('camara') && 'con cámara'].filter(Boolean).join(', ') + '.';
+  $('h2', palma).textContent = d.nombre; $('.rv', palma).hidden = d.cajon !== 'Virtual'; $('.frase', palma).textContent = d.frase;
+  $('.datos', palma).textContent = (sorpresa ? 'El paquete de hoy. ' : '') + [d.min === 1 ? 'Cosa de un minuto' : d.min ? `Unos ${d.min} minutos` : d.con.includes('rato') ? 'Para un rato' : 'Para un minuto', d.con.includes('sonido') && 'con sonido', d.con.includes('camara') && 'con cámara'].filter(Boolean).join(', ') + '.';
   $('.abrir', palma).href = d.url; repone($('#manda')); palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
   const lado = Math.min(innerWidth * .62, innerHeight * .44, 420), grande = (forma, i, dato) => { let [w, h] = Formas.mide(forma, 100, i); const q = Math.min(lado * 1.25 / w, lado / h); w *= q; h *= q; const l = Formas.pinta(forma, dato ?? i, w, h, Math.min(2, devicePixelRatio || 1)), b = Formas.brillo(forma, w, 2); if (b) conBrillo(l, b); l.style.width = w + 2 + 'px'; return l; };
   const chica = foto(d.id), i = await Promise.race([foto(d.id, true), espera(900).then(() => chica)]);

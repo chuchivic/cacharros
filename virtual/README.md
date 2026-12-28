@@ -6,9 +6,9 @@
 
 ## Añadir una
 
-1. En su `index.html`, bajo el enlace de volver, el aviso para móvil y tableta (`virtual/llega.js` lo oculta en las gafas): `<p class="de-rv"><b>¡VR!</b> <span>Realidad virtual. Aquí, sin gafas.</span></p>` (con `../volver.css`).
+1. En la portada, va en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. Ponle también `data-min`.
 
-   Y antes de cualquier módulo: `<script src="../virtual/llega.js"></script>`. En el texto de ayuda: «Para ir a otra experiencia, mantén B o Y».
+   En su `index.html`, antes de cualquier módulo: `<script src="../virtual/llega.js"></script>`. En el texto de ayuda: «Para ir a otra experiencia, mantén B o Y».
 2. En `siguiente.js`: su objeto en `FORMAS` y su entrada en `DEMOS` (`nombre`, `forma`, `tranquila` si no marea, `tambien` con los datos que convenga traer antes).
 3. En su `main.js`:
    - `new Siguiente({ yo, padre, vibra, alIr, lleva, sonido })`; `padre` es lo que viaja con quien mira.

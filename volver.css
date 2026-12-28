@@ -6,17 +6,3 @@ h1 .volver{display:inline-block;padding:0 .35em 0 0;font-size:min(1em,28px);font
 .volver:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .volver.suelto{position:fixed;z-index:5;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));margin:0;padding:10px 4px;font:600 16px/1.3 system-ui,sans-serif;letter-spacing:0;text-decoration:underline;text-underline-offset:4px}
 .volver.suelto.alto{top:env(safe-area-inset-top);padding-top:4px}
-
-/* Las de realidad virtual lo dicen a lo grande, como en un tebeo, en el móvil y en la tableta. En las gafas (clase en-visor) y en el ordenador no sale.
-   La estrella son dos capas recortadas: la negra hace de borde y la amarilla va encima. */
-@font-face{font-family:Tebeo;src:url(fuentes/bangers.woff2) format("woff2");font-display:swap}
-.de-rv{display:none}
-@media(max-width:760px),(pointer:coarse){
-.de-rv{display:grid;place-content:center;justify-items:center;position:relative;isolation:isolate;flex:none;align-self:flex-start;justify-self:center;width:min(330px,100%);aspect-ratio:8/5;margin:0 auto;padding:0;color:#111;text-align:center;font-family:Tebeo,Impact,sans-serif;font-weight:400;letter-spacing:.04em;rotate:-4deg;filter:drop-shadow(6px 7px 0 #000a)}
-.de-rv::before,.de-rv::after{content:"";position:absolute;z-index:-1;inset:0;background:#111;clip-path:polygon(50.0% 0.0%,56.6% 12.6%,67.1% 3.0%,70.0% 15.4%,82.1% 11.7%,81.8% 23.3%,93.3% 25.0%,85.7% 37.0%,99.2% 41.3%,90.0% 50.0%,99.2% 58.7%,89.0% 64.2%,93.3% 75.0%,79.1% 74.4%,82.1% 88.3%,70.0% 84.6%,67.1% 97.0%,57.2% 90.9%,50.0% 100.0%,43.4% 87.4%,32.9% 97.0%,30.0% 84.6%,17.9% 88.3%,18.2% 76.7%,6.7% 75.0%,14.3% 63.0%,0.8% 58.7%,10.0% 50.0%,0.8% 41.3%,11.0% 35.8%,6.7% 25.0%,20.9% 25.6%,17.9% 11.7%,30.0% 15.4%,32.9% 3.0%,42.8% 9.1%)}
-.de-rv::after{inset:6px 8px;background:radial-gradient(#f7931e 1.6px,#0000 2px) 0 0/10px 10px,#ffe21f}
-.de-rv b{font-weight:400;font-size:88px;line-height:.9;color:#e3231b;-webkit-text-stroke:7px #111;paint-order:stroke fill;text-shadow:4px 4px 0 #111}
-.de-rv span{max-width:12em;font-size:19px;line-height:1.05;background:#fff;border:3px solid #111;padding:3px 9px 2px;rotate:2deg}
-}
-@media(pointer:coarse) and (max-height:560px){.de-rv{width:200px}.de-rv b{font-size:54px;-webkit-text-stroke-width:5px}.de-rv span{font-size:13px;border-width:2px}}
-.en-visor .de-rv{display:none}

@@ -175,10 +175,10 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
    ```
 
    Si es un objeto y le quitas el fondo, guárdalo con transparencia y pon `data-forma="suelto"`: saldrá tal cual.
-3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo:
+3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo (`data-min` son los minutos que lleva, a ojo, y salen en la etiqueta):
 
    ```html
-   <li data-para="minuto" data-forma="canica" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
+   <li data-min="2" data-para="minuto" data-forma="canica" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
    ```
 
    Pon también su fila en la tabla de ese cajón, en este README.
@@ -187,7 +187,7 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 
 6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer data-en="SELECTOR"></script>`, con el selector del sitio donde acaba la experiencia (la pantalla final o los mandos). El botón se pone ahí dentro, con el nombre del título. Otras opciones (`data-como="despues"`, `data-frase`, `data-nombre`, `data-corto`) están explicadas al principio de [compartir.js](compartir.js). Si tapa algún aviso, súbelo en la demo. La frase que acompaña al enlace va en [frases.js](frases.js), por el nombre de la carpeta. Las de realidad virtual no llevan botón dentro, pero sí frase para la portada.
 
-7. Si es de realidad virtual, ponla en el cajón «Virtual» (la portada ya avisa de que lo es) y, en su `index.html`, copia bajo el enlace de volver la línea `<p class="de-rv">…</p>`, que solo sale en móvil y tableta.
+7. Si es de realidad virtual, ponla en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. El resto de pasos, en [virtual/README.md](virtual/README.md).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
@@ -256,7 +256,6 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
-| Cartel «¡VR!»: `fuentes/bangers.woff2` | [Bangers](https://github.com/googlefonts/bangers), de The Bangers Project Authors | SIL OFL 1.1 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |
 | Nadie: `modelo/interpretacion.bin` | Vídeos de Intel y *Tears of Steel*, de Blender Foundation, adaptados | CC BY 4.0 y CC BY 3.0 |
