@@ -8,7 +8,7 @@ const M = window.Matter;
 const grupos = $$('.grupo').map(g => ({ g, nombre: $('h3', g).textContent, frase: $('p', g).textContent, demos: [] }));
 const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = $('a', li), s = li.dataset; return {
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
-  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', primero: +s.primero || 0, min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
+  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 grupos.forEach(c => c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'));
@@ -29,16 +29,17 @@ const paqueteDeHoy = () => { const h = hoy(), p = lee('paquete', null); if (p?.d
   const nuevo = { dia: h.clave, id: d.id, abierto: false }; guarda('paquete', nuevo); return nuevo; };
 let paquete = paqueteDeHoy();
 
-// ── El mazo: qué sale en cada puñado. No se repite nada hasta que ha salido todo ──
+// ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta); cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
-let mazo = lee('mazo', []).filter?.(de) ?? [];
+let mazo = lee('mazo', null, 'sessionStorage')?.filter?.(de) ?? [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);   // dura lo que la visita
 const roba = (n, fuera = []) => { const sale = [], no = id => abiertos.has(id) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
-  const primera = !lee('mazo', null);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
-    if (!mazo.length || vuelta) mazo = [...(primera && !vuelta ? demos.filter(d => d.primero).sort((a, b) => a.primero - b.primero).map(d => d.id) : []), ...baraja(demos.filter(d => !(primera && !vuelta && d.primero)).map(d => d.id))];
+    if (!mazo.length || vuelta) mazo = baraja(demos.map(d => d.id));
     while (mazo.length && sale.length < n) { const id = mazo.shift(); if (!no(id)) sale.push(id); } }
   if (sale.length < Math.min(8, n)) sale.push(...baraja([...abiertos].filter(id => !sale.includes(id) && !fuera.includes(id))).slice(0, n - sale.length));   // si ya has abierto casi todo, vuelve lo de antes
-  guarda('mazo', mazo); return sale; };
+  guarda('mazo', mazo, 'sessionStorage'); return sale; };
+// Lo último que cae queda encima: el puñado se echa al revés, para que lo más nuevo se vea
+const puñado = () => roba(cuantas()).reverse();
 
 // ── La escena ──
 const escena = $('.escena'), lienzo = $('#monton'), c = lienzo.getContext('2d'), frente = $('.frente'), nombre = $('.nombre'), teclas = $('.teclas');
@@ -89,7 +90,7 @@ const espera = t => new Promise(r => setTimeout(r, t));
 async function vacia() { entero = false; const g = ++generacion; sueltaMano(); señala(null); tocado = performance.now();
   if (!quieto.matches && cosas.length) { M.Composite.remove(motor.world, tope); for (const k of cosas) M.Body.setVelocity(k.cuerpo, { x: (Math.random() - .5) * 5, y: 7 + Math.random() * 5 }); despierta(); await espera(520); if (g !== generacion) return false; }
   cosas = []; montaMotor(); pinta(); return true; }
-async function otroPuñado(clave = null) { cajon = grupos.find(z => z.clave === clave) || null; apuntaCajon(); cuenta(); if (!await vacia()) return; echa(cajon ? baraja(cajon.demos.map(d => d.id)) : roba(cuantas())); }
+async function otroPuñado(clave = null) { cajon = grupos.find(z => z.clave === clave) || null; apuntaCajon(); cuenta(); if (!await vacia()) return; echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 
 // ── Pintar y mover. Cuando todo está quieto, no se gasta nada ──
 let marcha = false, antes = 0, resto = 0, señalada = null, tocado = -1e9;
@@ -126,7 +127,7 @@ lienzo.addEventListener('pointermove', e => { const p = punto(e); if (!mano) { i
 const levanta = e => { if (!mano || e.pointerId !== mano.id) return; const { k, lejos, t } = mano; sueltaMano(); tocado = performance.now(); if (e.pointerType !== 'mouse') señala(null); despierta(); if (e.type === 'pointerup' && lejos < 9 && performance.now() - t < 600) coge(k); };
 lienzo.addEventListener('pointerup', levanta); lienzo.addEventListener('pointercancel', levanta); lienzo.addEventListener('pointerleave', () => { if (!mano) señala(null); });
 // Lo mismo, con el teclado o un lector de pantalla
-const ponTeclas = () => teclas.replaceChildren(...cosas.map(k => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = k.envuelto ? 'El paquete de hoy' : k.d.nombre; b.onfocus = () => señala(k); b.onblur = () => señala(null); b.onclick = () => coge(k); li.append(b); return li; }));
+const ponTeclas = () => teclas.replaceChildren(...[...cosas].reverse().map(k => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = k.envuelto ? 'El paquete de hoy' : k.d.nombre; b.onfocus = () => señala(k); b.onblur = () => señala(null); b.onclick = () => coge(k); li.append(b); return li; }));
 
 // ── La inclinación del móvil ──
 // Las cosas ruedan hacia donde lo inclinas y, si lo agitas, saltan. En iPhone hay que pedir permiso, y solo desde un toque.
@@ -268,12 +269,12 @@ addEventListener('pageshow', e => { if (!e.persisted) return; if (cogida) { cons
 const nuevoDia = async () => { if (document.hidden || paquete.dia === hoy().clave) return; cosas.filter(k => k.envuelto).forEach(k => M.Composite.remove(motor.world, k.cuerpo)); cosas = cosas.filter(k => !k.envuelto); paquete = paqueteDeHoy(); cuenta(); if (!cajon) { suelta(hazCosa(de(paquete.id), null, true), W / 2, -s, .1); ponTeclas(); } };
 document.addEventListener('visibilitychange', nuevoDia);
 
-let plazo; new ResizeObserver(() => { const r = escena.getBoundingClientRect(); if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2) return; clearTimeout(plazo); plazo = setTimeout(() => { const ids = cosas.filter(k => !k.envuelto).map(k => k.d.id); generacion++; sueltaMano(); mideEscena(); cosas = []; montaMotor(); echa(ids.length ? ids : roba(cuantas())); }, 180); }).observe(escena);
+let plazo; new ResizeObserver(() => { const r = escena.getBoundingClientRect(); if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2) return; clearTimeout(plazo); plazo = setTimeout(() => { const ids = cosas.filter(k => !k.envuelto).map(k => k.d.id); generacion++; sueltaMano(); mideEscena(); cosas = []; montaMotor(); echa(ids.length ? ids : puñado()); }, 180); }).observe(escena);
 
 mideEscena(); montaMotor(); marca();
 const pedido = new URLSearchParams(location.search).get('cajon'), m = lee('monton', null, 'sessionStorage');
 cajon = grupos.find(z => z.clave === pedido) || null; apuntaCajon(); ponBalda();
 const igual = m && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia;
-if (igual) { const ids = Object.keys(m.donde).filter(de); echa(ids.length ? ids : roba(cuantas()), m.donde).then(alVolver); }
-else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : roba(cuantas())); }
+if (igual) { const ids = Object.keys(m.donde).filter(de); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
+else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 })();
