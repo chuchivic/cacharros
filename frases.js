@@ -11,6 +11,7 @@ window.FRASES = {
   trago: 'Tengo el móvil lleno hasta arriba y no quiero tirarlo. Ven a brindar antes de que se derrame.',
   anil: 'He atado un trapo, lo he hundido en algo verde y ha salido azul. Tengo las manos limpias, que es lo raro.',
   demolicion: 'Para hoy que tienes ganas de romper algo: una torre, una bola y cero explicaciones.',
+  catapulta: 'He tirado una sandía con una sábana a la hora de la siesta. Si preguntan los vecinos, yo estaba contigo.',
   'a-deshora': 'Estoy en una cocina donde cada rincón va a una hora. He perdido al gato y la tarde.',
   cauce: 'He hecho llover mil años y me he cargado un monte. En un minuto, ni un día más.',
   'vida-artificial': 'Son puntos. Te lo repito: solo puntos. A los dos minutos les habrás puesto nombre.',

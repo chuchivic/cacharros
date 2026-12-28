@@ -46,6 +46,7 @@ header .volver,#sonido{width:44px;height:44px;display:grid;place-items:center;fo
   #cosas{left:auto;right:var(--der);bottom:var(--bajo);transform:none;flex-direction:column;gap:0}
   #cosas button{height:56px}
   #pista{font-size:20px;left:calc(var(--izq) + 4px);top:auto;bottom:var(--bajo);transform:none;max-width:27vw;text-align:left}
+  .cajon-siguiente{right:calc(var(--der) + 342px)}
   #fin{left:auto;right:calc(var(--der) + 4px);transform:none;width:330px}
   @keyframes pon{from{transform:translateY(115%)}}
 }

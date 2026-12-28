@@ -2,6 +2,8 @@
 // <script src="../siguiente.js" defer></script>
 // Sale a los dos minutos y medio de uso y con las manos quietas, por encima de los botones que haya abajo, sin taparlos.
 // data-final="#final": en las que tienen un final, sale poco después de verse ese elemento, y no por tiempo.
+// data-aparta, en un elemento de la página: tampoco lo tapa (el resultado de una partida, por ejemplo).
+// Si la página tiene algo a un lado, puede arrinconarlo con left o right en .cajon-siguiente.
 // data-dentro="main": en las que se leen, va ahí dentro, al final y quieto, en vez de asomar.
 // Una experiencia que sabe cuándo acaba también puede llamar a Siguiente(espera en ms).
 // Nunca salta solo: se queda ahí. Si sigues a lo tuyo, se guarda y vuelve una vez más; si lo cierras, no vuelve.
@@ -51,7 +53,7 @@ button:focus-visible{outline:3px solid #ffc42e;outline-offset:-3px;border-radius
 let casa, marco, puesto = false, cerrado = false;
 const monta = async () => {
   const l = await elige(); if (l.length < 2 && !dentro || !l.length) return false;
-  casa?.remove(); casa = document.createElement('div'); const s = casa.attachShadow({ mode: 'open' }); s.adoptedStyleSheets = [hoja];
+  casa?.remove(); casa = document.createElement('div'); casa.className = 'cajon-siguiente'; const s = casa.attachShadow({ mode: 'open' }); s.adoptedStyleSheets = [hoja];
   marco = document.createElement('div'); marco.className = 'marco'; marco.innerHTML = '<div class="recorta"><nav class="cajon" aria-label="Otros cacharros sin abrir"><ul class="cosas"></ul><button type="button" aria-label="Cerrar el cajón"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></nav></div>';
   l.forEach((d, i) => { const li = document.createElement('li'), a = document.createElement('a'), v = document.createElement('div'), im = new Image, n = document.createElement('span');
     a.href = d.url; a.draggable = im.draggable = false; v.className = 'asoma'; im.alt = ''; im.style.setProperty('--g', [-7, 5, -4][i] + 'deg'); im.onerror = () => { im.onerror = null; im.src = new URL(`portada/${d.id}.jpg`, base); }; im.src = new URL(`portada/recortes/${d.id}-p.webp`, base); n.textContent = d.nombre;
@@ -62,8 +64,8 @@ const monta = async () => {
   s.append(marco); return true; };
 // Por encima de lo que haya abajo: se va subiendo de botón en botón desde el borde, solo por la parte que ocupa el cajón
 const seVe = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? getComputedStyle(e).visibility !== 'hidden'); };
-const coloca = () => { if (!casa || dentro) return; const H = innerHeight, medio = innerWidth / 2, ancho = Math.min(430, innerWidth) / 2;
-  const l = [...document.querySelectorAll('button,input,select,summary,a,[role=slider]')].filter(seVe).map(e => e.getBoundingClientRect()).filter(r => r.top > H * .4 && r.top < H && r.right > medio - ancho && r.left < medio + ancho).sort((a, b) => b.bottom - a.bottom);
+const coloca = () => { if (!casa || dentro) return; const H = innerHeight, c = casa.getBoundingClientRect(), medio = c.left + c.width / 2, ancho = Math.min(430, c.width) / 2;
+  const l = [...document.querySelectorAll('button,input,select,summary,a,[role=slider],[data-aparta]')].filter(seVe).map(e => e.getBoundingClientRect()).filter(r => r.top > H * .4 && r.top < H && r.right > medio - ancho && r.left < medio + ancho).sort((a, b) => b.bottom - a.bottom);
   const sube = hueco => { let b = 0; for (const r of l) if (r.bottom >= H - b - hueco) b = Math.max(b, H - r.top + 12); return b; };
   const b = sube(126);   // 126: lo que mide. Si así se sube demasiado, basta con respetar lo pegado al borde
   casa.style.setProperty('--b', Math.min(b > H * .55 ? sube(40) : b, H * .55) + 'px'); };

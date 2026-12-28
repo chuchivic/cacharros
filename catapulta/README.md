@@ -1,10 +1,8 @@
 # Catapulta de sábana
 
-Prototipo para móvil. Las cuatro de la tarde, doce vecinos durmiendo y una sábana atada en la azotea: se tensa, se suelta y se les despierta a naranjazos.
+Las cuatro de la tarde, doce vecinos durmiendo y una sábana atada en la azotea: se tensa, se suelta y se les despierta a naranjazos.
 
 **Pruébalo:** https://chuchivic.github.io/cacharros/catapulta/
-
-Es una prueba: no está en la portada ni en la tabla del README principal, lleva `noindex` y no cuenta visitas.
 
 ## Cómo se juega
 
