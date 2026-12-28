@@ -254,7 +254,7 @@ Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede a
 
 ### Pim, pam: en tablet se pierden botones
 
-En la tablet, algunos botones de [Pim, pam](pim-pam/) no se llegan a pulsar: el toque se pierde y no pasa nada. Sin arreglar todavía; hay que revisar el diseño de los botones en pantalla de tablet en `pim-pam/`.
+En la tablet, algunos botones de [Pim, pam](pim-pam/) no se llegan a pulsar: el toque se pierde y no pasa nada. Pasa una vez que ha terminado la película. Sin arreglar todavía; hay que revisar el diseño de los botones en pantalla de tablet en `pim-pam/`.
 
 ## Licencia
 
