@@ -90,7 +90,7 @@
   { const q = new URLSearchParams(location.search); q.set('scene', 'piscina'); if (!q.has('mode')) q.set('mode', 'touch'); if (!q.has('light')) q.set('light', 'dia'); if (!q.has('cam')) q.set('cam', innerWidth < innerHeight ? '0.7,0.62,16.5' : '0.6,0.52,8.5'); history.replaceState(null, '', '?' + q); document.getElementById('otra').href += '&cam=' + q.get('cam'); }
   addEventListener('keydown', e => { if (e.key == '1' || e.key == '3') e.stopImmediatePropagation(); }, true);
 </script>
-<script src="../versiones.js"></script>
+<script src="../versiones.js?v=2"></script>
 <script src="./agua.js"></script>
 <script src="../oleaje.js"></script>
 </body>
