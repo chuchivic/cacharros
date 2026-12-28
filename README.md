@@ -13,7 +13,6 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje-realista/) ([código](oleaje-realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
-| [Añil](https://chuchivic.github.io/cacharros/anil/) ([código](anil/)) | Dobla un paño, átalo y húndelo en una tina de añil. Sale verde, se vuelve azul al aire y el dibujo no se conoce hasta abrirlo. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Grúa, cañón y explosivos contra torres, puentes y castillos. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
@@ -186,7 +185,10 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 
 6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer data-en="SELECTOR"></script>`, con el selector del sitio donde acaba la experiencia (la pantalla final o los mandos). El botón se pone ahí dentro, con el nombre del título. Si ahí están los mandos de una experiencia a pantalla completa, añade `data-icono` y apunta a una fila que ya exista: queda un icono de 44 px que no quita alto. Otras opciones (`data-como="despues"`, `data-frase`, `data-nombre`, `data-corto`) están explicadas al principio de [compartir.js](compartir.js). Si tapa algún aviso, súbelo en la demo. La frase que acompaña al enlace va en [frases.js](frases.js), por el nombre de la carpeta. Las de realidad virtual no llevan botón dentro, pero sí frase para la portada.
 
-7. Si es de realidad virtual, ponla en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. El resto de pasos, en [virtual/README.md](virtual/README.md).
+7. Para que al acabar asome el siguiente, añade detrás `<script src="../siguiente.js" defer></script>`. Sale por abajo un cajón con dos o tres cosas que no se han abierto, tras dos minutos y medio de uso y con las manos quietas. Si tiene un final, `data-final="SELECTOR"`; si es una página que se lee, `data-dentro="SELECTOR"`. No hay que dar de alta nada: las cosas salen de la lista de `index.html`. Las de realidad virtual no lo llevan, porque tienen el suyo.
+8. Si algo se arrastra y ni se mueve solo ni lo dice un texto, ponle [amago.js](amago.js): la propia cosa cede un poco y vuelve, tres veces como mucho, y no se repite en cuanto se usa. Es el mismo de Aprender a mirar. Lo llevan Demolición (la bola), Barrio, Tictac, A deshora (la hora), Cierre TSA007 y Disipador.
+
+9. Si es de realidad virtual, ponla en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. El resto de pasos, en [virtual/README.md](virtual/README.md).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
@@ -240,13 +242,6 @@ Para niños de 10 años, sin prisa.
 3. **Acuario del sistema solar.** Se cogen los planetas, se ordenan y se ven girar.
 4. **Huerto del tiempo.** Se planta, se da cuerda al sol y se ven pasar las estaciones.
 5. **Nacimiento de una estrella.** Se juntan nubes de gas con las manos hasta que se enciende.
-
-### Que se note lo que se puede arrastrar
-
-Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede arrastrar y no se sabe. Falta una pista muy sutil, en cacharros y en [Aprender a mirar](https://github.com/chuchivic/aprender-a-mirar), y con el estilo de cada una. Donde ya se indique, no se añade nada.
-
-- **Cómo**: que la propia cosa amague el gesto, como la contraventana de «¿De qué color es lo blanco?», que en reposo cede un poco, para y al rato repite. Nada de botones flotantes, iconos de flechas ni carteles.
-- **Por dónde empezar**: repasar una a una cuáles se arrastran sin que se note. Está sin hacer.
 
 ### Ajedrez: una parada antes de la jugada siguiente
 

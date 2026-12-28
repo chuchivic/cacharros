@@ -6,7 +6,7 @@
 <meta name="description" content="Una grúa, una bola y una torre que sobra.">
 <meta name="theme-color" content="#1a232c">
 <title>Demolición</title>
-<meta name="claude:search" content="Simulador de demolición con física de sólidos rígidos en el navegador: torres de hormigón, muros de ladrillo, pirámides, castillos y puentes de tablones que se derrumban de forma realista. Puedes balancear una bola de demolición colgada de una grúa, disparar un cañón, colocar explosivos o agarrar piezas con la mano. Estética de obra al atardecer con polvo, esquirlas y temblor de cámara.">
+<meta name="claude:search" content="Simulador de demolición con física de sólidos rígidos en el navegador: torres de hormigón, muros de ladrillo, pirámides, castillos y puentes de tablones que se derrumban de forma realista. Coges la bola de la grúa y la sueltas, tiras del cañón, sacas dinamita de la caja o lanzas las piezas con la mano. Estética de obra al atardecer con polvo, esquirlas y temblor de cámara.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -18,75 +18,42 @@ button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
-header{position:fixed;left:18px;top:14px;pointer-events:none;max-width:56vw;z-index:2}
-h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:700}
-#stats{margin-top:6px;color:var(--mute);font-size:14px}
-#stats b{color:var(--sup);font-weight:500}
-#hint{position:fixed;left:18px;bottom:14px;color:var(--mute);font-size:13px;max-width:52vw;pointer-events:none;margin:0;z-index:2}
-aside{position:fixed;right:14px;top:14px;bottom:14px;width:310px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:3}
-aside h2{margin:0 0 7px;font-size:13px;font-weight:500;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button,.row button{border:1px solid var(--line);background:var(--btn);border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:14px}
-.chips button:hover,.row button:hover{filter:brightness(1.15)}
-.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.info{margin:8px 0 0;color:var(--mute);font-size:14px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border-radius:11px;padding:3px;gap:3px}
-.seg button{border:0;background:none;border-radius:8px;min-height:40px;cursor:pointer;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--sup);color:var(--onsup);font-weight:500}
-.row{display:flex;gap:6px}
-.row button{flex:1}
-.row .main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
-label.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+header{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));pointer-events:none;max-width:min(620px,calc(100vw - 150px));z-index:2}
+h1{margin:0;font:700 clamp(25px,4vw,40px)/1.05 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.01em}
+#hint{margin:8px 0 0;font:500 clamp(20px,2.6vw,27px)/1.2 'Barlow Condensed',Barlow,sans-serif;text-wrap:balance;transition:opacity .5s}
+#hint.used{opacity:0}
+@media (max-height:500px) and (min-aspect-ratio:1/1){header{max-width:170px}h1{white-space:nowrap}#hint{font-size:18px}}
+button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:4px 14px;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+#toggle{position:fixed;z-index:4;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+#viewAll{display:none;position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top))}
+#viewAll.on{display:block}
+/* lo que sale cuando ya ha caído */
+#fin{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+#fin[hidden]{display:none}
+#fin button{white-space:nowrap}
+/* los ajustes, plegados tras su botón */
+#panel{position:fixed;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:320px;max-width:calc(100vw - 28px);max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px}
+#panel[hidden]{display:none}
+#panel h2{margin:0 0 7px;font-size:14px;font-weight:500;color:var(--mute)}
+#panel button{background:var(--btn)}
+.chips,.row{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:1 1 auto}
+.row button{flex:1 1 auto;padding:4px 10px}
+#panel button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+label.rng{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px}
 label.rng output{color:var(--sup);font-variant-numeric:tabular-nums}
-label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-label.tg{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14px;cursor:pointer}
+label.rng input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:32px;margin:0}
+label.tg{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
 label.tg input{width:20px;height:20px;accent-color:var(--acc)}
-select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px;font-size:16px}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .note{margin:0;color:var(--mute);font-size:13px}
 kbd{font:12px var(--font),sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
-.row .toggle,.short{display:none}
-aside.closed>.more{display:none!important}
-.more{display:grid;gap:8px}
-#viewAll{display:none;position:fixed;z-index:2;top:calc(12px + env(safe-area-inset-top));border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:40px;padding:0 14px;font-size:14px;cursor:pointer}
-#viewAll.on{display:block}
-button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none){.keys{display:none}}
+button,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-@media (min-width:761px) and (min-height:501px){aside.closed>.more{display:grid!important}}
-/* móvil: vertical (hoja inferior) y horizontal (columna lateral estrecha) */
-@media (max-width:760px),(max-height:500px){
-  aside{padding:10px;gap:8px;overscroll-behavior:contain}
-  aside h2,.info,.long,.keys{display:none}
-  .row .toggle{display:block}
-  .short{display:inline}
-  .row button,.chips button,.seg button{min-height:44px;padding:4px 8px}
-  .row button{flex:1 1 auto;white-space:nowrap}
-  .chips button{flex:1 1 auto}
-  label.rng input{height:34px}
-  label.tg{min-height:44px}
-  header{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
-  h1{font-size:23px}
-  #stats{font-size:13px;margin-top:2px}
-  #hint{bottom:auto;top:calc(62px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;transition:opacity .4s}
-  #hint.used{opacity:0}
-}
-@media (max-width:760px) and (min-height:501px),(max-width:559px){
-  aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58vh;max-height:58dvh;border-radius:18px 18px 0 0;border-width:1px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-  #hint{max-width:none;right:14px}
-  #viewAll{right:12px}
-}
-@media (max-height:500px) and (min-width:560px){
-  aside{top:8px;bottom:8px;right:calc(8px + env(safe-area-inset-right));width:232px}
-  #tools{grid-auto-flow:row;grid-template-columns:1fr 1fr}
-  .row{display:grid;grid-template-columns:1fr 1fr}
-  .row button,.chips button,.seg button{min-height:40px}
-  #hint{top:calc(10px + env(safe-area-inset-top));left:calc(170px + env(safe-area-inset-left));right:calc(256px + env(safe-area-inset-right));max-width:none;font-size:13px;line-height:1.3}
-  #viewAll{right:calc(252px + env(safe-area-inset-right))}
-}
-
-h1{font-family:'Barlow Condensed',Barlow,sans-serif;letter-spacing:.01em}
-.seg button{font-size:14px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <link rel="stylesheet" href="../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
@@ -96,51 +63,42 @@ h1{font-family:'Barlow Condensed',Barlow,sans-serif;letter-spacing:.01em}
 <div id="stage"></div>
 <header>
   <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Demolición</h1>
-  <div id="stats">&nbsp;</div>
+  <p id="hint">Echa la bola hacia atrás y suéltala.</p>
 </header>
-<p id="hint"></p>
+<p class="oculto" role="status" id="dice"></p>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
 <button id="viewAll">Ver todo</button>
-<aside id="panel">
-  <section class="keep">
-    <h2>Herramienta</h2>
-    <div class="seg" id="tools">
-      <button data-t="bola">Bola</button>
-      <button data-t="canon">Cañón</button>
-      <button data-t="bomba">Explosivo</button>
-      <button data-t="mano">Mano</button>
-    </div>
-  </section>
-  <section class="keep">
-    <h2>Estructura</h2>
-    <div class="chips keepline" id="scenes">
+<div id="fin" hidden><button id="again" class="main">Levantarla otra vez</button><button id="next"></button></div>
+<aside id="panel" aria-label="Ajustes" hidden>
+  <section>
+    <h2>Qué derribar</h2>
+    <div class="chips" id="scenes">
       <button data-s="torre">Torre</button>
-      <button data-s="muro">Muro<span class="long"> de ladrillos</span></button>
+      <button data-s="muro">Muro</button>
       <button data-s="piramide">Pirámide</button>
       <button data-s="castillo">Castillo</button>
       <button data-s="puente">Puente</button>
     </div>
-    <p class="info" id="info"></p>
   </section>
-  <div class="row keep">
+  <div class="row">
+    <button id="rebuild">Reconstruir</button>
+    <button id="slowBtn" aria-pressed="false">Cámara lenta</button>
     <button id="pause">Pausa</button>
-    <button id="rebuild" class="main">Reconstruir</button>
-    <button id="slowBtn" aria-pressed="false" aria-label="Cámara lenta"><span class="long">Cámara lenta</span><span class="short">Lenta</span></button>
-    <button id="toggle" class="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
   </div>
-  <section class="more">
+  <section>
     <label class="rng">Gravedad <output id="gravO"></output><input id="grav" type="range" min="0.2" max="2" step="0.05" value="1"></label>
     <label class="rng">Masa de la bola <output id="massO"></output><input id="mass" type="range" min="0.3" max="4" step="0.1" value="1"></label>
-    <label class="rng">Potencia del explosivo <output id="powO"></output><input id="pow" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+    <label class="rng">Potencia de la dinamita <output id="powO"></output><input id="pow" type="range" min="0.3" max="3" step="0.1" value="1"></label>
     <label class="rng">Polvo <output id="dustAmtO"></output><input id="dustAmt" type="range" min="0" max="2.5" step="0.1" value="1"></label>
     <label class="rng">Viento <output id="windO"></output><input id="wind" type="range" min="-1.5" max="1.5" step="0.05" value="0.25"></label>
   </section>
-  <section class="more" style="gap:2px">
+  <section>
     <label class="tg"><input type="checkbox" id="dust" checked> Polvo y esquirlas</label>
-    <label class="tg"><input type="checkbox" id="realDust" checked> Polvo realista (nubes que ruedan por el suelo)</label>
+    <label class="tg"><input type="checkbox" id="realDust" checked> Nubes que ruedan por el suelo</label>
     <label class="tg"><input type="checkbox" id="shake" checked> Temblor de cámara</label>
   </section>
-  <p class="note more">Física de sólidos rígidos con matter.js: cada pieza tiene masa, rozamiento e inercia, y las uniones del puente se rompen si se estiran demasiado.</p>
-  <p class="note more keys">Teclado: <kbd>1</kbd>–<kbd>4</kbd> herramientas · <kbd>R</kbd> reconstruir · <kbd>Espacio</kbd> pausa · <kbd>L</kbd> cámara lenta</p>
+  <p class="note">La grúa no es lo único que se toca: tira del cañón, saca dinamita de la caja o lanza una pieza con la mano. Con dos dedos te acercas.</p>
+  <p class="note keys"><kbd>←</kbd> <kbd>→</kbd> empujan la bola, <kbd>R</kbd> reconstruye, <kbd>Espacio</kbd> pausa y <kbd>L</kbd> va a cámara lenta.</p>
 </aside>
 
 <script>/*!
@@ -152,23 +110,17 @@ h1{font-family:'Barlow Condensed',Barlow,sans-serif;letter-spacing:.01em}
 <script>// ---- utilidades comunes de la interfaz ----
 const $ = id => document.getElementById(id);
 const Shell = {
-  sheet: matchMedia('(max-width:760px) and (min-height:501px),(max-width:559px)'), // mismo corte que en el CSS
-  // coloca el lienzo en la zona libre (sin panel) y avisa a la app
+  sheet: matchMedia('(max-aspect-ratio:1/1)'), // de pie: la grúa y el cañón se arriman
+  // el lienzo ocupa toda la pantalla; los ajustes se abren encima
   layout(onResize) {
-    const stage = $('stage'), panel = $('panel');
-    const fit = () => {
-      const W = innerWidth, H = innerHeight, r = panel.getBoundingClientRect(), sheet = Shell.sheet.matches;
-      stage.style.right = sheet ? '0px' : Math.max(0, W - r.left + 10) + 'px';
-      stage.style.bottom = sheet ? Math.max(0, H - r.top - 18) + 'px' : '0px'; // el lienzo asoma bajo las esquinas redondeadas
-      onResize(stage.clientWidth, stage.clientHeight);
-    };
+    const stage = $('stage'), tg = $('toggle'), panel = $('panel');
+    const fit = () => onResize(stage.clientWidth, stage.clientHeight);
+    const abre = si => { panel.hidden = !si; tg.setAttribute('aria-expanded', si); tg.textContent = si ? 'Cerrar' : 'Ajustes'; };
     addEventListener('resize', fit);
-    new ResizeObserver(fit).observe(panel);
-    const tg = $('toggle'), texts = [tg.textContent, 'Cerrar'];
-    tg.addEventListener('click', () => { const c = panel.classList.toggle('closed'); tg.setAttribute('aria-expanded', !c); tg.textContent = texts[c ? 0 : 1]; });
-    panel.classList.add('closed');
+    tg.addEventListener('click', () => abre(panel.hidden));
+    addEventListener('keydown', e => { if (e.key == 'Escape' && !panel.hidden) { abre(false); tg.focus(); } });
+    stage.addEventListener('pointerdown', () => abre(false));
     fit();
-    return fit;
   },
   // grupo de botones con uno pulsado
   pick(id, attr, value, onPick) {
@@ -185,11 +137,6 @@ const Shell = {
     return v => { inp.value = v; f(); };
   },
   check(id, on) { const c = $(id); c.addEventListener('change', () => on(c.checked)); on(c.checked); },
-  fps(text) {
-    const s = Shell._f || (Shell._f = { t: 0, n: 0, last: performance.now() });
-    const now = performance.now(); s.t += now - s.last; s.last = now; s.n++;
-    if (s.t > 500) { $('stats').innerHTML = text(Math.round(s.n * 1000 / s.t)); s.t = 0; s.n = 0; }
-  },
   snap(fn) { try { window.claude?.hot?.snapshot?.(fn); } catch (e) {} },
   start(fn) { const h = window.claude?.hot; h?.ready ? h.ready(d => fn(d || {})) : fn(h?.data ?? {}); },
   dpr(max = 2) { return Math.min(devicePixelRatio || 1, max); }
@@ -362,6 +309,7 @@ class DustField {
   }
 }
 </script>
+<script src="../amago.js"></script>
 <script>
 {
 const { Engine, Bodies, Body, Composite, Constraint, Events, Query, Vector, Sleeping } = Matter;
@@ -373,21 +321,9 @@ const MAT = {
   piedra: { density: 0.0028, friction: 0.85, base: '#958c78', edge: '#5d5646' },
   acero: { density: 0.012, friction: 0.3, base: '#3a3f44', edge: '#1b1e21' }
 };
-const S = { scene: 'torre', tool: 'bola', grav: 1, mass: 1, pow: 1, slow: false, paused: false, dust: true, shake: true, real: true, dustAmt: 1, wind: 0.25 };
-const INFO = {
-  torre: 'Edificio de siete plantas: pilares y forjados de hormigón apoyados unos sobre otros.',
-  muro: 'Muro de ladrillo con aparejo a soga: las hiladas se traban y caen en bloques.',
-  piramide: 'Pirámide de 105 bloques de piedra: muy estable hasta que pierde la base.',
-  castillo: 'Dos torres con almenas unidas por una muralla: apunta a la base de una torre.',
-  puente: 'Tablones de madera unidos entre dos pilas: las uniones se rompen si se estiran de más.'
-};
-const HINT = {
-  bola: 'Arrastra la bola de la grúa hacia atrás y suéltala para que golpee la estructura.',
-  canon: 'Arrastra hacia atrás desde cualquier punto, como un tirachinas: la línea muestra la trayectoria.',
-  bomba: 'Toca donde quieras colocar un explosivo: estalla al momento.',
-  mano: 'Agarra cualquier pieza y lánzala.'
-};
-
+const S = { scene: 'torre', grav: 1, mass: 1, pow: 1, slow: false, paused: false, dust: true, shake: true, real: true, dustAmt: 1, wind: 0.25 };
+// cómo se llama cada una y hasta dónde llega por la derecha (para encuadrarla de pie)
+const OBRA = { torre: ['la torre', 1250], muro: ['el muro', 1420], piramide: ['la pirámide', 1420], castillo: ['el castillo', 1400], puente: ['el puente', 1480] };
 // ---------- lienzo y texturas ----------
 const stage = $('stage'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
 stage.appendChild(cv);
@@ -437,13 +373,13 @@ const toWorld = (px, py) => ({ x: (px - ox) / scale, y: (py - oy) / scale });
 function onResize(w, h) {
   W = w; H = h; dpr = Shell.dpr(2);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  // en vertical el ancho manda: grúa y cañón se acercan a la estructura para que todo se vea más grande
-  const tall = Shell.sheet.matches, x0 = tall ? 190 : VIEW.x0, x1 = tall ? 1500 : VIEW.x1;
-  crane.x = tall ? 400 : 250; crane.jibA = tall ? 310 : 150; CANNON.x = tall ? 250 : 110;
-  const top = tall ? 48 : 0, low = tall ? 18 : 0, vw = x1 - x0, vh = VIEW.y1 - VIEW.y0;
+  // en vertical el ancho manda: grúa, cañón y dinamita se arriman, y el encuadre se ciñe a lo que hay que derribar
+  const tall = Shell.sheet.matches, x0 = tall ? 330 : VIEW.x0, x1 = tall ? OBRA[S.scene][1] : VIEW.x1;
+  crane.x = tall ? 470 : 250; crane.jibA = tall ? 370 : 150; CANNON.x = tall ? 390 : 110; CAJA.x = tall ? 590 : 440;
+  const top = tall ? 130 : h > 500 ? 64 : 0, low = tall ? 70 : 0, vw = x1 - x0, vh = VIEW.y1 - VIEW.y0;
   base.s = Math.min(w / vw, Math.max(60, h - top - low) / vh);
-  base.ox = (w - vw * base.s) / 2 - x0 * base.s;
-  base.oy = h - low - VIEW.y1 * base.s - Math.max(0, h - top - low - vh * base.s) * (tall ? 0.3 : 0.08);
+  base.ox = (w - vw * base.s) * (tall ? 0.5 : 0.75) - x0 * base.s; // tumbado, lo que sobra se deja a la izquierda, para el título
+  base.oy = h - low - VIEW.y1 * base.s - Math.max(0, h - top - low - vh * base.s) * (tall ? 0.35 : 0.08);
   applyView();
 }
 
@@ -451,7 +387,7 @@ function onResize(w, h) {
 const engine = Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8, constraintIterations: 4 });
 const world = engine.world;
 let ball, rope, crane = { x: 250, top: 150, jibA: 150, jibB: 720, anchor: { x: 680, y: 165 } };
-let breakables = [], bullets = [], grab = null;
+let breakables = [], bullets = [], grab = null, piezas = [], caido = -1;
 function box(x, y, w, h, mat, opts = {}) {
   const m = MAT[mat];
   const b = Bodies.rectangle(x, y, w, h, { density: m.density, friction: m.friction, frictionStatic: 1, restitution: 0.02, slop: 0.02, ...opts });
@@ -527,19 +463,19 @@ const SCENES = {
 function rebuild() {
   Composite.clear(world, false, true);
   engine.gravity.y = S.grav;
-  breakables = []; bullets = []; parts.length = 0; grab = null;
+  breakables = []; bullets = []; cargas = []; parts.length = 0; grab = lleva = aim = null; caido = -1; $('fin').hidden = true;
   field.clear(); field.total = 0;
   const ground = Bodies.rectangle(800, GROUND + 100, 6000, 200, { isStatic: true, friction: 1, plugin: { ground: true } });
   Composite.add(world, ground);
   const r = SCENES[S.scene](1080);
   if (Array.isArray(r)) Composite.add(world, r); else { Composite.add(world, r.bodies); Composite.add(world, r.cons); }
+  piezas = (Array.isArray(r) ? r : r.bodies).filter(b => !b.isStatic).map(b => ({ b, x: b.position.x, y: b.position.y }));
   // grúa y bola
   ball = Bodies.circle(crane.anchor.x, crane.anchor.y + 430, 46, { density: 0.02 * S.mass, frictionAir: 0.002, friction: 0.2, restitution: 0.05, plugin: { ball: true, mat: 'acero' } });
   ball.sleepThreshold = Infinity;
   rope = Constraint.create({ pointA: { ...crane.anchor }, bodyB: ball, length: 430, stiffness: 0.95, damping: 0 });
   Composite.add(world, [ball, rope]);
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == S.scene));
-  $('info').textContent = INFO[S.scene];
 }
 function setBallMass(v) { if (ball) Body.setDensity(ball, 0.02 * v); }
 
@@ -580,15 +516,17 @@ Events.on(engine, 'collisionStart', e => {
     if (rv > 14) shakeIt(Math.min(10, rv * 0.35));
   }
 });
+// al irse lo que la sujetaba, la pieza dormida despierta: si no, se queda flotando
+Events.on(engine, 'collisionEnd', e => { for (const p of e.pairs) for (const b of [p.bodyA, p.bodyB]) if (b.isSleeping) Sleeping.set(b, false); });
 let shake = 0, flash = 0, rings = [];
 function shakeIt(v) { if (S.shake) shake = Math.max(shake, v); }
 function explode(p) {
   const R = 240 * Math.sqrt(S.pow), F = 26 * S.pow;
   for (const b of Composite.allBodies(world)) {
     if (b.isStatic) continue;
+    Sleeping.set(b, false); // todas: las de arriba también se quedan sin apoyo
     const dx = b.position.x - p.x, dy = b.position.y - p.y, d = Math.hypot(dx, dy);
     if (d > R) continue;
-    Sleeping.set(b, false);
     const k = F * (1 - d / R) / Math.sqrt(Math.max(0.5, b.mass * 0.35));
     Body.setVelocity(b, { x: b.velocity.x + dx / (d + 1) * k, y: b.velocity.y + dy / (d + 1) * k - k * 0.25 });
     Body.setAngularVelocity(b, b.angularVelocity + (Math.random() - 0.5) * 0.4 * (1 - d / R));
@@ -616,29 +554,73 @@ function fire(v) {
   spawn(m.x, m.y, 18, '#cfc8bb', 3, 0); shakeIt(5);
 }
 
-// ---------- entrada ----------
+// ---------- dinamita: se saca de la caja y se deja donde se quiera ----------
+const CAJA = { x: 440, y: GROUND - 24 }, MECHA = 66; // pasos de simulación: algo más de un segundo
+let cargas = [], lleva = null;
+const piezaEn = p => { const l = Query.point(Composite.allBodies(world), p).filter(b => b !== ball && !(b.plugin && b.plugin.ground)); return l[l.length - 1]; };
+function dejaCarga(p) {
+  const b = piezaEn(p); // sobre una pieza se queda pegada; en el aire, cae
+  cargas.push({ x: p.x, y: Math.min(p.y, GROUND - 17), vy: 0, t: MECHA, b, l: b && Vector.rotate(Vector.sub(p, b.position), -b.angle), a: b ? b.angle : 0 });
+}
+function stepCargas() {
+  for (let i = cargas.length - 1; i >= 0; i--) {
+    const c = cargas[i];
+    if (c.b) { const q = Vector.add(c.b.position, Vector.rotate(c.l, c.b.angle)); c.x = q.x; c.y = q.y; }
+    else if (c.y < GROUND - 17) {
+      c.vy += 0.28 * S.grav; c.y = Math.min(GROUND - 17, c.y + c.vy);
+      const b = piezaEn({ x: c.x, y: c.y + 15 }); if (b) { c.b = b; c.l = Vector.rotate(Vector.sub(c, b.position), -b.angle); }
+    }
+    if (--c.t <= 0) { cargas.splice(i, 1); explode(c); }
+  }
+}
+function drawCartuchos(x, y, a, t) {
+  ctx.save(); ctx.translate(wx(x), wy(y)); ctx.rotate(a); ctx.scale(scale, scale);
+  for (const dx of [-9, 0, 9]) { ctx.fillStyle = '#c8402c'; ctx.fillRect(dx - 4.5, -16, 9, 32); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(dx - 3, -16, 2, 32); }
+  ctx.fillStyle = '#2b2f33'; ctx.fillRect(-14, -4, 28, 7);
+  const m = t == null ? 1 : t / MECHA, px = 9 * m, py = -16 - 16 * m;
+  ctx.strokeStyle = '#d9ccb0'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(0, py, px, py); ctx.stroke();
+  if (t != null) { ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(px, py, 4 + Math.random() * 4, 0, 6.283); ctx.fill(); }
+  ctx.restore();
+}
+function drawCaja() {
+  for (const dx of [-17, 0, 17]) drawCartuchos(CAJA.x + dx, CAJA.y - 22, 0);
+  ctx.save(); ctx.translate(wx(CAJA.x), wy(CAJA.y)); ctx.scale(scale, scale);
+  ctx.fillStyle = TEX.madera; ctx.fillRect(-38, -22, 76, 46);
+  ctx.strokeStyle = MAT.madera.edge; ctx.lineWidth = 2; ctx.strokeRect(-38, -22, 76, 46); ctx.beginPath(); ctx.moveTo(-38, 1); ctx.lineTo(38, 1); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- las dos frases: la de la bola y, cuando ya se ha soltado una vez, lo que queda por tocar ----------
+let contado = 0;
+const calla = () => { $('hint').classList.add('used'); };
+function cuentaElResto() {
+  if (contado++) return;
+  setTimeout(() => { if (caido != -1 || cargas.length || bullets.length || lleva || aim) return; $('hint').textContent = 'También hay un cañón y una caja de dinamita.'; $('hint').classList.remove('used'); setTimeout(calla, 9000); }, 3500);
+}
+// ---------- entrada: cada cosa se coge directamente ----------
 let aim = null;
 const ptr = ev => { const r = cv.getBoundingClientRect(); return toWorld(ev.clientX - r.left, ev.clientY - r.top); };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // un dedo usa la herramienta; dos dedos acercan y desplazan la vista
-const fingers = new Map(); let pinch = null, bomb = null;
+const fingers = new Map(); let pinch = null;
+const coge = (b, a, l, k) => { grab = Constraint.create({ pointA: { ...a }, bodyB: b, pointB: l, stiffness: k, damping: 0.08, length: 0 }); Composite.add(world, grab); };
 const pinchState = () => { const [a, b] = [...fingers.values()], r = cv.getBoundingClientRect(); return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top }; };
 cv.addEventListener('pointerdown', ev => {
   cv.setPointerCapture(ev.pointerId);
   fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (fingers.size > 1) { aim = bomb = null; release(); if (fingers.size == 2) pinch = pinchState(); return; }
+  if (fingers.size > 1) { aim = lleva = null; release(); if (fingers.size == 2) pinch = pinchState(); return; }
   const p = ptr(ev);
-  $('hint').classList.add('used');
-  if (S.tool == 'bomba') { if (ev.pointerType == 'touch') bomb = p; else explode(p); return; } // con el dedo, al levantarlo
-  if (S.tool == 'canon') { aim = { from: p, to: p }; return; }
-  let body = null;
-  if (S.tool == 'bola') body = ball;
-  else { const hits = Query.point(Composite.allBodies(world).filter(b => !b.isStatic), p); body = hits[hits.length - 1]; }
-  if (!body) return;
-  Sleeping.set(body, false);
-  const local = Vector.rotate(Vector.sub(S.tool == 'bola' ? body.position : p, body.position), -body.angle);
-  grab = Constraint.create({ pointA: { ...p }, bodyB: body, pointB: local, stiffness: S.tool == 'bola' ? 0.05 : 0.12, damping: 0.08, length: 0 });
-  Composite.add(world, grab);
+  calla();
+  // qué hay bajo el dedo. En pantallas pequeñas, lo que se coge es más ancho que su dibujo
+  const cerca = (q, r) => Math.hypot(p.x - q.x, p.y - q.y) < Math.max(r, (ev.pointerType == 'touch' ? 30 : 18) / scale);
+  if (!cerca(ball.position, 52)) {
+    if (cerca({ x: CAJA.x, y: CAJA.y - 14 }, 50)) { lleva = { x: p.x, y: p.y, alza: ev.pointerType == 'touch' ? 46 / scale : 0 }; return; }
+    if (cerca(CANNON, 50)) { aim = { from: p, to: p }; return; }
+    const l = Query.point(Composite.allBodies(world).filter(b => !b.isStatic && b !== ball), p), b = l[l.length - 1];
+    if (b) { Sleeping.set(b, false); coge(b, p, Vector.rotate(Vector.sub(p, b.position), -b.angle), 0.12); return; }
+  }
+  // ni caja, ni cañón, ni pieza: la bola, sin que salte hacia el dedo
+  coge(ball, { ...ball.position }, { x: 0, y: 0 }, 0.05); grab.dx = ball.position.x - p.x; grab.dy = ball.position.y - p.y;
 });
 cv.addEventListener('pointermove', ev => {
   if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -650,17 +632,18 @@ cv.addEventListener('pointermove', ev => {
   }
   const p = ptr(ev);
   if (aim) aim.to = p;
-  if (grab) { grab.pointA.x = p.x; grab.pointA.y = p.y; }
+  if (lleva) { lleva.x = p.x; lleva.y = p.y; }
+  if (grab) { grab.pointA.x = p.x + (grab.dx || 0); grab.pointA.y = p.y + (grab.dy || 0); }
 });
 const release = () => {
   if (aim) { const v = shotVel(aim.from, aim.to); if (Math.hypot(v.x, v.y) > 2) fire(v); aim = null; }
-  if (grab) { Composite.remove(world, grab); grab = null; }
+  if (lleva) { const q = { x: lleva.x, y: lleva.y - lleva.alza }; if (Math.hypot(lleva.x - CAJA.x, lleva.y - CAJA.y) > 60) dejaCarga(q); lleva = null; } // devuelta a la caja, no pasa nada
+  if (grab) { if (grab.bodyB === ball) cuentaElResto(); Composite.remove(world, grab); grab = null; }
 };
 const lift = ev => {
   fingers.delete(ev.pointerId);
   if (pinch) { if (!fingers.size) pinch = null; else if (fingers.size == 2) pinch = pinchState(); return; }
-  if (ev.type == 'pointercancel') aim = bomb = null;
-  if (bomb) { explode(bomb); bomb = null; }
+  if (ev.type == 'pointercancel') aim = lleva = null;
   release();
 };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
@@ -723,8 +706,8 @@ function drawCrane() {
 function drawCannon(v) {
   const s = scale, a = v ? Math.atan2(v.y, v.x) : -0.5;
   ctx.save(); ctx.translate(wx(CANNON.x), wy(CANNON.y)); ctx.scale(s, s);
-  ctx.save(); ctx.rotate(a); ctx.fillStyle = '#2b2f33'; ctx.fillRect(-6, -13, 62, 26); ctx.fillStyle = '#f5c518'; ctx.fillRect(44, -14, 8, 28); ctx.restore();
-  ctx.fillStyle = '#4a3a2a'; ctx.beginPath(); ctx.arc(0, 18, 18, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#1b1e21'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.save(); ctx.rotate(a); ctx.fillStyle = '#59626b'; ctx.fillRect(-6, -13, 62, 26); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-6, 3, 62, 10); ctx.fillStyle = '#f5c518'; ctx.fillRect(44, -14, 8, 28); ctx.restore();
+  ctx.fillStyle = '#8a6238'; ctx.beginPath(); ctx.arc(0, 18, 18, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#1b1e21'; ctx.lineWidth = 4; ctx.stroke();
   ctx.restore();
 }
 function drawAim() {
@@ -788,6 +771,22 @@ function drawDust() {
   ctx.restore();
 }
 
+// ---------- cuándo ha caído: con un tercio de las piezas fuera de su sitio, se espera a verlo y salen los botones ----------
+const ORDEN = Object.keys(OBRA), sigue = () => ORDEN[(ORDEN.indexOf(S.scene) + 1) % ORDEN.length];
+let mira = 0;
+function miraCaida() {
+  if (caido == -2) return;
+  if (caido < 0) {
+    if (++mira % 10) return;
+    const n = piezas.filter(({ b, x, y }) => Math.hypot(b.position.x - x, b.position.y - y) > 45).length;
+    if (n > piezas.length / 3) caido = 200;
+  } else if (!--caido) {
+    caido = -2; $('next').textContent = 'Ahora, ' + OBRA[sigue()][0]; $('again').textContent = /^el/.test(OBRA[S.scene][0]) ? 'Levantarlo otra vez' : 'Levantarla otra vez';
+    $('fin').hidden = false; $('dice').textContent = 'Al suelo.'; window.Siguiente?.(9000);
+  }
+}
+function ponObra(s) { S.scene = s; zoom = 1; onResize(W, H); rebuild(); snapS(); }
+
 // ---------- bucle ----------
 let last = performance.now(), acc = 0;
 const STEP = 1000 / 60;
@@ -809,6 +808,7 @@ function frame(now) {
       for (const c of breakables) if (c.plugin.broken && !c.plugin.gone) { Composite.remove(world, c); c.plugin.gone = true; const p = c.bodyB.position; spawn(p.x, p.y, 10, '#c9a272', 4, 1); dustPuff(p.x, p.y, 0.25, 0, -1, 24); }
       stepParts();
       if (realOn()) stepDust(n);
+      stepCargas(); miraCaida();
       acc -= STEP; n++;
     }
     if (n == 3) acc = 0;
@@ -824,7 +824,7 @@ function frame(now) {
   ctx.translate(sx, sy);
   const bodies = Composite.allBodies(world);
   drawShadows(bodies);
-  drawCrane();
+  drawCrane(); drawCaja();
   for (const b of bodies) if (b.isStatic && !(b.plugin && b.plugin.ground)) drawBody(b);
   // puente: cuerdas
   ctx.strokeStyle = 'rgba(40,30,20,.9)'; ctx.lineWidth = 2 * scale;
@@ -834,9 +834,11 @@ function frame(now) {
     ctx.beginPath(); ctx.moveTo(wx(a.x), wy(a.y)); ctx.lineTo(wx(b.x), wy(b.y)); ctx.stroke();
   }
   for (const b of bodies) if (!b.isStatic) drawBody(b);
+  for (const c of cargas) drawCartuchos(c.x, c.y, c.b ? c.b.angle : 0, c.t);
+  if (lleva) drawCartuchos(lleva.x, lleva.y - lleva.alza, 0);
   drawCannon(aim ? shotVel(aim.from, aim.to) : null);
   drawAim();
-  if (grab && S.tool == 'mano') {
+  if (grab && grab.bodyB !== ball) {
     const b = grab.bodyB, p = Vector.add(b.position, Vector.rotate(grab.pointB, b.angle));
     ctx.strokeStyle = 'rgba(245,197,24,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(p.x), wy(p.y)); ctx.lineTo(wx(grab.pointA.x), wy(grab.pointA.y)); ctx.stroke();
   }
@@ -849,15 +851,13 @@ function frame(now) {
     if (r.a < 0.03) rings.splice(i, 1);
   }
   if (flash > 0.01) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = `rgba(255,236,200,${flash * 0.55})`; ctx.fillRect(0, 0, W, H); flash *= 0.82; }
-  Shell.fps(f => `<b>${bodies.length - 1}</b> piezas · ${f} fps${S.slow ? ' · cámara lenta' : ''}`);
 }
 
 // ---------- panel ----------
-function setTool(t) { S.tool = t; $('hint').textContent = HINT[t]; $('hint').classList.remove('used'); cv.style.cursor = t == 'bomba' ? 'crosshair' : t == 'mano' ? 'grab' : 'default'; snapS(); }
-const setToolBtn = Shell.pick('tools', 't', S.tool, setTool);
-Shell.pick('scenes', 's', S.scene, s => { S.scene = s; rebuild(); snapS(); });
+Shell.pick('scenes', 's', S.scene, ponObra);
+$('again').addEventListener('click', rebuild); $('next').addEventListener('click', () => ponObra(sigue()));
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
-function toggleSlow() { S.slow = !S.slow; $('slowBtn').setAttribute('aria-pressed', S.slow); $('slowBtn').classList.toggle('main', S.slow); snapS(); }
+function toggleSlow() { S.slow = !S.slow; $('slowBtn').setAttribute('aria-pressed', S.slow); snapS(); }
 $('pause').addEventListener('click', togglePause);
 $('rebuild').addEventListener('click', rebuild);
 $('slowBtn').addEventListener('click', toggleSlow);
@@ -870,18 +870,17 @@ const setDustAmt = Shell.range('dustAmt', v => v == 0 ? 'nada' : '×' + v.toFixe
 const setWind = Shell.range('wind', v => Math.abs(v) < 0.05 ? 'calma' : (v > 0 ? '→ ' : '← ') + Math.abs(v).toFixed(2), v => { S.wind = v; snapS(); });
 Shell.check('shake', v => { S.shake = v; snapS(); });
 addEventListener('keydown', ev => {
-  if (ev.target.closest && ev.target.closest('select,input')) return;
-  const k = ev.key.toLowerCase(), tools = ['bola', 'canon', 'bomba', 'mano'];
-  if ('1234'.includes(k) && k) { setToolBtn(tools[+k - 1]); setTool(tools[+k - 1]); }
+  if (ev.target.closest && ev.target.closest('select,input') || ev.key == ' ' && ev.target.closest && ev.target.closest('button,a')) return;
+  const k = ev.key.toLowerCase();
+  if (k == 'arrowleft' || k == 'arrowright') { Body.setVelocity(ball, { x: ball.velocity.x + (k == 'arrowleft' ? -5 : 5), y: ball.velocity.y }); $('hint').classList.add('used'); }
   else if (k == 'r') rebuild(); else if (k == ' ') togglePause(); else if (k == 'l') toggleSlow();
   else return;
   ev.preventDefault();
 });
-function snapS() { const { scene, tool, grav, mass, pow, slow, dust, shake, real, dustAmt, wind } = S; Shell.snap(() => ({ scene, tool, grav, mass, pow, slow, dust, shake, real, dustAmt, wind })); }
+function snapS() { const { scene, grav, mass, pow, slow, dust, shake, real, dustAmt, wind } = S; Shell.snap(() => ({ scene, grav, mass, pow, slow, dust, shake, real, dustAmt, wind })); }
 
 Shell.start(d => {
   if (d.scene && SCENES[d.scene]) S.scene = d.scene;
-  if (d.tool && HINT[d.tool]) S.tool = d.tool;
   if (typeof d.grav == 'number') setGrav(d.grav);
   if (typeof d.pow == 'number') setPow(d.pow);
   if (typeof d.dustAmt == 'number') setDustAmt(d.dustAmt);
@@ -891,11 +890,13 @@ Shell.start(d => {
   Shell.layout(onResize);
   rebuild();
   if (typeof d.mass == 'number') setMass(d.mass);
-  setToolBtn(S.tool); setTool(S.tool);
+  // la bola se mece sola un poco: es lo que se coge
+  window.Amago?.(cv, g => { if (g && ball && !S.paused) Body.setVelocity(ball, { x: ball.velocity.x - g * 0.16, y: ball.velocity.y }); }, { puede: () => !contado });
   requestAnimationFrame(t => { last = t; frame(t); });
 });
 }
 </script>
-<script src="../compartir.js?v=2" defer data-en="#panel .row" data-icono></script>
+<script src="../compartir.js?v=2" defer data-en="#fin" data-icono></script>
+<script src="../siguiente.js" defer></script>
 </body>
 </html>
