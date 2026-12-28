@@ -183,7 +183,7 @@ function monasterio(C, b, g, V, r) {
     g.techo = 1; g.pinta(tec, M.PIZARRA); piramide(g, x, y + h, z, a + .12, 1.15, a * .62); g.pinta(tec, M.PIZARRA); piramide(g, x, y + h + 1.15, z, a * .62, 1.9, .05); bola(g, x, y + h + 3.15, z, .13); g.pinta(COL.hierro, M.LISO); g.cil(x, y + h + 3.2, z, .015, .01, .5, 4); };
   const a = 1.18; torre(X(0) + a, Z(0) + a, a + .1, 5.1, -1); torre(X(0) + a, Z(1) - a, a + .1, 5.1, -1); torre(X(1) - a, Z(0) + a, a + .1, 5.1, -1); torre(X(1) - a, Z(1) - a, a + .1, 5.1, -1);
   // basílica: cruz, campanarios y cimborrio
-  const bx0 = X(.55), bx1 = X(1), bw = 2.5; g.techo = 0; g.pinta(gr, M.SILLAR); g.caja(bx0, y - hondo, cz - 3.1, bx1, y + 4.5, cz + 3.1, 'bt'); g.pinta([.84, .8, .72], M.LISO); g.caja(bx0 - .1, y + 4.42, cz - 3.2, bx1 + .1, y + 4.54, cz + 3.2, '');
+  const bx0 = X(.55), bx1 = X(1), bw = 2.5; g.techo = 0; g.pinta(gr, M.SILLAR); g.caja(bx0, y - hondo, cz - 3.1, bx1, y + 4.5, cz + 3.1, 'bt'); g.pinta([.84, .8, .72], M.LISO); g.caja(bx0 - .1, y + 4.35, cz - 3.2, bx1 + .1, y + 4.47, cz + 3.2, '');
   g.techo = 1; g.pinta(tec, M.PIZARRA); g.tejado(bx0, cz - 3.1, bx1, cz + 3.1, y + 4.54, 1.3, 'cuatro', .1); const cx = X(.76);
   g.pinta(gr, M.SILLAR); g.caja(bx0 + .4, y + 4.4, cz - 1.5, bx1 - .2, y + 5.5, cz + 1.5); g.caja(cx - 1.5, y + 4.4, cz - 3.1, cx + 1.5, y + 5.5, cz + 3.1); g.pinta(tec, M.PIZARRA); g.tejado(bx0 + .4, cz - 1.5, bx1 - .2, cz + 1.5, y + 5.5, .75, 'aguas', .08, gr, M.SILLAR);
   { const x0 = cx - 1.58, x1 = cx + 1.58, z0 = cz - 3.18, z1 = cz + 3.18, yy = y + 5.5, yt = yy + .78; g.quad([x1, yy, z1], [x1, yy, z0], [cx, yt, z0], [cx, yt, z1]); g.quad([x0, yy, z0], [x0, yy, z1], [cx, yt, z1], [cx, yt, z0]); g.pinta(gr, M.SILLAR); g.tri([x0 + .08, yy, z1 - .08], [x1 - .08, yy, z1 - .08], [cx, yt - .04, z1 - .08]); g.tri([x1 - .08, yy, z0 + .08], [x0 + .08, yy, z0 + .08], [cx, yt - .04, z0 + .08]); }
@@ -197,7 +197,7 @@ function monasterio(C, b, g, V, r) {
     const yl = yy + 2.74 + 1.5; g.pinta(gr, M.LISO); g.cil(cx, yl, cz, .36, .36, .16, 12); g.cil(cx, yl + .16, cz, .24, .24, .52, 8, false); g.cil(cx, yl + .68, cz, .36, .3, .1, 12); g.torno(cx, yl + .78, cz, [[.28, 0], [.22, .18], [.1, .3], [.05, .62], [.02, .8]], 10); bola(g, cx, yl + 1.62, cz, .13); g.pinta(COL.hierro, M.LISO); g.cil(cx, yl + 1.7, cz, .018, .012, .55, 4); g.cajaC(cx, yl + 2.05, cz, .24, .025, .025); V.cupula = { x: cx, y: yl + 1, z: cz }; }
   g.techo = 0;
   // el mango de la parrilla
-  { const m = b.mango; g.pinta(gr, M.SILLAR); g.caja(m.x0, y - hondo, m.z0, m.x1, y + 3.1, m.z1, 'bt'); const T = caras(g, m.x0, m.x1, m.z0, m.z1, y); for (const k of 'SEN') { const l = k === 'E' ? m.z1 - m.z0 : m.x1 - m.x0, c = T[k]; g.pinta([.84, .8, .72], M.LISO); c.bloque(-.1, 3, l + .1, 3.1, 0, .12); vanos(c, l, bas, [.5, 1.72], .85, .5); } g.techo = 1; g.pinta(tec, M.PIZARRA); g.tejado(m.x0 - .1, m.z0, m.x1, m.z1, y + 3.1, .95, 'cuatro', .12); g.techo = 0; }
+  { const m = b.mango; g.pinta(gr, M.SILLAR); g.caja(m.x0, y - hondo, m.z0, m.x1, y + 3.1, m.z1, 'bt'); const T = caras(g, m.x0, m.x1, m.z0, m.z1, y); for (const k of 'SEN') { const l = k === 'E' ? m.z1 - m.z0 : m.x1 - m.x0, c = T[k]; g.pinta([.84, .8, .72], M.LISO); c.bloque(-.1, 2.93, l + .1, 3.03, 0, .12); vanos(c, l, bas, [.5, 1.72], .85, .5); } g.techo = 1; g.pinta(tec, M.PIZARRA); g.tejado(m.x0 - .1, m.z0, m.x1, m.z1, y + 3.1, .95, 'cuatro', .12); g.techo = 0; }
   // nido de cigüeña en el campanario
   { const x = bx0 + .95, z = cz + 2.45; V.ciguena = { x, y: y + 8.3, z, b: b.id }; }
 }

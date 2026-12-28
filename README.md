@@ -226,10 +226,6 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 5. **Con las manos.** Solo Faro, Parquesol y Surco piden hoy el seguimiento de manos; falta en las otras cinco. *Hecho cuando* se recorren las ocho sin mandos.
 6. **Repaso en las gafas.** Que no se dispare sin querer, que se llegue sentado, y que media hora saltando entre ellas no baje los fps.
 
-### Barrio: el techo del monasterio titila al iniciarse
-
-Al arrancar, el techo del monasterio parpadea un poco durante los primeros instantes. Hay que revisarlo: si es el material que carga tarde o el orden en que se pinta, y arreglarlo solo si se confirma.
-
 ### Barrio: cuatro vecinos más, y un minijuego sutil
 
 Hay que añadir cuatro amigos a Barrio, cada uno con su descripción, y un minijuego pensado para ellos que no moleste a la exploración. Está pendiente de las descripciones: sin ellas no se empieza. Si se hace, no se escriben datos personales de nadie en el repositorio, que es público.
