@@ -245,6 +245,13 @@ Para niños de 10 años, sin prisa.
 4. **Huerto del tiempo.** Se planta, se da cuerda al sol y se ven pasar las estaciones.
 5. **Nacimiento de una estrella.** Se juntan nubes de gas con las manos hasta que se enciende.
 
+### Que se note lo que se puede arrastrar
+
+Para retomar hacia el 30 de diciembre de 2026. En muchas experiencias se puede arrastrar y no se sabe. Falta una pista muy sutil, en cacharros y en [Aprender a mirar](https://github.com/chuchivic/aprender-a-mirar), y con el estilo de cada una. Donde ya se indique, no se añade nada.
+
+- **Cómo**: que la propia cosa amague el gesto, como la contraventana de «¿De qué color es lo blanco?», que en reposo cede un poco, para y al rato repite. Nada de botones flotantes, iconos de flechas ni carteles.
+- **Por dónde empezar**: repasar una a una cuáles se arrastran sin que se note. Está sin hacer.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
