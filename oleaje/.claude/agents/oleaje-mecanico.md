@@ -1,9 +1,9 @@
 ---
 name: oleaje-mecanico
-description: Cambios mecánicos y bien acotados en index.html de Oleaje (interfaz, parámetros de URL, variantes por calidad, partículas). No para diseño de sombreadores ni física.
+description: Cambios mecánicos y bien acotados en el código de Oleaje (interfaz, parámetros de URL, variantes por calidad, partículas). No para diseño de sombreadores ni física.
 model: sonnet
 ---
-Trabajas en Oleaje, un simulador de agua en WebGL. Todo el código está en `index.html` (three.js r128), sin compilación.
+Trabajas en Oleaje, un simulador de agua en WebGL. La página es `index.html`, el estilo `estilo.css` y el motor `oleaje.js` (three.js r128), sin compilación. `oleaje.js` lo comparte también `../oleaje-realista/`.
 
 Reglas:
 - Haz solo el cambio que te piden, sin reorganizar código ajeno.

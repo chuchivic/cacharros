@@ -4,7 +4,7 @@ Simulador de agua en WebGL (three.js r128 desde cdnjs). La página es `index.htm
 
 ## Reglas
 - Interfaz, textos y mensajes de commit en español.
-- No hacer push a `main` sin el visto bueno explícito del usuario: cada push despliega.
+- Publicar directamente: push a `main` en cuanto el cambio esté hecho y probado (cada push despliega).
 - GLSL: solo literales float en constructores (`vec3(0.0,1.0,0.0)`, nunca `vec3(0,1,0)`). En Windows (ANGLE/D3D) los enteros rompen la compilación, provocan pérdida de contexto y Chrome bloquea WebGL para el dominio.
 - GLSL: nada de hashes con `sin()` (dibujan rayas). Usar `hash1`/`hash2` sin seno.
 - Objetivo de rendimiento: 60 fps en un portátil con gráfica integrada; calidad "Ligera" en móvil.

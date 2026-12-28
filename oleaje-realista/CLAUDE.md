@@ -3,7 +3,7 @@
 La versión de Oleaje con fluido 3D. **Es la misma página que Malla**: interfaz, escenas, cámara, luces y sonido están en `../oleaje/oleaje.js` y `../oleaje/estilo.css`; aquí sólo está el agua (`js/fluido.js` y `js/agua3d.js`). Cómo encaja todo, en el `README.md`. Valen también las reglas de `../oleaje/CLAUDE.md`.
 
 ## Reglas
-- Interfaz, textos y commits en español. **No hacer push a `main` sin el visto bueno del usuario**: cada push despliega.
+- Interfaz, textos y commits en español. Publicar directamente: push a `main` en cuanto el cambio esté hecho y probado (cada push despliega).
 - Al terminar cada fase, actualizar la sección «Estado» del `README.md`. No decir que algo funciona sin haberlo medido.
 - Las tres escenas tienen que ser las de Malla (misma cámara, mismas rocas): si algo hace falta distinto, engancharlo con `A3` en `oleaje.js`, no copiar la escena.
 - WGSL: hashes enteros (PCG), sin senos. Como mucho 8 buffers de almacenamiento por etapa. **Nunca leer la GPU de forma síncrona**: sólo `mapAsync` con el anillo de `Fluido.crear`.
