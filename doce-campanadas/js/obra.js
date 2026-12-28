@@ -41,7 +41,7 @@ export function solido({ tinte = false, antes = '', cabeza = '', luzDe = '', pat
         #ifdef USE_INSTANCING
           q = instanceMatrix * q; n = mat3(instanceMatrix) * n;
         #endif
-        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * q; }`,
+        q = modelMatrix * q; vW = q.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * (viewMatrix * q); }`,
     frag: /* glsl */`varying vec3 vN, vW, vL; varying vec4 vC; ${cabezaF}
       void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float enc = encendido(vW); vec3 L = luz(vW, n, enc); ${luzDe}
         vec4 k = vC; ${patron} vec3 c = k.rgb * L + k.rgb * k.a * ${calle ? 'mix(0.05, 1.0, enc)' : '1.0'};
@@ -58,7 +58,7 @@ export const pose = (x, y, z, giro = 0, e = 1) => new THREE.Matrix4().makeRotati
 /** Lienzo con su textura. */
 export function lienzo(w, h) { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return { c, x: c.getContext('2d'), t, w, h }; }
 /** Imagen que brilla: teles, esferas, rótulos. calle: se enciende con el frente. */
-export function pantalla(tex, { fuerza = 1, calle = false } = {}) { return material({ propios: { tImg: { value: tex } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', frag: `uniform sampler2D tImg; varying vec2 vU; varying vec3 vW; void main(){ gl_FragColor = vec4(texture2D(tImg, vU).rgb * ${fuerza.toFixed(2)} * ${calle ? 'mix(0.35, 1.0, encendido(vW))' : '1.0'}, 1.0); }` }); }
+export function pantalla(tex, { fuerza = 1, calle = false } = {}) { return material({ propios: { tImg: { value: tex } }, vert: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * (viewMatrix * q); }', frag: `uniform sampler2D tImg; varying vec2 vU; varying vec3 vW; void main(){ gl_FragColor = vec4(texture2D(tImg, vU).rgb * ${fuerza.toFixed(2)} * ${calle ? 'mix(0.35, 1.0, encendido(vW))' : '1.0'}, 1.0); }` }); }
 
 /** Todas las bombillas de la ciudad en una llamada. lista: { p: [x,y,z], c: color, r: radio, fija?: siempre encendida }.
  *  Con la velocidad se alargan en rayas, como en una foto movida: así no parpadean al pasar. */

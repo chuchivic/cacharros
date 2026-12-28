@@ -36,7 +36,7 @@ function trozo(L, k) {
   g.setAttribute('aTinte', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('aMed', new THREE.InstancedBufferAttribute(D, 4));
   M.material = material({
     vert: /* glsl */`attribute vec4 aTinte, aMed; varying vec3 vW; varying vec2 vL; flat varying vec3 vN; flat varying vec4 vC, vM;
-      void main(){ vec4 q = instanceMatrix * vec4(position, 1.0); vW = q.xyz; vL = position.xz * aMed.xz; vM = aMed; vN = normal; vC = aTinte; gl_Position = projectionMatrix * viewMatrix * q; }`,
+      void main(){ vec4 q = instanceMatrix * vec4(position, 1.0); vW = q.xyz; vL = position.xz * aMed.xz; vM = aMed; vN = normal; vC = aTinte; gl_Position = projectionMatrix * (viewMatrix * q); }`,
     frag: FACHADA + /* glsl */`varying vec3 vW; varying vec2 vL; flat varying vec3 vN; flat varying vec4 vC, vM;
       void main(){ vec3 c;
         if (vN.y > 0.5) { vec2 q = vL, m = vM.xz * 0.5 - abs(q); float borde = min(m.x, m.y); vec2 k = floor(q / 5.0), f = fract(q / 5.0) - 0.5; float h = h21(k + vC.w * 57.0), caja = step(0.70, h) * step(max(abs(f.x), abs(f.y)), 0.25) * step(3.0, borde), claro = step(0.93, h) * smoothstep(0.24, 0.10, length(f)); vec3 L = luz(vW, vec3(0.0, 1.0, 0.0), 0.0) * 1.25;
@@ -49,7 +49,7 @@ function trozo(L, k) {
 /** Suelo: asfalto mojado, con calles de luz que se ven desde arriba. */
 export function suelo() {
   const g = new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, material({
-    vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+    vert: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * (viewMatrix * vec4(vW, 1.0)); }`,
     frag: /* glsl */`varying vec3 vW; void main(){ vec2 p = vW.xz; float l = length(vW - cameraPosition), enc = encendido(vW), lejos = smoothstep(60.0, 220.0, l); vec2 q = p / 37.0, f = abs(fract(q + 0.5) - 0.5) * 37.0, w = vec2(fwidth(p.x), fwidth(p.y)); float r = max(f.x, f.y), calle = smoothstep(15.0, 17.5, r);
       float n = texture2D(tRuido, p * vec2(0.021, 0.006), 4.5 * borra(uMov.x, 12.0) * (1.0 - lejos)).r, mojado = smoothstep(0.40, 0.75, n); vec3 c = vec3(0.075, 0.075, 0.095) * luz(vW, vec3(0.0, 1.0, 0.0), enc) * (0.7 + 0.8 * n) * 3.0; c += FAROL * mojado * 0.14 * enc * (1.0 - lejos);
       float hilo = calle * (0.5 + 0.9 * texture2D(tRuido, p * 0.031).b); c += FAROL * hilo * lejos * 0.60 * enc; // de lejos, cada calle es un hilo de farolas
