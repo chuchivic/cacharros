@@ -1,0 +1,52 @@
+:root{--cal:#fbfaf4;--anil:#16448f;--tinta:#12305f;--mostaza:#ffc21f;--rosa:#d8246d;--izq:max(12px,env(safe-area-inset-left));--der:max(12px,env(safe-area-inset-right));--bajo:max(12px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{background:#5aa9ec;color:var(--tinta);font:400 18px/1.3 Sansita,Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+#lienzo:active{cursor:grabbing}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mostaza);outline-offset:2px}
+header{position:fixed;top:0;left:0;right:0;padding:max(8px,env(safe-area-inset-top)) var(--der) 0 var(--izq);display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;color:#fff}
+header>*{pointer-events:auto}
+header .volver,#sonido{width:44px;height:44px;display:grid;place-items:center;font:400 28px/1 system-ui,sans-serif;opacity:1;flex:none}
+#sonido{border:0;background:none;padding:0}
+#sonido svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sonido[aria-pressed=true] .no,#sonido[aria-pressed=false] .si{display:none}
+/* la calle: una persiana por vecino; se sube cuando se despierta */
+#calle{display:flex;gap:4px;flex:0 1 330px;pointer-events:none}
+#calle i{flex:1;height:25px;border:2px solid var(--cal);background:var(--mostaza);position:relative;overflow:hidden}
+#calle i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#1d7a58 0 3px,#125a40 3px 4px);transition:transform .45s cubic-bezier(.3,1.4,.6,1)}
+#calle i.ya::after{transform:translateY(-82%)}
+#pista{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 50px);transform:translateX(-50%);margin:0;width:max-content;max-width:min(86vw,440px);color:#fff;font-weight:700;font-size:clamp(22px,6.2vw,30px);line-height:1.12;text-align:center;text-wrap:balance;pointer-events:none;text-shadow:0 2px 0 rgba(10,40,95,.55),0 0 14px rgba(10,50,110,.45);transition:opacity .35s}
+#pista.fuera,#pista.tensa{opacity:0}
+#queja{position:fixed;left:0;top:0;margin:0;padding:7px 12px 8px;max-width:220px;background:var(--cal);color:var(--tinta);font-weight:700;font-size:17px;line-height:1.12;text-align:center;border-radius:16px;pointer-events:none;opacity:0;transition:opacity .15s;will-change:transform}
+#queja::after{content:"";position:absolute;left:calc(50% + var(--cola,0px) - 7px);bottom:-9px;border:solid transparent;border-width:10px 7px 0;border-top-color:var(--cal)}
+#queja.ve{opacity:1}
+#cosas{position:fixed;left:50%;bottom:var(--bajo);transform:translateX(-50%);display:flex;gap:4px;transition:opacity .3s}
+#cosas button{position:relative;width:66px;height:62px;border:0;background:none;padding:0;transition:transform .18s}
+#cosas svg{width:44px;height:44px;display:block;margin:auto;filter:drop-shadow(0 2px 2px rgba(60,20,5,.45));transition:transform .18s}
+#cosas b{position:absolute;right:3px;bottom:2px;min-width:25px;height:25px;border-radius:13px;background:var(--anil);color:#fff;font-size:17px;line-height:25px;text-align:center}
+#cosas button[aria-pressed=true] svg{transform:translateY(-7px) scale(1.24)}
+#cosas button[aria-pressed=true] b{background:var(--mostaza);color:var(--tinta)}
+#cosas button:disabled{opacity:.34;cursor:default}
+#cosas.suma b{animation:suma .5s}
+@keyframes suma{40%{transform:scale(1.5)}}
+.fin #cosas{opacity:0;pointer-events:none}
+/* el final, en un azulejo de los de la calle */
+#fin{position:fixed;left:50%;bottom:calc(var(--bajo) + 6px);transform:translateX(-50%);width:min(calc(100vw - 24px),420px);padding:24px 22px 22px;background:var(--cal);text-align:center;border-radius:5px;box-shadow:inset 0 0 0 7px var(--cal),inset 0 0 0 10px var(--anil),inset 0 0 0 13px var(--cal),inset 0 0 0 14px var(--anil),0 12px 34px rgba(8,30,70,.42);animation:pon .4s cubic-bezier(.2,1.3,.5,1)}
+#fin[hidden]{display:none}
+@keyframes pon{from{transform:translate(-50%,115%)}}
+#fin h1{margin:0;font-weight:800;font-size:clamp(30px,9vw,40px);line-height:1.02;color:var(--anil);text-wrap:balance}
+#fin p{margin:8px 0 16px;text-wrap:balance}
+#fin div{display:flex;gap:8px}
+#fin button{flex:1;min-height:52px;border:2px solid var(--anil);border-radius:4px;background:none;font-weight:700;color:var(--anil)}
+#fin #nueva{flex:1.5;background:var(--anil);color:#fff}
+#fallo{position:fixed;inset:0;display:grid;place-items:center;margin:0;padding:30px;background:var(--cal);text-align:center}
+@media(max-height:480px){ /* móvil tumbado: las cosas, a la derecha */
+  #cosas{left:auto;right:var(--der);bottom:var(--bajo);transform:none;flex-direction:column;gap:0}
+  #cosas button{height:56px}
+  #pista{font-size:20px;left:calc(var(--izq) + 4px);top:auto;bottom:var(--bajo);transform:none;max-width:27vw;text-align:left}
+  #fin{left:auto;right:calc(var(--der) + 4px);transform:none;width:330px}
+  @keyframes pon{from{transform:translateY(115%)}}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
