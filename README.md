@@ -137,7 +137,7 @@ Realista es la misma página que Malla (carga [`oleaje/oleaje.js`](oleaje/oleaje
 
 Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas las versiones. Lo que se coge, los ajustes y las frases están en [`oleaje/mandos.js`](oleaje/mandos.js), también común. Para sumar otra:
 
-1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones" class="selector"></nav>` en la cabecera, junto a las escenas, y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
+1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones" class="selector"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
 2. Añade su línea a `LISTA`. El botón aparece en todas.
 
 ## Estadísticas

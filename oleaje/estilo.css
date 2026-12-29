@@ -16,20 +16,30 @@ button:hover{filter:brightness(1.15)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
 #toggle{position:fixed;z-index:4;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
-/* siempre a la vista: la versión y la escena, en fila o, si no caben junto a «Ajustes», una encima de otra */
-.selectores{display:flex;gap:6px;margin-top:8px}
-@media (max-width:639px){.selectores{flex-direction:column;align-items:flex-start}}
-@media (max-width:359px){.selectores{margin-top:16px}}
+/* siempre a la vista: la versión arriba; abajo, al alcance del pulgar, el tiempo, la ola y la escena */
+#versiones{width:fit-content;margin-top:8px}
+@media (max-width:359px){#versiones{margin-top:16px}}
 .selector{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(4,28,34,.62);pointer-events:auto;font-size:14px}
 .selector>*{position:relative;display:grid;place-items:center;min-height:38px;padding:0 13px;border:0;border-radius:8px;background:none;color:#cfe6e8;text-decoration:none;white-space:nowrap}
 .selector>*::after{content:"";position:absolute;inset:-3px 0}
 .selector>a:hover,.selector>button:hover{background:rgba(255,255,255,.1);filter:none}
 .selector>[aria-current],.selector>[aria-pressed=true],.selector>[aria-pressed=true]:hover{background:var(--sup);color:var(--onsup);font-weight:500}
 .selector>:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#abajo{position:fixed;z-index:2;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px;pointer-events:none}
+#fila{display:flex;gap:8px;align-items:center;justify-content:center;min-height:50px}
+#abajo button{pointer-events:auto}
+#lights>button{width:44px;min-height:44px;padding:0}
+#lights>button::after{content:none}
+#lights svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#scenes{width:100%;max-width:370px}
+#scenes>button{flex:1 1 auto;min-height:44px;font-size:15px}
 /* lo que sale cuando ya ha caído */
-#fin{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+#fin{display:flex;gap:8px;pointer-events:auto}
 #fin[hidden],body:has(#panel:not([hidden])) #fin{display:none}
 #fin button{white-space:nowrap}
+#wave{padding:4px 12px}
+/* con sitio de sobra, todo en una fila y sin quitar alto */
+@media (min-width:640px){#abajo{flex-direction:row;justify-content:center;gap:10px}#scenes{order:-1;width:auto;max-width:none}#scenes>button{padding:0 16px}}
 /* los ajustes, plegados tras su botón */
 #panel{position:fixed;z-index:3;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:320px;max-width:calc(100vw - 28px);max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;display:grid;gap:14px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px}
 #panel[hidden]{display:none}
