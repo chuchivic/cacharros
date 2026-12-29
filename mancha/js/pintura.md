@@ -1,6 +1,6 @@
 # El motor de óleo (`pintura.js`)
 
-Copia sin cambios de `color/pintura.js` de [Aprender a mirar](https://github.com/chuchivic/aprender-a-mirar). Lo usan Mancha (`cuadro.js`) y Desconchón. Lo propio de cada uno va en sus archivos, heredando de `Superficie`, no aquí.
+Copia sin cambios de `color/pintura.js` de [Aprender a mirar](https://github.com/chuchivic/aprender-a-mirar). Lo usa Mancha (`cuadro.js`). Lo propio de cada uno va en sus archivos, heredando de `Superficie`, no aquí.
 
 Se carga como script clásico y deja todo en `window.Pintura`.
 
