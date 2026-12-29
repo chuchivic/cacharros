@@ -4,6 +4,7 @@ window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
   puas: 'He acercado el dedo y se me ha erizado todo el charco. No sé quién está más nervioso.',
   'humo-y-fuego': 'He soplado una hoguera y llevo diez minutos mirándola. Ven, que se está a gusto.',
+  sabana: 'Me ha caído una sábana encima y ahora doy miedo. Un poco. Prueba tú.',
   tela: 'He rasgado una sábana entera y no ha venido nadie a reñirme. Te toca.',
   debajo: 'Hay algo debajo de una sábana y se ha movido. Tócalo tú, que a mí me da cosa.',
   oleaje: 'Me he ido al mar sin pedir el día. Te mando la ola desde aquí.',

@@ -1,0 +1,15 @@
+// node sabana/pruebas/gestos.cjs vídeo.mjpeg silencio.wav [carpeta] — tirón, vuelta a caer, foto, sin Worker, en ancho y la captura de la portada.
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => {
+  const [video, wav, dir = '/tmp/gestos'] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); let mal = 0; const di = (ok, t) => { console.log(ok ? 'bien' : 'MAL ', t); if (!ok) mal++; };
+  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--use-file-for-fake-video-capture=' + video, '--use-file-for-fake-audio-capture=' + wav] });
+  const abre = async (o, q = '') => { const p = await b.newPage(o); p.on('pageerror', e => di(false, e.message)); p.on('console', m => m.type() == 'error' && !/XNNPACK/.test(m.text()) && di(false, m.text())); await p.goto('http://localhost:8000/sabana/?nivel=' + (o.nivel ?? 1) + q); return p; }, es = (p, e, t = 60000) => p.waitForFunction(e => window.__sabana.estado == e, e, { timeout: t }).then(() => true, () => false);
+  let p = await abre({ viewport: { width: 390, height: 780 } }); await p.click('#conManiqui'); await es(p, 'puesta'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const c = document.querySelector('#escena'), e = (t, x, y, s) => { const v = new PointerEvent(t, { pointerId: 1, clientX: x, clientY: y, bubbles: true }); Object.defineProperty(v, 'timeStamp', { value: s }); c.dispatchEvent(v); }; c.setPointerCapture = () => { }; e('pointerdown', 190, 300, 0); for (let i = 1; i <= 6; i++) e('pointermove', 190 + i * 25, 300 - i * 12, i * 16); e('pointerup', 340, 228, 100); });
+  di(await es(p, 'fuera', 3000), 'un tirón rápido con el dedo se la quita'); await p.waitForTimeout(1800); await p.screenshot({ path: dir + '/tiron.png' }); di(await es(p, 'cae'), 'vuelve a caer'); di(await es(p, 'puesta'), 'y se queda puesta');
+  const [d] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('#bFoto')]); await d.saveAs(dir + '/foto.jpg'); di(fs.statSync(dir + '/foto.jpg').size > 20000, 'foto de ' + Math.round(fs.statSync(dir + '/foto.jpg').size / 1024) + ' KB'); await p.close();
+  p = await abre({ viewport: { width: 390, height: 780 } }, '&sinworker'); await p.click('#conCamara'); di(await es(p, 'puesta', 90000), 'sin Worker también'); await p.close();
+  p = await abre({ viewport: { width: 1200, height: 680 } }); await p.click('#conCamara'); di(await es(p, 'puesta', 90000), 'en pantalla ancha'); await p.waitForTimeout(3000); await p.screenshot({ path: dir + '/ancha.png' }); await p.close();
+  p = await abre({ viewport: { width: 900, height: 900 }, nivel: 3 }); await p.addStyleTag({ content: 'body>:not(#escena){display:none!important}' }); await es(p, 'puesta'); await p.waitForTimeout(14000); await p.screenshot({ path: dir + '/portada.png' });
+  await b.close(); process.exit(mal ? 1 : 0);
+})();

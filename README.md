@@ -85,6 +85,7 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 | Demo | Qué es |
 |---|---|
+| [Sábana fantasma](https://chuchivic.github.io/cacharros/sabana/) ([código](sabana/)) | Te cae encima una sábana con física de verdad, toma tu forma y eres un fantasma. Se quita a manotazos, se infla soplando, se empapa y tiene noche con linterna. |
 | [Nadie](https://chuchivic.github.io/cacharros/nadie/) ([código](nadie/)) | Un bicho de plastilina copia tu cara por la cámara, toma a toma. Tu imagen no sale del aparato. |
 | [Ajena](https://chuchivic.github.io/cacharros/ajena/) ([código](ajena/)) | Miras tu mano por la cámara y ya no es la tuya: es de relojería, hueso, madera, porcelana o raíces, y se mueve como tú. |
 | [Garabato](https://chuchivic.github.io/cacharros/garabato/) ([código](garabato/)) | Dibujas un bicho en un papel, le haces una foto y el dibujo se despega de la hoja y echa a andar. |
@@ -151,7 +152,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 
 - En la llegada las visitas las cuenta `portada/llegada.js` (ver «La llegada»).
 - La entrada (`index.html`) tampoco carga código de fuera, porque lleva dentro las de cámara: cuenta con [`visitas.js`](visitas.js). Abrirla con `#toggle-goatcounter` deja de contar ese navegador.
-- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato, Hilos y Mojado) y Alguien estuvo aquí y No despiertes al monstruo, que pueden usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
+- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato, Hilos, Mojado y Sábana fantasma) y Alguien estuvo aquí y No despiertes al monstruo, que pueden usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Surco tampoco lo carga, porque lee la canción de quien juega. Cuenta la visita igual que esas.
 - Más allá de tu ventana no cuenta visitas, a propósito: es para niños y promete no enviar ningún dato. Su `index.html` se genera con `./une.sh cacharros` desde su propio repositorio: las tres etiquetas `og:` se han puesto aquí a mano, así que hay que llevarlas también allí.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
@@ -338,6 +339,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
 | `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
