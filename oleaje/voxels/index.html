@@ -12,7 +12,7 @@
 <meta name="claude:search" content="Agua hecha de cubitos en el navegador: mar abierto y una costa con rocas en columnas de voxels que suben y bajan con las olas, y una piscina de miles de voxels sueltos (fluido FLIP) que se puede arrastrar, inclinar y agitar. Con ola gigante, lluvia, tormenta, sonido y cambio de luz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilo.css?v=2">
+<link rel="stylesheet" href="../estilo.css?v=3">
 <style>
 :root{color-scheme:dark;--bg:#061a22;--ink:#e8f8fb;--mute:#9cc3cc;--sup:#3fd0e6;--onsup:#04212b;--acc:#ff7a59;--onacc:#2a0d05;--line:rgba(160,230,245,.18);--panel:rgba(7,30,40,.8);--btn:rgba(255,255,255,.06);--well:rgba(0,0,0,.28);--font:Rubik}
 #lost{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:rgba(4,35,43,.7);z-index:5}
@@ -34,21 +34,20 @@ button:disabled{opacity:.45;cursor:default}
 <div id="lost" hidden><div>La tarjeta gráfica se ha reiniciado.<br><button onclick="location.reload()">Recargar</button></div></div>
 <header>
   <h1><a class="volver" href="../../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Oleaje de voxels</h1>
-  <nav id="versiones"></nav>
-  <p id="hint"></p>
-</header>
-<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
-<div id="fin" hidden><button id="wave" class="main">Ola gigante</button><button id="next"></button></div>
-
-<aside id="panel" aria-label="Ajustes" hidden>
-  <section>
-    <h2>Qué agua</h2>
-    <div class="chips" id="scenes">
+  <div class="selectores">
+    <nav id="versiones" class="selector"></nav>
+    <div id="scenes" class="selector" role="group" aria-label="Escena">
       <button data-s="mar">Mar abierto</button>
       <button data-s="piscina">Piscina</button>
       <button data-s="rocas">Rocas</button>
     </div>
-  </section>
+  </div>
+  <p id="hint"></p>
+</header>
+<button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
+<div id="fin" hidden><button id="wave" class="main">Ola gigante</button></div>
+
+<aside id="panel" aria-label="Ajustes" hidden>
   <div class="row">
     <button id="shake">Agitar</button>
     <button id="rain">Lluvia: no</button>
@@ -116,16 +115,16 @@ button:disabled{opacity:.45;cursor:default}
 
 <script src="../../vendor/three-r128/three.min.js"></script>
 <script src="../../amago.js"></script>
-<script src="../versiones.js?v=3"></script>
-<script src="../mandos.js"></script>
+<script src="../versiones.js?v=4"></script>
+<script src="../mandos.js?v=2"></script>
 <script src="js/base.js?v=2"></script>
 <script src="js/olas.js"></script>
-<script src="js/sonido.js"></script>
+<script src="js/sonido.js?v=2"></script>
 <script src="js/mar.js"></script>
 <script src="js/salpicaduras.js"></script>
 <script src="js/fluido.js"></script>
 <script src="js/piscina.js"></script>
-<script src="js/main.js?v=2"></script>
+<script src="js/main.js?v=3"></script>
 <script src="../../compartir.js?v=2" defer data-en="#fin" data-icono></script>
 <script src="../../siguiente.js" defer></script>
 </body>
