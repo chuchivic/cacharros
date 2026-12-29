@@ -25,15 +25,16 @@ const reservado = () => raiz.classList.contains('reserva');
 const tapa = (x0, x1, alto) => { try { const v = marco.contentWindow, H = marco.clientHeight;
   return [...v.document.querySelectorAll('button,input,select,summary,a,[role=slider],[data-aparta]')].some(e => { if (!e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > H - alto && r.top < H && r.right > x0 && r.left < x1; }); } catch { return false; } };
 const descansa = () => { if (ocupado) return; jugando = false; if (!reservado() && tapa(0, innerWidth, borde())) reserva(true);
-  cajon.classList.toggle('hunde', tapa(0, 120, reservado() ? 44 : 44 + borde())); sube(borde()); };
-// Mientras se juega, el borde se va; donde está reservado, se queda y solo se hunde la cosa
-const juega = () => { clearTimeout(reloj); if (ocupado) return; jugando = true; cajon.classList.add('hunde'); if (!reservado()) sube(0); };
+  cajon.classList.remove('hunde'); cajon.classList.toggle('guarda', tapa(0, 120, reservado() ? 44 : 44 + borde())); sube(borde()); };   // si no cabe asomada, la cosa va dentro del borde
+// Mientras se juega, el borde se va; donde está reservado, se queda y la cosa se mete en él
+const juega = () => { clearTimeout(reloj); if (ocupado) return; jugando = true; if (reservado()) cajon.classList.add('guarda'); else { cajon.classList.add('hunde'); sube(0); } };
 const para = () => { clearTimeout(reloj); reloj = setTimeout(descansa, QUIETO); };
 
 // ── Meter un cacharro ──
 // Va en un marco de la misma web: así se cambia sin salir de la página y el anterior se cierra del todo (sonido incluido)
+// Se esconden también los botones de «Ahora, la vela»: eran otro «siguiente» encima del cajón, y esas escenas siguen en Ajustes. El final de verdad de Catapulta es otra cosa y se queda
 const engancha = f => { const v = f.contentWindow, d = v.document;
-  try { const h = new v.CSSStyleSheet; h.replaceSync('.volver{visibility:hidden!important}h1 .volver{display:none!important}.cajon-siguiente{display:none!important}'); d.adoptedStyleSheets = [...d.adoptedStyleSheets, h]; } catch { /* se verán, sin más */ }
+  try { const h = new v.CSSStyleSheet; h.replaceSync('.volver{visibility:hidden!important}h1 .volver{display:none!important}.cajon-siguiente,div#fin:has(>#next){display:none!important}'); d.adoptedStyleSheets = [...d.adoptedStyleSheets, h]; } catch { /* se verán, sin más */ }
   let dedos = 0; const o = { capture: true, passive: true };
   v.addEventListener('pointerdown', () => { dedos++; juega(); }, o);
   for (const t of ['pointerup', 'pointercancel']) v.addEventListener(t, () => { dedos = 0; para(); }, o);
@@ -57,7 +58,7 @@ const pinta = async id => { const d = D[id]; $('#frase').textContent = d.frase; 
 // Con el cajón arriba del todo: se pone el cacharro detrás, la cosa crece y ya se está dentro
 const entra = async id => { const t = performance.now(); aqui = id; await Promise.all([mete(id), espera(calma ? 0 : 900)]); try { localStorage.setItem(CLAVE, id); } catch { /* sin memoria también va */ }
   cajon.classList.add('entra'); await espera(calma ? 60 : 540);
-  cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra'); abierto = false; dice.textContent = 'Otro';
+  cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra', 'guarda'); abierto = false; dice.textContent = 'Otro';
   sigue = siguiente(id); $('#asoma').replaceChildren(await objeto(sigue, 62, 84)); await pinta(sigue); cajon.getBoundingClientRect(); cajon.classList.remove('ya'); ocupado = false; marco.contentWindow?.focus(); descansa();
   Llegada.tardo = Math.round(performance.now() - t); setTimeout(trae, 2500, sigue); };
 const cambia = async () => { if (ocupado) return; ocupado = true; clearTimeout(reloj); cajon.classList.add('hunde'); abierto = true; sube(innerHeight + borde()); await espera(calma ? 0 : 480); entra(sigue); };

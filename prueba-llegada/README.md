@@ -8,8 +8,8 @@ Prueba suelta, sin enlazar: qué pasa si no hay portada. Se entra en un cacharro
 
 ## Cómo funciona
 
-- `llegada.js` pone el cacharro en un marco (`iframe`) sin cambiarle nada: como es la misma web, puede escuchar cuándo se toca y esconder su «volver» y su cajón del final. El que sale se cierra del todo; nunca hay dos en marcha.
-- **El borde del cajón** se esconde mientras se juega y vuelve a los tres segundos de parar. Si el cacharro tiene mandos abajo (Catapulta), no los tapa: la escena acaba encima y el borde se queda.
+- `llegada.js` pone el cacharro en un marco (`iframe`) sin cambiarle nada: como es la misma web, puede escuchar cuándo se toca y esconder su «volver», su cajón del final y los botones de cambiar de escena («Ahora, la vela»), que eran otro «siguiente» encima del cajón; esas escenas siguen en Ajustes. El que sale se cierra del todo; nunca hay dos en marcha.
+- **El borde del cajón** se esconde mientras se juega y vuelve a los tres segundos de parar. Si el cacharro tiene mandos abajo (Catapulta), no los tapa: la escena acaba encima, el borde se queda y la cosa que viene va dentro de él.
 - **Tirar**: un toque o un tirón corto trae otro; hasta arriba, o con «Todo el cajón», va a la portada de siempre.
 - **El cambio**: el propio cajón sube y tapa la pantalla con la cosa y su frase mientras carga. El siguiente se va descargando de antes, sin ponerlo en marcha.
 - **Quién recibe**: `RECIBEN`, solo los que arrancan solos y sin permisos. El nombre, la frase y la forma salen de la lista de la portada.
@@ -19,4 +19,5 @@ Prueba suelta, sin enlazar: qué pasa si no hay portada. Se entra en un cacharro
 
 - No cuenta visitas: GoatCounter no cuenta dentro de un marco. Si esto se queda, habrá que contarlas aparte.
 - El botón «atrás» sale de la página, no vuelve al cacharro anterior.
+- En Humo y fuego y Oleaje, el botón de compartir iba con esos botones, así que aquí no sale.
 - Lo que se abre aquí se apunta como abierto en la portada.
