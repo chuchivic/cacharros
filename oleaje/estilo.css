@@ -6,16 +6,26 @@ button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:fixed;left:0;top:0;right:0;bottom:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
-header{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));pointer-events:none;max-width:min(620px,calc(100vw - 150px));z-index:2}
-h1{margin:0;font:700 clamp(23px,3.6vw,38px)/1.08 var(--font),sans-serif}
+header{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));pointer-events:none;max-width:calc(100vw - 36px);z-index:2}
+h1{margin:0;max-width:calc(100vw - 150px);font:700 clamp(23px,3.6vw,38px)/1.08 var(--font),sans-serif}
 #hint{margin:8px 0 0;font:400 clamp(17px,2vw,21px)/1.3 var(--font),sans-serif;text-wrap:balance;transition:opacity .5s}
 #hint.used{opacity:0}
-@media (max-height:500px) and (min-aspect-ratio:1/1){header{max-width:250px}#hint{font-size:15px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){#hint{font-size:15px}}
 button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:4px 14px;cursor:pointer}
 button:hover{filter:brightness(1.15)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
 #toggle{position:fixed;z-index:4;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+/* siempre a la vista: la versión y la escena, en fila o, si no caben junto a «Ajustes», una encima de otra */
+.selectores{display:flex;gap:6px;margin-top:8px}
+@media (max-width:639px){.selectores{flex-direction:column;align-items:flex-start}}
+@media (max-width:359px){.selectores{margin-top:16px}}
+.selector{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(4,28,34,.62);pointer-events:auto;font-size:14px}
+.selector>*{position:relative;display:grid;place-items:center;min-height:38px;padding:0 13px;border:0;border-radius:8px;background:none;color:#cfe6e8;text-decoration:none;white-space:nowrap}
+.selector>*::after{content:"";position:absolute;inset:-3px 0}
+.selector>a:hover,.selector>button:hover{background:rgba(255,255,255,.1);filter:none}
+.selector>[aria-current],.selector>[aria-pressed=true],.selector>[aria-pressed=true]:hover{background:var(--sup);color:var(--onsup);font-weight:500}
+.selector>:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* lo que sale cuando ya ha caído */
 #fin{position:fixed;z-index:2;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
 #fin[hidden],body:has(#panel:not([hidden])) #fin{display:none}
@@ -44,7 +54,7 @@ select{width:100%;background:var(--well);border:1px solid var(--line);border-rad
 .info{margin:8px 0 0;color:var(--mute);font-size:14px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 #panel h3{margin:10px 0 7px;font-size:14px;font-weight:500;color:var(--mute)}
-#hint{width:fit-content;padding:5px 12px;border-radius:11px;background:rgba(4,28,34,.62)}
+#hint{width:fit-content;max-width:min(620px,100%);padding:5px 12px;border-radius:11px;background:rgba(4,28,34,.62)}
 h1{text-shadow:0 2px 18px rgba(0,30,40,.5)}
 #stats{color:var(--mute);font-size:14px}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;font-size:16px}

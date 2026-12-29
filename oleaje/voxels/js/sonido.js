@@ -21,9 +21,9 @@ function flashStep(dt) {
 //  - rocas: lo mismo con más cuerpo y, cuando una ola choca contra la roca, un estruendo con su espuma (lo dispara el detector de choques)
 //  - piscina: agua que lame y chapotea según lo agitado que esté el vaso (movimiento, inclinación, sacudida y choques con las paredes), pájaros de día y grillos al atardecer
 //  - en todas: viento según el slider, chapoteo al tocar el agua, ola gigante, lluvia y truenos
-// La lluvia no es ruido blanco: son gotas sueltas de tres tamaños (chasquidos, golpes con tono y burbujas) con rachas de intensidad, sobre un lecho grave muy suave.
+// La lluvia es un manto suave con miles de gotas encima, y cada gota es un granito de ruido. En el agua no hay ningún tono (senos): sonaban a campanillas y a glu-glu.
 // El navegador no deja sonar hasta el primer gesto del usuario.
-const SND = { ctx: null, m: null, g: {}, wf: null, pk: null, br: null, n: 0, t: 0, ag: 0, nWave: 0, nGull: 0, nBird: 0, nSlosh: 0, tImp: 0, tCrash: 0, tSplash: 0 };
+const SND = { ctx: null, m: null, g: {}, wf: null, pk: null, br: null, n: 0, t: 0, ag: 0, nWave: 0, nGull: 0, nBird: 0, nSlosh: 0, tImp: 0, tCrash: 0, tSplash: 0, mano: 0, tMano: -9, pMano: null };
 const sndRnd = (a, b) => a + Math.random() * (b - a);
 function sndBuf(ctx, secs, fn) { // buffer estéreo con los dos canales distintos
   const n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -42,26 +42,17 @@ function sndPinkFn(d, n) { // ruido rosa (Paul Kellet): más grave y natural que
   }
 }
 function sndBrownFn(d, n) { let l = 0; for (let i = 0; i < n; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } }
-// lluvia en tres capas de gotas sueltas; la densidad sube y baja despacio (rachas) para que no suene a ruido estacionario
-function sndRainFn(kind, sr) {
-  return (d, n) => {
-    const secs = n / sr, a1 = sndRnd(0.15, 0.3), a2 = sndRnd(0.09, 0.2), p1 = sndRnd(0, 6.28), p2 = sndRnd(0, 6.28);
-    const gust = t => 0.62 + 0.25 * Math.sin(t * a1 * 6.28 + p1) + 0.13 * Math.sin(t * a2 * 6.28 + p2); // 0.24 a 1
-    const rate = kind == 'fine' ? 420 : kind == 'mid' ? 60 : 4.5;
-    for (let k = 0, m = Math.floor(secs * rate * 1.6); k < m; k++) {
-      const p = Math.floor(Math.random() * (n - 5000)); if (Math.random() > gust(p / sr)) continue;
-      if (kind == 'fine') { // chasquido breve, muy desigual en fuerza
-        const a = 0.04 + Math.pow(Math.random(), 3) * 0.9, len = 12 + Math.random() * 40;
-        for (let j = 0; j < len * 4; j++) d[p + j] += (Math.random() * 2 - 1) * a * Math.exp(-j / (len * 0.3));
-      } else if (kind == 'mid') { // golpe con tono (la gota sobre una superficie)
-        const a = 0.15 + Math.random() * 0.85, len = 150 + Math.random() * 450, f = 1600 + Math.random() * 3600, ph = Math.random() * 6.28;
-        for (let j = 0; j < len * 4; j++) d[p + j] += (Math.sin(ph + 6.2832 * f * j / sr) * 0.75 + (Math.random() * 2 - 1) * 0.35) * a * Math.exp(-j / (len * 0.25));
-      } else { // burbuja: tono que sube mientras se apaga
-        const a = 0.25 + Math.random() * 0.6, f0 = 700 + Math.random() * 1700, len = Math.floor(sr * (0.03 + Math.random() * 0.045));
-        let ph = 0; for (let j = 0; j < len; j++) { const t = j / sr; ph += 6.2832 * f0 * (1 + 22 * t) / sr; d[p + j] += Math.sin(ph) * a * Math.exp(-t * 55) * (1 - Math.exp(-t * 900)); }
-      }
-    }
-  };
+// gotas: granos de ruido muy cortos, cada uno con su fuerza, su brillo y su sitio entre los dos oídos. Sin ningún tono: un tono por gota suena a campanilla.
+// porS gotas por segundo; dura [mín, máx] en segundos; brillo [mín, máx] en Hz. La densidad sube y baja despacio (rachas) y casa al cerrar el bucle.
+function sndGotas(ctx, secs, porS, dura, brillo) {
+  const sr = ctx.sampleRate, n = Math.floor(sr * secs), b = ctx.createBuffer(2, n, sr), L = b.getChannelData(0), R = b.getChannelData(1), p1 = sndRnd(0, 6.28), p2 = sndRnd(0, 6.28);
+  for (let k = 0, m = secs * porS; k < m; k++) {
+    const p = Math.floor(Math.random() * n), t = p / n * 6.2832; if (Math.random() > 0.72 + 0.18 * Math.sin(2 * t + p1) + 0.1 * Math.sin(5 * t + p2)) continue;
+    const u = Math.random(), a = 0.12 + 0.88 * u * u * u, d = sndRnd(dura[0], dura[1]) * sr, sube = d * 0.12, c = 1 - Math.exp(-6.2832 * brillo[0] * Math.pow(brillo[1] / brillo[0], Math.random()) / sr);
+    const lado = Math.random() * 1.5708, gl = a * Math.cos(lado), gr = a * Math.sin(lado); let y = 0, z = 0;
+    for (let q = 0; q < d; q++) { y += c * (Math.random() * 2 - 1 - y); z += c * (y - z); const v = z * Math.min(1, q / sube) * Math.exp(-4 * q / d) * (1 - q / d) / Math.sqrt(c), i = (p + q) % n; L[i] += v * gl; R[i] += v * gr; }
+  }
+  return b;
 }
 function sndCricketFn(sr) { // tres grillos, cada uno con su tono y su ritmo (periodos que dividen la duración para que el bucle no se note)
   return (d, n) => {
@@ -88,11 +79,13 @@ function sndInit() {
     let out = g; for (let i = filters.length - 1; i >= 0; i--) { const f = ctx.createBiquadFilter(); f.type = filters[i][0]; f.frequency.value = filters[i][1]; f.Q.value = filters[i][2] || 0.7; f.connect(out); out = f; }
     return out;
   };
-  // lluvia: lecho grave y suave + gotas sueltas (chasquidos, golpes con tono, burbujas)
-  sndLoop(ctx, SND.pk, mk('body', [['highpass', 160], ['lowpass', 1500]]));
-  sndLoop(ctx, sndBuf(ctx, 11, sndRainFn('fine', sr)), mk('rfine', [['highpass', 2500], ['lowpass', 9500]]));
-  sndLoop(ctx, sndBuf(ctx, 13, sndRainFn('mid', sr)), mk('rmid', [['bandpass', 3300, 0.5]]));
-  sndLoop(ctx, sndBuf(ctx, 17, sndRainFn('plink', sr)), mk('rplink', [['highpass', 450]]));
+  // lluvia: un manto suave, gotas finas muy seguidas que le dan grano y, por encima, alguna más gorda y sorda
+  sndLoop(ctx, SND.pk, mk('body', [['highpass', 300], ['lowpass', 3800]]));
+  sndLoop(ctx, sndGotas(ctx, 9, 1100, [0.002, 0.006], [2500, 8000]), mk('rfine', [['highpass', 900], ['lowpass', 7000]]));
+  SND.gt = sndGotas(ctx, 11, 60, [0.008, 0.022], [500, 1800]);
+  sndLoop(ctx, SND.gt, mk('rmid', [['highpass', 250], ['lowpass', 3200]]));
+  // la mano que se arrastra por el agua: un roce continuo que sigue al dedo (SND.mano), no un golpe por cada paso
+  sndLoop(ctx, sndBuf(ctx, 7, (d, n) => { let e = 0, y = 0; for (let i = 0; i < n; i++) { e += (Math.random() * 2 - 1 - e) * 0.0012; y += 0.25 * (Math.random() * 2 - 1 - y); d[i] = y * (0.35 + Math.min(1, Math.abs(e) * 45)); } }), mk('mano', [['bandpass', 1000, 0.5], ['lowpass', 3500]]));
   // viento: ruido grave que sube y baja, con un silbido más fino
   const wl = mk('wind', [['lowpass', 380, 1.2]]); sndLoop(ctx, white, wl);
   const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 170;
@@ -143,28 +136,31 @@ function sndRoll(t0, amp, dur, pan) {
   sndBurst(SND.pk, t0, dur, [['highpass', 50], ['lowpass', 180, 1300, 0.8, true]], [[0, 0], [dur * 0.4, 1], [dur * 0.58, 0.75], [dur, 0]], pan, amp * 0.4);
   const d2 = dur * 0.65; sndBurst(SND.wf, t0 + dur * 0.3, d2, [['bandpass', 3200, 0, 0.45]], [[0, 0], [d2 * 0.35, 0.3], [d2, 0]], pan, amp * 0.05);
 }
-// choque contra la roca: golpe grave, cuerpo de agua, espuma que se deshace y burbujas
+// choque contra la roca: golpe grave, cuerpo de agua, espuma que se deshace y gotas que caen
 function sndCrash(t0, amp, pan) {
   sndBurst(SND.br, t0, 2.4, [['lowpass', 520, 80, 0.8]], [[0, 0], [0.03, 1], [0.35, 0.5], [2.4, 0]], pan, amp * 1.4);
   sndBurst(SND.pk, t0, 3.2, [['bandpass', 1300, 280, 0.6]], [[0, 0], [0.05, 1], [0.5, 0.45], [3.2, 0]], pan, amp * 0.5);
   sndBurst(SND.wf, t0 + 0.08, 3.4, [['highpass', 2400], ['lowpass', 7500, 2800]], [[0, 0], [0.18, 0.5], [3.4, 0]], pan, amp * 0.14);
-  for (let k = 0, n = 2 + Math.floor(amp * 5); k < n; k++) sndTone(t0 + sndRnd(0.25, 2.2), 'sine', sndRnd(900, 2600), sndRnd(2800, 5200), sndRnd(0.035, 0.07), amp * 0.05, pan);
+  sndBurst(SND.gt, t0 + 0.3, 2.6, [['highpass', 500]], [[0, 0], [0.4, 1], [2.6, 0]], pan, amp * 0.35);
 }
-// chapoteo del agua de la piscina contra un lado: bulto grave que sube de tono + glu-glu
+// chapoteo del agua de la piscina contra un lado: un bulto de agua que sube y se retira, sin glu-glu
 function sndSlosh(amp, pan) {
   const t = SND.ctx.currentTime + 0.02;
-  sndBurst(SND.pk, t, 0.9, [['bandpass', 260, 700, 1.6]], [[0, 0], [0.12, 1], [0.45, 0.35], [0.9, 0]], pan, amp * 0.5);
-  sndBurst(SND.wf, t, 0.5, [['bandpass', 2200, 900, 0.7]], [[0, 0], [0.03, 1], [0.5, 0]], pan, amp * 0.07);
-  sndTone(t + 0.04, 'sine', 240, 520, 0.13, amp * 0.1, pan);
-  if (amp > 0.5) sndTone(t + 0.2, 'sine', 300, 650, 0.1, amp * 0.07, pan);
+  sndBurst(SND.pk, t, 1.1, [['bandpass', 320, 750, 0.7]], [[0, 0], [0.18, 1], [0.5, 0.4], [1.1, 0]], pan, amp * 0.4);
+  sndBurst(SND.wf, t + 0.05, 0.8, [['bandpass', 2000, 1000, 0.6]], [[0, 0], [0.12, 1], [0.8, 0]], pan, amp * 0.06);
 }
-// salpicadura al tocar el agua; ptc: 0 mar, 1 rocas, 2 piscina (la piscina es más aguda, el mar más grave)
+// la mano en el agua. Al meterla (strong), el agua se abre: ruido que entra suave y se apaga, y las gotas que vuelven a caer; ni golpe grave ni tonos.
+// Al arrastrarla, sube el roce continuo (SND.mano, lo apaga sndStep) y de vez en cuando caen unas gotas. La piscina suena más clara y el mar más grave.
 function sndSplash(strong, pan) {
-  const t = sndNow(); if (t < 0 || t - SND.tSplash < (strong ? 0.1 : 0.09)) return; SND.tSplash = t;
-  const pool = S.scene == 'piscina', k = pool ? 1.35 : S.scene == 'mar' ? 0.75 : 1, a = strong ? 1 : 0.45, d = strong ? 0.6 : 0.3;
-  sndBurst(SND.wf, t + 0.01, d, [['highpass', 450], ['lowpass', 6500 * k, 1100 * k]], [[0, 0], [0.008, 1], [d * 0.35, 0.35], [d, 0]], pan, a * 0.22);
-  for (let i = 0, n = strong ? 3 : 1 + (Math.random() < 0.5 ? 1 : 0); i < n; i++) { const f = sndRnd(500, 1300) * k; sndTone(t + 0.02 + i * sndRnd(0.04, 0.1), 'sine', f, f * sndRnd(2.2, 3.4), sndRnd(0.05, 0.1), a * 0.07, pan); }
-  if (strong) sndBurst(SND.pk, t, 0.7, [['lowpass', 700, 200]], [[0, 0], [0.05, 1], [0.7, 0]], pan, 0.3);
+  const t = sndNow(); if (t < 0) return;
+  const k = S.scene == 'piscina' ? 1.25 : S.scene == 'mar' ? 0.8 : 1;
+  if (!strong) SND.mano = Math.min(1, SND.mano + 0.3);
+  if (t - SND.tSplash < (strong ? 0.12 : 0.35)) return; SND.tSplash = t;
+  if (strong) {
+    sndBurst(SND.pk, t, 0.7, [['highpass', 280], ['lowpass', 2600 * k, 900 * k]], [[0, 0], [0.05, 1], [0.2, 0.45], [0.7, 0]], pan, 0.46);
+    sndBurst(SND.wf, t + 0.02, 0.6, [['highpass', 900], ['lowpass', 5000 * k, 1800 * k]], [[0, 0], [0.06, 1], [0.22, 0.35], [0.6, 0]], pan, 0.12);
+  }
+  sndBurst(SND.gt, t + 0.1, strong ? 1 : 0.5, [['highpass', 600 * k]], [[0, 0], [0.12, 1], [strong ? 1 : 0.5, 0]], pan, strong ? 0.55 : 0.2);
 }
 // gaviota: dos a cuatro graznidos con vibrato, el tono sube y cae
 function sndGull(t0, amp, pan) {
@@ -191,12 +187,13 @@ function sndWhere(p) {
 function sndImpact(imp, p) {
   const t = sndNow(); if (t < 0) return;
   const sc = S.scene, a = Math.min(1, imp / 4), w = sndWhere(p);
+  if (p && SND.pMano && t - SND.tMano < 0.9 && p.distanceTo(SND.pMano) < (sc == 'piscina' ? 1.2 : 4)) return; // lo ha levantado la mano, que ya suena por su lado
   if (sc == 'rocas') { if (t - SND.tCrash < 0.45) return; SND.tCrash = t; SND.tImp = t; sndCrash(t + 0.03, (0.3 + 0.7 * a) * w.att, w.pan); }
   else if (sc == 'piscina') { if (t - SND.tImp < 0.2) return; SND.tImp = t; SND.ag = Math.max(SND.ag, 0.35 + 0.4 * a); sndSlosh(0.3 + 0.7 * a, 0); }
-  else { if (t - SND.tImp < 0.25) return; SND.tImp = t; sndBurst(SND.wf, t, 0.5, [['highpass', 400], ['lowpass', 4200, 900]], [[0, 0], [0.02, 1], [0.5, 0]], w.pan, 0.16 * (0.4 + a) * w.att); }
+  else { if (t - SND.tImp < 0.25) return; SND.tImp = t; sndBurst(SND.wf, t, 0.5, [['highpass', 400], ['lowpass', 4200, 900]], [[0, 0], [0.08, 1], [0.5, 0]], w.pan, 0.16 * (0.4 + a) * w.att); }
 }
 // tocar el agua
-function sndTouch(p, strong) { const w = sndWhere(p); sndSplash(strong, w.pan); }
+function sndTouch(p, strong) { const w = sndWhere(p); SND.pMano = p.clone(); SND.tMano = SND.t; sndSplash(strong, w.pan); }
 // ola gigante / sacudida
 function sndBig() {
   const t = sndNow(); if (t < 0) return;
@@ -247,8 +244,9 @@ function sndStep() {
   const now = ctx.currentTime, dt = Math.min(0.1, Math.max(0, now - SND.t)); SND.t = now;
   const rain = waterU.uRain.value, storm = U.uStorm.value, w = Math.min(1, S.wind / 1.6), sc = S.scene, mar = sc == 'mar', roc = sc == 'rocas', pool = sc == 'piscina';
   const set = (n, v) => SND.g[n].gain.setTargetAtTime(v, now, 0.4);
-  // lluvia: gotas sueltas sobre un lecho muy suave; en la piscina (terraza) se oyen más las burbujas
-  set('body', rain * (0.08 + 0.1 * storm)); set('rfine', rain * (0.4 + 0.6 * storm)); set('rmid', rain * (0.2 + 0.3 * storm)); set('rplink', rain * (0.17 + 0.2 * storm) * (pool ? 1.4 : 1));
+  // lluvia: en la terraza de la piscina se oyen algo más las gotas gordas
+  set('body', rain * (0.12 + 0.13 * storm)); set('rfine', rain * (0.38 + 0.36 * storm)); set('rmid', rain * (0.16 + 0.16 * storm) * (pool ? 1.3 : 1));
+  SND.mano *= Math.exp(-dt / 0.2); SND.g.mano.gain.setTargetAtTime(SND.mano * 0.26, now, 0.07);
   // viento: con el slider, en todas las escenas (en la terraza resguardada, menos); con tormenta, más
   set('wind', (pool ? 0.4 : 1) * (0.012 + 0.2 * w * w) + storm * (0.12 + 0.12 * w)); set('whistle', (pool ? 0.4 : 1) * 0.02 * w * w * w + storm * (0.01 + 0.03 * w));
   set('sea', mar ? 0.02 + 0.03 * Math.min(1, S.swell) + 0.02 * w : roc ? 0.04 + 0.04 * Math.min(1, S.swell) + 0.03 * w : 0);

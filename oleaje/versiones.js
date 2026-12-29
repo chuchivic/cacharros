@@ -1,5 +1,5 @@
 // Versiones de Oleaje: la misma experiencia dibujada de varias maneras, Malla aquí y las otras en voxels/ y realista/.
-// Pinta el selector en <nav id="versiones"> y lleva escena y ajustes de una a otra en la dirección.
+// Pinta el selector en <nav id="versiones" class="selector"> (el estilo, en estilo.css) y lleva escena y ajustes de una a otra en la dirección.
 // Los parámetros están explicados en ../README.md («Versiones de Oleaje»): si cambias uno, cámbialo en los dos sitios.
 //
 // En cada página:   const P = Versiones.leer();                 → lo que pide la dirección, ya validado (lo que falta no está)
@@ -35,13 +35,6 @@ const Versiones = (() => {
   function pinta(id) {
     if (actual) return;
     actual = id;
-    const css = document.createElement('style');
-    css.textContent = `#versiones{display:inline-flex;gap:2px;margin-top:8px;padding:3px;border-radius:11px;background:rgba(4,28,34,.62);pointer-events:auto;font-size:14px}
-#versiones>*{display:grid;place-items:center;min-height:36px;padding:0 13px;border-radius:8px;color:#cfe6e8;text-decoration:none}
-#versiones>a:hover{background:rgba(255,255,255,.1)}
-#versiones>[aria-current]{background:var(--sup,#6fe0d6);color:var(--onsup,#03282d);font-weight:500}
-#versiones>a:focus-visible{outline:2px solid #fff;outline-offset:1px}`;
-    document.head.appendChild(css);
     const nav = document.getElementById('versiones'); nav.setAttribute('aria-label', 'Versión');
     LISTA.forEach(v => {
       const e = document.createElement(v.id == actual ? 'span' : 'a'); e.textContent = v.nombre; nav.appendChild(e);

@@ -9,13 +9,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304232b'/%3E%3Cpath d='M0 21c5 0 6-9 13-9 5 0 7 4 5 7 5 0 8-2 14-2v8a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%236fe0d6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilo.css?v=2">
+<link rel="stylesheet" href="../estilo.css?v=3">
 <link rel="stylesheet" href="../../volver.css">
 <script data-goatcounter="https://cacharros.goatcounter.com/count"
         data-goatcounter-settings='{"path": "/cacharros/oleaje/prueba-trago/"}'
         async src="//gc.zgo.at/count.js"></script>
 <style>
-  #versiones,#next,#panel section:has(#scenes),#panel label:has(#swell),#panel .note{display:none!important}
+  #versiones,#panel section:has(#scenes),#panel label:has(#swell),#panel .note{display:none!important}
   body::before{content:"";position:fixed;inset:0 0 auto;height:150px;z-index:1;pointer-events:none;background:linear-gradient(rgba(4,35,43,.72),transparent)}
   #otra{display:inline-flex;align-items:center;min-height:44px;color:inherit;pointer-events:auto;text-underline-offset:4px;text-shadow:0 1px 8px rgba(0,30,40,.7)}
 </style>
@@ -30,7 +30,7 @@
   <p id="hint"></p>
 </header>
 <button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
-<div id="fin" hidden><button id="wave" class="main">Ola gigante</button><button id="next"></button></div>
+<div id="fin" hidden><button id="wave" class="main">Ola gigante</button></div>
 
 <aside id="panel" aria-label="Ajustes" hidden>
   <section>
@@ -81,9 +81,9 @@
   addEventListener('keydown', e => { if (e.key == '1' || e.key == '3') e.stopImmediatePropagation(); }, true);
 </script>
 <script src="../../amago.js"></script>
-<script src="../versiones.js?v=3"></script>
-<script src="../mandos.js"></script>
+<script src="../versiones.js?v=4"></script>
+<script src="../mandos.js?v=2"></script>
 <script src="./agua.js"></script>
-<script src="../oleaje.js?v=2"></script>
+<script src="../oleaje.js?v=3"></script>
 </body>
 </html>

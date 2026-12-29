@@ -74,9 +74,9 @@ function hitSea(ev) { // [u, v, punto] en el mar o las rocas
   const u = p.x / SIM.Lx + 0.5, v = p.z / SIM.Lz + 0.5;
   return u > 0.02 && u < 0.98 && v > 0.02 && v < (mar ? 0.98 : 0.78) && (mar || rockH(p.x, p.z) < 0.05 && !tapado(p)) ? [u, v, p] : null;
 }
-function hitPool(ev) { // punto en la superficie, en coordenadas de la simulación
+function hitPool(ev) { // punto en la superficie, en coordenadas de la simulación: la mano entra por la boca del vaso y baja recta (siguiendo el rayo hasta el agua, desde la vista de partida se salía por la pared de atrás)
   setRay(ev); const r = ray.ray.clone().applyMatrix4(tank.matrixWorld.clone().invert()), p = new V3(), h = sim.h;
-  if (!r.intersectPlane(new THREE.Plane(new V3(0, 1, 0), sim.cy - h - 0.42 * (sim.ny - 2) * h), p)) return null;
+  if (!r.intersectPlane(new THREE.Plane(new V3(0, 1, 0), -(sim.ny - 2) * h / 2), p)) return null;
   const x = p.x + sim.cx, z = p.z + sim.cz; return x < h || z < h || x > (sim.nx - 1) * h || z > (sim.nz - 1) * h ? null : new V3(x, sim.topAt(x, z, 0.12), z);
 }
 function touch(ev, first) {
@@ -162,7 +162,7 @@ function autoRain() { if (S.light == 'tormenta' && !S.rain) { toggleRain(); S.ra
 function toggleRain() { S.rainAuto = false; S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 function toggleSound() { S.sound = !S.sound; $('snd').textContent = 'Sonido: ' + (S.sound ? 'sí' : 'no'); if (S.sound) sndWake(); snap(); }
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
-Mandos.monta({ el, que, setScene, bigWave }); Mandos.FRASE.piscina[1] = 'Si la coges por el borde, se inclina.';
+Mandos.monta({ el, que, bigWave }); Mandos.FRASE.piscina[1] = 'Si la coges por el borde, se inclina.';
 // la pista: la piscina cede un poco
 window.Amago?.(el, g => moveTo(g * 0.14, 0), { puede: () => S.scene == 'piscina' && !Mandos.usos && !T.shake });
 $('shake').addEventListener('click', shakePool); $('rain').addEventListener('click', toggleRain); $('snd').addEventListener('click', toggleSound);
