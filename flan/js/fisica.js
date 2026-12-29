@@ -178,7 +178,7 @@ export class Mundo {
   }
   // Un punto contra la mesa. Devuelve lo que se ha hundido
   suelo(B, i, h) {
-    const { x, p, w, toca } = B, q = i * 3, M = this.mesa, X = x[q] - M.x, Z = x[q + 2] - M.z, y = x[q + 1] - M.y; if (this.piso && (y < -.3 || hypot(X, Z) > PLATO.r + .03)) return this.alPiso(B, i, h); if (y > PLATO.borde + .06) { if (toca[i] & 1) toca[i] &= ~1; return 0; }
+    const { x, p, w, toca } = B, q = i * 3, M = this.mesa, X = x[q] - M.x, Z = x[q + 2] - M.z, y = x[q + 1] - M.y; if (this.piso && (y < -.3 || B.c[1] < -.05 || hypot(X, Z) > PLATO.r + .03)) return this.alPiso(B, i, h); if (y > PLATO.borde + .06) { if (toca[i] & 1) toca[i] &= ~1; return 0; }
     const a = altura(X, Z), e = .01; let nx = 0, ny = 1, nz = 0; if (a > 0 && a != PLATO.fondo) { nx = -(altura(X + e, Z) - altura(X - e, Z)) / (2 * e); nz = -(altura(X, Z + e) - altura(X, Z - e)) / (2 * e); const l = 1 / hypot(nx, 1, nz); nx *= l; ny = l; nz *= l; }
     let d = (y - a) * ny; if (d < 0 && a > 0) { const r = hypot(X, Z), R = PLATO.r; if (r < R && r > R - .25 && a - y > R - r + .002) { nx = X / r; ny = 0; nz = Z / r; d = r - R; } } // al borde del plato, si se llega de lado, se le sale por el lado
     if (d > 0) { if (!(toca[i] & 1)) return 0; if (d > .07 * B.tam) { toca[i] &= ~1; return 0; } const f = min(d, B.P.pega * B.pegado * G * B.masa / 24 * w[i] * h * h); x[q] -= f * nx; x[q + 1] -= f * ny; x[q + 2] -= f * nz; return 0; } // se despega a regañadientes
