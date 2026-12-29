@@ -33,6 +33,5 @@ Sin compilación.
 - **La demostración** salta sola a quien no tiene `mancha.visto` ni `mancha.sabe` (ganó algún tablero) en `localStorage`; siempre vuelve con «?». `mancha.sabe` también esconde la frase de la regla.
 - **El tamaño del tablero** (`--lado`, en `estilo.css`) es el alto de la pantalla menos lo que ocupa la mesa. Si cambia el alto de los tubos, hay que cambiar esa resta en cada corte.
 - Al tocar un `.js`, sube su `?v=` donde se carga (`index.html` o el `import`).
-- **Desconchón** usa `js/pintura.js` desde aquí: si se toca, probar los dos.
 
 Pruebas de las reglas: `node --test mancha/pruebas/juego.test.mjs`

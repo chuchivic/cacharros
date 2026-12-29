@@ -31,13 +31,15 @@ let paquete = paqueteDeHoy();
 
 // ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta); cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
-let mazo = lee('mazo', null, 'sessionStorage')?.filter?.(de) ?? [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);   // dura lo que la visita
-const roba = (n, fuera = []) => { const sale = [], no = id => abiertos.has(id) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
+const guardado = lee('mazo', null, 'sessionStorage');
+let estreno = !guardado, mazo = guardado?.filter?.(de) ?? [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);   // dura lo que la visita
+// Al entrar salen las últimas, abiertas o no
+const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
     if (!mazo.length || vuelta) mazo = baraja(demos.map(d => d.id));
     while (mazo.length && sale.length < n) { const id = mazo.shift(); if (!no(id)) sale.push(id); } }
   if (sale.length < Math.min(8, n)) sale.push(...baraja([...abiertos].filter(id => !sale.includes(id) && !fuera.includes(id))).slice(0, n - sale.length));   // si ya has abierto casi todo, vuelve lo de antes
-  guarda('mazo', mazo, 'sessionStorage'); return sale; };
+  estreno = false; guarda('mazo', mazo, 'sessionStorage'); return sale; };
 // Lo último que cae queda encima: el puñado se echa al revés, para que lo más nuevo se vea
 const puñado = () => roba(cuantas()).reverse();
 
@@ -258,7 +260,9 @@ const marca = () => demos.forEach(d => { $('.visto', d.li)?.remove(); if (abiert
 const apunta = e => { const a = e.target.closest?.('a'), d = a && demos.find(d => d.url === a.href); if (d && e.button < 2 && !abiertos.has(d.id)) { abiertos.add(d.id); guarda('abiertos', [...abiertos]); guarda('recien', d.id, 'sessionStorage'); } };
 document.addEventListener('click', apunta); document.addEventListener('auxclick', apunta);
 // Al irte se apunta cómo queda el montón, y al volver está igual
-const recuerda = () => { guarda('monton', !entero ? null : { W, H, cajon: cajon?.clave, dia: paquete.dia, donde: Object.fromEntries(cosas.concat(cogida || []).map(k => [k.envuelto ? 'paquete' : k.d.id, k === cogida ? [W / 2, -s, 0] : [k.cuerpo.position.x, k.cuerpo.position.y, k.cuerpo.angle].map(v => +v.toFixed(2))])) }, 'sessionStorage'); };
+// (si entretanto ha llegado una demo nueva, no vale: se vuelve a echar)
+const ultima = demos.reduce((u, d) => d.alta > u ? d.alta : u, '');
+const recuerda = () => { guarda('monton', !entero ? null : { ultima, W, H, cajon: cajon?.clave, dia: paquete.dia, donde: Object.fromEntries(cosas.concat(cogida || []).map(k => [k.envuelto ? 'paquete' : k.d.id, k === cogida ? [W / 2, -s, 0] : [k.cuerpo.position.x, k.cuerpo.position.y, k.cuerpo.angle].map(v => +v.toFixed(2))])) }, 'sessionStorage'); };
 addEventListener('pagehide', recuerda);
 // Lo recién abierto sube a la balda, y en su hueco cae algo nuevo
 const alVolver = async () => { const id = lee('recien', null, 'sessionStorage'); abiertos = leeAbiertos(); marca(); ponBalda(id && abiertos.has(id)); if (!id) return; guarda('recien', null, 'sessionStorage'); if (cajon) return;
@@ -274,7 +278,8 @@ let plazo; new ResizeObserver(() => { const r = escena.getBoundingClientRect(); 
 mideEscena(); montaMotor(); marca();
 const pedido = new URLSearchParams(location.search).get('cajon'), m = lee('monton', null, 'sessionStorage');
 cajon = grupos.find(z => z.clave === pedido) || null; apuntaCajon(); ponBalda();
-const igual = m && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia;
+const igual = m && m.ultima === ultima && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia;
+if (!igual) { estreno = true; mazo = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id); }
 if (igual) { const ids = Object.keys(m.donde).filter(de); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
 else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 })();
