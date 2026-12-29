@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { COL, FIL } from './pasta-medidas.js';
 const M = (o) => new THREE.MeshStandardMaterial(o), V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+/** Óleo fuera de la losa: con la misma luz de relleno que el sombreador de losa.js, o por detrás se vería negro. */
+export function oleo(o) { const m = M({ vertexColors: true, roughness: 0.26, ...o }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vec3(.36,.34,.33);'); }; return m; }
 export function lienzo(w, h, f) { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.pinta = (g) => { g(x, w, h); t.needsUpdate = true; }; t.pinta(f); return t; }
 
 /** Tubo de óleo tumbado sobre −z: la boca en el origen, la cola plana detrás (+z). */
@@ -32,7 +34,7 @@ class Pegote {
     const n = COL * FIL, id = []; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.b = new Float32Array(n); this.dx = new Float32Array(FIL); this.dz = 0.047 / (FIL - 1); this.v = new Float32Array(n);
     for (let j = 0; j < FIL; j++) { const z = j * this.dz, a = 0.0168 * Math.min(1, 0.5 + 0.5 * Math.sqrt(Math.min(1, z / 0.012))) * (1 - 0.35 * Math.max(0, (z - 0.018) / 0.029) ** 1.5); this.dx[j] = 2 * a / (COL - 1); for (let i = 0; i < COL; i++) { const k = j * COL + i; this.p[k * 3] = (i / (COL - 1) * 2 - 1) * a; this.p[k * 3 + 2] = z - 0.001; this.b[k] = base(z); if (i < COL - 1 && j < FIL - 1) id.push(k, k + COL, k + 1, k + 1, k + COL, k + COL + 1); } }
     const G = this.g = new THREE.BufferGeometry(); G.setIndex(id); for (const [k, a, t] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 4]]) G.setAttribute(k, new THREE.BufferAttribute(a, t).setUsage(THREE.DynamicDrawUsage));
-    this.malla = new THREE.Mesh(G, M({ vertexColors: true, alphaTest: 0.5, roughness: 0.27, side: THREE.DoubleSide })); this.malla.frustumCulled = false; this.malla.visible = false;
+    this.malla = new THREE.Mesh(G, oleo({ alphaTest: 0.5, side: THREE.DoubleSide })); this.malla.frustumCulled = false; this.malla.visible = false;
   }
   pon({ v, c, lleva }) {
     this.malla.visible = lleva > 0.03; if (!this.malla.visible) return; const { p, n, b, v: s } = this, en = (i, j) => s[Math.min(FIL - 1, Math.max(0, j)) * COL + Math.min(COL - 1, Math.max(0, i))];
