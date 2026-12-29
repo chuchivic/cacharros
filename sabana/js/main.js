@@ -39,7 +39,7 @@ function manos(dt) {
   for (const m of C.manos) {
     if (!m.on) continue; const s = Math.hypot(m.v[0], m.v[1] * .65); if (s < 1.9) continue; // levantar los brazos para asustar no cuenta
     let cerca = 9; const x = tela.x; for (let p = 0; p < tela.N * 3; p += 9) { const d = (x[p] - m.p[0]) ** 2 + (x[p + 1] - m.p[1]) ** 2; if (d < cerca) cerca = d; } if (cerca > .02) continue;
-    fuerza += (s - 1.6) * dt; if (fuerza > .1) { pega(m.p, [m.v[0], m.v[1], .5], true); fuerza = 0; pausaMano = 1; return; }
+    fuerza += (s - 1.6) * dt; if (fuerza > .1) { datos.golpe = [m.p, m.v].flat().map(v => +v.toFixed(2)); pega(m.p, [m.v[0], m.v[1], .5], true); fuerza = 0; pausaMano = 1; return; }
   }
 }
 
@@ -87,7 +87,8 @@ $('#bAjustes').onclick = () => { const m = $('#mas'); m.hidden = !m.hidden; $('#
 marca('#bNoche', () => { quiereNoche = !quiereNoche; son.clic(); if (quiereNoche) di('Mueve la linterna con el dedo', 4000); return quiereNoche; });
 $('#bSopla').onclick = () => { son.abre(); boton = 1.7; }; marca('#bOjos', () => conOjos = !conOjos); marca('#bSonido', () => { son.calla(son.on); return son.on; });
 $('#bGira').onclick = async () => { const antes = cam.lado; cam.lado = antes == 'user' ? 'environment' : 'user'; try { await cam.abre(await pide(false)); } catch { cam.lado = antes; try { await cam.abre(await pide(false)); } catch { alManiqui('La cámara no contesta. Sigue con el maniquí.'); } } };
-const pide = audio => navigator.mediaDevices.getUserMedia({ video: { facingMode: cam.lado, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: audio && { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+// En el móvil se pide 4:3, que es el sensor entero: en 16:9 llega recortada
+const pide = audio => navigator.mediaDevices.getUserMedia({ video: { facingMode: cam.lado, width: { ideal: 1280 }, height: { ideal: tactil ? 960 : 720 } }, audio: audio && { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
 async function micro() { try { escucha(await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })); } catch { } }
 function empieza() { jugando = true; $('#intro').hidden = true; $('#barra').hidden = false; document.body.classList.add('juega'); navigator.wakeLock?.request('screen').catch(() => { }); }
 function alManiqui(frase) { modo = 'maniqui'; $('#bGira').hidden = true; cam.on = false; if (frase) di(frase); }
@@ -95,7 +96,7 @@ $('#conCamara').onclick = async () => {
   const b = $('#conCamara'); if (b.disabled) return; b.disabled = true; son.abre(); b.textContent = 'Abriendo la cámara…'; const lista = cam.prepara();
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw Error('sin cámara'); let f; try { f = await pide(true); escucha(f); } catch { f = await pide(false); }
-    await cam.abre(f); b.textContent = 'Preparando la sábana…'; await lista; C.quita(); tela.x.fill(9); tela.v.fill(0); pasa('espera'); modo = 'camara'; $('#bGira').hidden = false; f.getVideoTracks()[0].addEventListener('ended', () => modo == 'camara' && alManiqui('Se ha cortado la cámara. Sigue con el maniquí.')); empieza(); di('Ponte delante, que se te vean la cabeza y los hombros', 4000);
+    await cam.abre(f); b.textContent = 'Preparando la sábana…'; await lista; C.quita(); tela.x.fill(9); tela.v.fill(0); pasa('espera'); modo = 'camara'; $('#bGira').hidden = false; f.getVideoTracks()[0].addEventListener('ended', () => modo == 'camara' && alManiqui('Se ha cortado la cámara. Sigue con el maniquí.')); empieza(); di('Ponte delante. Con la cara me vale', 4000);
   } catch (e) { console.warn(e); cam.flujo?.getTracks().forEach(t => t.stop()); cam.on = false; empieza(); alManiqui('Sin cámara: hoy el fantasma es el maniquí'); }
 };
 $('#conManiqui').onclick = () => { son.abre(); empieza(); alManiqui(); di(FRASES()[0]); micro(); };
@@ -111,12 +112,12 @@ function cambiaMalla() { const n = NIVELES[nivel][0]; if (tela.lado == n) return
 function bucle(ahora) {
   requestAnimationFrame(bucle); const real = ahora - antes; if (antes) calidad(Math.min(200, real)); const dt = lim(real / 1000, .001, .034); antes = ahora; T += dt;
   const W = lienzo.clientWidth, H = lienzo.clientHeight; if (!W || !H) return; if (!tela.agarres.size) cambiaMalla(); D.mide(Math.min(devicePixelRatio || 1, NIVELES[nivel][2]));
-  if (modo == 'camara') { cam.mira(W, H, ahora); cam.cuerpo(C, dt, ahora); alto = cam.esc || ALTO_VISTA; } else { M.cuerpo(C, dt, W / H); alto = ALTO_VISTA; }
+  if (modo == 'camara') { cam.encuadra(W, H, dt); cam.mira(ahora); cam.cuerpo(C, dt, ahora); alto = cam.alto || ALTO_VISTA; } else { M.cuerpo(C, dt, W / H); alto = ALTO_VISTA; }
   historia(dt); manos(dt); const s = soplido(dt); soploT = s > .05 ? 0 : soploT + dt; if (estado != 'espera') tela.mueve(dt, C, { soplo: estado == 'fuera' ? 0 : s, brisa: .1, t: T }); agua(dt);
   noche += ((quiereNoche ? 1 : 0) - noche) * Math.min(1, dt * 5); focoMano -= dt; if (focoMano < 0) { const c = C.cabeza || [0, .1], q = [c[0] + .11 * Math.sin(T * .8), c[1] - .1 + .09 * Math.sin(T * 1.13)]; for (let i = 0; i < 2; i++) foco[i] += (q[i] - foco[i]) * Math.min(1, dt * 2); }
-  if (modo == 'camara' && cam.video.readyState > 1) { if (!luz || (tLuz -= dt) < 0) { tLuz = .25; const S = C.silueta, n = cam.mideLuz(S && { d: S.d, w: S.w, h: S.h, cx: C.cabeza[0] / (alto * W / H) + .5 }), a = luz && luz.cam ? .3 : 1; luz = a == 1 ? { ...n, cam: true } : Object.assign(luz, Object.fromEntries(Object.entries(n).map(([k, v]) => [k, Array.isArray(v) ? v.map((q, i) => luz[k][i] + (q - luz[k][i]) * a) : luz[k] + (v - luz[k]) * a]))); } } else luz = M.luz;
+  if (modo == 'camara' && cam.video.readyState > 1) { if (!luz || (tLuz -= dt) < 0) { tLuz = .25; const S = C.silueta, n = cam.mideLuz(S && { d: S.d, w: S.w, h: S.h, cx: C.cabeza[0] / (cam.esc * cam.asp) + .5 }), a = luz && luz.cam ? .3 : 1; luz = a == 1 ? { ...n, cam: true } : Object.assign(luz, Object.fromEntries(Object.entries(n).map(([k, v]) => [k, Array.isArray(v) ? v.map((q, i) => luz[k][i] + (q - luz[k][i]) * a) : luz[k] + (v - luz[k]) * a]))); } } else luz = M.luz;
   const v = cam.video, camara = modo == 'camara' && v.readyState > 1;
-  D.pinta({ fuente: camara ? v : M.fondo, fw: camara ? v.videoWidth : 720, fh: camara ? v.videoHeight : 1080, espejo: camara && cam.espejo, alto, luz, noche, foco, ojos, cuerpo: C, tela, gotas, mad: modo != 'camara', t: T, S: NIVELES[nivel][1] });
+  D.pinta({ fuente: camara ? v : M.fondo, fw: camara ? v.videoWidth : 720, fh: camara ? v.videoHeight : 1080, espejo: camara && cam.espejo, cubre: camara && cam.cubre, baja: cam.baja, alto, luz, noche, foco, ojos, cuerpo: C, tela, gotas, mad: modo != 'camara', t: T, S: NIVELES[nivel][1] });
   if (foto) { foto = false; guarda(); } son.ambiente(dt, T, quiereNoche, estado == 'espera' ? 0 : tela.meneo(), tela.agarres.size, boton > 0 ? s : 0, tela.agua || 0);
 }
 document.body.classList.add('lista'); requestAnimationFrame(bucle);

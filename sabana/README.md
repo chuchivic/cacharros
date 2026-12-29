@@ -31,9 +31,18 @@ Es la tela de [Tela](../tela/js/fisica.js), sin tocarla: 600 pasos por segundo, 
 
 - **Palos**: once cápsulas (cabeza, cuello, tronco, brazos y manos). Saben dónde estaban y dónde están, así que arrastran la tela al moverse.
 - **Silueta inflada**: el recorte, con un grosor redondeado. Con eso la tela se apoya en el pelo y los hombros de cada cual.
-- Si se te pierde un momento, el cuerpo aguanta segundo y medio donde estaba, para que la sábana no se caiga.
+- Si se te pierde un momento, el cuerpo aguanta donde estaba: solo te has ido si la detección mira varias veces sin verte. Contar solo el tiempo hacía que en un aparato lento la sábana te atravesara.
 - Un manotazo fuerte quita el rozamiento durante un rato; si no, se quedaría enganchada en la cabeza.
+- De cerca, si la cámara no ve los hombros, se ponen donde tocan según la cara.
 - Mide 1,62 × 1,72 m de verdad. Lo que cambia es la cámara: el ancho de los hombros y el tamaño de la cara dicen cuántos metros se ven.
+
+## El encuadre
+
+Casi todo el mundo juega con la cámara de selfie y el móvil en la mano, así que solo se ven la cara y un trozo de hombro. Por eso:
+
+- En el móvil se pide la cámara en 4:3 y con el menor zoom que tenga: es lo más ancho que da.
+- `encuadra()` (en `cuerpo.js`) aleja la imagen hasta que quepan 84 cm de ancho, o hasta un 82 % del ancho de la pantalla. De lejos la llena, como siempre.
+- Alrededor, la habitación sigue desenfocada (`camara()` en `dibujo.js`). Por arriba solo se usa pared, y si la cámara te corta el pelo, la coronilla se completa.
 
 ## El dibujo
 
@@ -48,7 +57,7 @@ Es la tela de [Tela](../tela/js/fisica.js), sin tocarla: 600 pasos por segundo, 
 - `?nivel=0` a `4` fija la calidad. Sin él, empieza según el aparato y baja sola si no llega a 60 fotogramas.
 - `?sinworker` y `?gpu` cambian dónde va la detección.
 - `node sabana/pruebas/fisica.mjs`: cae, se queda, no se estira, no se mete dentro y sale de un manotazo.
-- `node sabana/pruebas/pagina.cjs vídeo.mjpeg carpeta silencio.wav`: juega con un vídeo como si fuera la cámara y hace capturas. Chrome reproduce los `.mjpeg` a 30 por segundo. Sin tarjeta gráfica todo va lento: conviene ralentizar el vídeo unas cinco veces. `gestos.cjs` prueba el tirón, la foto y la pantalla ancha.
+- `node sabana/pruebas/pagina.cjs vídeo.mjpeg carpeta silencio.wav`: juega con un vídeo como si fuera la cámara y hace capturas. Chrome reproduce los `.mjpeg` a 30 por segundo. Con `RETRATO=1` el vídeo entra en vertical, como un selfie: es la prueba que más importa. Sin tarjeta gráfica todo va lento: conviene ralentizar el vídeo unas cinco veces. `gestos.cjs` prueba el tirón, la foto y la pantalla ancha.
 
 ## De fuera
 
