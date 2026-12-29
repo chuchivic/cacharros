@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#888}canvas{display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../../vendor/three-0.180.0/three.module.min.js"}}</script>
+<script type=module>
+import * as T from 'three';import {Escena,objeto} from '../js/escena.js';import {COSAS,partesDe} from '../js/cosas.js';import {cuerpo,mallas} from '../js/formas.js';
+const q=new URLSearchParams(location.search),mu=new Int16Array(await(await fetch('../datos/muebles.bin')).arrayBuffer());
+const W=innerWidth,H=innerHeight,E=new Escena(document.querySelector('#c'),{muebles:mu});E.tela.visible=false;
+if(q.has('desvan')){E.telon.visible=E.mesa.visible=false;E.encuadra(W,H,W<H?{l:4,t:90,r:W-4,b:H-116}:{l:4,t:90,r:W-4,b:H-160},{w:.86,h:.9,y:.78});E.r.render(E.f,E.cam);window.listo=1;await new Promise(()=>{})}
+const ids=(q.get('ids')||Object.keys(COSAS).join()).split(','),cols=+(q.get('cols')||6);E.mesa.visible=false;E.sol.shadow.camera.left=-.78;
+E.encuadra(W,H,{l:0,t:0,r:W,b:H},{w:.5*cols,h:.45*Math.ceil(ids.length/cols),y:.75});E.pinta();
+const out=[];ids.forEach((id,i)=>{const g=new T.Group();const c=COSAS[id];partesDe(id).forEach((p,k)=>{const o=objeto(mallas(cuerpo(p)),k?[]:c.calcos);if(c.sitios)o.position.set(...c.sitios[k]);g.add(o)});const col=i%cols,row=i/cols|0;g.position.set((col-(cols-1)/2)*.5,.75+((Math.ceil(ids.length/cols)-1)/2-row)*.45-.17,0);g.rotation.y=(q.has('yaw')?+q.get('yaw'):c.giro)*Math.PI/180;E.s.add(g)});
+E.r.shadowMap.enabled=false;E.pinta();window.listo=1;
+</script>

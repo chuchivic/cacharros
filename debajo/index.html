@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Qué hay debajo</title>
+<meta name="description" content="Una sábana tapa algo. Pálpalo con el dedo, adivina qué es y tira de ella.">
+<meta property="og:title" content="Qué hay debajo">
+<meta property="og:description" content="Una sábana tapa algo. Pálpalo con el dedo, adivina qué es y tira de ella.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/debajo.jpg">
+<meta name="theme-color" content="#1a110b">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="escena" aria-label="Una sábana sobre una mesa, en un desván. Debajo hay algo."></canvas>
+<header>
+  <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Qué hay debajo</h1>
+  <p id="frase" aria-live="polite"></p>
+</header>
+<button id="sonido" type="button" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+<div id="abajo" data-aparta>
+  <div id="dibujos" role="group" aria-label="¿Qué hay debajo?"></div>
+  <button id="otra" type="button" hidden>Otra</button>
+</div>
+<section id="fin" hidden data-aparta>
+  <div id="cuenta"><h2></h2><p></p></div>
+  <div class="fila"><button id="repite" type="button">Jugar otra vez</button></div>
+</section>
+<div id="nombres" hidden></div>
+<div id="velo"></div>
+<script type="module" src="js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fin .fila" data-corto></script>
+</body>
+</html>

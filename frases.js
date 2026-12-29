@@ -5,6 +5,7 @@ window.FRASES = {
   puas: 'He acercado el dedo y se me ha erizado todo el charco. No sé quién está más nervioso.',
   'humo-y-fuego': 'He soplado una hoguera y llevo diez minutos mirándola. Ven, que se está a gusto.',
   tela: 'He rasgado una sábana entera y no ha venido nadie a reñirme. Te toca.',
+  debajo: 'Hay algo debajo de una sábana y se ha movido. Tócalo tú, que a mí me da cosa.',
   oleaje: 'Me he ido al mar sin pedir el día. Te mando la ola desde aquí.',
   realista: 'Estoy en el mar y salpica gota a gota. No he traído toalla, ven con una.',
   voxels: 'Me he bañado en un mar de cubitos. Pincha un poco, pero refresca.',

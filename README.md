@@ -14,6 +14,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje/realista/) ([código](oleaje/realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
 | [Demolición](https://chuchivic.github.io/cacharros/demolicion/) ([código](demolicion/)) | Un bloque de pisos abierto, con su papel pintado y sus muebles, y una bola de grúa. También hay cañón, dinamita, un muro con un anuncio, un castillo y un puente. |
+| [Qué hay debajo](https://chuchivic.github.io/cacharros/debajo/) ([código](debajo/)) | Una sábana tapa algo en un desván. Se palpa con el dedo, la tela se ciñe, se adivina entre cuatro y se tira de ella. Seis cosas por partida, y no todas son lo que parecen. |
 | [Catapulta de sábana](https://chuchivic.github.io/cacharros/catapulta/) ([código](catapulta/)) | Una sábana atada en la azotea y un pueblo entero durmiendo la siesta. Se lanzan naranjas, sandías y cacerolas a las parabólicas hasta despertar a los doce vecinos. |
 | [Mancha](https://chuchivic.github.io/cacharros/mancha/) ([código](mancha/)) | Tres tubos de óleo y un tablero de seis colores. Tu mancha es la mezcla de los dos últimos tubos: cúbrelo todo antes de quedarte sin pintura. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
@@ -325,7 +326,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |
