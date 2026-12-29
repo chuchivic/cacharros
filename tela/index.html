@@ -28,7 +28,6 @@
   <symbol id="i-caricia" viewBox="0 0 24 24"><path d="M3 18c3 0 3-2.5 6-2.5s3 2.5 6 2.5 3-2.5 6-2.5M10.5 12.5 7 7.8a1.6 1.6 0 0 1 2.5-2l4.3 5m-1.9-7.1a1.6 1.6 0 0 1 2.6-1.9L20 9.5c1 1.4.8 2.8-.2 3.7"/></symbol>
   <symbol id="i-tijera" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.7"/><circle cx="6" cy="18" r="2.7"/><path d="M8.3 7.5 20 17.5M8.3 16.5 20 6.5"/></symbol>
   <symbol id="i-alfiler" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="3.7"/><path d="M13.8 10.2 4 20"/></symbol>
-  <symbol id="i-soplo" viewBox="0 0 24 24"><path d="M3 9h11a2.7 2.7 0 1 0-2.6-3.5M3 13h15.5a2.7 2.7 0 1 1-2.6 3.5M3 17h7.5a2 2 0 1 1-1.9 2.6"/></symbol>
   <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.8v5.4M7.8 10.5h5.4"/></symbol>
   <symbol id="i-suena" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
   <symbol id="i-calla" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
@@ -36,12 +35,11 @@
 </defs></svg>
 
 <header>
-  <button id="marca" aria-expanded="false" aria-controls="etiqueta"><b>Tela</b><span id="compo"></span></button>
+  <h1 id="marca"><b>Tela</b><span id="compo"></span></h1>
   <div class="botones"><a class="volver ic" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
-    <button id="soplo" class="ic" aria-label="Soplar" title="Soplar (mantén pulsado)"><svg><use href="#i-soplo"/></svg></button>
     <button id="lupa" class="ic" aria-label="Acercar" aria-pressed="false" title="Acercar"><svg><use href="#i-lupa"/></svg></button>
     <button id="sonido" class="ic" aria-label="Sonido" aria-pressed="true" title="Sonido"><svg><use href="#i-suena"/></svg></button>
-    <button id="otra" class="ic" aria-label="Tela nueva" title="Tela nueva"><svg><use href="#i-otra"/></svg></button>
+    <button id="ajustes" class="ic" aria-expanded="false" aria-controls="etiqueta">Ajustes</button>
   </div>
   <nav id="escenas" aria-label="Escena"></nav>
 </header>
@@ -55,10 +53,11 @@
   <label class="si" id="linclina" hidden><input type="checkbox" id="inclina"> Seguir la inclinación del móvil</label>
   <label class="si"><input type="checkbox" id="malla"> Ver la malla</label>
   <div class="fila"><button id="pausa">Pausar</button><button id="cierra">Cerrar</button></div>
-  <p class="teclas"><kbd>1</kbd>–<kbd>5</kbd> escena <kbd>G</kbd> coger <kbd>A</kbd> acariciar <kbd>C</kbd> cortar <kbd>P</kbd> alfiler <kbd>V</kbd> soplar <kbd>R</kbd> nueva <kbd>espacio</kbd> pausa. Rueda para acercar, botón derecho para girar.</p>
+  <p class="teclas"><kbd>1</kbd>–<kbd>5</kbd> escena <kbd>G</kbd> coger <kbd>A</kbd> acariciar <kbd>C</kbd> cortar <kbd>P</kbd> alfiler <kbd>V</kbd> soplar <kbd>R</kbd> nueva <kbd>espacio</kbd> pausa. Arrastra el aire para soplar. Rueda para acercar, botón derecho para girar.</p>
 </section>
 
 <p id="pista" role="status"></p>
+<button id="nueva" hidden><svg aria-hidden="true"><use href="#i-otra"/></svg><span>Tela nueva</span></button>
 <footer>
   <div id="muestras" role="group" aria-label="Tejido"></div>
   <div id="utiles" role="group" aria-label="Herramienta">

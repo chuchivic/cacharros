@@ -8,7 +8,7 @@ const azar = k => (Math.random() - .5) * k;
 export const ESCENAS = {
   tendedero: {
     nombre: 'Tendedero', num: 1, tejido: 'algodon', viento: .24, dir: [.25, 0, 1], sol: uni([-.55, .72, .62]), fuera: true,
-    pista: 'Coge la sábana. Si tiras de golpe, saltan las pinzas.',
+    pista: 'Tira de la sábana, toca una pinza o pasa el dedo por el aire para soplar.', otra: 'Tender otra', llega: 'cae', quita: [8, 60, 0],
     monta(ar, puntos) {
       const alto = 1.42, ancho = Math.min(2.3, Math.max(1.02, ar * 1.55)), y = 1.86, X = ancho / 2 + .55, M = malla(ancho, alto, puntos), nc = 46;
       const comba = x => y - .07 * (1 - (x / X) ** 2);
@@ -26,7 +26,7 @@ export const ESCENAS = {
   },
   cortina: {
     nombre: 'Cortina', num: 2, tejido: 'lino', viento: .1, dir: [.1, 0, 1], sol: uni([.32, .6, -.8]), fuera: false,
-    pista: 'Coge el borde y ábrela: las anillas corren y entra el sol.',
+    pista: 'Coge el borde y ábrela: las anillas corren y entra el sol.', otra: 'Colgar otra', llega: 'cae', quita: [0, 60, 0],
     monta(ar, puntos) {
       const alto = 1.98, vano = Math.min(2.0, Math.max(1.12, ar * 1.75)), fr = 1.7, ancho = vano * fr, y = 2.12, M = malla(ancho, alto, puntos * 1.12), A = M.cols - 1;
       const cada = Math.max(3, Math.round(.15 / (ancho / A))), mitad = Math.max(cada, Math.round(A / 2 / cada) * cada + (cada >> 1)), la = vano * cada / A;
@@ -43,7 +43,7 @@ export const ESCENAS = {
   },
   bandera: {
     nombre: 'Bandera', num: 3, tejido: 'seda', viento: .85, dir: [1, -.02, .16], sol: uni([.45, .62, .5]), fuera: true, bandera: true,
-    pista: 'Sube el viento en la etiqueta y mira cómo restalla.',
+    pista: 'Pasa el dedo por el aire: tú pones el viento.', otra: 'Izar otra', llega: 'lado', quita: [60, 6, 0],
     monta(ar, puntos) {
       const ancho = Math.min(1.95, Math.max(1.05, ar * 1.55)), alto = ancho * .66, y = 2.5, x0 = -ancho * .47;
       const t = new Tela({ ...malla(ancho, alto, puntos * .85), coloca: (u, v) => [x0 + u * .96, y - v - u * .12, .05 * Math.sin(u * 7) * u + azar(.001)] });
@@ -53,7 +53,7 @@ export const ESCENAS = {
   },
   mesa: {
     nombre: 'Mesa', num: 4, tejido: 'terciopelo', viento: 0, dir: [1, 0, 0], sol: uni([-.8, .5, .46]), fuera: false,
-    pista: 'Arrástrala con uno o varios dedos y arrúgala. En terciopelo, acaricia a pelo y a contrapelo.',
+    pista: 'Arrástrala con uno o varios dedos y arrúgala. En terciopelo, acaricia a pelo y a contrapelo.', otra: 'Echar otra', llega: 'encima', quita: [60, 10, 6],
     monta(ar, puntos) {
       const alto = ar > 1 ? 1.1 : 1.1, ancho = Math.max(.62, Math.min(2.1, alto * ar)) * .93;
       const t = new Tela({ ...malla(ancho, alto * .95, puntos), coloca: (u, v) => { // recién echada sobre la mesa: con aire dentro y algo torcida
@@ -64,14 +64,28 @@ export const ESCENAS = {
   },
   fantasma: {
     nombre: 'Fantasma', num: 5, tejido: 'algodon', tinte: 3, viento: 0, dir: [.3, 0, 1], sol: uni([-.6, .75, .55]), fuera: false,
-    pista: 'Con las tijeras puedes recortarle los ojos.',
+    pista: 'Cógelo por la cabeza y hazlo bailar. Con las tijeras, recórtale los ojos.', otra: 'Echar otra encima', llega: 'encima', quita: [0, 60, 0],
     monta(ar, puntos) {
       const L = 1.62, r = .235, yb = 1.02, g = .62, cg = Math.cos(g), sg = Math.sin(g);
       const t = new Tela({ ...malla(L, L, puntos), coloca: (u, v) => { const a = u - L / 2, b = v - L / 2; return [a * cg - b * sg, yb + r + .16 + .02 * Math.sin(a * 6) + azar(.002), a * sg + b * cg]; } });
-      return { t, bola: { c: [0, yb, 0], r, poste: .05 }, caja: { x: 0, y: .72, w: 1.06, h: 1.36 }, plano: { n: [0, 1, 0], d: 0 }, cam: { yaw: 0, pitch: .1 } };
+      return { t, bola: { c: [0, yb, 0], y: yb, r, poste: .05 }, caja: { x: 0, y: .72, w: 1.06, h: 1.36 }, plano: { n: [0, 1, 0], d: 0 }, cam: { yaw: 0, pitch: .1 } };
     }
   }
 };
+
+// La tela nueva no aparece puesta: llega doblada en acordeón y se despliega sola, o cae desde arriba.
+// Los dobleces conservan el largo de los hilos, así que no arranca estirada ni da un latigazo.
+export function llega(E, S) {
+  const t = E.t, f = .11, grueso = .014;
+  for (let k = 0, p = 0; k < t.n; k++, p += 3) {
+    if (t.nodo[k] < 0) continue;
+    if (S.llega == 'encima') { if (E.mesa) { t.x[p + 2] += .3; t.v[p + 2] = -1.2; } else t.x[p + 1] += .42; continue; }
+    const lado = S.llega == 'lado', s = t.uv[k * 2 + (lado ? 0 : 1)], q = s / f, r = q % 2, z = r < 1 ? r : 2 - r;
+    if (lado) t.x[p] += grueso * q - s * .96; else t.x[p + 1] += s - grueso * q;
+    t.x[p + 2] += z * f * .98;
+  }
+  t.ant.set(t.x);
+}
 
 // viento: rachas que viajan con el aire, con remolinos de varios tamaños
 export function sopla(t, S, fuerza, T, racha) {

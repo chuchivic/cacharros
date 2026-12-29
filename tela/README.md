@@ -10,10 +10,13 @@ Siete tejidos que puedes coger, arrugar, rasgar y recortar con los dedos: algod�
 - **Acariciar**: la tela se hunde y se alisa. El terciopelo guarda la huella.
 - **Cortar**: traza la línea con las tijeras.
 - **Alfiler**: toca para clavarlo y toca otra vez para quitarlo.
-- **Arriba**: soplar (mantén pulsado), lupa para ver los hilos, sonido y tela nueva.
-- La etiqueta **Tela** abre los ajustes: viento, gravedad, aguante, hilos, malla e inclinación del móvil.
+- **Soplar**: pasa el dedo por el aire. El viento va hacia donde lo llevas; si lo dejas quieto, sopla de frente.
+- **Pinzas**: toca una y salta. Lleva la tela caída a la cuerda, suéltala allí y se prende con una pinza nueva.
+- **Fantasma**: cógelo por la cabeza y baila.
+- **Tela nueva** («Tender otra», «Colgar otra»…): sale en cuanto tocas la tela, y se pone rojo cuando está rota o por el suelo.
+- **Ajustes**: viento, gravedad, aguante, hilos, malla e inclinación del móvil.
 - Toca otra vez la misma muestra para cambiar el color.
-- Arrastra el fondo para girar. Con ratón, la rueda acerca y el botón derecho gira.
+- Con dos dedos en el aire se gira y se acerca. Con ratón, la rueda acerca y el botón derecho gira.
 
 La dirección guarda lo que ves: `#cortina/gasa/3` abre la cortina de gasa en su tercer color.
 
@@ -36,6 +39,14 @@ Sin compilación y sin dependencias. Todo se dibuja con código: no hay fotos ni
 - `js/texturas.js`: teje las tramas, las arrugas y las sombras de la parra.
 - `js/sonido.js`: ruido filtrado.
 
+En `js/main.js`, lo que no se ve a primera vista:
+
+- Lo que hace el dedo depende de lo que tiene debajo: tela, pinza, bola o aire. La herramienta solo cambia lo que pasa sobre la tela.
+- Tela nueva: la vieja se suelta y sale volando (`nueva`) y la otra llega doblada en acordeón (`llega`, en `escenas.js`). Los dobleces conservan el largo de los hilos, así que se despliega sin estirarse.
+- Volver a tender: al acercarla a la cuerda aparece la pinza que espera; al soltar, el pellizco sube hasta la cuerda y se convierte en pinza (`cuelga`).
+- Una pinza solo nota los tirones de su propio trozo de tela (`trozo`).
+- Si hay tela por el suelo, el encuadre se abre hacia abajo (`enSuelo`), para que no quede escondida tras los botones.
+
 ## Qué es truco
 
 - Los hilos se ven más gordos que los de verdad; a su tamaño no se verían en una pantalla.
@@ -47,4 +58,4 @@ Sin compilación y sin dependencias. Todo se dibuja con código: no hay fotos ni
 - `?nivel=0` a `5` fija la calidad. Sin él baja sola si el aparato no llega.
 - `?quieta` no arranca el bucle; lo usan las capturas.
 
-`node pruebas/fisica.mjs` comprueba que ningún tejido se estira ni explota, que un tirón fuerte rasga y uno flojo no, y que un corte separa la pieza.
+`node pruebas/fisica.mjs` comprueba que ningún tejido se estira ni explota, que un tirón fuerte rasga y uno flojo no, que un corte separa la pieza y que la tela nueva se despliega entera en todas las escenas.
