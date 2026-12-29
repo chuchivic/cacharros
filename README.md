@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Mojado](https://chuchivic.github.io/cacharros/mojado/) ([código](mojado/)) | Te ves tras un cristal. Sopla y se empaña, límpialo con la mano, da manotazos al agua y que te llueva encima. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Sopla el fuego de seis sitios a oscuras, mece el caldero sobre la hoguera y pinta paredes. |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
@@ -150,7 +151,7 @@ Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https:
 
 - En la llegada las visitas las cuenta `portada/llegada.js` (ver «La llegada»).
 - La entrada (`index.html`) tampoco carga código de fuera, porque lleva dentro las de cámara: cuenta con [`visitas.js`](visitas.js). Abrirla con `#toggle-goatcounter` deja de contar ese navegador.
-- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) y Alguien estuvo aquí y No despiertes al monstruo, que pueden usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
+- Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato, Hilos y Mojado) y Alguien estuvo aquí y No despiertes al monstruo, que pueden usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Surco tampoco lo carga, porque lee la canción de quien juega. Cuenta la visita igual que esas.
 - Más allá de tu ventana no cuenta visitas, a propósito: es para niños y promete no enviar ningún dato. Su `index.html` se genera con `./une.sh cacharros` desde su propio repositorio: las tres etiquetas `og:` se han puesto aquí a mano, así que hay que llevarlas también allí.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
@@ -337,6 +338,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
 | `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |

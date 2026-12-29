@@ -9,6 +9,7 @@ window.FRASES = {
   oleaje: 'Me he ido al mar sin pedir el día. Te mando la ola desde aquí.',
   realista: 'Estoy en el mar y salpica gota a gota. No he traído toalla, ven con una.',
   voxels: 'Me he bañado en un mar de cubitos. Pincha un poco, pero refresca.',
+  mojado: 'He soplado al móvil, se ha empañado y ahora me llueve encima. Ven a mojarte.',
   trago: 'Tengo el móvil lleno hasta arriba y no quiero tirarlo. Ven a brindar antes de que se derrame.',
   anil: 'He atado un trapo, lo he hundido en algo verde y ha salido azul. Tengo las manos limpias, que es lo raro.',
   demolicion: 'Para hoy que tienes ganas de romper algo: una torre, una bola y cero explicaciones.',

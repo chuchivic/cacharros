@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mojado</title>
+<meta name="description" content="Sopla y se empaña, límpialo con la mano y que te llueva encima. Agua de cámara.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cacharros.goatcounter.com/count; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1a33">
+<meta property="og:title" content="Mojado">
+<meta property="og:description" content="Sopla y se empaña, límpialo con la mano y que te llueva encima. Agua de cámara.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/mojado.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2C12 10 7 15 7 21a9 9 0 0 0 18 0c0-6-5-11-9-19z' fill='%235cd6ff'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Agua y cámara en el navegador: te ves detrás de un cristal, soplas al micro y se empaña, limpias el vaho con la mano o el dedo, das manotazos que salpican y llueve sobre tu silueta. Gotas que refractan, resbalan y se juntan.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#05080d;color:#eaf4ff;font:15px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;background:radial-gradient(circle at 50% 35%,rgba(30,80,120,.55),rgba(3,6,12,.94));z-index:3}
+h1{font-size:clamp(52px,17vw,110px);letter-spacing:-.04em;font-weight:800;line-height:1}
+#intro p{max-width:330px;color:#b7cbe0}
+button{font:inherit;color:inherit;border:1px solid rgba(255,255,255,.2);background:rgba(8,16,28,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button[aria-pressed=true]{background:#d8efff;color:#06121f}
+#go{font-size:19px;font-weight:700;background:#d8efff;color:#06121f;padding:12px 34px}
+#bar{position:fixed;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:2}
+#msg{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));text-align:center;text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .8s;z-index:2}
+#mas{display:contents}#mas[hidden]{display:none}
+.volver.suelto{z-index:4}
+#msg{top:calc(52px + env(safe-area-inset-top))}
+</style>
+<link rel="stylesheet" href="../volver.css">
+<script defer src="../visitas.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="intro">
+  <h1>Mojado</h1>
+  <p>Sopla para empañar el cristal. Límpialo con la mano o el dedo. Da un manotazo y salpica. Y mójate bajo la lluvia.</p>
+  <button id="go">Entrar</button>
+  <p><small>Usa la cámara y el micro. Nada sale de tu móvil.</small></p>
+</div>
+<a class="volver suelto" href="../">Cacharros</a>
+<div id="bar">
+  <button id="bBucket">Cubazo</button>
+  <button id="bFog">Soplar</button>
+  <button id="bMore" aria-expanded="false">Ajustes</button>
+  <div id="mas" hidden>
+    <button id="bRain" aria-pressed="true">Lluvia</button>
+    <button id="bStorm" aria-pressed="false">Tormenta</button>
+    <button id="bClear">Secar</button>
+    <button id="bFlip">Girar cámara</button>
+    <button id="bSound" aria-pressed="true">Sonido</button>
+    <button id="bPhoto">Foto</button>
+  </div>
+</div>
+<script src="../compartir.js?v=2" defer data-en="#bar" data-icono></script>
+<script type="module">
+const $=id=>document.getElementById(id), cv=$('c');
+const rnd=(a=1,b=0)=>b+Math.random()*(a-b), clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const mk=(w=1,h=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:false});
+if(!gl){$('intro').innerHTML='<p>Este navegador no tiene WebGL2.</p>';throw new Error('sin webgl2')}
+
+/* ---------- lienzos de simulación ---------- */
+const water=mk(), wx=water.getContext('2d');
+const fog=mk(), fx=fog.getContext('2d');
+const air=mk(), ax=air.getContext('2d');
+const view=mk(), vx=view.getContext('2d',{willReadFrequently:true}); // movimiento
+const seg=mk(), sx=seg.getContext('2d');                              // silueta
+const back=mk(), bx=back.getContext('2d');                            // fondo sin cámara
+let W=0,H=0;
+function resize(){
+  W=innerWidth;H=innerHeight;
+  const d=Math.min(devicePixelRatio||1,1.6);
+  cv.width=W*d|0;cv.height=H*d|0;
+  water.width=W*.7|0;water.height=H*.7|0;
+  fog.width=W/3|0;fog.height=H/3|0;
+  air.width=W*.6|0;air.height=H*.6|0;
+  view.width=64;view.height=Math.max(32,64*H/W|0);
+  const k=256/Math.max(W,H);seg.width=Math.max(64,W*k|0);seg.height=Math.max(64,H*k|0);
+  back.width=W/2|0;back.height=H/2|0;drawBack();
+  prev=null;mask=null;
+}
+function drawBack(){
+  const w=back.width,h=back.height,g=bx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#0b1a33');g.addColorStop(.6,'#1b3552');g.addColorStop(1,'#05080d');
+  bx.fillStyle=g;bx.fillRect(0,0,w,h);
+  const col=['#ffb35c','#ff5d73','#5cd6ff','#fff0c0','#8d7bff'];
+  for(let i=0;i<90;i++){const r=rnd(26,4);bx.globalAlpha=rnd(.6,.15);bx.fillStyle=col[i%5];bx.beginPath();bx.arc(rnd(w),h*.35+rnd(h*.55),r,0,7);bx.fill()}
+  bx.globalAlpha=1;
+}
+
+/* ---------- WebGL ---------- */
+const VS=`#version 300 es
+in vec2 p;out vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}`;
+const FS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 o;
+uniform sampler2D uVid,uWater,uFog,uAir;
+uniform vec2 uScale,uRes,uTexel;uniform float uMirror,uTime,uFlash;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec2 vuv(vec2 s){vec2 q=(s-.5)*uScale;q.x*=uMirror;return q+.5;}
+vec3 cam(vec2 s,float l){return textureLod(uVid,vuv(s),l).rgb;}
+vec3 blur(vec2 s){vec3 c=vec3(0);for(int i=0;i<8;i++){float a=float(i)*.785+hash(s*uRes)*.8;c+=cam(s+vec2(cos(a),sin(a)*uRes.x/uRes.y)*.022,3.5);}return c/8.;}
+void main(){
+  float h=texture(uWater,uv).a;
+  float l=texture(uWater,uv-vec2(uTexel.x,0)).a, r=texture(uWater,uv+vec2(uTexel.x,0)).a;
+  float u=texture(uWater,uv-vec2(0,uTexel.y)).a, d=texture(uWater,uv+vec2(0,uTexel.y)).a;
+  vec2 n=vec2(r-l,d-u);
+  float drop=smoothstep(.22,.42,h);
+  // escena tras el cristal, con el agua que cae en el aire
+  vec4 a=texture(uAir,uv);
+  vec2 bend=(vec2(a.r,a.g)-vec2(a.b))*a.a*.015;
+  vec3 col=cam(uv+bend,0.);
+  col=mix(col,col*vec3(.86,.97,1.1),.6);
+  col+=a.rgb*a.a*.75;
+  // vaho
+  float f=texture(uFog,uv).a;
+  if(f>.004){
+    vec2 g=floor(uv*uRes/3.);float grain=hash(g);
+    vec3 mist=mix(blur(uv),vec3(.74,.81,.87),.55)+(grain-.5)*.09;
+    mist+=step(.965,hash(g*.5+7.))*.16;
+    col=mix(col,mist,clamp(f*(.93+grain*.14),0.,.97));
+  }
+  // gotas pegadas al cristal
+  if(drop>0.){
+    vec2 off=-n*(.16+h*.05);
+    vec3 lens;
+    lens.r=cam(uv+off*1.12,0.).r;lens.g=cam(uv+off,0.).g;lens.b=cam(uv+off*.88,0.).b;
+    vec3 N=normalize(vec3(-n*5.,1.));
+    float spec=pow(max(dot(N,normalize(vec3(-.5,-.65,.6))),0.),28.);
+    float rim=smoothstep(.02,.22,length(n));
+    lens=lens*(1.12-rim*.55)+spec*.95+vec3(.05,.08,.11);
+    lens+=pow(max(dot(N,normalize(vec3(.4,.7,.6))),0.),12.)*.18;
+    col=mix(col,lens,drop);
+  }
+  col+=uFlash*vec3(.55,.65,.9)*(.6+.4*(1.-uv.y));
+  col*=1.-.42*pow(length((uv-.5)*vec2(1.05,.95)),2.4);
+  o=vec4(col,1);
+}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);
+const tex=['uVid','uWater','uFog','uAir'].map((n,i)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,i?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);gl.uniform1i(U(n),i);return t});
+const up=(i,src)=>{gl.activeTexture(gl.TEXTURE0+i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);if(!i)gl.generateMipmap(gl.TEXTURE_2D)};
+const uScale=U('uScale'),uRes=U('uRes'),uTexel=U('uTexel'),uMirror=U('uMirror'),uTime=U('uTime'),uFlash=U('uFlash');
+
+/* ---------- cámara, micro, silueta ---------- */
+const video=document.createElement('video');video.muted=true;video.playsInline=true;
+let stream=null,facing='user',camOn=false,segmenter=null,mask=null,mw=0,mh=0,prev=null;
+async function startCam(){
+  stream?.getTracks().forEach(t=>t.stop());camOn=false;prev=null;mask=null;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+    video.srcObject=stream;await video.play();camOn=true;
+  }catch(e){say('Sin cámara: juega con el dedo',5000)}
+}
+async function startSeg(){
+  try{
+    self.exports={};
+    await new Promise((ok,mal)=>{const t=document.createElement('script');t.src='./vendor/mediapipe/vision_bundle.js';t.onload=ok;t.onerror=mal;document.head.append(t)});
+    const {ImageSegmenter}=self.exports;
+    const files={wasmLoaderPath:'./vendor/mediapipe/vision_wasm_internal.js',wasmBinaryPath:'./vendor/mediapipe/vision_wasm_internal.wasm'};
+    const opts=delegate=>({baseOptions:{modelAssetPath:'./vendor/modelo/selfie_segmentation.tflite',delegate},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false});
+    try{segmenter=await ImageSegmenter.createFromOptions(files,opts('GPU'))}
+    catch{segmenter=await ImageSegmenter.createFromOptions(files,opts('CPU'))}
+    document.body.dataset.silueta='si';
+  }catch(e){console.warn('sin silueta',e)}
+}
+function cover(ctx,c){ // vídeo recortado igual que en pantalla
+  const k=Math.max(c.width/video.videoWidth,c.height/video.videoHeight),w=video.videoWidth*k,h=video.videoHeight*k;
+  ctx.save();if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1)}
+  ctx.drawImage(video,(c.width-w)/2,(c.height-h)/2,w,h);ctx.restore();
+}
+let segT=0;
+function segment(now){
+  if(!segmenter||!camOn||now-segT<50)return;segT=now;
+  cover(sx,seg);
+  try{segmenter.segmentForVideo(seg,now,res=>{const m=res.confidenceMasks?.[0];if(!m)return;mw=m.width;mh=m.height;mask=Float32Array.from(m.getAsFloat32Array());})}
+  catch(e){console.warn(e);segmenter=null}
+}
+const body=(x,y)=>{if(!mask)return 0;const i=x/W*mw|0,j=y/H*mh|0;return i<0||j<0||i>=mw||j>=mh?0:mask[j*mw+i]};
+
+/* ---------- movimiento de la mano ---------- */
+let motionCool=0;
+function motion(dt){
+  if(!camOn||!video.videoWidth)return;
+  cover(vx,view);
+  const w=view.width,h=view.height,d=vx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<g.length;i++)g[i]=d[i*4]*.3+d[i*4+1]*.6+d[i*4+2]*.1;
+  if(prev){
+    let n=0,mx=0,my=0;const cw=W/w,ch=H/h;
+    fx.globalCompositeOperation='destination-out';
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const diff=Math.abs(g[j*w+i]-prev.g[j*w+i]);
+      if(diff>26){n++;mx+=i;my+=j;
+        fx.fillStyle=`rgba(0,0,0,${Math.min(.5,diff/140)})`;
+        fx.beginPath();fx.arc((i+.5)*cw/3,(j+.5)*ch/3,cw/3*1.5,0,7);fx.fill();}
+    }
+    fx.globalCompositeOperation='source-over';
+    const frac=n/g.length;
+    if(n>8&&frac<.45){ // si cambia casi todo, es la cámara la que se mueve
+      mx=(mx/n+.5)*cw;my=(my/n+.5)*ch;
+      motionCool-=dt;
+      if(prev.n){
+        const dx=mx-prev.x,dy=my-prev.y,sp=Math.hypot(dx,dy)/Math.max(dt,.016);
+        if(sp>W*1.6&&frac>.04&&motionCool<=0){motionCool=.18;splash(mx,my,clamp(dx/dt*.45,-900,900),clamp(dy/dt*.45,-900,900),70)}
+      }
+      prev={g,x:mx,y:my,n};return;
+    }
+  }
+  prev={g,n:0};
+}
+let actx=null,analyser=null,freq=null,rainGain=null,soundOn=true,noiseBuf=null,master=null;
+function startAudio(){
+  try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    master=actx.createGain();master.connect(actx.destination);
+    noiseBuf=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate);
+    const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=actx.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+    const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=900;
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;
+    rainGain=actx.createGain();rainGain.gain.value=0;
+    s.connect(hp).connect(lp).connect(rainGain).connect(master);s.start();
+  }catch(e){}
+}
+function burst(f,vol,dur,type='bandpass'){
+  if(!actx||!soundOn)return;const t=actx.currentTime,s=actx.createBufferSource();s.buffer=noiseBuf;
+  const q=actx.createBiquadFilter();q.type=type;q.frequency.setValueAtTime(f,t);q.frequency.exponentialRampToValueAtTime(f*.4,t+dur);
+  const g=actx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(q).connect(g).connect(master);s.start(t,rnd(.5));s.stop(t+dur);
+}
+async function startMic(){
+  if(!actx)return;
+  try{
+    const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    analyser=actx.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.5;
+    actx.createMediaStreamSource(m).connect(analyser);freq=new Uint8Array(analyser.frequencyBinCount);
+  }catch(e){say('Sin micro: usa el botón Soplar',4000)}
+}
+let blowT=0;
+function blowLevel(dt){
+  if(!analyser)return 0;analyser.getByteFrequencyData(freq);
+  const n=Math.ceil(350/(actx.sampleRate/1024));let low=0;for(let i=1;i<=n;i++)low+=freq[i];low/=n*255;
+  blowT=low>.62?blowT+dt:0; // un soplido es grave, fuerte y sostenido
+  return blowT>.12?clamp((low-.55)*3,0,1):0;
+}
+
+/* ---------- vaho ---------- */
+function breathe(x,y,r,a){
+  const g=fx.createRadialGradient(x/3,y/3,0,x/3,y/3,r/3);
+  g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');
+  fx.fillStyle=g;fx.fillRect((x-r)/3,(y-r)/3,r/1.5,r/1.5);
+}
+function wipe(x0,y0,x1,y1,r,a=1){
+  fx.globalCompositeOperation='destination-out';fx.strokeStyle=`rgba(0,0,0,${a})`;fx.lineCap='round';fx.lineWidth=r*2/3;
+  fx.beginPath();fx.moveTo(x0/3,y0/3);fx.lineTo(x1/3+.01,y1/3);fx.stroke();fx.globalCompositeOperation='source-over';
+}
+
+/* ---------- gotas del cristal ---------- */
+const sprite=mk(64,64);{const c=sprite.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);
+  [[0,1],[.35,.9],[.6,.66],[.8,.36],[1,0]].forEach(([s,a])=>g.addColorStop(s,`rgba(255,255,255,${a})`));c.fillStyle=g;c.fillRect(0,0,64,64)}
+let drops=[];
+function addDrop(x,y,r){if(drops.length<520)drops.push({x,y,r,v:0,w:rnd(6.3),trail:0})}
+function glass(dt){
+  for(const d of drops){
+    if(d.r>6.5||d.v>0){
+      d.v=Math.min(520,d.v+(d.r-5)*90*dt);
+      if(Math.random()<dt*2.2)d.v*=.25; // se engancha en el cristal
+      if(d.v<=0){d.v=0;continue}
+      const y0=d.y;d.w+=dt*7;d.y+=d.v*dt;d.x+=Math.sin(d.w)*d.v*dt*.18;
+      wipe(d.x,y0,d.x,d.y,d.r*.95,.8);
+      d.trail+=d.y-y0;
+      if(d.trail>d.r*2.6&&d.r>3){d.trail=0;const s=d.r*rnd(.34,.2);addDrop(d.x+rnd(2,-2),y0-d.r*.4,s);d.r=Math.sqrt(Math.max(4,d.r*d.r-s*s))}
+    }else d.r-=dt*.06;
+  }
+  for(let i=0;i<drops.length;i++){const a=drops[i];if(a.dead||a.v<=0)continue;
+    for(const b of drops){if(b===a||b.dead)continue;const dx=a.x-b.x,dy=a.y-b.y,rr=(a.r+b.r)*.75;
+      if(dx*dx+dy*dy<rr*rr){a.r=Math.min(20,Math.sqrt(a.r*a.r+b.r*b.r));a.v+=25;b.dead=true}}}
+  drops=drops.filter(d=>!d.dead&&d.r>1.2&&d.y<H+30);
+}
+function paintWater(){
+  const k=water.width/W;wx.clearRect(0,0,water.width,water.height);
+  for(const d of drops){const rx=d.r*1.55*k,ry=rx*(1+Math.min(.7,d.v/500));wx.drawImage(sprite,d.x*k-rx,d.y*k-ry-(ry-rx)*.6,rx*2,ry*2)}
+}
+
+/* ---------- agua en el aire ---------- */
+let parts=[],raining=true,storm=false,flash=0,nextBolt=3,rainAcc=0;
+function add(x,y,vx0,vy0,s,life){if(parts.length<1800)parts.push({x,y,vx:vx0,vy:vy0,s,life,hit:0})}
+function splash(x,y,vx0,vy0,n){
+  for(let i=0;i<n;i++){const a=rnd(6.3),v=rnd(420,40);add(x+rnd(30,-30),y+rnd(30,-30),vx0*rnd(1,.3)+Math.cos(a)*v,vy0*rnd(1,.3)+Math.sin(a)*v-180,rnd(3.6,1),rnd(1.6,.6))}
+  for(let i=0;i<n/4;i++)addDrop(x+rnd(130,-130)+vx0*.05,y+rnd(130,-130)+vy0*.05,rnd(1,0)<.12?rnd(12,7):rnd(5,2));
+  burst(rnd(2600,1600),.35,.35);
+}
+function bucket(){
+  for(let i=0;i<520;i++)add(rnd(W),rnd(0,-H*.45),rnd(120,-120),rnd(900,300),rnd(4.4,1.6),3);
+  for(let i=0;i<150;i++)addDrop(rnd(W),rnd(H*.8),rnd(1)<.2?rnd(13,7):rnd(5,2));
+  fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.7)';fx.fillRect(0,0,fog.width,fog.height);fx.globalCompositeOperation='source-over';
+  burst(900,.9,1.3,'lowpass');burst(3200,.4,.8);navigator.vibrate?.(120);
+}
+function airborne(dt){
+  if(raining){
+    rainAcc+=dt*(storm?520:170)*W/400;
+    while(rainAcc>=1){rainAcc--;add(rnd(W*1.2,-W*.2),rnd(-10,-90),storm?rnd(260,140):rnd(30,-10),rnd(820,600)*(storm?1.25:1),rnd(2.1,.9),3)}
+    if(Math.random()<dt*(storm?38:9))addDrop(rnd(W),rnd(H),Math.random()<.06?rnd(10,6.5):rnd(4.5,1.8));
+  }
+  const e=6;
+  for(const p of parts){
+    p.life-=dt;p.vy+=1500*dt;
+    if(p.vy>950)p.vy=950;
+    let nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;
+    if(mask&&body(nx,ny)>.55){
+      let gx=body(nx+e,ny)-body(nx-e,ny),gy=body(nx,ny+e)-body(nx,ny-e);const m=Math.hypot(gx,gy);
+      if(m>.05){ // en el borde: rebota y resbala
+        gx=-gx/m;gy=-gy/m;const vn=p.vx*gx+p.vy*gy;
+        if(vn<0){
+          p.vx-=1.35*vn*gx;p.vy-=1.35*vn*gy;p.vx=p.vx*.72+rnd(45,-45);p.vy*=.72;
+          if(!p.hit&&p.s>1.6&&Math.random()<.35)add(p.x,p.y,gx*rnd(220,60)+rnd(90,-90),gy*rnd(220,60),p.s*.55,.5);
+          p.hit=1;
+        }
+        nx=p.x+gx*1.5+p.vx*dt;ny=p.y+gy*1.5+p.vy*dt;
+      }else if(p.hit){p.vx*=.9;p.vy=Math.min(p.vy,90);ny=p.y+p.vy*dt} // chorrea por dentro
+    }
+    p.x=nx;p.y=ny;
+  }
+  parts=parts.filter(p=>p.life>0&&p.y<H+20&&p.x>-W*.3&&p.x<W*1.3);
+}
+function paintAir(){
+  const k=air.width/W;ax.clearRect(0,0,air.width,air.height);ax.lineCap='round';
+  for(const [min,max,al] of [[0,1.5,.3],[1.5,2.6,.5],[2.6,9,.75]]){
+    for(const hit of [0,1]){
+      ax.strokeStyle=`rgba(${hit?'225,245,255':'175,210,245'},${hit?Math.min(1,al+.2):al})`;
+      ax.lineWidth=(min+Math.min(max,4))/2*k*(hit?1.4:1);ax.beginPath();
+      for(const p of parts)if(p.s>=min&&p.s<max&&p.hit===hit){const t=hit?.014:.028;ax.moveTo(p.x*k,p.y*k);ax.lineTo((p.x-p.vx*t)*k,(p.y-p.vy*t)*k)}
+      ax.stroke();
+    }
+  }
+}
+
+/* ---------- interfaz ---------- */
+let msgT=0;
+function say(t,ms=3500){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,ms)}
+const fingers=new Map();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),moved:0})});
+cv.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;const x=e.clientX,y=e.clientY;
+  wipe(f.x,f.y,x,y,30);f.moved+=Math.hypot(x-f.x,y-f.y);
+  for(const d of drops)if(Math.hypot(d.x-x,d.y-y)<28){d.x+=(x-f.x)*.8;d.y+=(y-f.y)*.8;d.v=Math.max(d.v,40)}
+  f.x=x;f.y=y});
+const lift=e=>{const f=fingers.get(e.pointerId);if(f&&f.moved<8&&performance.now()-f.t<300)splash(f.x,f.y,0,-200,55);fingers.delete(e.pointerId)};
+cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',e=>fingers.delete(e.pointerId));
+const toggle=(id,fn)=>$(id).onclick=()=>$(id).setAttribute('aria-pressed',fn());
+toggle('bRain',()=>raining=!raining);
+toggle('bStorm',()=>{storm=!storm;if(storm){raining=true;$('bRain').setAttribute('aria-pressed',true);nextBolt=.4}return storm});
+toggle('bSound',()=>{soundOn=!soundOn;if(master)master.gain.value=soundOn?1:0;return soundOn});
+$('bBucket').onclick=bucket;
+$('bMore').onclick=()=>{const m=$('mas');m.hidden=!m.hidden;$('bMore').setAttribute('aria-expanded',!m.hidden)};
+let holdBlow=0;
+$('bFog').onclick=()=>holdBlow=1.4;
+$('bClear').onclick=()=>{drops=[];parts=[];fx.clearRect(0,0,fog.width,fog.height)};
+$('bFlip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+let wantPhoto=false;
+$('bPhoto').onclick=()=>wantPhoto=true;
+function savePhoto(){
+  cv.toBlob(async b=>{if(!b)return;const file=new File([b],'mojado.png',{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch{}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+}
+$('go').onclick=async()=>{
+  $('intro').style.display='none';$('bar').style.display='flex';
+  startAudio();breathe(W/2,H*.3,W*.5,.5);
+  await startCam();startMic();startSeg();
+  say('Sopla… y límpialo con la mano',5000);
+  navigator.wakeLock?.request('screen').catch(()=>{});
+};
+
+/* ---------- bucle ---------- */
+addEventListener('resize',resize);resize();
+let last=performance.now(),frame=0;
+function loop(now){
+  const dt=Math.min(.04,Math.max(.001,(now-last)/1000));last=now;frame++;
+  const live=camOn&&video.readyState>=2;
+  if(live){segment(now);if(frame%2===0)motion(dt*2)}
+  let blow=blowLevel(dt);
+  if(holdBlow>0){holdBlow-=dt;blow=Math.max(blow,.8)}
+  if(blow>0){for(let i=0;i<3;i++)breathe(W/2+rnd(W*.42,-W*.42),H*.5+rnd(H*.36,-H*.36),W*rnd(.55,.25),blow*dt*2.6)}
+  if(frame%12===0){fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.016)';fx.fillRect(0,0,fog.width,fog.height);fx.globalCompositeOperation='source-over'}
+  if(storm&&(nextBolt-=dt)<0){nextBolt=rnd(9,3);flash=1;setTimeout(()=>{burst(420,1,2.6,'lowpass')},rnd(900,150))}
+  flash*=Math.exp(-dt*7);
+  if(rainGain)rainGain.gain.value+=((raining?(storm?.16:.07):0)-rainGain.gain.value)*Math.min(1,dt*3);
+  airborne(dt);glass(dt);paintAir();paintWater();
+  const src=live?video:back, sw=live?video.videoWidth:back.width, sh2=live?video.videoHeight:back.height;
+  const sa=sw/sh2, ca=W/H;
+  up(0,src);up(1,water);up(2,fog);up(3,air);
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.uniform2f(uScale,sa>ca?ca/sa:1,sa>ca?1:sa/ca);
+  gl.uniform1f(uMirror,live&&facing==='user'?-1:1);
+  gl.uniform2f(uRes,cv.width,cv.height);gl.uniform2f(uTexel,1.5/water.width,1.5/water.height);
+  gl.uniform1f(uTime,now/1000);gl.uniform1f(uFlash,flash);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  if(wantPhoto){wantPhoto=false;savePhoto()}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
