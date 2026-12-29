@@ -160,7 +160,7 @@ Al entrar en Cacharros no hay portada: se está ya dentro de un cacharro en marc
 - **Cómo va**: el cacharro va en un marco (`iframe`) de la misma web, sin cambiarle nada. Hay uno solo cada vez y el que sale se cierra del todo, sonido incluido. La escena acaba donde empieza el borde del cajón. Dentro se esconden su «volver» y los botones de cambiar de escena («Ahora, la vela»), que eran otro «siguiente».
 - **Tirar del cajón**: un toque o un tirón corto trae otro; hasta arriba, o con «Todo el cajón», va al montón. Mientras carga, el propio cajón tapa la pantalla con la cosa y su frase. El siguiente se va descargando de antes, sin ponerlo en marcha. «Atrás» vuelve al anterior.
 - **Quién recibe**: el más nuevo sin abrir que sea de un minuto (`data-para`), sin cámara y sin `data-recibe="no"`, que es para los que empiezan con un botón o una explicación.
-- **Qué viene después**: lo publicado desde tu última visita (con la nota «Nuevo»), luego el paquete de hoy y, a partir de ahí, siempre uno distinto. Los de cámara pueden salir desde el tercero, nunca dos seguidos, y la piden ellos con su propio botón. Los de gafas y los de Aprender a mirar no caben en el marco. Los de gafas pueden venir en el paquete, si es su día, y se abren en su página.
+- **Qué viene después**: lo publicado desde tu última visita (con la nota «Nuevo»), luego el paquete de hoy y, a partir de ahí, siempre uno distinto. Los de cámara pueden salir desde el tercero, nunca dos seguidos (si son nuevos, antes), y la piden ellos con su propio botón. Los de gafas y los de Aprender a mirar no caben en el marco. Los de gafas pueden venir en el paquete, si es su día, y se abren en su página.
 - **Al acabar** (lo dice `siguiente.js`), la cosa da un saltito y sale un papel, «¿Te ha molado?», con «Quédatelo» y «Pásalo», que comparte el enlace directo a ese cacharro.
 - **Visitas**: dentro de un marco no se cuentan, así que las cuenta la llegada, y solo si la página del cacharro lleva contador. El que recibe cuenta al tocarlo.
 
@@ -209,6 +209,13 @@ Se llega con «Todo el cajón». De arriba abajo: **tu balda**, **el montón** (
    ```
 
    Pon también su fila en la tabla de ese cajón, en este README.
+
+   Con esa línea ya entra sola en todas partes, y con ventaja por ser nueva. Lo decide `data-alta`, la fecha y hora en que se publica: ponla bien o no saldrá de las primeras.
+
+   - **Al entrar en Cacharros** recibe la más nueva sin abrir, si es de un minuto, sin cámara y sin `data-recibe="no"`.
+   - **Con «Otro»** sale de las primeras, con la nota «Nuevo», a quien ya había venido antes. A quien entra por primera vez le puede tocar en cualquier momento.
+   - **En «Todo el cajón»** está en «Lo último que ha llegado», en su cajón y en el buscador.
+   - **Excepciones**: las de gafas no salen con «Otro», solo en su cajón o en el paquete si es su día. Las de Aprender a mirar, tampoco.
 4. Si tiene un final, díselo a la línea única: `data-final="SELECTOR"` (el siguiente sale al verse ese elemento, y no por tiempo). Si es una página que se lee, `data-dentro="SELECTOR"`. Si quieres además un botón de compartir a la vista, `data-en="SELECTOR"`. Están explicadas en [cacharro.js](cacharro.js), [siguiente.js](siguiente.js) y [compartir.js](compartir.js). Si algo no se debe tapar, ponle `data-aparta`.
    Sin final, el siguiente sale a los dos tercios de lo que dura según `data-min`, entre 45 segundos y dos minutos y medio de uso, y con las manos quietas. Primero ofrece uno del mismo rollo y, con «Otro», uno distinto: el rollo se saca de `data-busca`, el cajón, `data-con` y `data-para`, así que ponlos bien.
 5. Si es de ajedrez, vuelve a su cajón: `href="../?cajon=ajedrez"`.
