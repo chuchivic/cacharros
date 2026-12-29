@@ -25,7 +25,7 @@ export function trafico() {
   const col = ['#d23c2e', '#f3ede0', '#2c6ea8', '#e8b83a', '#3b444c', '#6fa7a0', '#f3ede0', '#8d3b57'], por = col.map(() => []), furgo = [], bus = [];
   for (const [x, d] of carril) { const n = 15, v = d * (Math.abs(x) < 10 ? 13 : 9.5); for (let i = 0; i < n; i++) { const l = { x, v, s: (i + az() * .55) * FIN / n }; i % 7 == 3 ? furgo.push(l) : por[az() * col.length | 0].push(l); } }
   por.forEach((l, i) => l.length && g.add(copias(coche(col[i]), l))); g.add(copias(coche('#f1e7d2', 'furgo'), furgo));
-  g.add(copias(tranvia(), [0, 1, 2].flatMap(i => [{ x: 1.7, v: 8, s: i * 167 + 40, y: .05 }, { x: -1.7, v: -8, s: i * 167 + 90, y: .05 }])));
+  g.add(g.tranvias = copias(tranvia(), [0, 1, 2].flatMap(i => [{ x: 1.7, v: 8, s: i * 167 + 40, y: .05 }, { x: -1.7, v: -8, s: i * 167 + 90, y: .05 }])));
   const aceras = [-65.2, -41.8, -30.2, -9, 9, 30.2, 41.8, 65.2, -71.5, 71.5], ropas = ['#d9402e', '#2b5c9e', '#f0e6d2', '#e6a424', '#3f7a5c', '#8b4a78'], pelos = ['#3b2a22', '#6d4427', '#221c1c', '#c89a4c', '#8d8a88', '#4a2a1c'];
   ropas.forEach((r, i) => { const l = []; for (let j = 0; j < 85; j++) l.push({ x: aceras[az() * aceras.length | 0] + (az() - .5) * 1.1, s: az() * FIN, v: (az() < .5 ? -1 : 1) * (1.3 + az() * .9), bote: .13, ritmo: 7 + az() * 2, y: .3 }); g.add(copias(persona(r, pelos[i]), l)); }); return g;
 }
@@ -58,6 +58,17 @@ void main(){ vec3 d=normalize(vD); float y=d.y, sl=max(dot(d,uSol),0.); vec3 c=m
 // La lluvia del final
 export function lluvia() { const n = 1400, p = new Float32Array(n * 6), g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { const x = (az() - .5) * 90, y = az() * 60, z = (az() - .5) * 90; p.set([x, y, z, x, y, z + 1000], i * 6); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'uniform float uTiempo; void main(){ vec3 p=position; float f=step(500.,p.z); p.z-=f*1000.; p.y=mod(p.y-uTiempo*42.+p.x*3.,60.)-30.+f*1.5; p.xz=mod(p.xz-cameraPosition.xz+45.,90.)-45.; gl_Position=projectionMatrix*viewMatrix*vec4(p+cameraPosition,1.); }', fragmentShader: 'uniform float uLluvia; void main(){ gl_FragColor=vec4(.8,.88,1.,.32*uLluvia); }' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; return m; }
+
+// Fuegos artificiales: cada uno es un puñado de puntos que se mueven solos
+export class Fuegos {
+  constructor(k = 6, n = 130) { this.l = []; this.g = new THREE.Group(); this.i = 0; for (let j = 0; j < k; j++) { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.set(az() - .5, az() - .5, az() - .5).normalize().multiplyScalar(.75 + az() * .35).toArray(p, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Vector3() }, uK: { value: new THREE.Color() }, uT: { value: 9 }, uAlto: { value: 800 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform vec3 uC; uniform float uT,uAlto; varying float vA; void main(){ vec3 p=uC+position*34.*(1.-exp(-uT*2.4)); p.y-=uT*uT*4.5; vec4 q=viewMatrix*vec4(p,1.); vA=max(0.,1.-uT/2.1)*(.7+.3*sin(uT*40.+position.x*50.)); gl_Position=projectionMatrix*q; gl_PointSize=min(uAlto*2.1/-q.z,60.); }', fragmentShader: 'uniform vec3 uK; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((uK*pow(max(1.-d,0.),1.5)+vec3(1.)*pow(max(1.-d,0.),6.))*vA*1.6,1.); }' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; this.g.add(m); this.l.push(m); } }
+  tira(p) { const m = this.l[this.i++ % this.l.length], u = m.material.uniforms; u.uC.value.copy(p); u.uK.value.set(['#ff4b3a', '#ffc23a', '#4fd0ff', '#ff6fb0', '#8dff7a'][az() * 5 | 0]); u.uT.value = 0; m.visible = true; }
+  mueve(dt) { for (const m of this.l) if (m.visible && (m.material.uniforms.uT.value += dt) > 2.1) m.visible = false; }
+}
+
+// La pelota: rueda por la avenida cuando la ciudad se inclina
+export function pelota(R) { const g = new THREE.SphereGeometry(R, 28, 18).toNonIndexed(), c = [], P = g.attributes.position, col = ['#e0342a', '#fff6e2', '#2f6fb5', '#fff6e2', '#f0b429', '#fff6e2'].map(c => new THREE.Color(c)); for (let i = 0; i < P.count; i += 3) { const x = P.getX(i) + P.getX(i + 1) + P.getX(i + 2), y = P.getY(i) + P.getY(i + 1) + P.getY(i + 2), z = P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2), k = Math.abs(y) > R * 2.9 ? col[1] : col[Math.floor((Math.atan2(z, x) / Math.PI + 1) * 3) % 6]; for (let j = 0; j < 3; j++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); }
 
 // Polvo del golpe
 export class Polvo {

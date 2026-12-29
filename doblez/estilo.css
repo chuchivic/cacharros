@@ -30,7 +30,8 @@ header svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;s
 #fin h1{margin:0 0 14px;font-size:clamp(21px,6vw,26px);line-height:1.18;font-weight:700;text-wrap:balance}
 #fin div{display:flex;gap:8px}
 #fin button{flex:1;min-height:50px;border:2px solid var(--tinta);border-radius:3px;background:none;font-weight:700;line-height:1.15}
-#fin #libre{flex:1.5;background:var(--rojo);border-color:var(--rojo);color:#fff}
+#fin button[hidden]{display:none}
+#fin #sigue,#fin #libre.fuerte{flex:1.2;background:var(--rojo);border-color:var(--rojo);color:#fff}
 #fallo{position:fixed;inset:0;display:grid;place-items:center;margin:0;padding:30px;background:var(--papel);text-align:center}
 @media(max-height:480px){#papel{left:var(--izq);transform:none;width:300px;font-size:15px}#fin{left:auto;right:var(--der);transform:none;width:340px}@keyframes sube{from{transform:translateY(120%)}}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
