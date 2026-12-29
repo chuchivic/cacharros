@@ -9,9 +9,9 @@ WebGL2 y módulos, sin bibliotecas ni nada de fuera: mallas, texturas y sonido s
 Un toque corto y sale, por donde se haya tocado. Con el dedo, apartarlo de donde se apoyó gira; soltar es ir recto. Con ratón, el puntero; con teclado, Intro y las flechas.
 
 - **Recto** se salva con unos 15 m y casi sin puntos. **Cada curva frena**, y se puntúa por ir a menos de 14 m del alud: cuanto más cerca, mucho más.
-- **Los montoncitos** son rampas: en el aire, puntos dobles y casi no se gira. **Los árboles** frenan en seco. La valla del prado se salta sola.
+- **Los montoncitos** son rampas (dos, sobre la placa): en el aire, puntos dobles y casi no se gira. **Los árboles** frenan en seco. La valla del prado se salta sola.
 - **El sitio decide el alud:** por el lado blando, polvo; por el duro, bloques; por el centro, la ladera entera.
-- **Si llega,** frena en la plaza y se dice lo que ha faltado: lo más cerca que ha estado el alud desde z = −100. **Si lo pilla,** rueda, asoman los esquís, sale y se sacude. Los puntos se pierden.
+- **Si llega,** frena en la plaza y se dice lo que ha faltado: lo más cerca que ha estado el alud desde poco después del corte. **Si lo pilla,** rueda, asoman los esquís, sale y se sacude. Los puntos se pierden.
 - La mejor puntuación se guarda en el aparato (`nevada-mejor`).
 
 ## La nieve, cuando no se baja
@@ -62,9 +62,11 @@ El golpe de la placa suena más grave cuanta más cede, y la dura baja a golpes.
 
 `esquiador(s, arboles)` va sobre una `nevada` y se adelanta con `paso(dt)`, después del de la nieve. Estados: `arriba`, `baja`, `llega` y `pillado` (`rueda`, `hundido`, `sale`).
 
-**Velocidad.** La pendiente en la dirección en que va, menos 0,5, menos 0,0095·v², menos 0,22·v·giro. Sale de z = −172 a 6 m/s; al pasar de −160 llama a `s.corta()`, que rompe la placa por ahí.
+**Velocidad.** La pendiente en la dirección en que va, menos 0,5, menos 0,0095·v², menos 0,22·v·giro. Sale de z = −172 a 6 m/s; al pasar de −164 llama a `s.corta()`, que rompe la placa por ahí.
 
-**El paso del alud.** Con la física sola, quien va recto lo deja a 50 m. Por eso, fuera de la placa (z > −120), la nieve en marcha tiende a su propia velocidad, `s.ritmo`: unos 16,5 m/s, algo más si se queda atrás y casi la del esquiador si lo tiene en los talones. Así persigue siempre, y yendo recto aún se escapa. Con `ritmo` 0 y `brio` 1 la nieve es la de siempre.
+**La ola.** Al insistir con el dedo, la placa cae casi de golpe. En la bajada se desmorona de arriba abajo: `s.ola` es la z por la que va, empieza 12 m detrás del esquiador y suelta los bloques al pasar. Así se juega desde el primer segundo. En la placa, el hueco se mide hasta la ola; si lo adelanta, se le hunde el suelo.
+
+**El paso del alud.** Con la física sola, quien va recto lo deja a 50 m. Por eso la nieve en marcha tiende a su propia velocidad, `s.ritmo`: unos 16,5 m/s, algo menos arriba y algo más si se queda atrás. A menos de 6,5 m se acopla a la del esquiador: si va recto, un poco menos, y se escapa; si va en curva, un poco más, y se lo come. Con `ritmo` 0 y `brio` 1 la nieve es la de siempre.
 
 **Pillado** es estar un momento en nieve honda que va más deprisa que él; si va más despacio, solo frena.
 

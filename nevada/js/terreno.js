@@ -37,7 +37,7 @@ export const VALLAS = [[[-47, -50], [-30, -51.5], [-12, -50], [-3, -51]], [[4, -
 export const FAROLAS = [[-3, -21], [15.5, -39], [-17, -38.5], [27, -20]];
 // Por dónde salen los vecinos con la pala: esquinas que dan a la carretera, a la vista
 export const SALIDAS = [[14.8, -36, 5], [-17.6, -35, 4], [4.6, -35, 10], [-7.2, -35, 10], [-38, -38, 7], [33.5, -37, 6]];
-export const MONTONES = [[-7, -72], [13, -84], [-19, -97], [3, -118], [25, -112], [-34, -80], [38, -92], [-9, -58]];
+export const MONTONES = [[-7, -72], [13, -84], [-19, -97], [3, -118], [25, -112], [-34, -80], [38, -92], [-9, -58], [-11, -146], [13, -138]];   // los dos últimos, sobre la placa
 // Dónde hay placa: una mancha en lo alto, de borde irregular
 export const enPlaca = (x, z) => { const u = -z, r = 7 * (ruido(x / 11, 40) - .5), l = 6 * (ruido(u / 9, 60) - .5); return u > 128 + r && u < 170 + r * 1.3 && Math.abs(x) < 52 + l; };
 // Cuánta nieve hay en calma, en metros
