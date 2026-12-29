@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Mar de niebla](https://chuchivic.github.io/cacharros/mar-de-niebla/) ([código](mar-de-niebla/)) | Amanece sobre un valle tapado. La niebla se aparta con el dedo, se arremolina y se cierra; por el hueco se ve un pueblo a trozos, hasta que el sol la levanta. |
 | [Mojado](https://chuchivic.github.io/cacharros/mojado/) ([código](mojado/)) | Te ves tras un cristal. Sopla y se empaña, límpialo con la mano, da manotazos al agua y que te llueva encima. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
 | [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Sopla el fuego de seis sitios a oscuras, mece el caldero sobre la hoguera y pinta paredes. |
