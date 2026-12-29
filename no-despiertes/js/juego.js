@@ -197,7 +197,8 @@ function bicho(t) {
 function pinta(t) {
   c.fillStyle = '#171226'; c.fillRect(0, 0, W, H);
   bola(W / 2, H * .48, W * .9, H * .34, '#241b3c'); bola(W / 2, H * .66, W * .85, H * .2, '#3a2c4d');
-  for (let i = 0; i < 40; i++) bola((i * .618034 % 1) * W, H * .53 + (i * .754877 % 1) * H * .2, 6 + i % 4, 3 + i % 2, i % 3 ? '#8a6a2e' : '#b58a34');
+  const azar = n => Math.abs(Math.sin(n * 127.1) * 43758.5) % 1;
+  for (let i = 1; i <= 40; i++) bola(azar(i) * W, H * .53 + azar(i + 99) * H * .2, 6 + i % 4, 3 + i % 2, i % 3 ? '#8a6a2e' : '#b58a34');
   bicho(t);
   if (estado === 'juego' || estado === 'calibra' || estado === 'turno') {
     const z = zona(), r = z.sr, sobre = agarre && Math.hypot(agarre.o.x - z.sx, agarre.o.y - z.sy) < r + agarre.o.r * .5;
