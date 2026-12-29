@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nevada</title>
+<meta name="description" content="Una ladera de noche, un pueblo abajo y nieve que se deja tocar. Demasiado, a veces.">
+<meta property="og:title" content="Nevada">
+<meta property="og:description" content="Una ladera de noche, un pueblo abajo y nieve que se deja tocar. Demasiado, a veces.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/nevada.jpg">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a1224">
+<link rel="stylesheet" href="../volver.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#0a1224;color:#fff;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .7s;cursor:crosshair;outline:none}
+.lista #escena{opacity:1}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:16px;pointer-events:none;text-shadow:0 1px 14px rgba(4,8,20,.8),0 0 3px rgba(4,8,20,.6)}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:600}
+header p{margin:4px 0 0;transition:opacity .6s}
+header p.ida{opacity:0}
+#barra{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+button{font:inherit;font-size:16px;color:#fff;min-height:44px;padding:8px 16px;border:1px solid rgba(255,255,255,.35);border-radius:22px;background:rgba(10,18,36,.55);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#142036}
+#panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(10,18,36,.86);display:grid;gap:6px}
+#panel[hidden]{display:none}
+#panel label{display:grid}
+#panel input{width:100%;height:44px;margin:0;accent-color:#ffc27a;touch-action:none}
+#panel .fila{display:flex;gap:8px;flex-wrap:wrap}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+#no[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="escena" tabindex="0" aria-label="Una ladera nevada de noche, con luna, y un pueblo abajo con las ventanas encendidas. La nieve se aparta con el dedo."></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Nevada</h1><p id="frase" aria-live="polite">Pasa el dedo por la nieve.</p></header>
+<div id="no" hidden></div>
+<div id="panel" hidden>
+  <label>Nieve que cae<input id="cae" type="range" min="0" max="1" step="0.01" value="0.3"></label>
+  <div class="fila"><button id="son" type="button" aria-pressed="true">Sonido</button><button id="nueva" type="button">Ladera nueva</button></div>
+</div>
+<div id="barra"><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<script type="module" src="./js/main.js"></script>
+<script src="../cacharro.js" defer data-en="#barra" data-icono></script>
+</body>
+</html>
