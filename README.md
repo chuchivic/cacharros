@@ -18,7 +18,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Mancha](https://chuchivic.github.io/cacharros/mancha/) ([código](mancha/)) | Tres tubos de óleo y un tablero de seis colores. Tu mancha es la mezcla de los dos últimos tubos: cúbrelo todo antes de quedarte sin pintura. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
-| [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
+| [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Una gota al microscopio donde puntos con reglas sencillas acaban siendo bichos. |
 
 ### Para mirar
 
