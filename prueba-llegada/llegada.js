@@ -2,7 +2,7 @@
 // Cómo funciona y qué se quiere saber, en README.md.
 (async () => {
 const RECIBEN = ['catapulta', 'humo-y-fuego', 'oleaje'];   // solo los que arrancan solos, sin permisos. El primero, el más nuevo
-const $ = s => document.querySelector(s), raiz = document.documentElement, cajon = $('#cajon'), escena = $('#escena'), otro = $('#otro'), dice = otro.firstElementChild;
+const $ = s => document.querySelector(s), cajon = $('#cajon'), escena = $('#escena'), otro = $('#otro'), dice = otro.firstElementChild;
 const calma = matchMedia('(prefers-reduced-motion:reduce)').matches, espera = t => new Promise(r => setTimeout(r, t));
 const QUIETO = 3000, CLAVE = 'cacharros.prueba-llegada';
 
@@ -15,19 +15,16 @@ const objeto = async (id, alto, ancho = alto * 1.5) => { const i = await imagen(
   if (b) { const c = l.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(b, 0, 0, l.width, l.height); }
   l.style.width = w + 2 + 'px'; return l; };
 
-// ── El cajón: abajo, hundido o arriba del todo ──
+// ── El cajón: abajo o arriba del todo ──
 const borde = () => $('.frente').offsetHeight, sube = px => cajon.style.setProperty('--y', px + 'px');
 let abierto = true, ocupado = true, aqui = null, sigue = null, marco = null, reloj = 0, jugando = false;
-const reserva = si => { raiz.classList.toggle('reserva', si); };
-const reservado = () => raiz.classList.contains('reserva');
 
 // ── ¿Hay mandos del cacharro donde va a salir algo del cajón? ──
 const tapa = (x0, x1, alto) => { try { const v = marco.contentWindow, H = marco.clientHeight;
   return [...v.document.querySelectorAll('button,input,select,summary,a,[role=slider],[data-aparta]')].some(e => { if (!e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > H - alto && r.top < H && r.right > x0 && r.left < x1; }); } catch { return false; } };
-const descansa = () => { if (ocupado) return; jugando = false; if (!reservado() && tapa(0, innerWidth, borde())) reserva(true);
-  cajon.classList.remove('hunde'); cajon.classList.toggle('guarda', tapa(0, 120, reservado() ? 44 : 44 + borde())); sube(borde()); };   // si no cabe asomada, la cosa va dentro del borde
-// Mientras se juega, el borde se va; donde está reservado, se queda y la cosa se mete en él
-const juega = () => { clearTimeout(reloj); if (ocupado) return; jugando = true; if (reservado()) cajon.classList.add('guarda'); else { cajon.classList.add('hunde'); sube(0); } };
+// El borde está siempre: esconderlo al jugar parecía un fallo. La cosa asoma por encima o, si ahí hay mandos, va dentro del borde
+const descansa = () => { if (ocupado) return; jugando = false; cajon.classList.remove('hunde'); cajon.classList.toggle('guarda', tapa(0, 120, 44)); sube(borde()); };
+const juega = () => { clearTimeout(reloj); jugando = true; };   // solo para no dar la pista mientras se juega
 const para = () => { clearTimeout(reloj); reloj = setTimeout(descansa, QUIETO); };
 
 // ── Meter un cacharro ──
@@ -41,8 +38,8 @@ const engancha = f => { const v = f.contentWindow, d = v.document;
   v.addEventListener('pointermove', () => { if (dedos) juega(); }, o);
   for (const t of ['keydown', 'wheel']) v.addEventListener(t, () => { juega(); para(); }, o);
   $('meta[name="theme-color"]').content = d.querySelector('meta[name="theme-color"]')?.content || '#1d3fae'; };
-const mete = id => new Promise(ok => { marco?.remove(); reserva(false); const f = marco = document.createElement('iframe'); f.title = D[id].nombre; f.allow = 'accelerometer; gyroscope; magnetometer; autoplay; fullscreen; web-share; clipboard-write';
-  const listo = () => ok(f); f.addEventListener('load', async () => { try { engancha(f); } catch { /* si no se deja, se ve igual */ } if (ocupado && tapa(0, innerWidth, borde())) reserva(true); await espera(250); listo(); });
+const mete = id => new Promise(ok => { marco?.remove(); const f = marco = document.createElement('iframe'); f.title = D[id].nombre; f.allow = 'accelerometer; gyroscope; magnetometer; autoplay; fullscreen; web-share; clipboard-write';
+  const listo = () => ok(f); f.addEventListener('load', async () => { try { engancha(f); } catch { /* si no se deja, se ve igual */ } await espera(250); listo(); });
   setTimeout(listo, 12000); f.src = `../${id}/`; escena.append(f); });
 
 // ── Dejar traído el siguiente: su página y lo que carga, sin ponerlo en marcha ──

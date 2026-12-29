@@ -9,15 +9,14 @@
 <meta name="theme-color" content="#1d3fae">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600&display=swap">
 <style>
-:root{--pared:#1d3fae;--frente:#d5342a;--canto:#ee5a4f;--sombra:#86150f;--borde:56px}
+:root{--pared:#1d3fae;--frente:#d5342a;--canto:#ee5a4f;--sombra:#86150f;--borde:52px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--pared);color:#fff;font:400 17px/1.35 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:4px solid #ffc42e;outline-offset:-4px;border-radius:8px}
-#escena,#escena iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-/* Si el cacharro tiene mandos abajo, el borde no los tapa: la escena acaba encima */
-.reserva #escena,.reserva #escena iframe{height:calc(100% - var(--borde))}
+/* La escena acaba donde empieza el borde del cajón: ni lo tapa ni se mueve al jugar */
+#escena,#escena iframe{position:fixed;inset:0;width:100%;height:calc(100% - var(--borde));border:0}
 
 /* El cajón: delante el frente rojo y, debajo, su interior, tan alto como la pantalla. --y es cuánto ha subido */
 #cajon{--y:0px;position:fixed;z-index:2;left:0;right:0;top:100%;height:calc(100% + var(--borde));transform:translateY(calc(var(--y) * -1));transition:transform .5s cubic-bezier(.3,.8,.3,1),opacity .25s}
@@ -56,6 +55,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <noscript><p>Esta prueba necesita JavaScript. <a href="../">Ve al cajón</a>.</p></noscript>
 <script src="../portada/formas.js"></script>
 <script src="../amago.js"></script>
-<script src="llegada.js?v=2"></script>
+<script src="llegada.js?v=3"></script>
 </body>
 </html>
