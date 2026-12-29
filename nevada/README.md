@@ -24,7 +24,7 @@ Si nadie toca, a la segunda rueda un montoncito solo (no con «reducir movimient
 | `js/escena.js` | Mallas: casas, iglesia, árboles, coches, vecinos |
 | `js/sombras.js` | Todos los sombreadores |
 | `js/sonido.js` | El sonido, calculado |
-| `js/gl.js` | Ayudas de WebGL2, las de `mar-de-niebla` con un arreglo para listas de uniformes |
+| `js/gl.js` | Ayudas de WebGL2, las de `lo-que-nada` con un arreglo para listas de uniformes |
 | `js/main.js` | Bucle, cámara, dedos, frases, calidad y dibujo |
 
 ## Cómo funciona la nieve

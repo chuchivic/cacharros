@@ -1,8 +1,6 @@
 # Lo que nada debajo
 
-El valle de [Mar de niebla](../mar-de-niebla/), pero algo enorme nada dentro. Dura unos dos minutos y siempre acaba, toques o no.
-
-**No está en la portada** hasta que se dé el visto bueno.
+Un valle tapado por la niebla al amanecer, y algo enorme que nada dentro. Dura unos dos minutos y siempre acaba, toques o no.
 
 WebGL2 sin bibliotecas ni archivos de fuera: todo, también el sonido, se calcula al abrir.
 
@@ -14,10 +12,11 @@ WebGL2 sin bibliotecas ni archivos de fuera: todo, también el sonido, se calcul
 | `js/piel.js` | Cómo se pinta el animal, y el ojo |
 | `js/humo.js` | La niebla en 3D alrededor del animal |
 | `js/chorro.js` | El resoplido y lo que salta al romper la niebla |
-| `js/sombras.js` | Valle, niebla en planta, estela, ola y dibujo de la niebla. Sale de mar-de-niebla |
+| `js/sombras.js` | Valle, niebla en planta, estela, ola y dibujo de la niebla |
 | `js/sonido.js` | El canto, el resoplido, el golpe y la campana |
 | `js/mide.js` | El medidor de `?mide` |
-| `js/mundo.js`, `js/gl.js` | Copiados de mar-de-niebla |
+| `js/mundo.js` | El valle en números: relieve, campos, casas, árboles, caminos. No dibuja |
+| `js/gl.js` | Programas, texturas y matrices |
 
 ## Las cinco escenas (`ESCENAS`, en `guion.js`)
 
@@ -40,12 +39,20 @@ En las tres primeras nada por un camino marcado, y el cuerpo entero pasa por don
 
 Hay dos a la vez:
 
-1. **En planta**, la de Mar de niebla: 320 × 320 sobre 2 km. El animal la levanta por delante y detrás deja un surco con un cordón a cada lado (`surco`), que tarda medio minuto en cerrarse. La ola del final es un anillo que vacía lo que deja detrás.
+1. **En planta**, una rejilla de 320 × 320 sobre 2 km (`MUEVE`) con el grosor de la niebla y su viento. Se comporta como agua lenta: baja por las cuestas y vuelve poco a poco a su nivel. El dedo quita grosor y empuja. El animal la levanta por delante y detrás deja un surco con un cordón a cada lado (`surco`), que tarda medio minuto en cerrarse. La ola del final es un anillo que vacía lo que deja detrás.
 2. **En 3D**, una caja de 312 × 156 m y hasta 156 de alto que va con el animal. Es un fluido de verdad: el cuerpo, hecho de 20 cápsulas, empuja la niebla; la presión hace que se aparte y se cierre. Cada capa de altura es una baldosa de una textura, así que basta WebGL2.
 
 La caja guarda la misma cuenta que usa la niebla en planta (0 en la superficie, más hacia abajo) y tiende poco a poco a ella. Por eso no se ve la costura.
 
 **Un bulto blanco sobre niebla blanca no se ve**: `PLANO` guarda también hacia dónde cae la superficie, y con eso una ladera queda al sol y la otra en sombra.
+
+La luz del sol dentro de la niebla cuesta una sola lectura: `PLANO` guarda, por cada punto, la altura a la que la niebla de alrededor lo tapa.
+
+## El valle
+
+- **Se pinta una vez y se guarda**, sin luz: color a la sombra y color al sol por separado. Solo se repinta al mover la cámara o cuando el sol ha subido un poco.
+- **Los árboles son láminas** dibujadas rama a rama al arrancar. Guardan hacia dónde mira cada rama, no el color. Funciona porque la cámara gira y se acerca, pero no cambia de sitio.
+- **El sol** sale dentro del encuadre también en vertical: su rumbo depende de la forma de la pantalla.
 
 ## El animal
 
@@ -60,6 +67,7 @@ La caja guarda la misma cuenta que usa la niebla en planta (0 en la superficie, 
 - El rayo salta directo a la caja o al techo de la niebla, y a partir de la mitad de los pasos da zancadas más largas.
 - El grano se quita con un pase barato (`LIMPIA`) en vez de con más pasos. El resplandor se calcula a un octavo (`BRILLO`).
 - La calidad baja sola si no llega a 40 fps y nunca sube.
+- Medido en un móvil con `?mide`, calidad 1 a 616 × 1167: 60 fps en los seis momentos, y entre 12,6 y 17,4 ms por cuadro.
 
 ## El sonido
 

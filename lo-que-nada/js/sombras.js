@@ -1,4 +1,4 @@
-// Sombreadores del valle y de la niebla. Salen de mar-de-niebla; aquí la niebla nota además al animal. Cómo encajan: README.md
+// Sombreadores del valle y de la niebla. Cómo encajan: README.md
 import { CAB, TRI } from './gl.js';
 export const COMUN = CAB + `
 const float LADO=2000.;const vec2 ORI=vec2(-1000.,-1440.);
