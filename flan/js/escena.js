@@ -9,12 +9,13 @@ const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.widt
 const QUAD = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}';
 
 export class Escena {
-  constructor(canvas) {
+  constructor(canvas, { bandeja = false } = {}) {
+    this.bandeja = bandeja; // el camarero lleva una bandeja de plata y no hay mantel
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.transmissionResolutionScale = .6; r.info.autoReset = true;
     this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(27, 1, 1, 60); this.escala = 1; this.alto = 0; this.altoV = 0; this.sLuz = new T.Scene();
     const s = this.sol = new T.DirectionalLight('#ffd59c', 6.4); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); Object.assign(s.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: .5, far: .5 + FONDO }); s.shadow.bias = -.0012; s.shadow.normalBias = .035; s.shadow.radius = 3.2; s.position.copy(SOL).multiplyScalar(9); s.target.position.set(0, 1, 0); this.s.add(s, s.target);
     this.rtGel = new T.WebGLRenderTarget(512, 512, { type: T.HalfFloatType, depthBuffer: false });
-    this.luz = { tGel: { value: this.rtGel.texture }, uGel: { value: 0 }, uSol: { value: SOL }, fondo: FONDO.toFixed(1) };
+    this.luz = { tGel: { value: this.rtGel.texture }, uGel: { value: 0 }, uSol: { value: SOL }, uCorre: { value: V() }, fondo: FONDO.toFixed(1) };
     this.habitacion(); this.mesa(); this.trastos();
   }
 
@@ -33,7 +34,7 @@ for(int j=0;j<3;j++)for(int i=0;i<2;i++){vec2 q=vec2(.115+.225*float(i),.40+.215
 for(int k=0;k<9;k++){float n=float(k)+float(i+j*2)*13.;vec2 o=q+vec2(h(n)-.5,h(n+7.)-.5)*.24;float a=length((p-o)*vec2(1.,1.33));v=mix(v,mix(vec3(.50,.56,.16),vec3(2.5,1.9,.85),h(n+3.)),.42*smoothstep(.05,.034,a)*step(p.y,.82+.1*h(n)));}c=mix(c,v,w);}
 gl_FragColor=vec4(c*.82,1.);}` });
     const q = new T.Scene(); q.add(new T.Mesh(new T.PlaneGeometry(2, 2), m)); this.r.setRenderTarget(rt); this.r.render(q, new T.Camera()); this.r.setRenderTarget(null);
-    this.tel = { t: { value: rt.texture }, a: { value: new T.Vector4(1, 1, 0, 0) } }; const t = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.tel, vertexShader: QUAD, fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform vec4 a;void main(){gl_FragColor=vec4(texture2D(t,clamp((u-a.zw)*a.xy,0.002,.998)).rgb*(1.+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))-.5)*.035),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); t.renderOrder = -9; t.frustumCulled = false; this.s.add(t);
+    this.tel = { t: { value: rt.texture }, a: { value: new T.Vector4(1, 1, 0, 0) } }; const t = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: this.tel, vertexShader: QUAD, fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform vec4 a;void main(){gl_FragColor=vec4(texture2D(t,clamp((u-a.zw)*a.xy,0.002,.998)).rgb*(1.+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))-.5)*.035),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); t.renderOrder = -9; t.frustumCulled = false; t.visible = !this.bandeja; this.s.add(t);
   }
 
   // Mantel y plato comparten sombreador: la luz de la ventana, la sombra suave de cada postre, el charco y la mancha
@@ -44,7 +45,7 @@ gl_FragColor=vec4(c*.82,1.);}` });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo,vLo;uniform sampler2D tCharco;uniform vec4 uPies[10];vec4 ch;float cara;' + SUAVE).replace('void main() {', LUZ + '\nvoid main() {')
         .replace('#include <color_fragment>', `#include <color_fragment>
 ch=suave(tCharco,vLo.xz/${(2 * LADO).toFixed(1)}+.5,${NC}.);float gr=max(0.,ch.r-.004);cara=smoothstep(.0,.008,gr);
-${plato ? 'float R=length(vLo.xz);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.23,.36),.85*(smoothstep(.012,.0,abs(R-2.40)-.02)+smoothstep(.01,.0,abs(R-2.29)-.004)));' : `diffuseColor.rgb*=exp(-min(.09,ch.a)*vec3(9.,26.,60.));diffuseColor.a*=smoothstep(-9.5,-6.2,vLo.z);`}
+${plato ? this.bandeja ? '' : 'float R=length(vLo.xz);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.23,.36),.85*(smoothstep(.012,.0,abs(R-2.40)-.02)+smoothstep(.01,.0,abs(R-2.29)-.004)));' : `diffuseColor.rgb*=exp(-min(.09,ch.a)*vec3(9.,26.,60.));diffuseColor.a*=smoothstep(-9.5,-6.2,vLo.z);`}
 diffuseColor.rgb*=exp(-gr*vec3(15.,46.,120.));`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.08,cara);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal-cara*(viewMatrix*vec4(ch.g,0.,ch.b,0.)).xyz*1.2);')
@@ -57,7 +58,7 @@ diffuseColor.rgb*=exp(-gr*vec3(15.,46.,120.));`)
     const arr = new T.PlaneGeometry(26, 22, 90, 80); arr.rotateX(-PI / 2); arr.translate(0, 0, 1.4); const P = arr.attributes.position, uv = arr.attributes.uv; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = hypot(x, z), k = min(1, max(0, (r - 2.5) / 1.6)); uv.setXY(i, x / 3.4 + .17, z / 3.4 + .31); P.setY(i, -.012 + k * (.045 * sin(x * .9 + z * .5 + 1.2) * sin(z * .7 - x * .3) + .03 * Math.exp(-(((x * .8 + z * .6) - 3.3) ** 2) * 9) + .03 * Math.exp(-(((x * .5 - z * .87) + 3.6) ** 2) * 12))); } arr.computeVertexNormals();
     const mt = new T.MeshStandardMaterial({ map: tela, roughness: .93, transparent: true, envMapIntensity: .85 }); viste(mt, false); this.mantel = new T.Mesh(arr, mt); this.mantel.receiveShadow = true; this.mantel.renderOrder = -5;
     const per = [], R = PLATO.r; for (let i = 0; i <= 44; i++) { const r = R * i / 44; per.push(new T.Vector2(max(r, 1e-4), altura(r, 0))); } for (let i = 1; i <= 6; i++) { const a = i / 6 * PI; per.push(new T.Vector2(R + .035 * sin(a), PLATO.borde - .035 + .035 * cos(a))); } per.push(new T.Vector2(R * .8, .06), new T.Vector2(R * .62, .02), new T.Vector2(R * .6, 0)); per.reverse();
-    const mp = new T.MeshPhysicalMaterial({ color: '#f1ede4', roughness: .32, clearcoat: .8, clearcoatRoughness: .07 }); viste(mp, true); this.plato = new T.Mesh(new T.LatheGeometry(per, 96), mp); this.plato.castShadow = this.plato.receiveShadow = true; this.grupo = new T.Group(); this.grupo.add(this.mantel, this.plato); this.s.add(this.grupo);
+    const mp = this.bandeja ? new T.MeshPhysicalMaterial({ color: '#dcd8cf', metalness: .82, roughness: .27, envMapIntensity: 1.7 }) : new T.MeshPhysicalMaterial({ color: '#f1ede4', roughness: .32, clearcoat: .8, clearcoatRoughness: .07 }); this.mantel.visible = !this.bandeja; viste(mp, true); this.plato = new T.Mesh(new T.LatheGeometry(per, 96), mp); this.plato.castShadow = this.plato.receiveShadow = true; this.grupo = new T.Group(); this.grupo.add(this.mantel, this.plato); this.s.add(this.grupo);
   }
 
   trastos() {

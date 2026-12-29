@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Palomitas](https://chuchivic.github.io/cacharros/palomitas/) ([código](palomitas/)) | Una cazuela con maíz y el dedo de fuego. Revientan, se empujan y levantan la tapa: se suelta cuando dejan de sonar y se vuelcan en el cubo. Con demasiado maíz, se inunda la cocina. |
 | [Lo que nada debajo](https://chuchivic.github.io/cacharros/lo-que-nada/) ([código](lo-que-nada/)) | Un valle tapado por la niebla y algo enorme nadando dentro. Se aparta con el dedo: te esquiva, se acerca si te estás quieto y se hunde si das manotazos, hasta que salta junto al campanario. |
 | [Doblez](https://chuchivic.github.io/cacharros/doblez/) ([código](doblez/)) | Una ciudad entera que se dobla como una hoja de papel, con su tráfico y sus ríos, hasta que dos azoteas se tocan y Ada cruza de un salto para devolver un paraguas. Luego hay que hacer sombra, perseguir a un gato, rodar una pelota y cerrar la ciudad en anillo. |
 | [Mojado](https://chuchivic.github.io/cacharros/mojado/) ([código](mojado/)) | Te ves tras un cristal. Sopla y se empaña, límpialo con la mano, da manotazos al agua y que te llueva encima. |
@@ -340,7 +341,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
