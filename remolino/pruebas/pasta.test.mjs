@@ -11,3 +11,8 @@ test('de canto carga, plana extiende, y el trapo la deja limpia', () => {
   const P = new Pasta(); P.empieza(); const antes = P.cantidad; for (let i = 0; i < 6; i++) P.arrastra(420, 400 + i * 14, 620, 400 + i * 14, { ...FILO, giro: Math.PI / 2, plano: 0, aprieta: 0.8 }); const llena = carga(P); assert.ok(llena > 1500, `carga ${llena}`);
   P.arrastra(150, 620, 850, 620, { ...FILO, giro: Math.PI / 2, plano: 1 }); assert.ok(carga(P) < llena * 0.75, `${llena} → ${carga(P)}`); igual(P, antes); P.seca(0); assert.equal(carga(P), 0);
 });
+test('los hilos se llevan pintura y la devuelven, y dejan un pico', () => {
+  for (const d of [0, 1]) { const P = new Pasta(); P.dureza = d; P.empieza(); const antes = P.cantidad; for (let i = 0; i < 4; i++) P.arrastra(430, 420 + i * 14, 600, 420 + i * 14, { ...FILO, giro: Math.PI / 2 });
+    const n = P.S.h.indexOf(P.S.h.slice(440 * W + 500, 440 * W + 560).reduce((a, b) => Math.max(a, b)), 440 * W + 500), x = n % W, y = n / W | 0, h0 = P.S.h[n], r = P.saca({ id: 1, x, y, util: 0, col: 24, v: 120 }); assert.ok(r.v > 5); assert.equal(r.abajo.length, 3); igual(P, antes);
+    for (let i = 0; i < 6; i++) P.tira({ x, y, mm: 1, r: d ? 5.5 : 10 }); assert.ok(P.S.h[n] > h0 + (d ? 1.5 : 0.3), `pico ${h0} → ${P.S.h[n]}`); P.cae({ id: 1, x, y, x2: x + 30, y2: y + 8, parte: 0.5, util: 0, col: 24 }); igual(P, antes); assert.equal(Object.keys(P.aire).length, 0); }
+});
