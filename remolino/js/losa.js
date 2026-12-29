@@ -8,13 +8,14 @@ uniform sampler2D tAlto;uniform vec3 uOjoMundo;varying vec2 vU;varying vec3 vP;
 void main(){vU=uv;vec3 p=position;p.y+=textureLod(tAlto,uv,0.).r*.001;vP=p;gl_Position=projectionMatrix*(viewMatrix*(modelMatrix*vec4(p,1.)));}`;
 const FS = `
 precision highp float;
-uniform sampler2D tColor,tAlto;uniform vec3 uLuz;uniform mat4 uInv;uniform vec4 uA[2],uB[2];uniform float uSombra;
+uniform sampler2D tColor,tAlto;uniform vec3 uLuz;uniform mat4 uInv,uCuerpo;uniform vec4 uA[2],uB[2];uniform float uSombra;
 varying vec2 vU;varying vec3 vP;
 const vec2 T=vec2(${W}.,${H}.);const float MM=${MM.toFixed(5)};
 float h(vec2 u){return texture2D(tAlto,u).r;}
 /* lo que refleja el óleo: la pantalla de la lámpara, una ventana fría a la izquierda y la penumbra */
 vec3 cuarto(vec3 p,vec3 r,float suave){vec3 l=normalize(uLuz-p);float d=dot(r,l);
   vec3 c=vec3(1.,.80,.55)*(9.*smoothstep(.985-suave*.05,.995,d)+1.1*pow(max(d,0.),18.));
+  p=(uCuerpo*vec4(p,1.)).xyz;r=mat3(uCuerpo)*r; /* la ventana no se mueve con la losa */
   float t=(-1.7-p.x)/min(r.x,-.001);vec3 q=p+r*t;vec2 v=abs(q.yz-vec2(1.05,-.35))-vec2(.55,.45);
   c+=vec3(.42,.60,.95)*(1.-smoothstep(-.06-suave*.3,.06+suave*.3,max(v.x,v.y)))*step(r.x,-.001)*step(.03,abs(q.z+.35))*1.0;
   return c+mix(vec3(.05,.035,.03),vec3(.02,.022,.03),r.y);}
@@ -43,11 +44,11 @@ export class Losa {
   constructor(renderer, sombra = true) {
     this.r = renderer; this.alto = new Float32Array(W * H); const T = (d, f, t, i) => { const x = new THREE.DataTexture(d, W, H, f, t); x.magFilter = x.minFilter = THREE.LinearFilter; if (i) x.internalFormat = i; x.needsUpdate = true; return x; };
     this.tC = T(new Uint8Array(W * H * 4).fill(150), THREE.RGBAFormat, THREE.UnsignedByteType); this.tC.colorSpace = THREE.SRGBColorSpace; this.tA = T(this.alto, THREE.RedFormat, THREE.FloatType, 'R16F'); renderer.initTexture(this.tC); renderer.initTexture(this.tA);
-    this.u = { tColor: { value: this.tC }, tAlto: { value: this.tA }, uLuz: { value: new THREE.Vector3(-0.28, 0.62, -0.2) }, uInv: { value: new THREE.Matrix4() }, uA: { value: [0, 1].map(() => new THREE.Vector4()) }, uB: { value: [0, 1].map(() => new THREE.Vector4()) }, uSombra: { value: sombra ? 1 : 0 } };
+    this.u = { tColor: { value: this.tC }, tAlto: { value: this.tA }, uLuz: { value: new THREE.Vector3(-0.28, 0.62, -0.2) }, uInv: { value: new THREE.Matrix4() }, uCuerpo: { value: new THREE.Matrix4() }, uA: { value: [0, 1].map(() => new THREE.Vector4()) }, uB: { value: [0, 1].map(() => new THREE.Vector4()) }, uSombra: { value: sombra ? 1 : 0 } };
     const g = new THREE.PlaneGeometry(ANCHO, FONDO, 256, 192).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); // la fila 0 de la pintura es el fondo de la losa
     this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS })); this.malla.frustumCulled = false;
-    this.grupo = new THREE.Group(); this.grupo.add(this.malla);
-    const canto = new THREE.Mesh(new THREE.BoxGeometry(ANCHO + 0.004, 0.024, FONDO + 0.004).translate(0, -0.0125, 0), new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.35 })); this.grupo.add(canto);
+    this.grupo = new THREE.Group(); this.cuerpo = new THREE.Group(); this.fuera = false; this.grupo.add(this.cuerpo); this.cuerpo.add(this.malla); // el cuerpo es lo que se levanta; el grupo, la mesa
+    const canto = new THREE.Mesh(new THREE.BoxGeometry(ANCHO + 0.004, 0.024, FONDO + 0.004).translate(0, -0.0125, 0), new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.35 })); this.cuerpo.add(canto);
   }
   /** Sube solo los trozos que han cambiado, sin pasar por three: con él habría que subir la losa entera. */
   pon(L) {
@@ -61,5 +62,5 @@ export class Losa {
   /** Altura de la pintura (mm) en un punto de la losa, en sus coordenadas. */
   altura(x, z) { const [i, j] = this.punto(x, z); return i < 0 || j < 0 || i >= W || j >= H ? 0 : this.alto[(j | 0) * W + (i | 0)]; }
   punto(x, z) { return [(x / ANCHO + 0.5) * W, (z / FONDO + 0.5) * H]; }
-  dentro(x, z, m = 0) { return Math.abs(x) < ANCHO / 2 - m && Math.abs(z) < FONDO / 2 - m; }
+  dentro(x, z, m = 0) { return !this.fuera && Math.abs(x) < ANCHO / 2 - m && Math.abs(z) < FONDO / 2 - m; }
 }

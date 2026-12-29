@@ -67,7 +67,7 @@ export function lampara(luz) {
 }
 export function sala() {
   const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(7, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*(viewMatrix*(modelMatrix*vec4(position,1.)));}', fragmentShader: 'varying vec3 v;void main(){vec3 d=normalize(v);float r=fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5);gl_FragColor=vec4(mix(vec3(.075,.045,.032),vec3(.012,.012,.018),smoothstep(-.25,.55,d.y))+r*.006,1.);\n#include <colorspace_fragment>\n}' })));
-  const s = new THREE.Mesh(new THREE.CircleGeometry(3, 48).rotateX(-Math.PI / 2), M({ color: 0x2a1a12, roughness: 0.9 })); g.add(s); return g;
+  const s = new THREE.Mesh(new THREE.RingGeometry(0.01, 3, 48, 8).rotateX(-Math.PI / 2), M({ color: 0x2a1a12, roughness: 0.9 })); g.add(s); return g; // en anillos: con un vértice justo bajo los ojos, el suelo podía tapar la mesa
 }
 const HUESOS = [['wrist', 'thumb-metacarpal', 11], ['thumb-metacarpal', 'thumb-phalanx-proximal', 11], ['thumb-phalanx-proximal', 'thumb-phalanx-distal', 9.5], ['thumb-phalanx-distal', 'thumb-tip', 8.5], ...['index', 'middle', 'ring', 'pinky'].flatMap((d, i) => { const r = [8.5, 8.5, 8, 7][i], f = (x) => `${d}-finger-${x}`; return [['wrist', f('phalanx-proximal'), r + 3], [f('phalanx-proximal'), f('phalanx-intermediate'), r], [f('phalanx-intermediate'), f('phalanx-distal'), r - 0.8], [f('phalanx-distal'), f('tip'), r - 1.6]]; })];
 /** Mano sin mandos: una cápsula por hueso, como un guante. */

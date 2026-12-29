@@ -10,6 +10,8 @@ Remover óleo con una espátula sobre una losa de mármol, en realidad virtual. 
 - **Dureza**: el tirador de la izquierda, de cremoso a espeso. Se coge con el gatillo o pellizcando.
 - **Echar más**: coge un tubo con el gatillo (o pellizcando) y aprieta sobre la losa.
 - **Limpiar**: la espátula en el trapo un momento, y queda limpia; si insistes (segundo y medio), se limpia la losa. En pantalla, un toque para cada cosa.
+- **Levantar la losa**: se coge por el borde con el gatillo, con el agarre o pellizcando, con una mano o con las dos. Al inclinarla, la lámpara no se mueve y el brillo corre por el relieve. Si se suelta baja, vuelve a la mesa como estaba.
+- **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus tres chorros. En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Tus cuadros» se descargan o se quitan.
 - **A o X** coloca la mesa delante.
 - **Sin gafas**, lo mismo con el dedo o el ratón.
 
@@ -21,6 +23,15 @@ La tarjeta de la mesa enseña los fps, lo que tarda la pintura (media, en su hil
 - `js/obrero.js`: la pintura, en un hilo aparte. Solo devuelve los trozos que cambian.
 - `js/losa.js`: la losa en relieve, con el brillo y la sombra calculados para cada ojo.
 - `js/hilos.js`: los hilos al despegar: su forma, cuándo se rompen y cómo caen.
+- `js/alza.js`: levantar la losa: quién la sujeta, cómo se mueve y cuándo se cuelga.
+- `js/cuadros.js`: el retrato de la losa, la pared con sus seis sitios y la memoria (IndexedDB). `js/cajon.js`: los botones y «Tus cuadros».
 - `js/cosas.js`: tubos, espátula, trapo, lámpara, manos, el mando de la dureza y el pegote de la hoja (`Pegote`). `js/sonido.js`: el sonido, sintetizado.
+
+## Lo que no se ve a primera vista
+
+- La losa tiene dos partes: `losa.grupo` es la mesa y no se mueve; `losa.cuerpo` es lo que se levanta. Mientras está en el aire, `losa.fuera` hace que nada pueda pintarla.
+- En la mesa, con una sola mano la losa no se despega hasta que la subes 3 cm, para no levantarla sin querer. Si se pierde de vista la mano más de un segundo, vuelve a la mesa.
+- El cuadro colgado es una foto de la losa vista desde arriba, no la pintura: ya no se puede seguir removiendo. Se guarda en JPEG de 1024 × 768.
+- En la pared caben seis. El séptimo ocupa el sitio del más antiguo, que sigue en «Tus cuadros».
 
 Pruebas: `node --test remolino/pruebas/pasta.test.mjs`
