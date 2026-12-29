@@ -10,8 +10,8 @@ const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = 
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
   forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', gafas: c.nombre === 'Virtual', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
-// Las de realidad virtual solo salen al entrar si se entra con unas gafas. No vale preguntar por WebXR: muchos Android dicen que sí sin tenerlas
-const conGafas = /OculusBrowser|Quest|Pico|Wolvic|VisionOS/i.test(navigator.userAgent);
+// Las de realidad virtual solo salen al entrar si se entra con unas gafas
+const conGafas = window.CON_GAFAS;
 const nuevas = () => { const l = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)); return (conGafas ? l : [...l.filter(d => !d.gafas), ...l.filter(d => d.gafas)]).map(d => d.id); };
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 grupos.forEach(c => c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'));
@@ -180,18 +180,17 @@ const revisa = () => { if (llegan || !activo || !inclina.hidden || !matchMedia('
 setTimeout(revisa, 2500);
 inclina.addEventListener('click', () => { abreSonido(); activo = true; if (pide) permiso(); else inclina.hidden = true; setTimeout(revisa, 1500); });
 
-// ── En la mano: la cosa en grande, su frase y la puerta para entrar ──
+// ── En la mano: la cosa crece, se lee su frase y se entra. Un toque o Escape antes de llegar la devuelve al montón ──
 const palma = $('#palma'), pieza = $('.pieza', palma); let cogida = null;
 async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa = !!k.envuelto, r0 = { ...k.cuerpo.position }, giro = k.cuerpo.angle; señala(null);
   M.Composite.remove(motor.world, k.cuerpo); cosas = cosas.filter(z => z !== k); despierta();
   $('h2', palma).textContent = d.nombre; $('.rv', palma).hidden = d.cajon !== 'Virtual'; $('.frase', palma).textContent = d.frase;
-  $('.datos', palma).textContent = (sorpresa ? 'El paquete de hoy. ' : '') + [d.min === 1 ? 'Cosa de un minuto' : d.min ? `Unos ${d.min} minutos` : d.con.includes('rato') ? 'Para un rato' : 'Para un minuto', d.con.includes('sonido') && 'con sonido', d.con.includes('camara') && 'con cámara'].filter(Boolean).join(', ') + '.';
-  $('.abrir', palma).href = d.url; repone($('#manda')); palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
+  palma.classList.toggle('envuelto', sorpresa); palma.classList.remove('entra');
   const lado = Math.min(innerWidth * .62, innerHeight * .44, 420), grande = (forma, i, dato) => { let [w, h] = Formas.mide(forma, 100, i); const q = Math.min(lado * 1.25 / w, lado / h); w *= q; h *= q; const l = Formas.pinta(forma, dato ?? i, w, h, Math.min(2, devicePixelRatio || 1)), b = Formas.brillo(forma, w, 2); if (b) conBrillo(l, b); l.style.width = w + 2 + 'px'; return l; };
   const chica = foto(d.id), i = await Promise.race([foto(d.id, true), espera(900).then(() => chica)]);
   const cosa = grande(i ? d.forma : 'dia', i || document.createElement('canvas'), undefined); cosa.className = 'cosa'; pieza.replaceChildren(cosa); let papeles = [];
   if (sorpresa) papeles = [0, 1].map(n => { const p = grande('paquete', null, hoy().etiqueta); p.className = 'papel'; const borde = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(z => `${50 + (z % 2 ? 3.5 : -3.5) + (z * 7 % 5 - 2)}% ${z * 12.5}%`); p.style.clipPath = `polygon(${n ? '100% 0' : '0 0'},${borde.join(',')},${n ? '100% 100%' : '0 100%'})`; pieza.append(p); return p; });
-  palma.showModal(); $('.abrir', palma).focus({ preventScroll: true });
+  palma.showModal();
   if (!quieto.matches) { const r = pieza.getBoundingClientRect(), e = escena.getBoundingClientRect(), chico = Math.max(k.w, k.h) / Math.max(r.width, r.height);
     pieza.animate([{ transform: `translate(${e.x + r0.x - r.x - r.width / 2}px,${e.y + r0.y - r.y - r.height / 2}px) rotate(${giro}rad) scale(${chico})` }, { transform: 'translate(0,-3%) rotate(3deg) scale(1.05)', offset: .72 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' }); }
   if (sorpresa) { // se rasga solo
@@ -199,13 +198,13 @@ async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa
       cosa.animate([{ transform: 'scale(.7) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(3deg)', offset: .6 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
       await Promise.all(papeles.map((p, n) => p.animate([{}, { transform: `translate(${n ? 14 : -14}%,-3%) rotate(${n ? 7 : -7}deg)`, offset: .3 }, { transform: `translate(${n ? 95 : -95}%,70vh) rotate(${n ? 65 : -65}deg)` }], { duration: 900, easing: 'ease-in', fill: 'forwards' }).finished)); }
     papeles.forEach(p => p.remove()); if (cogida !== k) return; palma.classList.remove('envuelto'); paquete.abierto = true; guarda('paquete', paquete); cuenta(); }
+  await espera(quieto.matches ? 900 : sorpresa ? 1500 : 1000); if (cogida !== k) return;   // lo justo para leer la frase
+  palma.classList.add('entra'); abre(d); if (!quieto.matches) await espera(260); if (cogida === k) location.assign(d.url);
 }
 // Si no se abre, vuelve al montón (el paquete, ya desenvuelto)
 palma.addEventListener('close', async () => { const k = cogida; if (!k) return; const g = generacion, vuelve = k.envuelto && paquete.abierto ? hazCosa(k.d, await foto(k.d.id)) : k; cogida = null; if (g !== generacion) return;
   tocado = performance.now(); suelta(vuelve, W / 2, -s, Math.random() - .5); ponTeclas(); if (quieto.matches) for (let i = 0; i < 200; i++) M.Engine.update(motor, 1000 / 60); });
-$('.dejar', palma).addEventListener('click', () => palma.close());
-palma.addEventListener('click', e => { if (e.target === palma) palma.close(); });
-$('.abrir', palma).addEventListener('click', e => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) palma.classList.add('entra'); });
+palma.addEventListener('click', () => palma.close());
 
 // ── Compartir: en el móvil, el menú del sistema; en el ordenador, el enlace al portapapeles ──
 const repone = b => { clearTimeout(b.vuelta); b.textContent = 'Compartir'; };
@@ -213,12 +212,16 @@ async function comparte(boton, datos) {
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(datos); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${datos.text}\n${datos.url}`); boton.textContent = 'Copiado'; boton.vuelta = setTimeout(repone, 2500, boton); } catch { prompt('Copia el enlace:', datos.url); } }
 $('#compartir').addEventListener('click', e => comparte(e.currentTarget, { title: 'Cacharros', text: window.FRASES?.cacharros || 'Un cajón lleno de cacharros para tocar.', url: new URL('./', location).href }));
-$('#manda').addEventListener('click', e => { if (cogida) comparte(e.currentTarget, { title: cogida.d.nombre, text: window.FRASES?.[new URL(cogida.d.url, location).pathname.split('/').filter(Boolean).pop()] || `${cogida.d.nombre}. ${cogida.d.frase}`, url: cogida.d.url }); });
 
 // ── La balda: lo que ya has abierto ──
 const balda = $('.balda'), aviso = $('.aviso');
-const cuenta = () => { const n = abiertos.size, de54 = `Llevas ${n} de ${demos.length}. `; escena.classList.toggle('conBalda', n > 0);
-  aviso.textContent = cajon ? `${cajon.nombre}. ${cajon.frase}` : n === demos.length ? 'Los has abierto todos.' : (n ? de54 : '') + (paquete.abierto ? 'Mañana llega otro paquete.' : n ? 'Hoy hay un paquete.' : 'Mete la mano y coge uno.'); };
+const cuenta = () => { const n = abiertos.size; escena.classList.toggle('conBalda', n > 0);
+  const d = !cajon && n && n < demos.length && ofrece(); if (d) { const a = document.createElement('a'); a.href = d.url; a.textContent = d.frase; aviso.replaceChildren(a); return; }
+  aviso.textContent = cajon ? `${cajon.nombre}. ${cajon.frase}` : n ? 'Los has abierto todos.' : 'Mete la mano y coge uno.'; };
+// Arriba espera el siguiente, dicho con su frase: del mismo rollo que lo último que has abierto
+let elegir = null, ofrecido = null;
+const ofrece = () => { if (!elegir) return null; if (!ofrecido || abiertos.has(ofrecido.id)) ofrecido = elegir([...abiertos].pop()); return ofrecido; };
+import(new URL('elige.js', location.href.split(/[?#]/)[0])).then(m => { const l = m.lista(document, new URL('./', location)); elegir = id => m.siguientes(l, id)[0]; cuenta(); }).catch(() => {});
 const ponBalda = async nueva => { cuenta(); const l = [...abiertos].reverse(), ya = new Map($$('a', balda).map(a => [a.dataset.id, a]));
   balda.replaceChildren(...l.map(id => { if (ya.has(id)) return ya.get(id); const d = de(id), a = document.createElement('a'); a.href = d.url; a.dataset.id = id; a.title = d.nombre; a.setAttribute('aria-label', d.nombre + ', ya abierto');
     foto(id).then(i => { if (!i) return; const alto = balda.clientHeight - 6, [w, h] = Formas.mide(d.forma, 100, i), q = Math.min(alto / h, alto * 1.25 / w), v = Formas.pinta(d.forma, i, w * q, h * q, 2), b = Formas.brillo(d.forma, w * q, 2); if (b) conBrillo(v, b); v.style.width = w * q + 2 + 'px'; a.append(v); if (nueva && id === l[0] && !quieto.matches) v.animate([{ transform: 'translateY(-90px) rotate(-14deg)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .5, easing: 'ease-out' }, { transform: 'translateY(-10px) rotate(3deg)', offset: .72, easing: 'ease-in' }, { transform: 'none' }], { duration: 700, easing: 'ease-in' }); }); return a; })); balda.scrollLeft = 0; };
@@ -237,7 +240,8 @@ boton.addEventListener('click', () => { mudo = !mudo; guarda('mudo', mudo); ponS
 
 // ── El frente del cajón ──
 const menu = $('#menu');
-const direccion = clave => { const u = new URL(location); clave ? u.searchParams.set('cajon', clave) : u.searchParams.delete('cajon'); u.hash = ''; return u.href; };
+const direccion = clave => { const u = new URL(location); u.searchParams.set('cajon', clave || 'todo'); u.searchParams.delete('n');   // «todo»: sin él, al recargar saldría la llegada
+  u.hash = ''; return u.href; };
 const apuntaCajon = () => { try { history.replaceState(history.state, '', direccion(cajon?.clave)); } catch { /* sin dirección también va */ } $('#otro span').textContent = cajon ? 'Todo revuelto' : 'Otro puñado'; };
 const asa = $('#otro'); asa.addEventListener('click', () => { abreSonido(); if (!quieto.matches) $('.tirador', asa).animate([{}, { transform: 'translateY(9px)', offset: .3 }, {}], 380); otroPuñado(); });
 $('nav', menu).append(...grupos.map(z => { const a = document.createElement('a'); a.href = direccion(z.clave); a.textContent = z.nombre; a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); menu.close(); abreSonido(); otroPuñado(z.clave); }); return a; }));
@@ -260,7 +264,8 @@ filtra();
 const marca = () => demos.forEach(d => { $('.visto', d.li)?.remove(); if (abiertos.has(d.id)) d.a.insertAdjacentHTML('afterend', ' <span class="visto"><span aria-hidden="true">✓</span><span class="oculto">, ya abierto</span></span>'); });
 
 // ── Ir y volver ──
-const apunta = e => { const a = e.target.closest?.('a'), d = a && demos.find(d => d.url === a.href); if (d && e.button < 2 && !abiertos.has(d.id)) { abiertos.add(d.id); guarda('abiertos', [...abiertos]); guarda('recien', d.id, 'sessionStorage'); } };
+const abre = d => { if (abiertos.has(d.id)) return; abiertos.add(d.id); guarda('abiertos', [...abiertos]); guarda('recien', d.id, 'sessionStorage'); };
+const apunta = e => { const a = e.target.closest?.('a'), d = a && demos.find(d => d.url === a.href); if (d && e.button < 2) abre(d); };
 document.addEventListener('click', apunta); document.addEventListener('auxclick', apunta);
 // Al irte se apunta cómo queda el montón, y al volver está igual
 // (si entretanto ha llegado una demo nueva, no vale: se vuelve a echar)

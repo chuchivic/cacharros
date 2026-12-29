@@ -7,6 +7,7 @@
 // data-icono: en las barras de mandos, solo el dibujo, del tamaño de un botón: se mete en una fila que ya esté
 // y no le quita alto a la experiencia. data-en tiene que apuntar a esa fila, no al panel entero.
 // En el móvil abre el menú del sistema; en el ordenador copia el enlace. No carga ni envía nada.
+// Comparte(elemento): lo mismo desde otro sitio (el cajón del final). En ese elemento se dice «Copiado».
 (() => {
 const yo = document.currentScript.dataset, en = yo.en, despues = yo.como === 'despues', frase = 'frase' in yo, solo = 'icono' in yo, corto = solo || 'corto' in yo;
 if (!en) return;
@@ -19,10 +20,11 @@ const icono = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 const visto = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Copiado" style="display:block"><path d="m5 13 4 4 10-10"/></svg>';
 // Los estilos, uno a uno: así valen también donde la política de seguridad no deja estilos sueltos. La letra y el color son los de cada página
 const estilo = (el, v) => Object.assign(el.style, v);
-async function manda(dice) {
+async function manda(dice, dibujo = solo) {
   const u = new URL(location); u.searchParams.delete('giro'); const url = u.href, text = texto();
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, text, url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text ? `${text}\n${url}` : url); const antes = dice.innerHTML; dice.innerHTML = solo ? visto : 'Copiado'; setTimeout(() => { dice.innerHTML = antes; }, 2200); } catch { prompt('Copia el enlace:', url); } }
+  try { await navigator.clipboard.writeText(text ? `${text}\n${url}` : url); const antes = dice.innerHTML; dice.innerHTML = dibujo ? visto : 'Copiado'; setTimeout(() => { dice.innerHTML = antes; }, 2200); } catch { prompt('Copia el enlace:', url); } }
+window.Comparte = dice => manda(dice, false);
 const hazBloque = () => {
   const caja = document.createElement('div'), b = document.createElement('button'), dice = document.createElement('span');
   caja.className = 'comparte-fin keep';   // keep: los paneles plegables no lo esconden
