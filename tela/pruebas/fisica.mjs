@@ -1,6 +1,7 @@
 // node pruebas/fisica.mjs : comprueba que la tela no explota, no se estira y se parte bien
 import { Tela, Tijera, ROTO } from '../js/fisica.js';
 import { MATERIALES } from '../js/materiales.js';
+import { ESCENAS, llega } from '../js/escenas.js';
 let mal = 0; const di = (n, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  ', n, d); if (!ok) mal++; };
 const base = m => ({ n: 10, g: [0, -9.8, 0], mat: MATERIALES[m], plano: { n: [0, 1, 0], d: 0 }, dedos: [], choque: true, fuerza: 1 });
 const crea = () => { const t = new Tela({ cols: 52, rows: 68, ancho: 1.1, alto: 1.44, coloca: (u, v) => [u - .55, 1.8 - v, Math.sin(u * 20) * .002] }); for (let i = 0; i < 52; i += 10) t.w[i] = 0; t.w[51] = 0; t.sucio = true; return t; };
@@ -31,5 +32,12 @@ for (const m in MATERIALES) {
   }
   T.acaba(); for (let f = 0; f < 150; f++) t.avanza(F);
   const y = t.x[(67 * 52 + 26) * 3 + 1]; di('corte', finito(t) && y < .05, `el borde de abajo está a ${y.toFixed(3)} m, abiertos ${t.rotos}`);
+}
+for (const e in ESCENAS) for (const m of ['gasa', 'vaquero']) { // la tela nueva llega doblada: se despliega sin romperse y queda en su sitio
+  const S = ESCENAS[e], E = S.monta(.7, 3000), t = E.t, y0 = E.mesa ? null : Math.min(...Array.from({ length: t.N }, (_, k) => t.x[k * 3 + 1])); llega(E, S);
+  const F = { ...base(m), g: E.mesa ? [0, 0, -9.8] : [0, -9.8, 0], plano: E.plano, bola: E.bola, muro: E.muro, barra: E.barra, cuerda: E.tensa }; let v = 0;
+  for (let f = 0; f < 200; f++) { if (e == 'bandera') for (let k = 0; k < t.n; k++) t.aire[k * 3] = 4; t.avanza(F); } // la bandera siempre lleva viento
+  let lejos = 0, bajo = 9; for (let k = 0; k < t.N; k++) { lejos = Math.max(lejos, Math.abs(t.x[k * 3])); bajo = Math.min(bajo, t.x[k * 3 + 1]); v += Math.hypot(t.v[k * 3], t.v[k * 3 + 1], t.v[k * 3 + 2]) / t.N; }
+  di(`llega ${e} ${m}`, finito(t) && t.rotos == 0 && lejos < 1.6 && v < 2 /* media: un punto suelto que roza consigo mismo da picos también en la tela ya puesta */ && (e != 'tendedero' && e != 'cortina' || Math.abs(bajo - y0) < .12), `borde a ${bajo.toFixed(2)} m${y0 == null ? '' : ` (puesta, ${y0.toFixed(2)})`} · v media ${v.toFixed(1)}`);
 }
 process.exit(mal ? 1 : 0);

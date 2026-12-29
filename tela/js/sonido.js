@@ -24,6 +24,7 @@ export class Sonido {
   }
   rasga(n, tono) { for (let i = 0; i < Math.min(n * 2, 8); i++) this.golpe(tono[0] * (1.1 + Math.random() * 1.3), 1.2, .018 + Math.random() * .035, .5 + Math.random() * .4, Math.random() * .03); }
   tijera() { this.golpe(5200, 4, .05, .35); this.golpe(7400, 6, .035, .3, .045); this.golpe(2600, 1, .06, .16, .01); }
-  pinza() { this.golpe(1500, 7, .05, 1.4); this.golpe(2700, 9, .04, .9, .012); }
+  pinza(c = 0) { this.golpe(1500, 7, .05, 1.4, c); this.golpe(2700, 9, .04, .9, c + .012); }
+  vuelo() { this.golpe(700, .6, .4, .55); this.golpe(420, .5, .5, .5, .3); }
   alfiler() { this.golpe(3800, 5, .025, .5); }
 }
