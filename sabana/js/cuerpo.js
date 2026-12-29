@@ -30,6 +30,7 @@ class Euro {
   pon(x, dt) { if (this.x == null || dt > .5) { this.x = x; this.v = 0; return; } const al = f => 1 / (1 + 1 / (6.283 * f * dt)); this.v += ((x - this.x) / dt - this.v) * al(3); this.x += (x - this.x) * al(this.min + this.beta * Math.abs(this.v)); }
 }
 
+const CABE = .84; // metros de ancho que se intentan ver: los hombros y un poco de aire
 export class Camara {
   constructor() {
     const v = this.video = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true }); v.setAttribute('playsinline', '');
@@ -38,7 +39,8 @@ export class Camara {
     this.lado = 'user'; this.on = false; this.f = Array.from({ length: 33 }, () => [new Euro(), new Euro(), new Euro(.7, 2)]); this.ve = new Float32Array(33); this.esc = 0; this.visto = -1e9; this.ms = 0; this.veces = 0;
   }
   async abre(flujo) {
-    this.flujo?.getVideoTracks().forEach(t => t.stop()); this.flujo = flujo; this.on = false; this.visto = -1e9; this.esc = 0; this.d = this.dQ = null;
+    this.flujo?.getVideoTracks().forEach(t => t.stop()); this.flujo = flujo; this.on = false; this.visto = -1e9; this.esc = 0; this.k = this.kM = 0; this.corta = true; this.d = this.dQ = null;
+    const pista = flujo.getVideoTracks()[0], z = pista.getCapabilities?.().zoom; if (z && z.min < (pista.getSettings().zoom ?? 1)) await pista.applyConstraints({ advanced: [{ zoom: z.min }] }).catch(() => { }); // lo más ancho que dé la cámara
     this.video.srcObject = flujo; await this.video.play(); this.on = true;
   }
   get espejo() { return this.lado === 'user'; }
@@ -55,19 +57,27 @@ export class Camara {
     for (const s of ['../vendor/mediapipe/vision_bundle.js', './vigia.worker.js']) await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = new URL(s, import.meta.url); e.onload = ok; e.onerror = () => mal(Error(s)); document.head.append(e); });
     this.local = new window.Vigia(); try { await this.local.prepara('GPU'); } catch { this.local = new window.Vigia(); await this.local.prepara('CPU'); }
   }
-  // El vídeo recortado igual que en pantalla, y del revés si es la cámara de delante
-  recorta(c, x) { const v = this.video, k = Math.max(c.width / v.videoWidth, c.height / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; x.setTransform(this.espejo ? -1 : 1, 0, 0, 1, this.espejo ? c.width : 0, 0); x.drawImage(v, (c.width - w) / 2, (c.height - h) / 2, w, h); x.setTransform(1, 0, 0, 1, 0, 0); }
-  async mira(W, H, ahora) {
+  // El vídeo entero, y del revés si es la cámara de delante
+  recorta(c, x) { x.setTransform(this.espejo ? -1 : 1, 0, 0, 1, this.espejo ? c.width : 0, 0); x.drawImage(this.video, 0, 0, c.width, c.height); x.setTransform(1, 0, 0, 1, 0, 0); }
+  // Cuánto se aleja el vídeo. De lejos llena la pantalla; en un selfie se ve entero, más pequeño, para que quepan los hombros
+  // y haya sitio por donde caer. `cubre`: qué parte de la pantalla ocupa (ancho, alto). `baja`: a qué altura queda su centro.
+  encuadra(W, H, dt) {
+    const w = this.video.videoWidth, h = this.video.videoHeight; if (!w || !h) return; const lleno = Math.max(W / w, H / h), entero = Math.max(Math.min(W / w, H / h) * .82, lleno / 2.1), E = this.esc;
+    let k = E ? lim(lleno * (E / h * W / lleno) / CABE, entero, lleno) : W < H ? entero : lleno; if (this.kM && Math.abs(Math.log(k / this.kM)) < .14) k = this.kM; else this.kM = k; // sin vaivenes por moverte un poco
+    if (this.W != W || this.H != H || this.w0 != w || !this.k) { this.W = W; this.H = H; this.w0 = w; this.k = k; } else this.k *= Math.pow(k / this.k, this.corta && E ? 1 : 1 - Math.exp(-dt / .7)); if (E) this.corta = false;
+    this.cubre = [w * this.k / W, h * this.k / H]; this.baja = .5 + Math.max(0, 1 - this.cubre[1]) * .14; this.alto = (E || .9) / this.cubre[1];
+  }
+  async mira(ahora) {
     const v = this.video; if (!this.on || this.ocupada || !(this.worker || this.local) || v.readyState < 2 || v.currentTime === this.tVideo || (this.local && ahora - (this.tLocal || 0) < 70)) return;
-    this.ocupada = true; this.tVideo = v.currentTime; this.tLocal = ahora; const k = 320 / Math.max(W, H), w = Math.round(W * k), h = Math.round(H * k); if (this.ojo.width != w || this.ojo.height != h) { this.ojo.width = w; this.ojo.height = h; }
-    this.asp = W / H; this.recorta(this.ojo, this.lapiz);
+    this.ocupada = true; this.tVideo = v.currentTime; this.tLocal = ahora; const k = 320 / Math.max(v.videoWidth, v.videoHeight), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k); if (this.ojo.width != w || this.ojo.height != h) { this.ojo.width = w; this.ojo.height = h; }
+    this.asp = w / h; this.recorta(this.ojo, this.lapiz);
     try { if (this.worker) { const img = await createImageBitmap(this.ojo); this.worker.postMessage({ que: 'mira', img, t: ahora }, [img]); } else { const t0 = performance.now(), s = this.local.mira(this.ojo, ahora); this.#llega({ que: 'visto', t: ahora, ms: performance.now() - t0, ...s }); } }
     catch (e) { this.ocupada = false; console.warn(e); }
   }
   #llega(m) {
-    this.ocupada = false; if (m.que !== 'visto') { console.warn(m.dice); return; } this.ms = m.ms; this.veces++; if (!m.p) return;
+    this.ocupada = false; if (m.que !== 'visto') { console.warn(m.dice); return; } this.ms = m.ms; this.veces++; this.fallos = m.p ? 0 : (this.fallos || 0) + 1; if (!m.p) return;
     const dt = lim((m.t - this.visto) / 1000, .001, 9), p = m.p, A = this.asp;
-    if (dt > .7) { for (const f of this.f) for (const e of f) e.x = null; this.esc = 0; }
+    if (dt > 1.6) { for (const f of this.f) for (const e of f) e.x = null; this.esc = 0; }
     // cuánto mide la pantalla de alto en metros, según lo ancho de los hombros y lo grande de la cara
     const L = (i, j) => Math.hypot((p[i * 4] - p[j * 4]) * A, p[i * 4 + 1] - p[j * 4 + 1]), medio = (i, j) => [(p[i * 4] + p[j * 4]) / 2 * A, (p[i * 4 + 1] + p[j * 4 + 1]) / 2];
     const o = medio(2, 5), b = medio(9, 10), cara = Math.max(L(7, 8) / .15, Math.hypot(o[0] - b[0], o[1] - b[1]) / .07, L(2, 5) / .066), hom = p[11 * 4 + 3] > .6 && p[12 * 4 + 3] > .6 ? L(11, 12) / .35 : 0, e = lim(1 / Math.max(cara * .97, hom, .1), .42, 5);
@@ -76,11 +86,13 @@ export class Camara {
     for (let i = 0; i < 33; i++) { const f = this.f[i], z = -p[i * 4 + 2] * A * E; f[0].pon(p[i * 4] - .5, dt); f[1].pon(.5 - p[i * 4 + 1], dt); f[2].pon(z, dt); this.ve[i] += (p[i * 4 + 3] - this.ve[i]) * .5; }
     if (m.d) { this.dQ = m.d; this.dw = m.w; this.dh = m.h; if (!this.d || this.d.length != m.d.length) this.d = m.d.slice(); }
   }
-  hayAlguien(ahora) { return this.on && ahora - this.visto < 1500; } // si te pierde un momento, la sábana no se cae
+  // Un móvil lento tarda en contestar: solo te has ido si ha mirado varias veces sin verte
+  hayAlguien(ahora) { return this.on && this.visto > 0 && !(this.fallos > 2 && ahora - this.visto > 1200) && ahora - this.visto < 6000; }
   cuerpo(C, dt, ahora) {
     if (!this.hayAlguien(ahora)) { if (C.hay) C.quita(); return; }
     const E = this.esc, A = this.asp, ad = lim((ahora - this.t) / 1000 + .02, 0, .09), V = this.ve, zH = (this.f[11][2].x + this.f[12][2].x) / 2;
-    const q = i => { const f = this.f[i]; return [(f[0].x + f[0].v * ad) * A * E, (f[1].x + f[1].v * ad) * E, lim((f[2].x - zH) * .8, -.18, .42)]; };
+    const dy = (.5 - this.baja) * this.alto; // el vídeo no siempre está en el centro
+    const q = i => { const f = this.f[i]; return [(f[0].x + f[0].v * ad) * A * E, (f[1].x + f[1].v * ad) * E + dy, lim((f[2].x - zH) * .8, -.18, .42)]; };
     const J = { ve: {} }, oI = q(2), oD = q(5), oM = mez(oI, oD, .5), bo = mez(q(9), q(10), .5), or = mez(q(7), q(8), .5);
     let ar = [oM[0] - bo[0], oM[1] - bo[1], 0]; const l = Math.hypot(ar[0], ar[1]) || 1; ar = ar.map(v => v / l); J.arriba = ar;
     J.cab = [(or[0] * .75 + oM[0] * .25) + ar[0] * .012, (or[1] * .6 + oM[1] * .4) + ar[1] * .012, .01]; J.ojos = [oI, oD].map(o => [o[0] + ar[0] * .006, o[1] + ar[1] * .006, .085]);
@@ -93,7 +105,7 @@ export class Camara {
     C.pon(J, dt);
     if (this.dQ) { // la silueta va hacia la última que llegó, sin saltos
       const d = this.d, Q = this.dQ, w = this.dw, h = this.dh, paso = E / h, k = Math.min(1, dt * 22); if (!C.silueta || C.silueta.w != w || C.silueta.h != h) C.silueta = { d: new Float32Array(w * h), w, h, vx: 0, vy: 0 };
-      const S = C.silueta, s = S.d; for (let i = 0; i < s.length; i++) { d[i] += (Q[i] - d[i]) * k; s[i] = d[i] * paso; } S.paso = paso; S.x0 = -E * A / 2 + paso / 2; S.y0 = E / 2 - paso / 2;
+      const S = C.silueta, s = S.d; for (let i = 0; i < s.length; i++) { d[i] += (Q[i] - d[i]) * k; s[i] = d[i] * paso; } S.paso = paso; S.x0 = -E * A / 2 + paso / 2; S.y0 = dy + E / 2 - paso / 2;
     }
   }
   // La luz de tu habitación, en 12×16: { color[], y dónde hay persona no cuenta como fondo }
