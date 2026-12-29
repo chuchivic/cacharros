@@ -1,10 +1,8 @@
-# Palomitas (prueba)
+# Palomitas
 
 Una cazuela, un puñado de maíz y fuego. El dedo es el fuego: se mantiene, revientan, y hay que soltar cuando dejan de sonar.
 
 **Pruébalo:** https://chuchivic.github.io/cacharros/palomitas/
-
-Es una prueba: no sale en la portada ni en la lista. Para darla por buena le faltan probarla en un móvil de verdad, la foto, compartir y contar visitas.
 
 ## Cómo se juega
 

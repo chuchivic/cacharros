@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Palomitas</title>
-<meta name="robots" content="noindex">
 <meta name="description" content="Una cazuela, un puñado de maíz y fuego. Apaga cuando dejen de sonar.">
+<meta property="og:title" content="Palomitas">
+<meta property="og:description" content="Una cazuela, un puñado de maíz y fuego. Apaga cuando dejen de sonar.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/palomitas.jpg">
 <meta name="theme-color" content="#173a3a">
 <link rel="stylesheet" href="../volver.css">
 <script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
@@ -23,6 +25,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 button[aria-pressed=true]{background:rgba(255,250,240,.94);color:#173a3a}
 button:disabled{opacity:.5}
 #cubo,#otra{font-weight:600;background:#ffce5c;color:#3a1f08;border-color:transparent}
+#fin{display:flex;gap:8px;align-items:center}
 #ajustes{margin-left:auto}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(14,42,42,.95);display:grid;gap:12px;justify-items:start}
 #panel p{margin:0;font-size:16px}
@@ -41,7 +44,9 @@ header::before{content:"";position:fixed;inset:0 0 auto;height:130px;background:
   <button id="son" type="button" aria-pressed="true">Sonido</button>
   <p id="teclas" hidden>Teclado: espacio da fuego, las flechas menean la cazuela, la M echa más maíz e Intro lo vuelca en el cubo.</p>
 </div>
-<div id="barra"><button id="mas" type="button">Más maíz</button><button id="cubo" type="button" hidden>Al cubo</button><button id="otra" type="button" hidden>Otra vez</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<div id="barra"><button id="mas" type="button">Más maíz</button><button id="cubo" type="button" hidden>Al cubo</button><span id="fin" hidden><button id="otra" type="button">Otra vez</button></span><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
 <script type="module" src="./js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fin" data-icono></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Palomitas](https://chuchivic.github.io/cacharros/palomitas/) ([código](palomitas/)) | Una cazuela con maíz y el dedo de fuego. Revientan, se empujan y levantan la tapa: se suelta cuando dejan de sonar y se vuelcan en el cubo. Con demasiado maíz, se inunda la cocina. |
 | [Lo que nada debajo](https://chuchivic.github.io/cacharros/lo-que-nada/) ([código](lo-que-nada/)) | Un valle tapado por la niebla y algo enorme nadando dentro. Se aparta con el dedo: te esquiva, se acerca si te estás quieto y se hunde si das manotazos, hasta que salta junto al campanario. |
 | [Doblez](https://chuchivic.github.io/cacharros/doblez/) ([código](doblez/)) | Una ciudad entera que se dobla como una hoja de papel, con su tráfico y sus ríos, hasta que dos azoteas se tocan y Ada cruza de un salto para devolver un paraguas. Luego hay que hacer sombra, perseguir a un gato, rodar una pelota y cerrar la ciudad en anillo. |
 | [Mojado](https://chuchivic.github.io/cacharros/mojado/) ([código](mojado/)) | Te ves tras un cristal. Sopla y se empaña, límpialo con la mano, da manotazos al agua y que te llueva encima. |

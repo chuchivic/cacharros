@@ -18,7 +18,7 @@ function resultado() {
   const r = c.cuenta, peor = [r.quemadas && plural(r.quemadas, 'quemada', 'quemadas'), r.duras && r.duras + ' sin abrir'].filter(Boolean).join(' y '), mejor = r.buenas > record; let s = r.buenas < 5 && r.quemadas > 30 ? 'Carbón. Abre la ventana.' : `${plural(r.buenas, 'palomita', 'palomitas')}: ` + (r.lleno >= 100 ? 'cubo lleno.' : `el cubo, al ${r.lleno} %.`); if (peor) s += ` ${peor[0].toUpperCase() + peor.slice(1)}.`; if (r.fuera > 60) s += ` Y ${r.fuera} por la cocina.`; else if (mejor && record) s += ' Tu mejor cubo.';
   if (mejor) { record = r.buenas; try { localStorage.setItem('palomitas.record', record); } catch { /* sin memoria */ } } frase(s, 1e9, true); if (r.buenas > 20) son.premio(r.lleno); navigator.vibrate?.([12, 60, 20]); botones();
 }
-function botones() { const a = c.fase == 'fuego', fin = c.fase == 'fin'; $('#mas').hidden = !a; $('#mas').disabled = c.cae.length > 40; $('#cubo').hidden = !a || c.reventadas < 12; $('#cubo').disabled = !!c.cae.length; $('#otra').hidden = !fin; }
+function botones() { const a = c.fase == 'fuego', fin = c.fase == 'fin'; $('#mas').hidden = !a; $('#mas').disabled = c.cae.length > 40; $('#cubo').hidden = !a || c.reventadas < 12; $('#cubo').disabled = !!c.cae.length; $('#fin').hidden = !fin; }
 
 // ---------- el dedo: en la cazuela, fuego y meneo; en una palomita suelta, la empuja o se la come ----------
 const xy = e => { const b = lienzo.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
