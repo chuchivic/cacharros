@@ -15,7 +15,7 @@ const yo = document.currentScript, { final = '', dentro = '' } = yo.dataset, bas
 if (!('adoptedStyleSheets' in document)) return;
 const RATO = 150e3, POCO = 45e3, OTRA = 240e3, QUIETO = 3500;
 const aqui = location.pathname.slice(base.pathname.length).split('/')[0];
-const llegada = (() => { try { return parent !== window && parent.Llegada; } catch { return null; } })();
+const llegada = (() => { try { return parent !== window && parent.Llegada || null; } catch { return null; } })();
 let modulo = null, lista = null;
 const elige = () => modulo ??= import(new URL('elige.js', base)), trae = () => lista ??= elige().then(m => m.trae(base));
 elige().then(m => m.apunta(aqui)).catch(() => {});
@@ -37,7 +37,7 @@ img{display:block;max-width:92%;height:92px;object-fit:contain;object-position:5
 .cambia img{transform:translateY(80px) rotate(0);transition:transform .16s ease-in}
 .ir:hover img,.ir:focus-visible img,.ir:active img{transform:translateY(0) rotate(0)}
 .letras{position:absolute;inset:auto 0 0;height:59px;display:grid;align-content:center;padding:4px 0 0 14px;box-sizing:border-box}
-b{font-size:16px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+b{font-size:15px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 small{font:500 12px/1.2 system-ui,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{position:absolute;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .otro{right:0;bottom:0;width:104px;height:59px;display:grid;place-content:center;justify-items:center;gap:6px;font-size:16px;padding-top:3px}
@@ -63,7 +63,8 @@ const monta = async () => {
   pinta();
   $('.ir').addEventListener('click', () => modulo.then(m => m.apunta(orden[cual % orden.length].id)));
   $('.otro').hidden = orden.length < 2; $('.otro').addEventListener('click', () => { cual++; marco.classList.add('cambia'); setTimeout(() => { pinta(); marco.classList.remove('cambia'); }, 170); });
-  $('.pasa').hidden = !window.Comparte; $('.pasa').addEventListener('click', e => window.Comparte(e.currentTarget.firstElementChild));
+  $('.pasa').hidden = !window.Comparte || !!dentro;   // en las que se leen, «Compartir» ya está justo encima
+  $('.pasa').addEventListener('click', e => window.Comparte(e.currentTarget.firstElementChild));
   $('.cierra').addEventListener('click', () => { cerrado = true; guarda(); });
   // Lo que se toca aquí no llega a la experiencia
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup', 'dblclick', 'wheel']) casa.addEventListener(t, e => { e.stopPropagation(); if (e.key === 'Escape') { cerrado = true; guarda(); } }, { passive: true });

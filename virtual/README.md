@@ -6,7 +6,7 @@
 
 ## Añadir una
 
-1. En la portada, va en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. Ponle también `data-min`.
+1. En la portada, va en el cajón «Virtual»: así, al cogerla, pone «Experiencia VR» antes de entrar. Ponle también `data-min`.
 
    En su `index.html`, justo bajo el enlace de volver, `<p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>` (con `../volver.css`); sale cuando `main.js` pone `data-vr` a `no`. Tiene que verse sin bajar en el móvil.
 

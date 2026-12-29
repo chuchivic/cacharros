@@ -19,7 +19,7 @@ main,footer,body>dialog{display:none}
 .guarda #asoma{z-index:1!important;transform-origin:0 100%;transform:translateY(28px) scale(.66)!important}
 .hunde #asoma{transform:translateY(56px) rotate(0)!important}
 /* Al acabar un cacharro: un papel que sale del cajón, por encima de los botones que haya */
-#pasa{position:absolute;right:10px;bottom:calc(100% + var(--alza,0px) - 6px);min-height:44px;padding:0 4px;color:#3a1310;font:600 15px/1.15 Figtree,system-ui,sans-serif;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.3,1.1),visibility 0s .5s;z-index:-1}
+#pasa{position:absolute;right:10px;bottom:calc(100% + var(--alza,0px));min-height:44px;padding:0 4px;color:#3a1310;font:600 15px/1.15 Figtree,system-ui,sans-serif;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.3,1.1),visibility 0s .5s;z-index:-1}
 #pasa span{display:block;padding:9px 12px;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px #0006;transform:rotate(-2deg)}#pasa u{text-underline-offset:3px}
 .acaba #pasa{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
 

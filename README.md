@@ -145,21 +145,35 @@ Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas
 
 Las visitas se cuentan con [GoatCounter](https://www.goatcounter.com), en https://cacharros.goatcounter.com. En local no cuenta nada.
 
+- En la llegada las visitas las cuenta `portada/llegada.js` (ver «La llegada»).
 - Las demos que usan la cámara (Nadie, Ajena, Brasa, Cuenco, Hueco, Trago, Garabato e Hilos) y Alguien estuvo aquí, que puede usar el micrófono, no cargan el script de GoatCounter, para que no corra código de fuera en una página que ve la cámara. Cuentan la visita con [`visitas.js`](visitas.js), y su política de seguridad solo deja salir hacia `https://cacharros.goatcounter.com/count`.
 - Surco tampoco lo carga, porque lee la canción de quien juega. Cuenta la visita igual que esas.
 - Más allá de tu ventana no cuenta visitas, a propósito: es para niños y promete no enviar ningún dato. Su `index.html` se genera con `./une.sh cacharros` desde su propio repositorio: las tres etiquetas `og:` se han puesto aquí a mano, así que hay que llevarlas también allí.
 - Oleaje, Voxels, Realista y Barrio guardan ajustes en la dirección. Llevan la ruta fija en `data-goatcounter-settings` para que cada una salga en una sola línea.
 
+## La llegada
+
+Al entrar en Cacharros no hay portada: se está ya dentro de un cacharro en marcha y debajo está el borde del cajón, siempre a la vista, del que sale el siguiente. Está en [`portada/llegada.js`](portada/llegada.js) y `portada/llegada.css`.
+
+- **Cuándo sale**: lo decide un trozo de código en la cabecera de `index.html`. Sale al entrar en la raíz. El montón de siempre sale con `?cajon=…` (`?cajon=todo` es el montón entero), al volver desde un cacharro y al entrar con gafas. `?n=oleaje` elige con cuál se llega. Sin JavaScript se ve la lista.
+- **Cómo va**: el cacharro va en un marco (`iframe`) de la misma web, sin cambiarle nada. Hay uno solo cada vez y el que sale se cierra del todo, sonido incluido. La escena acaba donde empieza el borde del cajón. Dentro se esconden su «volver» y los botones de cambiar de escena («Ahora, la vela»), que eran otro «siguiente».
+- **Tirar del cajón**: un toque o un tirón corto trae otro; hasta arriba, o con «Todo el cajón», va al montón. Mientras carga, el propio cajón tapa la pantalla con la cosa y su frase. El siguiente se va descargando de antes, sin ponerlo en marcha. «Atrás» vuelve al anterior.
+- **Quién recibe**: el más nuevo sin abrir que sea de un minuto (`data-para`) y no lleve `data-recibe="no"`, que es para los que empiezan con un botón o una explicación. Después salen todos menos los de cámara, los de gafas y los de Aprender a mirar, que se abren desde el montón.
+- **Al acabar** (lo dice `siguiente.js`), la cosa da un saltito y sale «¿Te ha molado? Pásalo», que comparte el enlace directo a ese cacharro.
+- **Visitas**: GoatCounter no cuenta dentro de un marco, así que las cuenta la llegada, y solo si la página del cacharro lleva contador. El que recibe cuenta al tocarlo.
+
+[`elige.js`](elige.js) decide cuál viene después: lo usan la llegada, el montón y el cajón del final.
+
 ## La portada
 
-Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y con un toque se levanta y se puede abrir. Está en [`index.html`](index.html) (estilos y lista), [`portada/portada.js`](portada/portada.js) (el montón y todo lo demás) y [`portada/formas.js`](portada/formas.js) (cómo se pinta cada cosa). La física es [Matter.js](https://brm.io/matter-js/) 0.20, en `portada/lib/`. La lista está escrita en el HTML, así que se ve entera sin JavaScript, y de ella sale todo.
+El montón: un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y con un toque crece, enseña su frase y se entra (otro toque o Escape a tiempo la devuelve). Arriba, la frase del siguiente, del mismo rollo que lo último abierto. Está en [`index.html`](index.html) (estilos y lista), [`portada/portada.js`](portada/portada.js) (el montón y todo lo demás) y [`portada/formas.js`](portada/formas.js) (cómo se pinta cada cosa). La física es [Matter.js](https://brm.io/matter-js/) 0.20, en `portada/lib/`. La lista está escrita en el HTML, así que se ve entera sin JavaScript, y de ella sale todo.
 
 - **Las cosas**: `data-forma` dice en qué se convierte la captura: canica, chapa, lata, vinilo, sello, cerillas, dia, foto, vaso o suelto (un recorte sin fondo). Para inventar otra, añádela a `F` en `formas.js`.
-- **Los puñados**: no caben todas a la vez. Al entrar salen las más nuevas, abiertas o no, según `data-alta` (cuándo se publicó), y las más recientes quedan encima. Sin gafas, las de realidad virtual salen las últimas (se nota por el navegador, `conGafas`; siempre están en su cajón). «Otro puñado» abre el fondo del cajón y echa las siguientes hacia atrás; cuando han salido todas, se baraja.
+- **Los puñados**: no caben todas a la vez. Al entrar salen las más nuevas, abiertas o no, según `data-alta` (cuándo se publicó), y las más recientes quedan encima. Sin gafas, las de realidad virtual salen las últimas (se nota por el navegador, `CON_GAFAS` en `index.html`; siempre están en su cajón). «Otro puñado» abre el fondo del cajón y echa las siguientes hacia atrás; cuando han salido todas, se baraja.
 - **El paquete del día**: cada día llega una demo envuelta, la misma para todos (si ya la has abierto, te toca otra). Sin gafas no llega una de realidad virtual, salvo que sea su día. `data-dia` la reserva para una fecha (`12-31`) o un día de la semana (`viernes`).
 - **El móvil inclinado**: las cosas ruedan hacia el lado al que inclinas el móvil, suben solo si bajas la parte de arriba del móvil por debajo de la horizontal (hasta un techo bajo el título) y saltan si lo agitas. En Android va solo. Si el sensor no manda datos y el navegador permite pedir permiso, como en iPhone, sale el botón «Muévelos con el móvil»: solo se puede pedir desde un toque. Con «reducir movimiento» (en Android, «Quitar animaciones») no se mueven solas: sale el botón. Si en un móvil no llegan datos, sale «¿No se mueven al inclinar?», que explica cómo permitir los sensores (Brave los bloquea de serie). Con `?giro` en la dirección se ve en pantalla lo que dice el sensor.
 - **La balda**: lo que has abierto deja el montón y sube a la balda. Al volver de una demo, cae algo nuevo en su hueco y lo demás sigue como estaba.
-- **Compartir**: «Compartir» bajo el título manda la portada, y el de un cacharro levantado, el enlace a esa demo. En el móvil abre el menú del sistema y en el ordenador copia el enlace. Sin scripts de terceros.
+- **Compartir**: «Compartir» bajo el título manda Cacharros; cada cacharro se comparte desde dentro. En el móvil abre el menú del sistema y en el ordenador copia el enlace. Sin scripts de terceros.
 - **Memoria**: `localStorage` guarda lo abierto (`cacharros.abiertos`), el paquete (`cacharros.paquete`) y si hay sonido (`cacharros.mudo`). `sessionStorage` guarda cómo queda el montón al irte y lo que queda por salir (`cacharros.mazo`). No sale del navegador.
 - **Ir directo a un cajón**: con «Elige cajón», o con un enlace como [`?cajon=ajedrez`](https://chuchivic.github.io/cacharros/?cajon=ajedrez), que echa solo las de ese. La clave es el nombre sin tildes y con guiones (`con-la-camara`): si cambias el nombre, cambia el enlace. Un cajón es un `<div class="grupo">` de la lista.
 - **Accesibilidad**: el montón también se recorre con el tabulador, y con «reducir movimiento» las cosas aparecen ya colocadas.
@@ -176,7 +190,7 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
    ```
 
    Si es un objeto y le quitas el fondo, guárdalo con transparencia y pon `data-forma="suelto"`: saldrá tal cual.
-3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo (`data-min` son los minutos que lleva, a ojo, y salen en la etiqueta):
+3. Añade su línea en la lista de `index.html`, dentro de su cajón. Es el único sitio de la portada que hay que tocar, y encima de la lista se explica cada atributo (`data-min` son los minutos que lleva, a ojo). Si empieza con un botón o una explicación, ponle `data-recibe="no"` para que no reciba a quien entra:
 
    ```html
    <li data-min="2" data-para="minuto" data-forma="canica" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
@@ -189,10 +203,10 @@ Un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, se tira, y co
 
 6. Para que se pueda compartir desde dentro, añade antes de `</body>` `<script src="../compartir.js" defer data-en="SELECTOR"></script>`, con el selector del sitio donde acaba la experiencia (la pantalla final o los mandos). El botón se pone ahí dentro, con el nombre del título. Si ahí están los mandos de una experiencia a pantalla completa, añade `data-icono` y apunta a una fila que ya exista: queda un icono de 44 px que no quita alto. Otras opciones (`data-como="despues"`, `data-frase`, `data-nombre`, `data-corto`) están explicadas al principio de [compartir.js](compartir.js). Si tapa algún aviso, súbelo en la demo. La frase que acompaña al enlace va en [frases.js](frases.js), por el nombre de la carpeta. Las de realidad virtual no llevan botón dentro, pero sí frase para la portada.
 
-7. Para que al acabar asome el siguiente, añade detrás `<script src="../siguiente.js" defer></script>`. Sale por abajo un cajón que pregunta «¿Te ha molado?»: «Me ha molado» lleva a una del mismo rollo y «Otra cosa» a una distinta, las dos sin abrir (el rollo se saca de `data-busca`, el cajón, `data-con` y `data-para`, así que ponlos bien). Sale a los dos tercios de lo que dura según `data-min`, entre 45 segundos y dos minutos y medio de uso, y con las manos quietas. Si tiene un final, `data-final="SELECTOR"`; si es una página que se lee, `data-dentro="SELECTOR"`. No tapa los botones; si hay algo más que no deba tapar, ponle `data-aparta`. No hay que dar de alta nada: las cosas salen de la lista de `index.html`. Las de realidad virtual no lo llevan, porque tienen el suyo.
+7. Para que al acabar asome el siguiente, añade detrás `<script src="../siguiente.js" defer></script>`. Sale por abajo un cajón con una cosa sin abrir y su frase: primero una del mismo rollo y, con «Otro», una distinta (el rollo se saca de `data-busca`, el cajón, `data-con` y `data-para`, así que ponlos bien). Al lado, «¿Te ha molado? Pásalo» comparte la experiencia, con lo que ponga `compartir.js`. Sale a los dos tercios de lo que dura según `data-min`, entre 45 segundos y dos minutos y medio de uso, y con las manos quietas. Si tiene un final, `data-final="SELECTOR"`; si es una página que se lee, `data-dentro="SELECTOR"`. No tapa los botones; si hay algo más que no deba tapar, ponle `data-aparta`. No hay que dar de alta nada: las cosas salen de la lista de `index.html`. Las de realidad virtual no lo llevan, porque tienen el suyo.
 8. Si algo se arrastra y ni se mueve solo ni lo dice un texto, ponle [amago.js](amago.js): la propia cosa cede un poco y vuelve, tres veces como mucho, y no se repite en cuanto se usa. Es el mismo de Aprender a mirar. Lo llevan Demolición (la bola), Barrio, Tictac, A deshora (la hora), Cierre TSA007 y Disipador.
 
-9. Si es de realidad virtual, ponla en el cajón «Virtual»: así su etiqueta dice «Experiencia VR» antes de entrar. El resto de pasos, en [virtual/README.md](virtual/README.md).
+9. Si es de realidad virtual, ponla en el cajón «Virtual»: así se avisa de que es una experiencia VR antes de entrar. El resto de pasos, en [virtual/README.md](virtual/README.md).
 
 Cada `push` a `main` se despliega solo en GitHub Pages.
 
@@ -264,7 +278,7 @@ En realidad virtual quedan además rayas finas que parpadean a lo lejos.
 
 ### Diseño
 
-- Recorrido entero: [`prueba-llegada/`](prueba-llegada/) prueba a entrar directamente en un cacharro, sin portada. Según salga, se hace así o con un solo cacharro en la mano al llegar.
+- Recorrido entero, lo que falta: al volver otro día, lo nuevo desde la última visita; una sola línea para añadir un cacharro; el cajón del final en Aprender a mirar.
 - Repaso de diseño de la portada y de las demos. Del plan por bloques queda el ajedrez; el recorrido corto de Blanco está anotado en Aprender a mirar.
 - Catapulta de sábana, sin decidir: una sorpresa cada pocas siestas y compartir el resultado como reto. Quest 2, más adelante (notas en [`catapulta/README.md`](catapulta/README.md)).
 

@@ -40,8 +40,9 @@ const descansa = () => { if (ocupado) return; jugando = false; cajon.classList.r
 const juega = () => { clearTimeout(reloj); jugando = true; }, para = () => { clearTimeout(reloj); reloj = setTimeout(descansa, QUIETO); };
 
 // ── Visitas: GoatCounter no cuenta dentro de un marco, así que se cuenta desde aquí. Solo si la página del cacharro lleva contador: la que promete no enviar nada, no envía nada ──
-// El que recibe cuenta cuando se toca; los demás, al sacarlos
-const cuenta = v => { try { const d = v.document, s = d.querySelector('[data-goatcounter]'); if (!s && !d.querySelector('script[src*="visitas.js"]')) return;
+// El que recibe cuenta cuando se toca; los demás, al sacarlos. Volver atrás no cuenta otra vez
+const contados = new Set;
+const cuenta = v => { try { if (contados.has(aqui)) return; contados.add(aqui); const d = v.document, s = d.querySelector('[data-goatcounter]'); if (!s && !d.querySelector('script[src*="visitas.js"]')) return;
   window.goatcounter?.count?.({ path: JSON.parse(s?.dataset.goatcounterSettings || '{}').path || v.location.pathname, title: d.title }); } catch { /* sin contar */ } };
 
 // ── Meter un cacharro. Va en un marco de la misma web: se cambia sin salir de la página y el anterior se cierra del todo, sonido incluido ──
@@ -51,7 +52,7 @@ const engancha = (f, contar) => { const v = f.contentWindow, d = v.document, den
   if (v.location.href.split(/[?#]/)[0] === base.href) { location.assign(MONTON); return; }   // un enlace de dentro que iba a la portada
   if (de(dentro) && dentro !== aqui) { aqui = dentro; contar = true; acaba(false); apunta(dentro); titula(); }   // o a otro cacharro
   try { const h = new v.CSSStyleSheet; h.replaceSync(TAPA); d.adoptedStyleSheets = [...d.adoptedStyleSheets, h]; } catch { /* se verán, sin más */ }
-  let dedos = 0, contado = false; const o = { capture: true, passive: true }, toca = () => { if (contado) return; contado = true; cuenta(v); };
+  let dedos = 0; const o = { capture: true, passive: true }, toca = () => cuenta(v);
   if (contar) toca();
   v.addEventListener('pointerdown', () => { dedos++; toca(); juega(); }, o);
   for (const t of ['pointerup', 'pointercancel']) v.addEventListener(t, () => { dedos = 0; para(); }, o);
