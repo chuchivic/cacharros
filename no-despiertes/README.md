@@ -12,3 +12,7 @@ Se roban tesoros arrastrándolos hasta el saco sin despertar al monstruo. Solo (
 - **Micrófono**: solo se mide el volumen; no se graba ni se envía. Calibra 2 s el ruido de la sala y no escucha mientras suena el propio juego. Sin permiso se juega solo con el tacto.
 - **Récord**: `localStorage`, `cacharros.monstruo.record`.
 - Vibra solo donde hay `navigator.vibrate` (iPhone no).
+
+## Prueba de estilo
+
+`prueba/` es un ensayo en 3D (three.js de `vendor/`): ojo, pelo por capas y farolillo que sigue al dedo. No está en la lista ni cambia el juego.
