@@ -21,4 +21,5 @@ Sin compilación. La física es Matter.js, el mismo archivo de la portada (`../p
 - **La obra se pinta entera, una sola vez**, en un lienzo aparte (`pintaObra`). Cada pieza recuerda su sitio original (`plugin.de`) y dibuja solo ese trozo: por eso el anuncio o la puerta del castillo se descolocan al caer. Para pintar algo encima de una obra, va en `ENCIMA`.
 - **Las habitaciones no son cuerpos**: van pintadas y cuelgan de su techo. Se rompen en trozos de papel cuando el techo o un tabique se separan más de la cuenta entre sí (`rota`). No se mira la distancia al suelo porque el edificio se asienta un poco al empezar.
 - **Los muebles sí son cuerpos**, pero no cuentan para saber si ha caído. Qué hay en cada planta está en `PISOS`, y cada mueble en `MUEBLE`.
+- **El cable de la bola tira, pero no empuja**: si la bola se acerca al carro, la restricción se suelta (rigidez casi cero) y `cable()` lo dibuja haciendo un seno.
 - Las letras del anuncio necesitan la tipografía: al llegar, se vuelve a pintar.

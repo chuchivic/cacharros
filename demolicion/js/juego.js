@@ -49,6 +49,7 @@ function onResize(w, h) {
 // ---------- mundo ----------
 const engine = Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8, constraintIterations: 4 });
 const world = engine.world;
+const LARGO = 430; // el cable
 let ball, rope, crane = { x: 250, top: 150, jibA: 150, jibB: 720, anchor: { x: 680, y: 165 } };
 let breakables = [], bullets = [], grab = null, piezas = [], caido = -1;
 let cuartos = [], obra = null; // las habitaciones del bloque, que cuelgan de su techo, y la obra pintada
@@ -143,9 +144,9 @@ function rebuild() {
   enteras = (Array.isArray(r) ? r : r.bodies).filter(b => !b.plugin.mueble).map(({ plugin: p }) => ({ x: p.de.x - p.w / 2, y: p.de.y - p.h / 2, w: p.w, h: p.h, mat: p.mat }));
   pinta();
   // grúa y bola
-  ball = Bodies.circle(crane.anchor.x, crane.anchor.y + 430, 46, { density: 0.02 * S.mass, frictionAir: 0.002, friction: 0.2, restitution: 0.05, plugin: { ball: true, mat: 'acero' } });
+  ball = Bodies.circle(crane.anchor.x, crane.anchor.y + LARGO, 46, { density: 0.02 * S.mass, frictionAir: 0.002, friction: 0.2, restitution: 0.05, plugin: { ball: true, mat: 'acero' } });
   ball.sleepThreshold = Infinity;
-  rope = Constraint.create({ pointA: { ...crane.anchor }, bodyB: ball, length: 430, stiffness: 0.95, damping: 0 });
+  rope = Constraint.create({ pointA: { ...crane.anchor }, bodyB: ball, length: LARGO, stiffness: 0.95, damping: 0 });
   Composite.add(world, [ball, rope]);
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == S.scene));
 }
@@ -353,7 +354,7 @@ function dibujaBola(x, y, R, a) {
 function drawBody(b) {
   const pl = b.plugin || {};
   if (pl.ground) return;
-  if (pl.ball) { const a = b === ball ? Math.atan2(b.position.y - crane.anchor.y, b.position.x - crane.anchor.x) - Math.PI / 2 : 0; dibujaBola(wx(b.position.x), wy(b.position.y), b.circleRadius, a); return; }
+  if (pl.ball) { const a = b === ball ? cable().a : 0; dibujaBola(wx(b.position.x), wy(b.position.y), b.circleRadius, a); return; }
   const w = pl.w, h = pl.h;
   ctx.save(); ctx.translate(wx(b.position.x), wy(b.position.y)); ctx.rotate(b.angle); ctx.scale(scale, scale);
   if (pl.mueble) MUEBLE[pl.mueble][2](ctx);
@@ -383,6 +384,13 @@ function drawShadows(bodies) { // sol a la izquierda: la sombra cae hacia la der
   }
   ctx.globalAlpha = 1;
 }
+// la curva del cable: recta si está tenso; si sobra, hace un seno que cae por su peso. a: cómo cuelga la bola
+function cable() {
+  const o = { x: crane.anchor.x, y: crane.anchor.y + 7 }, p = ball.position, d = Math.max(1, Math.hypot(p.x - o.x, p.y - o.y)), sobra = Math.max(0, LARGO - 7 - d);
+  const panza = Math.sqrt(sobra * (d + sobra * 0.5)) * 0.7, ancho = Math.min(70, sobra * 0.3) * Math.max(0, 1 - Math.abs(p.x - o.x) / 240); // el ancho separa las dos ramas
+  const y = (o.y + p.y) / 2 + panza, c1 = { x: o.x + ancho, y }, c2 = { x: p.x - ancho, y };
+  return { o, c1, c2, a: Math.atan2(c2.y - p.y, c2.x - p.x) + Math.PI / 2 };
+}
 function drawCrane() {
   ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); ctx.lineCap = 'round';
   const { x, top, jibA, jibB, anchor } = crane, a = x - 17, b = x + 17, osc = '#a32718';
@@ -396,7 +404,7 @@ function drawCrane() {
   caja(ctx, jibA - 8, top + 4, 50, 46, '#b7ad9b'); caja(ctx, jibA - 8, top + 4, 50, 5, '#d8cfbd'); caja(ctx, jibA + 16, top + 4, 2, 46, 'rgba(50,30,25,.4)'); // contrapeso
   caja(ctx, x - 21, top + 14, 46, 44, '#f5ead2'); caja(ctx, x - 21, top + 52, 46, 6, '#cdbd9d'); forma(ctx, '#2f6473', x - 2, top + 20, x + 25, top + 20, x + 25, top + 44, x - 2, top + 44); forma(ctx, 'rgba(255,255,255,.4)', x + 4, top + 20, x + 11, top + 20, x + 3, top + 44, x - 2, top + 44); // cabina
   caja(ctx, anchor.x - 15, top + 13, 30, 9, TINTA); bola(ctx, anchor.x - 9, top + 12, 4, '#6d7d82'); bola(ctx, anchor.x + 9, top + 12, 4, '#6d7d82');
-  const p = ball.position, q = Math.atan2(p.y - anchor.y, p.x - anchor.x); raya(ctx, TINTA, 3, anchor.x, top + 22, p.x - Math.cos(q) * 62, p.y - Math.sin(q) * 62);
+  const { o, c1, c2, a: q } = cable(), p = ball.position; ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p.x + Math.sin(q) * 62, p.y - Math.cos(q) * 62); ctx.stroke();
   ctx.restore();
 }
 function drawCannon(v) {
@@ -497,6 +505,8 @@ function frame(now) {
     acc += dt * (S.slow ? 0.25 : 1);
     let n = 0;
     while (acc >= STEP && n < 3) {
+      // el cable tira, pero no empuja: si la bola se acerca, se afloja y cuelga
+      rope.stiffness = Vector.magnitude(Vector.sub(ball.position, crane.anchor)) > LARGO ? 0.95 : 1e-6;
       Engine.update(engine, STEP);
       // uniones que se rompen
       for (const c of breakables) {

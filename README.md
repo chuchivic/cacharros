@@ -9,7 +9,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
-| [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
+| [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Sopla el fuego de seis sitios a oscuras, mece el caldero sobre la hoguera y pinta paredes. |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje/realista/) ([código](oleaje/realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
