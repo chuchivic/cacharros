@@ -22,6 +22,10 @@ export class Sonido {
   salta() { this.ruido(700, 1, .5, .2); [0, 2, 4, 7, 9, 12, 14, 16].forEach((s, i) => this.tono(440 * 2 ** (s / 12), .7, .07, i * .2)); }
   aterriza() { this.ruido(240, 1, .12, .6); this.tono(130, .15, .3, 0, 'sine', 70); }
   habla(f, n) { for (let i = 0; i < n; i++) { const t = i * .105; this.tono(f * (1 + Math.random() * .35), .09, .085, t, 'triangle', f * (.85 + Math.random() * .3), false); } }
+  rueda(v) { if (!this.c) return; this.pel ||= this.bucle('lowpass', 210, 2, 0); const n = this.c.currentTime; this.pel.g.gain.setTargetAtTime(Math.min(.5, v * .014), n, .06); this.pel.F.frequency.setTargetAtTime(110 + v * 7, n, .06); }
+  nana() { [7, 4, 7, 4, 9, 7, 5, 2].forEach((s, i) => this.tono(392 * 2 ** (s / 12), 1.1, .09, .2 + i * .34, 'sine')); }
+  miau() { this.tono(520, .22, .12, 0, 'sawtooth', 820, false); this.tono(820, .38, .12, .2, 'sawtooth', 430, false); }
+  petardo() { this.tono(300, .5, .05, 0, 'sine', 1200); this.ruido(140, .8, .8, .9, .5, 'lowpass'); for (let i = 0; i < 9; i++) this.ruido(2500 + Math.random() * 2500, 3, .06, .10, .65 + Math.random() * .8); }
   palomas() { for (let i = 0; i < 16; i++) this.ruido(1300 + Math.random() * 900, 2, .05, .11, i * .045 + Math.random() * .03); }
   campana() { for (const [k, v] of [[1, 1], [2.4, .5], [3.9, .3]]) this.tono(1050 * k, 1.1 / k, .09 * v); }
   fin() { [0, 7, 12, 16, 19, 24].forEach((s, i) => this.tono(220 * 2 ** (s / 12), 2.6, .09, i * .19, 'triangle')); }

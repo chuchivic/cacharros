@@ -3,7 +3,7 @@
 // Hay dos dobleces, uno por río. Cada uno es un arco de largo L que empieza en C[k] y gira T[k] radianes.
 // La misma cuenta está dos veces: aquí, para tocar y chocar, y en GLSL, para pintar.
 import * as THREE from 'three';
-export const C = [150, 280], L = 40, FIN = 440, W = 75, SUELO = 7, MUESTRAS = 40;
+export const C = [150, 280], L = 40, FIN = 460, W = 75, SUELO = 7, MUESTRAS = 40;
 export const T = [0, 0];                                   // los dos ángulos de ahora
 const MIN = .002;
 
@@ -83,7 +83,7 @@ float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 brillo=vec3(0.); float osc=clamp(max(1.15-vC*1.25,uNoche),0.,1.); ${color}`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=brillo; ${brilla}`)
       .replace('#include <aomap_fragment>', `vec3 nn=normalize(vN); float al=nn.y*.5+.5;
- vec3 amb=mix(mix(vec3(.62,.44,.42),vec3(.60,.74,1.02),al),mix(vec3(.10,.10,.2),vec3(.13,.18,.38),al),uNoche)*vC*.78+vec3(.10,.075,.09)*osc;
+ vec3 amb=mix(mix(vec3(.62,.44,.42),vec3(.60,.74,1.02),al),mix(vec3(.10,.10,.2),vec3(.13,.18,.38),al),uNoche)*vC*.78+vec3(.10,.075,.09)*osc+vec3(.05,.06,.12)*uNoche;
  reflectedLight.indirectDiffuse=diffuseColor.rgb*amb;`);
   };
   m.customProgramCacheKey = () => 'doblez' + pre + color + prof; return m;

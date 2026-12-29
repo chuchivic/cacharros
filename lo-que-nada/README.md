@@ -1,38 +1,72 @@
 # Lo que nada debajo
 
-El valle de [Mar de niebla](../mar-de-niebla/), pero algo enorme nada dentro.
+El valle de [Mar de niebla](../mar-de-niebla/), pero algo enorme nada dentro. Dura unos dos minutos y siempre acaba, toques o no.
 
-**Es una prueba, y no está en la portada.** De momento hace siempre lo mismo, en bucle de 66 segundos: pasa por delante sacando el lomo, deja su estela, se hunde, salta detrás del campanario y la ola destapa el valle. Faltan el guion de dos minutos, que esquive el dedo, que se acerque si te estás quieto, el ojo y el sonido.
+**No está en la portada** hasta que se dé el visto bueno.
 
-WebGL2 sin bibliotecas ni archivos de fuera: todo se calcula al abrir.
+WebGL2 sin bibliotecas ni archivos de fuera: todo, también el sonido, se calcula al abrir.
 
 | Archivo | Qué hace |
 |---|---|
-| `js/main.js` | Orden de cada cuadro, cámara, sol, dedo y el guion de la prueba (`postura` y `guion`) |
+| `js/guion.js` | Qué hace el animal en cada momento y cómo responde al dedo. No dibuja: se puede probar sin gráfica |
+| `js/main.js` | Orden de cada cuadro, cámara, sol, dedo y botones |
 | `js/animal.js` | El animal: perfil, mallas, dibujo de la piel y postura |
-| `js/piel.js` | Cómo se pinta el animal |
+| `js/piel.js` | Cómo se pinta el animal, y el ojo |
 | `js/humo.js` | La niebla en 3D alrededor del animal |
-| `js/sombras.js` | Valle, niebla en planta, ola y dibujo de la niebla. Sale de mar-de-niebla |
+| `js/chorro.js` | El resoplido y lo que salta al romper la niebla |
+| `js/sombras.js` | Valle, niebla en planta, estela, ola y dibujo de la niebla. Sale de mar-de-niebla |
+| `js/sonido.js` | El canto, el resoplido, el golpe y la campana |
+| `js/mide.js` | El medidor de `?mide` |
 | `js/mundo.js`, `js/gl.js` | Copiados de mar-de-niebla |
+
+## Las cinco escenas (`ESCENAS`, en `guion.js`)
+
+1. **Bulto.** Va por debajo. Solo se abomba la superficie y queda la estela.
+2. **Aleta.** Se tumba de lado y saca una aleta del pecho, tan alta como el campanario.
+3. **Costado.** Pasa cerca, resopla y tarda en acabarse.
+4. **Ojo.** La niebla sube por la ladera, asoma la cabeza y te mira.
+5. **Salto.** Silencio, se abomba junto al campanario, salta, y la ola destapa el valle.
+
+En las tres primeras nada por un camino marcado, y el cuerpo entero pasa por donde ha pasado la cabeza. Entre escena y escena se muda bajo tierra.
+
+## Cómo te responde
+
+- **Te esquiva**: el dedo aparta la cabeza del camino, y cada vértebra se aparta además por su cuenta.
+- **Se acerca** si llevas dos segundos y medio sin mover el dedo (`cerca`). El ojo sube antes si te estás quieto; si no paras, tarda unos 13 segundos, pero sube.
+- **Se hunde** con los manotazos (`susto`): más de una pantalla y media por segundo, un rato seguido. Vuelve a los cinco segundos. Si por eso no se ha visto una escena, se repite, dos veces como mucho en total.
+- El ojo te mira a ti o, si lo mueves, al dedo.
 
 ## Cómo funciona la niebla
 
 Hay dos a la vez:
 
-1. **En planta**, la de Mar de niebla: 320 × 320 sobre 2 km. El animal la levanta al pasar por debajo y la arrastra, y ahí queda la estela. La ola del final es un anillo que corre hacia fuera y vacía lo que deja detrás.
-2. **En 3D**, una caja de 312 × 138 × 156 m que va con el animal. Es un fluido de verdad: el cuerpo, hecho de 18 cápsulas, empuja la niebla; la presión hace que se aparte y se cierre; los remolinos se refuerzan y lo que sube cae por su peso. Cada capa de altura es una baldosa de una textura, así que basta WebGL2 y no hace falta WebGPU.
+1. **En planta**, la de Mar de niebla: 320 × 320 sobre 2 km. El animal la levanta por delante y detrás deja un surco con un cordón a cada lado (`surco`), que tarda medio minuto en cerrarse. La ola del final es un anillo que vacía lo que deja detrás.
+2. **En 3D**, una caja de 312 × 156 m y hasta 156 de alto que va con el animal. Es un fluido de verdad: el cuerpo, hecho de 20 cápsulas, empuja la niebla; la presión hace que se aparte y se cierre. Cada capa de altura es una baldosa de una textura, así que basta WebGL2.
 
 La caja guarda la misma cuenta que usa la niebla en planta (0 en la superficie, más hacia abajo) y tiende poco a poco a ella. Por eso no se ve la costura.
 
+**Un bulto blanco sobre niebla blanca no se ve**: `PLANO` guarda también hacia dónde cae la superficie, y con eso una ladera queda al sol y la otra en sombra.
+
 ## El animal
 
-- Mide 165 m; el campanario, unos 45. Las proporciones son de yubarta, algo más larga.
-- Son 33 vértebras. Nadando, el cuerpo pasa por donde ha pasado la cabeza (`sigue`). En el aire va casi rígido, con la gravedad de verdad (`vuela`): por eso el salto dura nueve segundos y parece tan grande.
-- La piel junta un dibujo hecho una vez (arañazos, percebes, cicatrices) con ruido en 3D y los pliegues de la garganta, que se borran con la distancia para que no hagan aguas.
-- Da sombra sobre la niebla y sobre sí mismo.
+- Mide 165 m; el campanario, unos 45. Las proporciones son de yubarta, algo más larga, y el ojo es más grande de lo que le toca.
+- En el aire va casi rígido, con la gravedad de verdad (`vuela`): por eso el salto dura nueve segundos y parece tan grande.
 - Bajo la niebla atraviesa el suelo y las casas: no se ve.
+
+## Para que vaya en el móvil
+
+- La niebla en planta y la caja se turnan: un cuadro una y otro la otra (`aLaVez`, solo en la calidad 3, calcula las dos).
+- La caja solo calcula el alto que necesita cada escena, y la presión arranca de la del cuadro anterior.
+- El rayo salta directo a la caja o al techo de la niebla, y a partir de la mitad de los pasos da zancadas más largas.
+- El grano se quita con un pase barato (`LIMPIA`) en vez de con más pasos. El resplandor se calcula a un octavo (`BRILLO`).
+- La calidad baja sola si no llega a 40 fps y nunca sube.
+
+## El sonido
+
+El canto baja de 50 Hz, que un móvil no da. Por eso va apretado hasta que salen armónicos por encima de 200 Hz. Suena antes de que se vea nada, riza la niebla en anillos y, en Android, hace vibrar el teléfono. Lo que se oye depende de lo cerca que esté.
 
 ## Para probar
 
-- Abajo salen los fps, la calidad y el tamaño. `?q=0` a `3` fija la calidad y `?t=28` empieza en ese segundo.
-- Con `?para`, `nada.foto([31, 34], 28)` calcula desde el segundo 28 y devuelve una imagen de cada instante. `nada.ver(33, [60, 120, 30], [-20, 125, -80])` enseña el animal sin niebla, desde un punto y mirando a otro.
+- **`?mide`** recorre los seis momentos más caros y da los fps y lo que tarda cada cuadro en ese aparato. Dura menos de un minuto en un móvil normal.
+- `?fps` los enseña mientras se usa. `?q=0` a `3` fija la calidad y `?escena=4&t=5` empieza en esa escena (0 a 4) y ese segundo.
+- Con `?para`, `nada.foto(4, [11, 14], 5)` calcula la escena 4 desde el segundo 5 y devuelve una imagen de cada instante. `nada.ver(1, 12, [34, 124, 326], [-20, 45, 70])` enseña el animal sin niebla, desde un punto y mirando a otro.

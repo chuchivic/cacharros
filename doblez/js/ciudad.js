@@ -9,6 +9,8 @@ export const ALTO = 31, SALTO = 6.5;
 export const TORRES = {
   ada: { x: -13.5, s: 121.5, color: '#e8553a', c2: '#fff1d6' }, bruno: { x: -13.5, s: 218.5, color: '#2f6fb5', c2: '#fdf3dc' },
   abuela: { x: -13.5, s: 381.5, color: '#e9a92c', c2: '#fff6e2' }, pasarela: { x: 13.5, s: 381.5, color: '#e9a92c', c2: '#fff6e2' }, vecina: { x: 13.5, s: 60, color: '#2f9a6b', c2: '#fdf3dc' },
+  // la calle de los tejados, por donde se escapa el gato
+  rosa: { x: 53.5, s: 121.5, color: '#d8607e', c2: '#fff1e4' }, morada: { x: 53.5, s: 218.5, color: '#7d5ba6', c2: '#fbf0e6' }, turquesa: { x: 53.5, s: 381.5, color: '#2b9aa0', c2: '#fdf3dc' },
 };
 const XB = [[-66, -41], [-31, -8], [8, 31], [41, 66]], SB = [[4, 31.75], [40.75, 68.5], [77.5, 105.25], [114.25, 142], [198, 230.5], [239.5, 272], [328, 358], [367, 397], [406, 436]];
 export const CALLES = [-36, 0, 36];
@@ -104,12 +106,12 @@ const arco = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * 
 export function ciudad(limita) {
   const o = new Obra(), techos = [], farolas = [], torres = Object.values(TORRES);
   const toca = (x0, x1, s0, s1) => torres.some(t => x0 < t.x + 5.6 && x1 > t.x - 5.6 && s0 < t.s + 5.6 && s1 > t.s - 5.6);
-  const ESPECIAL = { '0,1': 'parque', '3,2': 'plaza', '0,3': 'campo', '3,0': 'campo', '3,4': 'parque', '2,4': 'plaza', '0,5': 'campo', '3,6': 'campo', '1,6': 'plaza', '0,7': 'parque', '2,8': 'parque', '3,8': 'plaza' };
+  const ESPECIAL = { '0,1': 'parque', '3,2': 'plaza', '0,3': 'campo', '3,0': 'campo', '2,5': 'parque', '2,4': 'plaza', '0,5': 'campo', '1,6': 'plaza', '0,7': 'parque', '2,8': 'parque', '3,8': 'plaza' };
   XB.forEach(([x0, x1], i) => SB.forEach(([s0, s1], j) => {
     o.caja(x0, x1, 0, .3, s0, s1, '#d8c7a8', { tapa: '#dccbad', tt: ACERA }); const e = ESPECIAL[i + ',' + j], b = 2.1;
     if (e) { const t = parque(o, x0 + b, x1 - b, s0 + b, s1 - b, e); if (t) techos.push(t); }
     else { const X0 = x0 + b, X1 = x1 - b, S0 = s0 + b, S1 = s1 - b, n = S1 - S0 > 25 ? 3 : S1 - S0 > 21 ? 3 : 2, cortes = [S0]; for (let q = 1; q < n; q++) cortes.push(S0 + (S1 - S0) * q / n + entre(-1, 1)); cortes.push(S1); const fondo = (X1 - X0) * .4;
-      for (const lado of [0, 1]) for (let q = 0; q < n; q++) { const a = lado ? X1 - fondo : X0, c = a + fondo, d = cortes[q], g = cortes[q + 1]; if (toca(a, c, d, g)) continue; let f = 3 + (az() * 3.4 | 0); const cand = { x0: a, x1: c, s0: d, s1: g }; while (f > 1 && limita({ ...cand, h: f * 2.4 + 4.6 })) f--; casa(o, techos, a, c, d, g, f, lado ? 1 : -1); }
+      for (const lado of [0, 1]) for (let q = 0; q < n; q++) { const a = lado ? X1 - fondo : X0, c = a + fondo, d = cortes[q], g = cortes[q + 1]; if (toca(a, c, d, g)) continue; let f = 3 + (az() * 3.4 | 0); const cand = { x0: a, x1: c, s0: d, s1: g }; while (f && limita({ ...cand, h: f * 2.4 + 4.6 })) f--; if (!f) { o.plano(a, c, .36, d, g, '#7fa24c', HIERBA); if (!limita({ ...cand, h: 5 })) for (let q = 0; q < 3; q++) arbol(o, entre(a + 1, c - 1), .36, entre(d + 1, g - 1), .7); else for (let q = 0; q < 4; q++) o.bola(entre(a + 1, c - 1), .7, entre(d + 1, g - 1), .7, uno(VERDES), HOJA); continue; } casa(o, techos, a, c, d, g, f, lado ? 1 : -1); }
       for (let q = 0; q < 3; q++) { const a = (X0 + X1) / 2, c = S0 + (S1 - S0) * (q + .5) / 3; if (!toca(a - 1.5, a + 1.5, c - 1.5, c + 1.5)) az() < .3 ? cipres(o, a, .3, c, 1.1) : arbol(o, a, .3, c, 1); } o.plano(X0 + fondo, X1 - fondo, .34, S0, S1, '#8aa158', HIERBA); }
     // árboles y farolas en las aceras
     for (const x of [x0 + .8, x1 - .8]) for (let s = s0 + 3; s < s1 - 1; s += 7) { if (Math.abs(x) < 9 && torres.some(t => Math.sign(t.x) == Math.sign(x) && Math.abs(t.s - s) < 6)) continue; if ((s - s0 | 0) % 2) farola(o, farolas, x, .3, s); else arbol(o, x, .3, s, .62); }
@@ -117,11 +119,13 @@ export function ciudad(limita) {
   torres.forEach(t => torre(o, techos, t));
   // la pasarela entre las dos torres de la abuela
   { const a = TORRES.abuela, y = ALTO; o.caja(-9, 9, y - .7, y - .05, a.s - 1.5, a.s + 1.5, '#fff1d6', { tapa: '#d9402e', abajo: true }); for (const q of [-1.45, 1.45]) { o.caja(-9, 9, y + .75, y + .9, a.s + q - .07, a.s + q + .07, '#fff6e2'); for (let x = -8; x < 9; x += 2) o.caja(x - .05, x + .05, y, y + .8, a.s + q - .05, a.s + q + .05, '#fff6e2'); } }
+  // el mirador de la punta: césped y bancos, todo bajo, para que las dos puntas puedan juntarse
+  for (const [a, b] of [[-66, -9], [9, 66]]) { o.caja(a, b, 0, .3, 440, 457, '#d8c7a8', { tapa: '#dccbad', tt: ACERA }); o.plano(a + 2, b - 2, .34, 442, 455, '#7fa24c', HIERBA); for (let x = a + 5; x < b - 3; x += 7) { o.bola(x, .8, 446, .8, uno(VERDES), HOJA); o.caja(x + 2, x + 5, .3, .8, 450, 451, '#a9764c'); } }
   // paseo del borde, marcas de la calzada y pasos de cebra
   const PASO = 9, largos = []; for (let s = 0; s < FIN - 1; s += PASO) largos.push(s);
-  for (const s of largos) { if (C.some(c => s > c - 9 && s < c + L + 1)) continue; for (const x of [-36, 36]) o.plano(x - .1, x + .1, .07, s + 2, s + 5, '#f2e6c8'); for (const x of [-3.9, 3.9]) o.plano(x - .1, x + .1, .07, s + 2, s + 5, '#f2e6c8'); for (const x of [-68, 68]) if (!((s / 9 | 0) % 2)) arbol(o, x * 1.02, .05, s + 4, .85); }
+  for (const s of largos) { if (C.some(c => s > c - 9 && s < c + L + 1)) continue; for (const x of [-36, 36]) o.plano(x - .1, x + .1, .07, s + 2, s + 5, '#f2e6c8'); for (const x of [-3.9, 3.9]) o.plano(x - .1, x + .1, .07, s + 2, s + 5, '#f2e6c8'); for (const x of [-68, 68]) if (!((s / 9 | 0) % 2) && s > 12 && s < FIN - 20) arbol(o, x * 1.02, .05, s + 4, .85); }
   const vias = l => { for (const x of [-2.3, -1.1, 1.1, 2.3]) o.tira(x - .07, x + .07, .02, .1, l, '#8d8a86'); };
-  vias([0, 50, 100, 150]); for (const c of C) vias(arco(c, c + L, 26)); vias([190, 235, 280]); vias([320, 360, 400, 440]);
+  vias([0, 50, 100, 150]); for (const c of C) vias(arco(c, c + L, 26)); vias([190, 235, 280]); vias([320, 365, 410, FIN]);
   SB.forEach(([s0, s1]) => { for (const s of [s0 - 1.6, s1 + 1.6]) { if (s < 2 || s > FIN - 2 || C.some(c => s > c - 9 && s < c + L + 9)) continue; for (const c of CALLES) { const w = c ? 4.6 : 7.4; for (let x = c - w; x < c + w; x += 1.25) if (c || Math.abs(Math.abs(x + .3) - 1.7) > 1) o.plano(x, x + .65, .075, s - .9, s + .9, '#f4ecd8'); } } });
   // muelles, puentes y barandillas de los ríos
   for (const c of C) { const o0 = c + 5, o1 = c + L - 5, l = arco(o0 - 1, o1 + 1, 24);
@@ -209,7 +213,7 @@ export function resplandor(l) {
 const NX = 50, NS = 170, mapa = new Float32Array(NX * NS); let PUNTAS = [];
 export function preparaChoques(techos) {
   mapa.fill(.5); PUNTAS = []; for (const t of techos) { for (let i = Math.floor((t.x0 + W) / 3); i <= (t.x1 + W) / 3; i++) for (let j = Math.floor(t.s0 / 3); j <= t.s1 / 3; j++) { const k = i * NS + j; mapa[k] = Math.max(mapa[k], t.h); } for (const x of [t.x0 + .5, (t.x0 + t.x1) / 2, t.x1 - .5]) for (const s of [t.s0, (t.s0 + t.s1) / 2, t.s1]) PUNTAS.push(x, t.h, s); }
-  for (let s = 0; s <= FIN; s += 10) if (!C.some(c => s > c - 6 && s < c + L + 6)) for (const x of [-60, -20, 20, 60]) PUNTAS.push(x, 0, s);
+  for (let s = 10; s < FIN - 5; s += 10) if (!C.some(c => s > c - 6 && s < c + L + 6)) for (const x of [-60, -20, 20, 60]) PUNTAS.push(x, 0, s);
 }
 export function choca(t, puntas = PUNTAS) {
   const r = tramos(t); for (let i = 0; i < puntas.length; i += 3) { const x = puntas[i], h = puntas[i + 1], s = puntas[i + 2], k = s < C[0] ? 0 : s < C[1] ? 1 : 2, p = dobla(s, h, t);
