@@ -22,6 +22,7 @@ const FORMAS = {
   bocadillo: () => { const l = [pieza(caja(0.110, 0.088, 0.024), 0x18b4dc), pieza(caja(0.142, 0.056, 0.024), 0x18b4dc), pieza(tubo(0, 0.017, 0.042, 4), 0x18b4dc, [0.046, -0.054, 0], [Math.PI, 0, 0.45])], b = (x, y, h, giro = 0) => l.push(pieza(caja(0.009, h, 0.008), 0xfff6e6, [x, y, 0.015], [0, 0, giro])); for (const x of [-1, 1]) for (const y of [-1, 1]) l.push(pieza(tubo(0.016, 0.016, 0.024, 20), 0x18b4dc, [x * 0.055, y * 0.028, 0], [Math.PI / 2, 0, 0])); l.push(pieza(new THREE.TorusGeometry(0.0155, 0.0045, 10, 28), 0xfff6e6, [-0.027, -0.008, 0.014])); b(0.010, 0.002, 0.052); b(0.024, 0, 0.026, -0.85); b(0.026, -0.015, 0.024, 0.65); return l; }, // un mensaje que dice «ok»
   vinilo: () => [pieza(tubo(0.075, 0.075, 0.006, 48), 0x222226, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.052, 0.0015, 6, 48), 0x55555c, [0, 0, 0.004]), pieza(tubo(0.028, 0.028, 0.008, 32), 0xf2502e, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(caja(0.014, 0.014, 0.011), 0xfff6e6, [0.012, 0.008, 0])],
   canica: () => { const l = [pieza(new THREE.SphereGeometry(0.056, 32, 24), 0x2f7f8f)]; for (const [c, g] of [[0xf0b428, 0], [0xe8772a, 1], [0xfff6e6, 2]]) for (let i = 0; i < 25; i++) { const f = i / 24 - 0.5, a = g * Math.PI * 2 / 3 + f * 3.4, y = f * 1.9, k = Math.cos(y) * 0.050; l.push(pieza(new THREE.SphereGeometry(0.0105 * (1.15 - Math.abs(f)), 8, 6), c, [Math.sin(a) * k, Math.sin(y) * 0.050, Math.cos(a) * k])); } return l; },
+  oleo: () => { const l = [pieza(tubo(0.024, 0.024, 0.085, 28), 0xd3d6da, [0, 0.012, 0]), pieza(tubo(0.0245, 0.0245, 0.03, 28), 0x1c4fa3, [0, 0.022, 0]), pieza(tubo(0.024, 0.009, 0.012, 28), 0xb8bcc2, [0, -0.036, 0]), pieza(tubo(0.009, 0.009, 0.014, 20), 0xb8bcc2, [0, -0.048, 0]), pieza(caja(0.066, 0.012, 0.006), 0xb8bcc2, [0, 0.074, 0]), pieza(tubo(0.026, 0.024, 0.018, 28).scale(1.18, 1, 0.55), 0xd3d6da, [0, 0.062, 0])]; for (let i = 0; i < 9; i++) l.push(pieza(new THREE.SphereGeometry(0.0085, 12, 8), 0x1c4fa3, [Math.sin(i * 0.9) * 0.005, -0.058 - i * 0.0028, Math.cos(i * 0.9) * 0.005])); return l; }, // un tubo de ultramar que asoma
 };
 const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
 export const DEMOS = {
@@ -33,6 +34,7 @@ export const DEMOS = {
   enviado: { nombre: 'Enviado', forma: 'bocadillo' },
   parquesol: { nombre: 'Parquesol', forma: 'reloj', tranquila: true, tambien: ['barrio.json', 'relieve.bin', 'lejos.bin', 'suelo.png', 'luz.png', 'noche.png', 'tinte.jpg', 'lejos.jpg', 'choque.png'].map((x) => 'datos/' + x) },
   faro: { nombre: 'Faro', forma: 'quinque', tranquila: true, tambien: ['datos/luz.bin'] },
+  remolino: { nombre: 'Remolino', forma: 'oleo', tranquila: true, three: '../vendor/three-0.180.0/three.module.min.js', tambien: ['js/obrero.js'] },
   canica: { nombre: 'Canica', forma: 'canica' },
   surco: { nombre: 'Surco', forma: 'vinilo', tambien: ['js/obrero.js', 'js/plato.js'] },
 };
@@ -117,7 +119,7 @@ export class Siguiente {
   }
   /** Va trayendo la siguiente mientras se elige: su página, sus módulos y sus datos. Si falla, ya se traerá al llegar. */
   async #descarga(id) {
-    const d = DEMOS[id]; if (d.traida) return; d.traida = true; const casa = new URL(`${id}/`, base), hechos = new Set(), trae = async (u) => { if (hechos.has(u)) return; hechos.add(u); try { const r = await fetch(u, { priority: 'low' }); if (!r.ok) return; if (!u.endsWith('.js')) { await r.arrayBuffer(); return; } const t = await r.text(); if (u.includes('/vendor/three/three.module')) { await trae(new URL('three.core.js', u).href); return; } const de = []; for (const m of t.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)) if (m[1] === 'three') de.push(new URL('vendor/three/three.module.js', casa).href); else if (m[1].startsWith('.')) de.push(new URL(m[1], u).href); await Promise.all(de.map(trae)); } catch { /* sin red: al llegar se verá */ } };
+    const d = DEMOS[id]; if (d.traida) return; d.traida = true; const casa = new URL(`${id}/`, base), hechos = new Set(), trae = async (u) => { if (hechos.has(u)) return; hechos.add(u); try { const r = await fetch(u, { priority: 'low' }); if (!r.ok) return; if (!u.endsWith('.js')) { await r.arrayBuffer(); return; } const t = await r.text(); if (u.includes('/vendor/three/three.module')) { await trae(new URL('three.core.js', u).href); return; } const de = []; for (const m of t.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)) if (m[1] === 'three') de.push(new URL(d.three ?? 'vendor/three/three.module.js', casa).href); else if (m[1].startsWith('.')) de.push(new URL(m[1], u).href); await Promise.all(de.map(trae)); } catch { /* sin red: al llegar se verá */ } };
     await Promise.all([casa.href, new URL('js/main.js', casa).href, new URL('estilo.css', casa).href, ...(d.tambien ?? []).map((x) => new URL(x, casa).href)].map(trae));
   }
 }

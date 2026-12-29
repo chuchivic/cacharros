@@ -1,6 +1,6 @@
-# Remolino (prueba)
+# Remolino
 
-Remover óleo con una espátula sobre una losa de mármol, en realidad virtual. Es una prueba para decidir si va fluida y si da gusto: no está en la portada ni en el paso de una experiencia a otra.
+Remover óleo con una espátula sobre una losa de mármol, en realidad virtual, y colgar lo que salga en la pared. No hay objetivos ni prisa: es de las tranquilas.
 
 **Pruébala:** https://chuchivic.github.io/cacharros/remolino/
 
@@ -11,11 +11,12 @@ Remover óleo con una espátula sobre una losa de mármol, en realidad virtual. 
 - **Echar más**: coge un tubo con el gatillo (o pellizcando) y aprieta sobre la losa.
 - **Limpiar**: la espátula en el trapo un momento, y queda limpia; si insistes (segundo y medio), se limpia la losa. En pantalla, un toque para cada cosa.
 - **Levantar la losa**: se coge por el borde con el gatillo, con el agarre o pellizcando, con una mano o con las dos. Al inclinarla, la lámpara no se mueve y el brillo corre por el relieve. Si se suelta baja, vuelve a la mesa como estaba.
-- **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus tres chorros. En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Tus cuadros» se descargan o se quitan.
+- **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus tres chorros. En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Cuadros» se descargan o se quitan.
 - **A o X** coloca la mesa delante.
+- **B o Y mantenido** (sin mandos, un dedo en la otra muñeca) saca las otras experiencias: [virtual/README.md](../virtual/README.md). Mientras se elige, las manos no pintan ni cogen nada.
 - **Sin gafas**, lo mismo con el dedo o el ratón.
 
-La tarjeta de la mesa enseña los fps, lo que tarda la pintura (media, en su hilo) y el peor fotograma del último segundo. Si va justa: `?sombra=0` quita la sombra que se echa la pintura y `?escala=0.8` baja la resolución.
+Con `?fps`, la tarjeta de la mesa enseña los fps, lo que tarda la pintura (media, en su hilo) y el peor fotograma del último segundo. Si va justa: `?sombra=0` quita la sombra que se echa la pintura y `?escala=0.8` baja la resolución.
 
 ## Archivos
 
@@ -32,6 +33,6 @@ La tarjeta de la mesa enseña los fps, lo que tarda la pintura (media, en su hil
 - La losa tiene dos partes: `losa.grupo` es la mesa y no se mueve; `losa.cuerpo` es lo que se levanta. Mientras está en el aire, `losa.fuera` hace que nada pueda pintarla.
 - En la mesa, con una sola mano la losa no se despega hasta que la subes 3 cm, para no levantarla sin querer. Si se pierde de vista la mano más de un segundo, vuelve a la mesa.
 - El cuadro colgado es una foto de la losa vista desde arriba, no la pintura: ya no se puede seguir removiendo. Se guarda en JPEG de 1024 × 768.
-- En la pared caben seis. El séptimo ocupa el sitio del más antiguo, que sigue en «Tus cuadros».
+- En la pared caben seis. El séptimo ocupa el sitio del más antiguo, que sigue en «Cuadros».
 
 Pruebas: `node --test remolino/pruebas/pasta.test.mjs`

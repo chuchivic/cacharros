@@ -3,7 +3,7 @@ import { memoria } from './cuadros.js';
 const $ = (s) => document.querySelector(s), nuevo = (t, o) => Object.assign(document.createElement(t), o);
 export class Cajon {
   constructor({ cuelga, quita }) { this.quita = quita; this.urls = []; this.d = $('#cajon'); $('#colgar').addEventListener('click', cuelga); $('#ver').addEventListener('click', () => this.abre()); this.d.addEventListener('close', () => this.vacia()); this.d.addEventListener('click', (e) => { if (e.target === this.d) this.d.close(); }); }
-  async cuenta() { try { const n = (await memoria.todos()).length; $('#ver').hidden = !n; $('#ver').textContent = `Tus cuadros (${n})`; return n; } catch { return 0; } }
+  async cuenta() { try { const n = (await memoria.todos()).length; $('#ver').hidden = !n; $('#ver').textContent = `Cuadros (${n})`; return n; } catch { return 0; } }
   vacia() { this.urls.forEach(URL.revokeObjectURL); this.urls = []; this.d.querySelector('ul').replaceChildren(); }
   async abre() {
     this.vacia(); const L = (await memoria.todos()).sort((a, b) => b.id - a.id); for (const c of L) {

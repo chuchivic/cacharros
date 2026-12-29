@@ -54,6 +54,7 @@ window.FRASES = {
   susto: 'Parte médico: se ha enamorado. Por dentro hay un jaleo tremendo.',
   enviado: 'Soy un «ok» y me acaban de mandar. Si me dejan en visto, ven a buscarme.',
   canica: 'Voy dentro de una canica y el gato me ha visto. Si no vuelvo, mirad debajo del sofá.',
+  remolino: 'He colgado un cuadro mío en la pared. No sé lo que es, pero el azul me ha quedado precioso.',
   parquesol: 'Me he vuelto gigante en un barrio de verdad. Voy con cuidado de no pisar la panadería.',
   faro: 'Aviso a navegantes: temporal toda la noche. No vendrá nadie, y se está de maravilla.',
   surco: 'Cara A. Siéntate en la aguja y no toques nada.',
