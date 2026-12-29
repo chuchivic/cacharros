@@ -1,5 +1,5 @@
 // La portada: un cajón lleno de cosas con peso. Cada cosa es una demo de la lista de index.html.
-(() => {
+(async () => {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const M = window.Matter;
@@ -10,6 +10,7 @@ const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = 
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
   forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', gafas: c.nombre === 'Virtual', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
+const E = await import('../elige.js?v=2'), L = E.lista(document, new URL('./', location));   // lo que comparten el montón, la llegada y el cajón del final
 // Las de realidad virtual solo salen al entrar si se entra con unas gafas
 const conGafas = window.CON_GAFAS;
 const nuevas = () => { const l = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)); return (conGafas ? l : [...l.filter(d => !d.gafas), ...l.filter(d => d.gafas)]).map(d => d.id); };
@@ -22,14 +23,8 @@ const guarda = (k, v, donde = 'localStorage') => { try { window[donde].setItem('
 const leeAbiertos = () => new Set([].concat(lee('abiertos', [])).filter(de));
 let abiertos = leeAbiertos();
 
-// ── El paquete del día ──
-// Es el mismo para todos, salvo que ya lo hayas abierto: entonces te toca el siguiente. data-dia le reserva una fecha (12-31) o un día de la semana (viernes).
-const hoy = () => { const f = new Date(), p = n => String(n).padStart(2, '0'); return { clave: `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}`, fecha: `${p(f.getMonth() + 1)}-${p(f.getDate())}`, semana: llano(f.toLocaleDateString('es', { weekday: 'long' })), etiqueta: f.toLocaleDateString('es', { day: 'numeric', month: 'short' }), n: Math.round(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5) }; };
-const paqueteDeHoy = () => { const h = hoy(), p = lee('paquete', null); if (p?.dia === h.clave && de(p.id)) return p;
-  const todas = demos.filter(d => !d.con.includes('camara')), l = todas.filter(d => conGafas || !d.gafas), vale = d => !abiertos.has(d.id);   // sin gafas, una virtual solo llega si es su día
-  const d = todas.find(d => d.dia.includes(h.fecha) && vale(d)) || todas.find(d => d.dia.includes(h.semana) && vale(d))
-    || l.map((_, k) => l[(h.n * 17 + k * 7) % l.length]).find(vale) || l[h.n * 17 % l.length];   // 17 y 7: saltos para que no salgan en el orden de la lista
-  const nuevo = { dia: h.clave, id: d.id, abierto: false }; guarda('paquete', nuevo); return nuevo; };
+let mios = E.mios().filter(de);   // tu balda
+const { hoy } = E, paqueteDeHoy = () => E.paquete(L, conGafas);
 let paquete = paqueteDeHoy();
 
 // ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta), y sin gafas las virtuales las últimas; cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
@@ -37,7 +32,7 @@ const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() *
 const guardado = lee('mazo', null, 'sessionStorage');
 let estreno = !guardado, mazo = guardado?.filter?.(de) ?? nuevas();   // dura lo que la visita
 // Al entrar salen las últimas, abiertas o no
-const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
+const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || mios.includes(id) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
     if (!mazo.length || vuelta) mazo = baraja(demos.map(d => d.id));
     while (mazo.length && sale.length < n) { const id = mazo.shift(); if (!no(id)) sale.push(id); } }
@@ -197,7 +192,7 @@ async function coge(k) { if (cogida) return; cogida = k; const d = k.d, sorpresa
     if (!quieto.matches) { cosa.style.visibility = 'hidden'; await espera(850); if (cogida !== k) return; suena('rasga', 1); cosa.style.visibility = '';
       cosa.animate([{ transform: 'scale(.7) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(3deg)', offset: .6 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
       await Promise.all(papeles.map((p, n) => p.animate([{}, { transform: `translate(${n ? 14 : -14}%,-3%) rotate(${n ? 7 : -7}deg)`, offset: .3 }, { transform: `translate(${n ? 95 : -95}%,70vh) rotate(${n ? 65 : -65}deg)` }], { duration: 900, easing: 'ease-in', fill: 'forwards' }).finished)); }
-    papeles.forEach(p => p.remove()); if (cogida !== k) return; palma.classList.remove('envuelto'); paquete.abierto = true; guarda('paquete', paquete); cuenta(); }
+    papeles.forEach(p => p.remove()); if (cogida !== k) return; palma.classList.remove('envuelto'); E.desenvuelto(paquete); cuenta(); }
   await espera(quieto.matches ? 900 : sorpresa ? 1500 : 1000); if (cogida !== k) return;   // lo justo para leer la frase
   palma.classList.add('entra'); abre(d); if (!quieto.matches) await espera(260); if (cogida === k) location.assign(d.url);
 }
@@ -213,18 +208,17 @@ async function comparte(boton, datos) {
   try { await navigator.clipboard.writeText(`${datos.text}\n${datos.url}`); boton.textContent = 'Copiado'; boton.vuelta = setTimeout(repone, 2500, boton); } catch { prompt('Copia el enlace:', datos.url); } }
 $('#compartir').addEventListener('click', e => comparte(e.currentTarget, { title: 'Cacharros', text: window.FRASES?.cacharros || 'Un cajón lleno de cacharros para tocar.', url: new URL('./', location).href }));
 
-// ── La balda: lo que ya has abierto ──
+// ── Tu balda: lo que te has quedado con «Quédatelo» ──
 const balda = $('.balda'), aviso = $('.aviso');
-const cuenta = () => { const n = abiertos.size; escena.classList.toggle('conBalda', n > 0);
-  const d = !cajon && n && n < demos.length && ofrece(); if (d) { const a = document.createElement('a'); a.href = d.url; a.textContent = d.frase; aviso.replaceChildren(a); return; }
+const cuenta = () => { const n = abiertos.size; escena.classList.toggle('conBalda', mios.length > 0);
+  const d = !cajon && n && n < demos.length && ofrece(); if (d) { const a = document.createElement('a'); a.href = d.url; a.textContent = d.frase; aviso.replaceChildren(...novedades.has(d.id) ? ['Nuevo: '] : [], a); return; }
   aviso.textContent = cajon ? `${cajon.nombre}. ${cajon.frase}` : n ? 'Los has abierto todos.' : 'Mete la mano y coge uno.'; };
-// Arriba espera el siguiente, dicho con su frase: del mismo rollo que lo último que has abierto
-let elegir = null, ofrecido = null;
-const ofrece = () => { if (!elegir) return null; if (!ofrecido || abiertos.has(ofrecido.id)) ofrecido = elegir([...abiertos].pop()); return ofrecido; };
-import(new URL('elige.js', location.href.split(/[?#]/)[0])).then(m => { const l = m.lista(document, new URL('./', location)); elegir = id => m.siguientes(l, id)[0]; cuenta(); }).catch(() => {});
-const ponBalda = async nueva => { cuenta(); const l = [...abiertos].reverse(), ya = new Map($$('a', balda).map(a => [a.dataset.id, a]));
-  balda.replaceChildren(...l.map(id => { if (ya.has(id)) return ya.get(id); const d = de(id), a = document.createElement('a'); a.href = d.url; a.dataset.id = id; a.title = d.nombre; a.setAttribute('aria-label', d.nombre + ', ya abierto');
-    foto(id).then(i => { if (!i) return; const alto = balda.clientHeight - 6, [w, h] = Formas.mide(d.forma, 100, i), q = Math.min(alto / h, alto * 1.25 / w), v = Formas.pinta(d.forma, i, w * q, h * q, 2), b = Formas.brillo(d.forma, w * q, 2); if (b) conBrillo(v, b); v.style.width = w * q + 2 + 'px'; a.append(v); if (nueva && id === l[0] && !quieto.matches) v.animate([{ transform: 'translateY(-90px) rotate(-14deg)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .5, easing: 'ease-out' }, { transform: 'translateY(-10px) rotate(3deg)', offset: .72, easing: 'ease-in' }, { transform: 'none' }], { duration: 700, easing: 'ease-in' }); }); return a; })); balda.scrollLeft = 0; };
+// Arriba espera el siguiente, dicho con su frase: lo nuevo desde tu última visita o, si no hay, uno del mismo rollo que lo último que has abierto
+let ofrecido = null; const novedades = new Set(E.nuevos(L.filter(d => conGafas || !d.gafas)).map(d => d.id));
+const ofrece = () => { if (!ofrecido || abiertos.has(ofrecido.id)) { const n = [...novedades].find(id => !abiertos.has(id)); ofrecido = n ? de(n) : E.siguientes(L, [...abiertos].pop())[0]; } return ofrecido; };
+const ponBalda = async () => { mios = E.mios().filter(de); cuenta(); const nueva = lee('recienmio', null, 'sessionStorage'), l = [...mios].reverse(), ya = new Map($$('a', balda).map(a => [a.dataset.id, a]));
+  balda.replaceChildren(...l.map(id => { if (ya.has(id)) return ya.get(id); const d = de(id), a = document.createElement('a'); a.href = d.url; a.dataset.id = id; a.title = d.nombre; a.setAttribute('aria-label', d.nombre + ', en tu balda');
+    foto(id).then(i => { if (!i) return; const alto = balda.clientHeight - 6, [w, h] = Formas.mide(d.forma, 100, i), q = Math.min(alto / h, alto * 1.25 / w), v = Formas.pinta(d.forma, i, w * q, h * q, 2), b = Formas.brillo(d.forma, w * q, 2); if (b) conBrillo(v, b); v.style.width = w * q + 2 + 'px'; a.append(v); if (nueva === id && !quieto.matches) v.animate([{ transform: 'translateY(-90px) rotate(-14deg)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .5, easing: 'ease-out' }, { transform: 'translateY(-10px) rotate(3deg)', offset: .72, easing: 'ease-in' }, { transform: 'none' }], { duration: 700, easing: 'ease-in' }); }); return a; })); balda.scrollLeft = 0; guarda('recienmio', null, 'sessionStorage'); };
 
 // ── Sonido: golpecitos según el material, solo cuando tocas tú ──
 let audio = null, mudo = lee('mudo', false), ultimo = 0; const boton = $('#sonido');
@@ -272,8 +266,8 @@ document.addEventListener('click', apunta); document.addEventListener('auxclick'
 const ultima = demos.reduce((u, d) => d.alta > u ? d.alta : u, '');
 const recuerda = () => { guarda('monton', !entero ? null : { ultima, W, H, cajon: cajon?.clave, dia: paquete.dia, donde: Object.fromEntries(cosas.concat(cogida || []).map(k => [k.envuelto ? 'paquete' : k.d.id, k === cogida ? [W / 2, -s, 0] : [k.cuerpo.position.x, k.cuerpo.position.y, k.cuerpo.angle].map(v => +v.toFixed(2))])) }, 'sessionStorage'); };
 addEventListener('pagehide', recuerda);
-// Lo recién abierto sube a la balda, y en su hueco cae algo nuevo
-const alVolver = async () => { const id = lee('recien', null, 'sessionStorage'); abiertos = leeAbiertos(); marca(); ponBalda(id && abiertos.has(id)); if (!id) return; guarda('recien', null, 'sessionStorage'); if (cajon) return;
+// Lo recién abierto deja el montón, y en su hueco cae algo nuevo
+const alVolver = async () => { const id = lee('recien', null, 'sessionStorage'); abiertos = leeAbiertos(); marca(); ponBalda(); if (!id) return; guarda('recien', null, 'sessionStorage'); if (cajon) return;
   const g = generacion, vieja = cosas.find(k => k.d.id === id && !k.envuelto); if (vieja) { M.Composite.remove(motor.world, vieja.cuerpo); cosas = cosas.filter(k => k !== vieja); despierta(); }
   const [nueva] = roba(1, cosas.map(k => k.d.id)); if (!nueva) return; const i = await foto(nueva); await espera(700); if (g !== generacion) return; const k = hazCosa(de(nueva), i); suelta(k, azarX(k), -s, Math.random() - .5); ponTeclas(); };
 addEventListener('pageshow', e => { if (!e.persisted) return; if (cogida) { const k = cogida; cogida = null; palma.close(); if (!leeAbiertos().has(k.d.id) || cajon) suelta(k, W / 2, -s, 0); } alVolver(); nuevoDia(); });
@@ -288,6 +282,6 @@ const pedido = new URLSearchParams(location.search).get('cajon'), m = lee('monto
 cajon = grupos.find(z => z.clave === pedido) || null; apuntaCajon(); ponBalda();
 const igual = m && m.ultima === ultima && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia;
 if (!igual) { estreno = true; mazo = nuevas(); }
-if (igual) { const ids = Object.keys(m.donde).filter(de); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
+if (igual) { const ids = Object.keys(m.donde).filter(id => de(id) && !mios.includes(id)); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
 else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 })();

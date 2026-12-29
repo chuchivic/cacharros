@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TÍTULO</title>
+<meta name="description" content="FRASE">
+<meta property="og:title" content="TÍTULO">
+<meta property="og:description" content="FRASE">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/CARPETA.jpg">
+<meta name="theme-color" content="#10131c">
+<link rel="stylesheet" href="../volver.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#10131c;color:#fff;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));pointer-events:none}
+h1{margin:0;font-size:24px;line-height:1.2}
+header p{margin:4px 0 0}
+</style>
+</head>
+<body>
+<canvas id="escena" aria-label="FRASE"></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>TÍTULO</h1><p>FRASE</p></header>
+<script>
+// Un ejemplo que ya funciona: una bola que sigue al dedo. Se cambia por lo que sea.
+const lienzo = document.querySelector('#escena'), c = lienzo.getContext('2d'), calma = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W, H, x, y, mx, my;
+const mide = () => { const q = Math.min(2, devicePixelRatio || 1); W = lienzo.clientWidth; H = lienzo.clientHeight; lienzo.width = W * q; lienzo.height = H * q; c.setTransform(q, 0, 0, q, 0, 0); mx ??= x ??= W / 2; my ??= y ??= H / 2; };
+addEventListener('resize', mide); mide();
+for (const t of ['pointerdown', 'pointermove']) lienzo.addEventListener(t, e => { if (e.pointerType === 'mouse' || e.buttons) { mx = e.clientX; my = e.clientY; } });
+(function pinta() { const k = calma ? 1 : .12; x += (mx - x) * k; y += (my - y) * k; c.clearRect(0, 0, W, H); c.fillStyle = '#ffc42e'; c.beginPath(); c.arc(x, y, 44, 0, 7); c.fill(); requestAnimationFrame(pinta); })();
+</script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer></script>
+</body>
+</html>

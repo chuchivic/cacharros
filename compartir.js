@@ -10,7 +10,6 @@
 // Comparte(elemento): lo mismo desde otro sitio (el cajón del final). En ese elemento se dice «Copiado».
 (() => {
 const yo = document.currentScript.dataset, en = yo.en, despues = yo.como === 'despues', frase = 'frase' in yo, solo = 'icono' in yo, corto = solo || 'corto' in yo;
-if (!en) return;
 const nombre = () => yo.nombre || document.title.split(/\s[·|–—]\s/)[0];
 const carpeta = location.pathname.replace(/[^/]*$/, '').split('/').filter(Boolean).pop();
 // Las frases están en frases.js, junto a este archivo; si no llegan, vale la descripción de la página
@@ -25,6 +24,7 @@ async function manda(dice, dibujo = solo) {
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, text, url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text ? `${text}\n${url}` : url); const antes = dice.innerHTML; dice.innerHTML = dibujo ? visto : 'Copiado'; setTimeout(() => { dice.innerHTML = antes; }, 2200); } catch { prompt('Copia el enlace:', url); } }
 window.Comparte = dice => manda(dice, false);
+if (!en) return;   // sin data-en no hay botón: solo Comparte
 const hazBloque = () => {
   const caja = document.createElement('div'), b = document.createElement('button'), dice = document.createElement('span');
   caja.className = 'comparte-fin keep';   // keep: los paneles plegables no lo esconden

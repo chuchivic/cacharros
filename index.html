@@ -109,18 +109,16 @@ footer a{text-underline-offset:4px}
   window.CON_GAFAS = /OculusBrowser|Quest|Pico|Wolvic|VisionOS/i.test(navigator.userAgent);   // no vale preguntar por WebXR: muchos Android dicen que sí sin tenerlas
   h.classList.add('js');
   if (self === top && !p.has('cajon') && !p.has('giro') && !u.hash && 'adoptedStyleSheets' in document && (p.has('n') || history.state?.n || !viene && !CON_GAFAS)) {
-    h.classList.add('llega'); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'portada/llegada.css?v=1', blocking: 'render' })); } }
+    h.classList.add('llega'); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'portada/llegada.css?v=2', blocking: 'render' })); } }
 </script>
 <style>.llega main,.llega footer{display:none}.llega body{background:var(--pared)}</style>
-<script data-goatcounter="https://cacharros.goatcounter.com/count"
-        data-goatcounter-settings='{"path":"/cacharros/"}'
-        async src="//gc.zgo.at/count.js"></script>
+<script src="visitas.js"></script>
 </head>
 <body>
 <main>
 <section class="escena" aria-label="Un cajón lleno de cacharros">
   <h1>Cacharros</h1>
-  <div class="pared"><p class="aviso" role="status"></p><button class="compartir" id="compartir" type="button">Compartir</button><div class="balda" aria-label="Lo que ya has abierto" role="group"></div><button id="inclina" type="button" hidden>Muévelos con el móvil</button><details id="singiro" hidden><summary>¿No se mueven al inclinar?</summary><p></p></details></div>
+  <div class="pared"><p class="aviso" role="status"></p><button class="compartir" id="compartir" type="button">Compartir</button><div class="balda" aria-label="Tu balda: lo que te has quedado" role="group"></div><button id="inclina" type="button" hidden>Muévelos con el móvil</button><details id="singiro" hidden><summary>¿No se mueven al inclinar?</summary><p></p></details></div>
   <canvas id="monton" aria-hidden="true"></canvas>
   <ul class="teclas" aria-label="En el cajón"></ul>
   <div class="nombre" aria-hidden="true" hidden></div>
@@ -236,6 +234,6 @@ footer a{text-underline-offset:4px}
 </main>
 <footer><p class="pie-sonido"><button id="sonido" type="button"></button></p>El código está en <a href="https://github.com/chuchivic/cacharros">GitHub</a>.</footer>
 <script src="portada/formas.js"></script>
-<script>for (const u of document.documentElement.classList.contains('llega') ? ['amago.js', 'portada/llegada.js?v=1'] : ['portada/lib/matter.min.js', 'frases.js', 'portada/portada.js?v=8']) document.body.append(Object.assign(document.createElement('script'), { src: u, async: false }));</script>
+<script>for (const u of document.documentElement.classList.contains('llega') ? ['amago.js', 'portada/llegada.js?v=2'] : ['portada/lib/matter.min.js', 'frases.js', 'portada/portada.js?v=9']) document.body.append(Object.assign(document.createElement('script'), { src: u, async: false }));</script>
 </body>
 </html>

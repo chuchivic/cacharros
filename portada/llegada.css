@@ -19,17 +19,23 @@ main,footer,body>dialog{display:none}
 .guarda #asoma{z-index:1!important;transform-origin:0 100%;transform:translateY(28px) scale(.66)!important}
 .hunde #asoma{transform:translateY(56px) rotate(0)!important}
 /* Al acabar un cacharro: un papel que sale del cajón, por encima de los botones que haya */
-#pasa{position:absolute;right:10px;bottom:calc(100% + var(--alza,0px));min-height:44px;padding:0 4px;color:#3a1310;font:600 15px/1.15 Figtree,system-ui,sans-serif;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.3,1.1),visibility 0s .5s;z-index:-1}
-#pasa span{display:block;padding:9px 12px;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px #0006;transform:rotate(-2deg)}#pasa u{text-underline-offset:3px}
-.acaba #pasa{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
+#cajon #papel{position:absolute;display:block;right:12px;bottom:calc(100% + var(--alza,0px) - 5px);padding:9px 4px 3px;text-align:center;color:#3a1310;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px #0006;font:600 15px/1.15 Figtree,system-ui,sans-serif;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.3,1.1),visibility 0s .5s;z-index:-1}
+#papel p{margin:0;white-space:nowrap}#papel button{min-height:44px;padding:0 10px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+#cajon.acaba #papel{transform:rotate(-1.5deg);visibility:visible;transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
 
 .dentro{position:absolute;inset:var(--borde) 0 0;background:var(--pared);display:grid;align-content:center;justify-items:center;text-align:center;padding:20px 24px;overflow:hidden}
 .marca{position:absolute;top:clamp(18px,5vh,44px);left:0;right:0;margin:0;font:400 clamp(40px,12vw,64px)/1 "Lilita One",Impact,sans-serif}
 #cosa{display:grid;place-items:center;min-height:min(230px,30vh);filter:drop-shadow(0 16px 14px #03071a80)}
 #dice{margin:26px 0 0;font:400 clamp(30px,8.6vw,46px)/1.05 "Lilita One",Impact,sans-serif;max-width:13em;text-wrap:balance}
 #nombre{margin:10px 0 0;opacity:.9}
+#cosa>*{grid-area:1/1}.envuelto #dice,.envuelto #nombre{visibility:hidden}
+/* «Nuevo» y «El paquete de hoy»: un papel pegado encima de la cosa */
+#nota{margin:0 0 18px;padding:6px 14px 7px;background:#fff6e6;color:#3a1310;border-radius:3px;box-shadow:0 2px 6px #0006;font:400 20px/1 "Lilita One",Impact,sans-serif;transform:rotate(-3deg)}
+/* Lo que te quedas cae al cajón */
+.cae{position:absolute;z-index:-1;right:40px;bottom:100%;animation:cae .8s cubic-bezier(.5,-.3,.8,.6) forwards;pointer-events:none}
+@keyframes cae{from{transform:translateY(-70px) rotate(-8deg)}to{transform:translateY(100px) rotate(10deg)}}
 .entra #cosa{transition:transform .45s ease-in;transform:scale(3.6)}
 #cajon.entra{opacity:0;transition:opacity .4s .12s;pointer-events:none}
 #cajon.ya{transition:none}
-@media(max-height:480px){.dentro{grid-template-columns:auto auto;gap:0 32px;justify-content:center;align-items:center}.marca{display:none}#cosa{grid-row:span 2}#dice{margin:0;align-self:end;font-size:30px}#nombre{align-self:start}}
-@media(prefers-reduced-motion:reduce){#cajon,#cajon.entra,#cajon #asoma,#pasa,.acaba #pasa,.entra #cosa{transition:none}.entra #cosa{transform:none}}
+@media(max-height:480px){.dentro{grid-template-columns:auto auto;gap:0 32px;justify-content:center;align-items:center}.marca{display:none}#cosa{grid-row:2/4}#nota{grid-column:1/3}#dice{margin:0;align-self:end;font-size:30px}#nombre{align-self:start}}
+@media(prefers-reduced-motion:reduce){#cajon,#cajon.entra,#cajon #asoma,#cajon #papel,#cajon.acaba #papel,.entra #cosa{transition:none}.entra #cosa{transform:none}}
