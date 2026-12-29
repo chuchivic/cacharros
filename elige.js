@@ -21,9 +21,9 @@ export const nuevos = l => { const antes = visita(), ya = abiertos(); return ant
 // Solo de los que están en Cacharros. Es el mismo para todos, salvo que ya lo hayas abierto: entonces te toca el siguiente. data-dia le reserva una fecha (12-31) o un día de la semana (viernes).
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const hoy = () => { const f = new Date(), m = dos(f.getMonth() + 1), d = dos(f.getDate()); return { clave: `${f.getFullYear()}-${m}-${d}`, fecha: `${m}-${d}`, semana: llano(f.toLocaleDateString('es', { weekday: 'long' })), etiqueta: f.toLocaleDateString('es', { day: 'numeric', month: 'short' }), n: Math.round(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5) }; };
-export const paquete = (lista, conGafas) => { const h = hoy(), p = lee('paquete'), ya = abiertos(); if (p?.dia === h.clave && lista.some(d => d.id === p.id)) return p;
-  const todas = lista.filter(d => !d.camara && d.deCasa), l = todas.filter(d => conGafas || !d.gafas), vale = d => !ya.includes(d.id);   // sin gafas, una virtual solo llega si es su día
-  const d = todas.find(d => d.dia.includes(h.fecha) && vale(d)) || todas.find(d => d.dia.includes(h.semana) && vale(d))
+export const paquete = (lista, conGafas) => { const h = hoy(), p = lee('paquete'), ya = abiertos(); if (p?.dia === h.clave && lista.some(d => d.id === p.id && (conGafas || !d.gafas))) return p;
+  const l = lista.filter(d => !d.camara && d.deCasa && (conGafas || !d.gafas)), vale = d => !ya.includes(d.id);   // sin gafas, ninguna virtual, ni en su día
+  const d = l.find(d => d.dia.includes(h.fecha) && vale(d)) || l.find(d => d.dia.includes(h.semana) && vale(d))
     || l.map((_, k) => l[(h.n * 17 + k * 7) % l.length]).find(vale) || l[h.n * 17 % l.length];   // 17 y 7: saltos para que no salgan en el orden de la lista
   const nuevo = { dia: h.clave, id: d.id, abierto: false }; guarda('paquete', nuevo); return nuevo; };
 export const desenvuelto = p => { p.abierto = true; guarda('paquete', p); };

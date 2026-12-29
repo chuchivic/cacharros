@@ -10,10 +10,10 @@ const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = 
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
   forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', gafas: c.nombre === 'Virtual', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
-const E = await import('../elige.js?v=3'), L = E.lista(document, new URL('./', location));   // lo que comparten el montón, la llegada y el cajón del final
-// Las de realidad virtual solo salen al entrar si se entra con unas gafas
-const conGafas = window.CON_GAFAS;
-const nuevas = () => { const l = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)); return (conGafas ? l : [...l.filter(d => !d.gafas), ...l.filter(d => d.gafas)]).map(d => d.id); };
+const E = await import('../elige.js?v=4'), L = E.lista(document, new URL('./', location));   // lo que comparten el montón, la llegada y el cajón del final
+// Sin gafas, las de realidad virtual no caen en «Un poco de todo»: solo en su cajón
+const conGafas = window.CON_GAFAS, sueltas = () => demos.filter(d => conGafas || !d.gafas), sirve = id => sueltas().some(d => d.id === id);
+const nuevas = () => sueltas().sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 grupos.forEach(c => c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'));
 
@@ -31,13 +31,13 @@ let paquete = paqueteDeHoy();
 // ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta), y sin gafas las virtuales las últimas; cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const guardado = lee('mazo', null, 'sessionStorage');
-let estreno = !guardado, mazo = guardado?.filter?.(de) ?? nuevas();   // dura lo que la visita
+let estreno = !guardado, mazo = guardado?.filter?.(sirve) ?? nuevas();   // dura lo que la visita
 // Al entrar salen las últimas, abiertas o no
 const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || mios.includes(id) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
-    if (!mazo.length || vuelta) mazo = baraja(demos.map(d => d.id));
+    if (!mazo.length || vuelta) mazo = baraja(sueltas().map(d => d.id));
     while (mazo.length && sale.length < n) { const id = mazo.shift(); if (!no(id)) sale.push(id); } }
-  if (sale.length < Math.min(8, n)) sale.push(...baraja([...abiertos].filter(id => !sale.includes(id) && !fuera.includes(id))).slice(0, n - sale.length));   // si ya has abierto casi todo, vuelve lo de antes
+  if (sale.length < Math.min(8, n)) sale.push(...baraja([...abiertos].filter(id => sirve(id) && !sale.includes(id) && !fuera.includes(id))).slice(0, n - sale.length));   // si ya has abierto casi todo, vuelve lo de antes
   estreno = false; guarda('mazo', mazo, 'sessionStorage'); return sale; };
 // Lo último que cae queda encima: el puñado se echa al revés, para que lo más nuevo se vea
 const puñado = () => roba(cuantas()).reverse();
@@ -295,6 +295,6 @@ const pedido = new URLSearchParams(location.search).get('cajon'), m = lee('monto
 cajon = grupos.find(z => z.clave === pedido) || null; apuntaCajon(); ponBalda();
 const igual = m && m.ultima === ultima && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia; tirado = !!(igual && m.tirado); cuenta();
 if (!igual) { estreno = true; mazo = nuevas(); }
-if (igual) { const ids = Object.keys(m.donde).filter(id => de(id) && !mios.includes(id)); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
+if (igual) { const ids = Object.keys(m.donde).filter(id => (cajon ? de(id) : id === 'paquete' || sirve(id)) && !mios.includes(id)); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
 else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 })();

@@ -13,7 +13,7 @@ document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { if (i) m
 const color = c => { $('meta[name=theme-color]').content = c; }, pared = getComputedStyle(document.body).backgroundColor; color(pared);
 
 // ── Qué hay y qué toca ──
-const { lista, siguientes, abiertos, apunta, mios, quedate, nuevos, paquete, desenvuelto, hoy } = await import(new URL('elige.js?v=3', base)), L = lista(document, base), de = id => L.find(d => d.id === id);
+const { lista, siguientes, abiertos, apunta, mios, quedate, nuevos, paquete, desenvuelto, hoy } = await import(new URL('elige.js?v=4', base)), L = lista(document, base), de = id => L.find(d => d.id === id);
 // Aquí dentro caben los de casa sin gafas. Los demás solo salen de aquí si vienen en el paquete, y se abren en su página
 const caben = L.filter(d => d.deCasa && !d.gafas), cabe = id => caben.some(d => d.id === id), novedades = new Set(nuevos(L).map(d => d.id));
 // Recibe uno que se disfrute en un minuto y arranque solo, sin cámara: el más nuevo sin abrir
