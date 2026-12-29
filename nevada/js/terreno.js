@@ -35,6 +35,8 @@ COCHES.push({ x: 2.6, z: -14.5, a: .15, c: [.55, .33, .06] });
 // Vallas de madera: el prado, al pie de la ladera
 export const VALLAS = [[[-47, -50], [-30, -51.5], [-12, -50], [-3, -51]], [[4, -51], [16, -50], [32, -51.5], [48, -49.5]], [[-3, -51], [-4, -62]], [[4, -51], [5.5, -61]], [[-6, -5], [-3.5, -17]], [[-22, -4], [-25, -19]], [[20, -4.5], [20.5, -17]]];
 export const FAROLAS = [[-3, -21], [15.5, -39], [-17, -38.5], [27, -20]];
+// Por dónde salen los vecinos con la pala: esquinas que dan a la carretera, a la vista
+export const SALIDAS = [[14.8, -36, 5], [-17.6, -35, 4], [4.6, -35, 10], [-7.2, -35, 10], [-38, -38, 7], [33.5, -37, 6]];
 export const MONTONES = [[-7, -72], [13, -84], [-19, -97], [3, -118], [25, -112], [-34, -80], [38, -92], [-9, -58]];
 // Dónde hay placa: una mancha en lo alto, de borde irregular
 export const enPlaca = (x, z) => { const u = -z, r = 7 * (ruido(x / 11, 40) - .5), l = 6 * (ruido(u / 9, 60) - .5); return u > 128 + r && u < 170 + r * 1.3 && Math.abs(x) < 52 + l; };
@@ -43,7 +45,7 @@ export function calma(x, z) {
   const u = -z; let h = mez(.85, 1.65, S(44, 74, u)) + .5 * (fbm(x / 13 + 9, z / 13, 3) - .5);
   h += .32 * S(122, 138, u + 9 * (ruido(x / 11, 40) - .5)) * S(190, 172, u) * S(58, 44, Math.abs(x));          // la placa engorda poco a poco: no se nota dónde empieza
   h = mez(h, .3, S(3.4, 2.3, Math.abs(z - caminoZ(x))) * S(62, 56, Math.abs(x)));                       // la carretera, casi limpia
-  h = mez(h, .32, S(2, 1.1, Math.abs(x - 1.8 - 1.2 * Math.sin(z / 7))) * S(-41, -37, z) * S(6, 2, z) * S(5, 7, Math.hypot(x + 1.5, z + 26)));   // la calle
+  h = mez(h, .32, S(2.6, .8, Math.abs(x - 1.8 - 1.2 * Math.sin(z / 7))) * S(-26, -16, z) * S(6, 2, z));   // la calle
   return h + .55 * S(43, 45, u) * S(47.5, 45.5, u) * S(60, 50, Math.abs(x));                             // el cordón que deja la quitanieves
 }
 export const casaEn = (c, x, z, m = 0) => { const a = x - c.x, b = z - c.z, p = a * c.c - b * c.s, q = a * c.s + b * c.c; return Math.abs(p) < c.w / 2 + m && Math.abs(q) < c.d / 2 + m; };
