@@ -340,7 +340,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
