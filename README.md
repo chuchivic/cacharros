@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Doblez](https://chuchivic.github.io/cacharros/doblez/) ([código](doblez/)) | Una ciudad entera que se dobla como una hoja de papel, con su tráfico y sus ríos, hasta que dos azoteas se tocan y Ada cruza de un salto para devolver un paraguas. |
 | [Mar de niebla](https://chuchivic.github.io/cacharros/mar-de-niebla/) ([código](mar-de-niebla/)) | Amanece sobre un valle tapado. La niebla se aparta con el dedo, se arremolina y se cierra; por el hueco se ve un pueblo a trozos, hasta que el sol la levanta. |
 | [Mojado](https://chuchivic.github.io/cacharros/mojado/) ([código](mojado/)) | Te ves tras un cristal. Sopla y se empaña, límpialo con la mano, da manotazos al agua y que te llueva encima. |
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
@@ -339,7 +340,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |

@@ -2,6 +2,7 @@
 // Con humor y algo de emoción. Cada una en el registro que le pida: un mensaje desde dentro, un anuncio, un aviso…
 window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
+  doblez: 'He doblado una ciudad entera para devolver un paraguas. Andando eran dos calles.',
   puas: 'He acercado el dedo y se me ha erizado todo el charco. No sé quién está más nervioso.',
   'humo-y-fuego': 'He soplado una hoguera y llevo diez minutos mirándola. Ven, que se está a gusto.',
   sabana: 'Me ha caído una sábana encima y ahora doy miedo. Un poco. Prueba tú.',
