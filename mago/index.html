@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El mago</title>
+<meta name="description" content="Tira del mantel de golpe y la vajilla se queda en su sitio. Si dudas, se va todo al suelo.">
+<meta property="og:title" content="El mago">
+<meta property="og:description" content="Tira del mantel de golpe y la vajilla se queda en su sitio. Si dudas, se va todo al suelo.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/mago.jpg">
+<meta name="theme-color" content="#0c0405">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="escena" aria-label="Una mesa puesta, con mantel, en el escenario de un teatro."></canvas>
+<svg id="trazo" aria-hidden="true"><path/></svg>
+<header>
+  <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>El mago</h1>
+  <p id="frase" aria-live="polite"></p>
+</header>
+<button id="sonido" type="button" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+<div id="abajo" data-aparta><button id="otra" type="button" hidden>Otra vez</button><button id="sigue" type="button" hidden>Siguiente</button></div>
+<section id="fin" hidden data-aparta><p id="cuenta"></p><div class="fila"><button id="repite" type="button">Otra función</button></div></section>
+<div id="velo"></div>
+<script type="module" src="js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fin .fila" data-corto></script>
+</body>
+</html>
