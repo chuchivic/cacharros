@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Doblez</title>
+<meta name="theme-color" content="#f0a377">
+<meta name="description" content="Dobla una ciudad entera como si fuera de papel, para devolver un paraguas.">
+<meta name="claude:search" content="Juego en 3D en el navegador en el que se dobla una ciudad como una hoja de papel, al estilo de la película Origen. Se arrastra con el dedo hasta que dos azoteas se tocan y Ada cruza de un salto para devolver un paraguas. Luego hay que dar sombra, perseguir a un gato, rodar una pelota y cerrar la ciudad en anillo. Con tráfico, tranvías, ríos y ventanas que se encienden donde la ciudad se tapa el sol. Hecho con three.js, con sonido.">
+<meta property="og:title" content="Doblez">
+<meta property="og:description" content="Dobla una ciudad entera como si fuera de papel, para devolver un paraguas.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/doblez.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 26h20l8-20H16z' fill='%23f0a377'/%3E%3Cpath d='M2 26h20l-3-9z' fill='%23d5342a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hepta+Slab:wght@500;700&display=swap">
+<link rel="stylesheet" href="./estilo.css?v=2">
+<link rel="stylesheet" href="../volver.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+<link rel="modulepreload" href="../vendor/three-0.180.0/three.module.min.js">
+</head>
+<body>
+<canvas id="lienzo" tabindex="0" aria-label="Una ciudad que se dobla. Arrástrala hacia arriba. Con teclado: flechas izquierda y derecha para elegir río, arriba y abajo para doblar."></canvas>
+<header>
+  <a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>
+  <span></span>
+  <button id="calle" aria-label="Bajar a la calle" aria-pressed="false" title="Bajar a la calle"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.200"/><path d="M12 7.500v6.500M12 14l-3 7M12 14l3 7M8 11.500l4-2.500 4 2.500"/></svg></button>
+  <button id="sonido" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="si" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+</header>
+<p id="globo" aria-hidden="true"></p>
+<div id="papel" role="status"><p id="cuento"></p><p id="pista"></p></div>
+<section id="fin" hidden aria-labelledby="fin-t">
+  <h1 id="fin-t" data-aparta>Has doblado la ciudad entera para no andar dos calles.</h1>
+  <div><button id="sigue">Más encargos</button><button id="libre">Doblar a mi aire</button><button id="otra" hidden>Desde el principio</button></div>
+</section>
+<noscript><p id="fallo">Esta demo necesita JavaScript.</p></noscript>
+<script src="../amago.js"></script>
+<script type="module" src="./js/main.js?v=3"></script>
+<script src="../cacharro.js" defer data-en="#fin" data-final="#fin.ultimo"></script>
+</body>
+</html>
