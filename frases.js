@@ -13,6 +13,7 @@ window.FRASES = {
   anil: 'He atado un trapo, lo he hundido en algo verde y ha salido azul. Tengo las manos limpias, que es lo raro.',
   demolicion: 'Para hoy que tienes ganas de romper algo: una torre, una bola y cero explicaciones.',
   catapulta: 'He tirado una sandía con una sábana a la hora de la siesta. Si preguntan los vecinos, yo estaba contigo.',
+  'no-despiertes': 'He intentado robarle a un monstruo dormido y me ha dado la risa. Prueba tú.',
   'a-deshora': 'Estoy en una cocina donde cada rincón va a una hora. He perdido al gato y la tarde.',
   mago: 'He quitado el mantel con el gato dormido encima. De las copas de antes no quiero hablar.',
   mancha: 'He tocado tres tubos y ahora todo es verde. No me arrepiento.',

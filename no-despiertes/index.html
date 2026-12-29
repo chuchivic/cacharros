@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cacharros.goatcounter.com/count; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'; form-action 'none'; base-uri 'none'">
+<title>No despiertes al monstruo</title>
+<meta name="description" content="Róbale el tesoro sin hacer ruido. Y ni se te ocurra reírte.">
+<meta property="og:title" content="No despiertes al monstruo">
+<meta property="og:description" content="Róbale el tesoro sin hacer ruido. Y ni se te ocurra reírte.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/no-despiertes.jpg">
+<meta name="theme-color" content="#171226">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="escena" aria-label="Un monstruo duerme sobre su tesoro. Arrastra cada cosa hasta tu saco, despacio."></canvas>
+<header>
+<h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>No despiertes al monstruo</h1>
+<div id="barra" role="meter" aria-label="Ruido" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<p id="frase" role="status">Arrastra despacio hasta el saco.</p>
+<p id="marca"></p>
+</header>
+<nav id="mandos" hidden>
+<button type="button" id="plantarse">Me planto</button>
+<button type="button" id="sonido" aria-pressed="true">Sonido</button>
+</nav>
+<section id="inicio" class="panel">
+<p><strong>Róbale el tesoro sin hacer ruido.</strong></p>
+<p>El micrófono escucha: si hablas o te ríes, se entera. No se graba ni se envía nada.</p>
+<button type="button" id="solo">Jugar solo</button>
+<button type="button" id="grupo">En grupo, pasando el móvil</button>
+<label><input type="checkbox" id="micro" checked> Con micrófono</label>
+</section>
+<section id="turno" class="panel" hidden>
+<p><strong>Pasa el móvil. Chsss…</strong></p>
+<button type="button" id="sigo">Me toca</button>
+</section>
+<section id="fin" class="panel" data-aparta hidden>
+<p id="titulo"></p>
+<p id="detalle"></p>
+<button type="button" id="otra">Otra vez</button>
+<button type="button" id="comparte">Compartir puntuación</button>
+<button type="button" id="cambia">Solo o en grupo</button>
+</section>
+<script src="js/juego.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin"></script>
+</body>
+</html>
