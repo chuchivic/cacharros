@@ -8,13 +8,12 @@ document.body.insertAdjacentHTML('beforeend', `<div id="escena" role="main"></di
   <div class="frente"><div id="asoma" aria-hidden="true"></div><div id="papel"><p role="status"></p><button id="mio" type="button"></button><button id="pasa" type="button">Pásalo</button></div><button id="otro" type="button"><span>Otro</span><i></i></button><a id="todos" href="${MONTON}">Todo el cajón</a></div>
   <div class="dentro"><h1 class="marca">Cacharros</h1><p id="nota" hidden></p><div id="cosa" aria-hidden="true"></div><p id="dice" role="status"></p><p id="nombre"></p></div>
 </section>`);
-document.querySelectorAll('body>main [id=otro]').forEach(e => e.removeAttribute('id'));   // el del montón no se usa aquí
 const cajon = $('#cajon'), escena = $('#escena'), otro = $('#cajon #otro'), dice = otro.firstElementChild;
 document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { if (i) m.remove(); else m.removeAttribute('media'); });
 const color = c => { $('meta[name=theme-color]').content = c; }, pared = getComputedStyle(document.body).backgroundColor; color(pared);
 
 // ── Qué hay y qué toca ──
-const { lista, siguientes, abiertos, apunta, mios, quedate, nuevos, paquete, desenvuelto, hoy } = await import(new URL('elige.js?v=2', base)), L = lista(document, base), de = id => L.find(d => d.id === id);
+const { lista, siguientes, abiertos, apunta, mios, quedate, nuevos, paquete, desenvuelto, hoy } = await import(new URL('elige.js?v=3', base)), L = lista(document, base), de = id => L.find(d => d.id === id);
 // Aquí dentro caben los de casa sin gafas. Los demás solo salen de aquí si vienen en el paquete, y se abren en su página
 const caben = L.filter(d => d.deCasa && !d.gafas), cabe = id => caben.some(d => d.id === id), novedades = new Set(nuevos(L).map(d => d.id));
 // Recibe uno que se disfrute en un minuto y arranque solo, sin cámara: el más nuevo sin abrir

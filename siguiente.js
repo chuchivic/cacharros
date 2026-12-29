@@ -18,7 +18,7 @@ const RATO = 150e3, POCO = 45e3, OTRA = 240e3, QUIETO = 3500;
 const aqui = location.pathname.slice(base.pathname.length).split('/')[0];
 const llegada = (() => { try { return parent !== window && parent.Llegada || null; } catch { return null; } })();
 let modulo = null, lista = null;
-const elige = () => modulo ??= import(new URL('elige.js?v=2', base)), trae = () => lista ??= elige().then(m => m.trae(base));
+const elige = () => modulo ??= import(new URL('elige.js?v=3', base)), trae = () => lista ??= elige().then(m => m.trae(base));
 elige().then(m => m.apunta(aqui)).catch(() => {});
 
 // ── El cajón. Va en su propia sombra: ni la página le cambia nada ni él a la página ──
