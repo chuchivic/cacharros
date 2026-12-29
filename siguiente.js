@@ -1,4 +1,5 @@
-// El cajón que asoma: al acabar, o tras un rato, salen por abajo dos o tres cosas del cajón que no has abierto. Coges una y vas.
+// El cajón que asoma: al acabar, o tras un rato, pregunta «¿Te ha molado?» y enseña dos cosas del cajón que no has abierto:
+// «Me ha molado» lleva a una del mismo rollo y «Otra cosa», a una bien distinta. Un toque y vas. No se envía nada.
 // <script src="../siguiente.js" defer></script>
 // Sale a los dos minutos y medio de uso y con las manos quietas, por encima de los botones que haya abajo, sin taparlos.
 // data-final="#final": en las que tienen un final, sale poco después de verse ese elemento, y no por tiempo.
@@ -17,15 +18,22 @@ const apunta = id => { const l = lee(); if (id && !l.includes(id)) try { localSt
 const aqui = location.pathname.slice(base.pathname.length).split('/')[0];
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 
-// ── Cuáles: sin abrir, sin gafas y como mucho una con cámara. Antes, las que la portada enseña primero ──
+// ── Cuáles: dos sin abrir y sin gafas, una del mismo rollo que esta y otra que no tenga nada que ver ──
+// El rollo sale de la lista de la portada: las palabras de data-busca, el cajón, la cámara y si es de un minuto o de un rato.
+const COMODIN = new Set(['juego', 'niños', 'el']);   // palabras de data-busca que no dicen de qué va
 let lista = null;
 const elige = async () => {
   lista ??= fetch(new URL('index.html', base)).then(r => r.ok ? r.text() : Promise.reject()).then(t => [...new DOMParser().parseFromString(t, 'text/html').querySelectorAll('#lista .grupo li')].map(li => {
-    const a = li.querySelector('a'), url = new URL(a.getAttribute('href'), base);
-    return { url: url.href, id: url.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, primero: +li.dataset.primero || 0, camara: /camara/.test(li.dataset.con || ''), gafas: /gafas vr/.test(li.dataset.busca || '') }; }));
+    const a = li.querySelector('a'), url = new URL(a.getAttribute('href'), base), { busca = '', con = '', para = '' } = li.dataset;
+    return { url: url.href, id: url.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, para, grupo: li.closest('.grupo').querySelector('h3')?.textContent, palabras: busca.toLowerCase().split(/\s+/).filter(p => p && !COMODIN.has(p)), camara: /camara/.test(con), gafas: /gafas vr/.test(busca) }; }));
   let l; try { l = await lista; } catch { lista = null; return []; }
-  const vistos = new Set([...lee(), aqui]), quedan = baraja(l.filter(d => !d.gafas && !vistos.has(d.id))).sort((a, b) => !!b.primero - !!a.primero);
-  const una = quedan.find(d => d.camara); return quedan.filter(d => !d.camara || d === una).slice(0, 3); };
+  const yo = l.find(d => d.id === aqui), vistos = new Set([...lee(), aqui]), quedan = baraja(l.filter(d => !d.gafas && !vistos.has(d.id)));
+  const juntas = d => yo ? d.palabras.filter(p => yo.palabras.includes(p)).length : 0;
+  const cerca = d => yo ? 4 * juntas(d) + 3 * (d.grupo === yo.grupo) + 2 * (d.camara && yo.camara) + (d.para === yo.para) : 0;
+  // La cámara no se propone de golpe: solo si ya estabas en una
+  const parecido = quedan.filter(d => !d.camara || yo?.camara).sort((a, b) => cerca(b) - cerca(a))[0];
+  const resto = quedan.filter(d => d !== parecido && !d.camara), distinto = resto.find(d => d.grupo !== yo?.grupo && !juntas(d)) ?? resto[0];
+  return [parecido && { ...parecido, boton: 'Me ha molado' }, distinto && { ...distinto, boton: 'Otra cosa' }].filter(Boolean); };
 
 // ── El cajón. Va en su propia sombra: ni la página le cambia nada ni él a la página ──
 const hoja = new CSSStyleSheet(); hoja.replaceSync(`
@@ -43,7 +51,12 @@ a{display:flex;flex-direction:column;align-items:center;text-decoration:none;col
 .asoma{height:74px;width:100%;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
 img{display:block;max-width:92%;height:92px;object-fit:contain;object-position:50% 0;transform:translateY(10px) rotate(var(--g));transition:transform .3s cubic-bezier(.2,.9,.3,1.3);-webkit-user-drag:none}
 a:hover img,a:focus-visible img,a:active img{transform:translateY(0) rotate(0)}
-span{position:relative;height:49px;display:grid;place-content:center;text-align:center;padding:3px 4px 0;box-sizing:border-box;text-wrap:balance}
+span{position:relative;width:100%;height:49px;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center;padding:3px 8px 0;box-sizing:border-box}
+li{min-width:0}
+li+li span{box-shadow:-1px 0 #86150f,inset 1px 0 #ee5a4f}
+b{font-size:16px}
+small{font:500 12px/1.2 system-ui,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pregunta{position:absolute;left:50%;top:2px;z-index:1;margin:0;padding:6px 10px;white-space:nowrap;background:#fff6e6;color:#3a1310;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:translateX(-50%) rotate(-2deg);pointer-events:none}
 a:focus-visible{outline:3px solid #ffc42e;outline-offset:-3px;border-radius:6px}
 button{position:absolute;right:4px;top:-14px;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
 button svg{width:28px;height:28px;background:#86150f;border-radius:50%;padding:7px;box-sizing:border-box}
@@ -54,9 +67,9 @@ let casa, marco, puesto = false, cerrado = false;
 const monta = async () => {
   const l = await elige(); if (l.length < 2 && !dentro || !l.length) return false;
   casa?.remove(); casa = document.createElement('div'); casa.className = 'cajon-siguiente'; const s = casa.attachShadow({ mode: 'open' }); s.adoptedStyleSheets = [hoja];
-  marco = document.createElement('div'); marco.className = 'marco'; marco.innerHTML = '<div class="recorta"><nav class="cajon" aria-label="Otros cacharros sin abrir"><ul class="cosas"></ul><button type="button" aria-label="Cerrar el cajón"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></nav></div>';
-  l.forEach((d, i) => { const li = document.createElement('li'), a = document.createElement('a'), v = document.createElement('div'), im = new Image, n = document.createElement('span');
-    a.href = d.url; a.draggable = im.draggable = false; v.className = 'asoma'; im.alt = ''; im.style.setProperty('--g', [-7, 5, -4][i] + 'deg'); im.onerror = () => { im.onerror = null; im.src = new URL(`portada/${d.id}.jpg`, base); }; im.src = new URL(`portada/recortes/${d.id}-p.webp`, base); n.textContent = d.nombre;
+  marco = document.createElement('div'); marco.className = 'marco'; marco.innerHTML = '<div class="recorta"><nav class="cajon" aria-label="Otros cacharros sin abrir"><p class="pregunta">¿Te ha molado?</p><ul class="cosas"></ul><button type="button" aria-label="Cerrar el cajón"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></nav></div>';
+  l.forEach((d, i) => { const li = document.createElement('li'), a = document.createElement('a'), v = document.createElement('div'), im = new Image, n = document.createElement('span'), b = document.createElement('b'), m = document.createElement('small');
+    a.href = d.url; a.draggable = im.draggable = false; v.className = 'asoma'; im.alt = ''; im.style.setProperty('--g', [-7, 5][i] + 'deg'); im.onerror = () => { im.onerror = null; im.src = new URL(`portada/${d.id}.jpg`, base); }; im.src = new URL(`portada/recortes/${d.id}-p.webp`, base); b.textContent = d.boton; m.textContent = d.nombre; n.append(b, m);
     v.append(im); a.append(v, n); a.addEventListener('click', () => apunta(d.id)); li.append(a); marco.querySelector('ul').append(li); });
   marco.querySelector('button').addEventListener('click', () => { cerrado = true; guarda(); });
   // Lo que se toca aquí no llega a la experiencia
