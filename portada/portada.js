@@ -33,7 +33,8 @@ let paquete = paqueteDeHoy();
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const guardado = lee('mazo', null, 'sessionStorage');
 let estreno = !guardado, mazo = guardado?.filter?.(de) ?? [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);   // dura lo que la visita
-const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) ||   // al entrar salen las últimas, abiertas o no fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
+// Al entrar salen las últimas, abiertas o no
+const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
     if (!mazo.length || vuelta) mazo = baraja(demos.map(d => d.id));
     while (mazo.length && sale.length < n) { const id = mazo.shift(); if (!no(id)) sale.push(id); } }
