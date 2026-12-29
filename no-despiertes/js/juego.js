@@ -48,7 +48,15 @@ const COSAS = [
 
 // ── Partida ──
 let W, H, U, estado = 'quieto', grupo = false, conMicro = false, ruido = 0, pendiente = 0, silencio = 0, saco = 0, robadas = 0, tiempo = 60, cosas = [], agarre = null, aviso = 0, ronquido = 0, susto = 0, escucha = 0;
-const suma = x => { if (estado === 'juego') { pendiente += x * (1 + robadas * .07); silencio = 0; } };
+// Cada ruido se ve: una onda que sale de donde suena y viaja hasta el monstruo
+let ondas = [], tras = 0;
+const dedo = { x: 0, y: 0, visto: false };
+const suma = (x, de) => {
+  if (estado !== 'juego') return;
+  pendiente += x * (1 + robadas * .07); silencio = 0; tras += x;
+  const ahora = performance.now();
+  if (tras > .035 && (!ondas.length || ahora - ondas.at(-1).t > 260)) { tras = 0; ondas.push({ t: ahora, ...(de ? { x: de.x, y: de.y } : { x: W / 2, y: H * .9 }) }); }
+};
 const zona = () => ({ arriba: H * .47, abajo: H * .68, sx: W / 2, sy: H - 110, sr: U * 1.7 });
 
 function nueva() {
@@ -120,6 +128,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) retu
 
 // ── El dedo ──
 lienzo.addEventListener('pointerdown', e => {
+  Object.assign(dedo, { x: e.clientX, y: e.clientY, visto: true });
   if (estado !== 'juego' || agarre) return;
   const o = cosas.findLast(o => Math.hypot(o.x - e.clientX, o.y - e.clientY) < o.r + 16);
   if (!o) return;
@@ -127,20 +136,21 @@ lienzo.addEventListener('pointerdown', e => {
   try { lienzo.setPointerCapture(e.pointerId); } catch {}
 });
 lienzo.addEventListener('pointermove', e => {
+  Object.assign(dedo, { x: e.clientX, y: e.clientY, visto: true });
   if (!agarre || e.pointerId !== agarre.id || estado !== 'juego') return;
   const o = agarre.o, x = Math.max(o.r, Math.min(W - o.r, e.clientX + agarre.dx)), y = Math.max(H * .4, Math.min(H - o.r, e.clientY + agarre.dy));
   const d = Math.hypot(x - o.x, y - o.y) / H, dt = Math.max(.008, (e.timeStamp - agarre.t) / 1000), v = d / dt;
   agarre.t = e.timeStamp; o.x = x; o.y = y;
   if (v > .22) {   // por debajo de esto, silencio
-    suma(Math.min(d, .05) * (1 - .22 / v) * o.ruido * 1.3);
-    if (o.voz && v > .4 && e.timeStamp > o.voz_) { o.voz_ = e.timeStamp + 600; o.voz(); suma(.05 * o.ruido); }
+    suma(Math.min(d, .05) * (1 - .22 / v) * o.ruido * 1.3, o);
+    if (o.voz && v > .4 && e.timeStamp > o.voz_) { o.voz_ = e.timeStamp + 600; o.voz(); suma(.05 * o.ruido, o); }
   }
   for (const p of cosas) {
     if (p === o) continue;
     const dx = p.x - o.x, dy = p.y - o.y, sep = Math.hypot(dx, dy) || 1, junto = (p.r + o.r) * .85;
     if (sep >= junto) continue;
     p.x = Math.max(p.r, Math.min(W - p.r, o.x + dx / sep * junto)); p.y = Math.max(H * .42, Math.min(H * .72, o.y + dy / sep * junto));
-    if (e.timeStamp > p.tocada) { p.tocada = e.timeStamp + 500; suma(.07 * p.ruido); if (p.voz) p.voz(); else tono(1200, 900, .1, 'triangle', .15); vibra(20); }
+    if (e.timeStamp > p.tocada) { p.tocada = e.timeStamp + 500; suma(.07 * p.ruido, p); if (p.voz) p.voz(); else tono(1200, 900, .1, 'triangle', .15); vibra(20); }
   }
 });
 const suelta = e => {
@@ -159,7 +169,8 @@ const forma = (color, p) => { c.fillStyle = color; c.beginPath(); p.forEach(([x,
 const raya = (color, g, f) => { c.strokeStyle = color; c.lineWidth = g; c.lineCap = 'round'; c.beginPath(); f(); c.stroke(); };
 function cosa(o) {
   const r = o.r; c.save(); c.translate(o.x, o.y);
-  bola(0, r * .8, r * .9, r * .2, '#0006');
+  bola(0, r * .8, r * .9, r * .2, '#0009');
+  if (window.Cueva3D) { c.shadowColor = '#ffb347'; c.shadowBlur = 22; }
   if (o.n === 'moneda') { bola(0, 0, r * .8, r * .8, '#e0a526'); bola(0, 0, r * .6, r * .6, '#ffd66b'); raya('#a8740f', 4, () => { c.moveTo(0, -r * .3); c.lineTo(0, r * .3); }); }
   if (o.n === 'corona') { forma('#ffd66b', [[-r, r * .6], [-r, -r * .6], [-r * .45, 0], [0, -r * .8], [r * .45, 0], [r, -r * .6], [r, r * .6]]); bola(0, r * .25, r * .18, r * .18, '#e5484d'); }
   if (o.n === 'copa') { c.fillStyle = '#cfd8e6'; c.beginPath(); c.arc(0, -r * .35, r * .7, 0, Math.PI); c.fill(); c.fillRect(-r * .12, r * .2, r * .24, r * .5); c.fillRect(-r * .5, r * .65, r, r * .2); bola(0, -r * .35, r * .7, r * .16, '#8e2f56'); }
@@ -194,12 +205,34 @@ function bicho(t) {
   if (despierto) { c.font = `900 ${a * .42}px system-ui`; c.fillText('¡¡BUUU!!', x, y - a * .95); }
   else if (!n) for (let i = 0; i < 3; i++) { const p = calma ? i / 3 : (t / 3000 + i / 3) % 1; c.globalAlpha = 1 - p; c.font = `700 ${12 + p * 18}px system-ui`; c.fillText('z', x + a * .75 + p * a * .3, y - a * .5 - p * a * .6); c.globalAlpha = 1; }
 }
-function pinta(t) {
+function onda(ahora) {
+  ondas = ondas.filter(o => ahora - o.t < 900);
+  for (const o of ondas) {
+    const p = (ahora - o.t) / 900, x = o.x + (W / 2 - o.x) * p, y = o.y + (H * .24 - o.y) * p;
+    c.strokeStyle = `rgba(150,215,255,${(1 - p) * .8})`; c.lineWidth = 3;
+    for (const k of [0, 14]) { c.beginPath(); c.arc(o.x, o.y, 20 + p * H * .45 + k, Math.atan2(H * .24 - o.y, W / 2 - o.x) - .55, Math.atan2(H * .24 - o.y, W / 2 - o.x) + .55); c.stroke(); }
+    bola(x, y, 7 * (1 - p) + 2, 7 * (1 - p) + 2, `rgba(190,230,255,${1 - p})`);
+  }
+}
+function plano(t) {
   c.fillStyle = '#171226'; c.fillRect(0, 0, W, H);
   bola(W / 2, H * .48, W * .9, H * .34, '#241b3c'); bola(W / 2, H * .66, W * .85, H * .2, '#3a2c4d');
   const azar = n => Math.abs(Math.sin(n * 127.1) * 43758.5) % 1;
   for (let i = 1; i <= 40; i++) bola(azar(i) * W, H * .53 + azar(i + 99) * H * .2, 6 + i % 4, 3 + i % 2, i % 3 ? '#8a6a2e' : '#b58a34');
   bicho(t);
+}
+function pinta(t) {
+  const cueva = window.Cueva3D;
+  if (cueva) {
+    // El farolillo va con lo que se arrastra; si no, ronda por el tesoro
+    const z = zona(), lx = agarre ? agarre.o.x : dedo.visto ? dedo.x : W / 2 + Math.sin(t / 1700) * W * .3, ly = agarre ? agarre.o.y - 40 : dedo.visto ? dedo.y - 40 : z.arriba + Math.sin(t / 1100) * 30;
+    cueva.pinta(t, { dedo: { x: lx, y: ly }, aviso, despierto: estado === 'susto' });
+    c.clearRect(0, 0, W, H);
+    c.textAlign = 'center'; c.fillStyle = '#fff';
+    if (estado === 'susto') { c.font = `900 ${W * .17}px system-ui`; c.fillText('¡¡BUUU!!', W / 2, H * .46); }
+    else if (!aviso) for (let i = 0; i < 3; i++) { const p = calma ? i / 3 : (t / 3000 + i / 3) % 1; c.globalAlpha = 1 - p; c.font = `700 ${12 + p * 18}px system-ui`; c.fillText('z', W * .66 + p * 30, H * .36 - p * 60); c.globalAlpha = 1; }
+  } else plano(t);
+  onda(performance.now());
   if (estado === 'juego' || estado === 'calibra' || estado === 'turno') {
     const z = zona(), r = z.sr, sobre = agarre && Math.hypot(agarre.o.x - z.sx, agarre.o.y - z.sy) < r + agarre.o.r * .5;
     bola(z.sx, z.sy + r * .15, r * (sobre ? 1.15 : 1), r * .72, '#b98a55'); bola(z.sx, z.sy - r * .4, r * .7, r * .2, '#3b2814');

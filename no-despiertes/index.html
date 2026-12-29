@@ -9,11 +9,12 @@
 <meta property="og:title" content="No despiertes al monstruo">
 <meta property="og:description" content="Róbale el tesoro sin hacer ruido. Y ni se te ocurra reírte.">
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/no-despiertes.jpg">
-<meta name="theme-color" content="#171226">
+<meta name="theme-color" content="#030208">
 <link rel="stylesheet" href="../volver.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
+<canvas id="cueva" aria-hidden="true"></canvas>
 <canvas id="escena" aria-label="Un monstruo duerme sobre su tesoro. Arrastra cada cosa hasta tu saco, despacio."></canvas>
 <header>
 <h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>No despiertes al monstruo</h1>
@@ -44,6 +45,7 @@
 <button type="button" id="cambia">Solo o en grupo</button>
 </section>
 <script src="js/juego.js"></script>
+<script type="module" src="js/cueva.js"></script>
 <!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
 <script src="../cacharro.js" defer data-final="#fin"></script>
 </body>
