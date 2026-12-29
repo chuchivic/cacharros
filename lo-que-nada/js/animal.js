@@ -14,7 +14,7 @@ function perfil(s) { // cúbica monótona a trozos: sin bultos entre medidas
   return o; }
 // La boca: sale del morro, sube un poco y cae detrás, justo debajo del ojo
 export const boca = s => -.004 + .010 * S(0, .09, s) - .034 * S(.105, .205, s);
-export const OJO = [.212, -.0175];
+export const OJO = [.212, -.0175], OJOR = 1.9;
 function piel(s, a) { // a = 0 en el vientre, π en el lomo
   const [top, bot, w] = perfil(s), c = -Math.cos(a), z0 = Math.sin(a), yw = mez(bot, top, .46 + .1 * S(.2, 0, s)), chato = mez(1.75, 1, S(.02, .24, s));
   let y = yw + (c > 0 ? (top - yw) * Math.pow(c, chato) : (yw - bot) * c), z = w * Math.sign(z0) * Math.pow(Math.abs(z0), mez(.82, .94, S(.05, .4, s))), n = Math.abs(z0);
@@ -22,7 +22,7 @@ function piel(s, a) { // a = 0 en el vientre, π en el lomo
   // el labio de abajo abraza al de arriba, y entre los dos queda un surco
   const labio = hay * S(-.045, -.004, dm) * S(.003, -.002, dm) * .0052, surco = hay * Math.exp(-((dm / .0019) ** 2)) * .0036; z += Math.sign(z0) * (labio - surco) * n; y -= labio * .3;
   // la cuenca del ojo, un poco salida, como en las de verdad
-  { const q = Math.hypot(s - OJO[0], (y - OJO[1])); z += Math.sign(z0) * (.0042 * Math.exp(-((q / .013) ** 2)) - .0040 * Math.exp(-((q / .0052) ** 2))); }
+  { const q = Math.hypot(s - OJO[0], (y - OJO[1])); z += Math.sign(z0) * (.0062 * Math.exp(-((q / .021) ** 2)) - .0050 * Math.exp(-((q / .0088) ** 2))); }
   // quilla de la cola, con sus nudos
   if (c > .5) { const f = Math.pow((c - .5) * 2, 8), k = S(.70, .76, s) * S(.965, .90, s); y += f * k * (.0022 + .0030 * Math.pow(.5 + .5 * Math.cos((s - .72) / .0245 * 6.283), 1.5)); y += Math.pow((c - .5) * 2, 3) * .010 * Math.exp(-(((s - .625) / .032) ** 2)); }
   // los orificios, en su cresta
@@ -50,8 +50,8 @@ export function malla(fina = 1) { // fina: menos triángulos en el móvil
   rejilla(24, 28, (i, j) => { const h = i * L * .024, [c, k] = vuelta(j), del = L * .628 + h * 1.45 + 1.6 * i * i, det = L * .682 + h * .72 - 1.8 * Math.sin(i * 2.6) + 1.7 * i * i * i, x = mez(del, Math.max(del + .15, det), c), y0 = L * .0505; return [x, y0 + h * (1 - .04 * i), k * gordo(c) * (det - del + 1) * .13 * (1 - i * .75) * (1 + 1.2 * Math.exp(-h / .8))]; }, 3, (i, j) => [.5 + .2 * i, j], true);
   // La cola: dos palas en una sola pieza, con su muesca
   const EN = L * .165; for (const l of [1, -1]) rejilla(72, 36, (i, j) => { const t = i, [c, k] = vuelta(j), z = EN * Math.sin(t * 1.5708) * (1 - .02 * t), u = z / EN, del = L * (.925 + .012 * u + .078 * Math.pow(u, 1.55) + .012 * u ** 6), det = L * (1.004 - .010 * Math.exp(-u * 14) + .024 * Math.sin(u * 2.7) - .006 * u + .0014 * Math.sin(u * 40 + 1) * S(.05, .2, u) * (1 - u)), ch = Math.max(.12, det - del); return [del + ch * c, k * gordo(c) * Math.min(ch, L * .06) * mez(.17, .06, S(0, .3, u)) * (1 - .6 * u) + .0, z * l + (l * k * 0)]; }, 3, (i, j) => [.3 + .5 * i, j], true);
-  // Los ojos
-  for (const l of [1, -1]) { const s = OJO[0], a0 = (() => { let a = 1.2, b = 2.6; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; piel(s, m)[1] / L < OJO[1] ? a = m : b = m; } return a; })(), o = piel(s, a0); rejilla(18, 24, (i, j) => { const a = i * 3.1416, b = j * 6.283185, R = .62; return [o[0] + R * Math.sin(a) * Math.cos(b), o[1] + R * Math.sin(a) * Math.sin(b) * .85, l * (o[2] - .34 + R * Math.cos(a))]; }, 4, (i, j) => [i, j], true); }
+  // Los ojos: bastante más grandes de lo que les tocaría, para que se note que miran. OJOR es el radio
+  for (const l of [1, -1]) { const s = OJO[0], a0 = (() => { let a = 1.2, b = 2.6; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; piel(s, m)[1] / L < OJO[1] ? a = m : b = m; } return a; })(), o = piel(s, a0); rejilla(30, 40, (i, j) => { const a = i * 3.1416, b = j * 6.283185, R = OJOR; return [o[0] + R * Math.sin(a) * Math.cos(b), o[1] + R * Math.sin(a) * Math.sin(b), l * (o[2] - .95 + R * Math.cos(a))]; }, 4, (i, j) => { const a = i * 3.1416, b = j * 6.283185; return [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b)]; }, true); }
   return { v: new Float32Array(V), i: new Uint32Array(I) };
 }
 
@@ -90,8 +90,8 @@ const guarda = (o, i, p, u, r) => { for (let k = 0; k < 3; k++) { o.P[i * 4 + k]
 // Camino: una curva medida por su largo. El cuerpo entero pasa por donde ha pasado la cabeza.
 export function camino(pts) { const o = []; let s = 0, a = null; for (let i = 0; i < pts.length - 1; i++) { const q = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]]; for (let k = 0; k < 40; k++) { const t = k / 40, p = [0, 1, 2].map(j => .5 * (2 * q[1][j] + (q[2][j] - q[0][j]) * t + (2 * q[0][j] - 5 * q[1][j] + 4 * q[2][j] - q[3][j]) * t * t + (3 * q[1][j] - q[0][j] - 3 * q[2][j] + q[3][j]) * t ** 3)); if (a) s += Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]); o.push([s, ...p]); a = p; } }
   return { largo: s, marca: i => o[Math.min(o.length - 1, i * 40)][0], en(d) { d = corta(d, 0, s - .01); let a = 0, b = o.length - 1; while (b - a > 1) { const m = a + b >> 1; o[m][0] <= d ? a = m : b = m; } const f = (d - o[a][0]) / (o[b][0] - o[a][0]); return [1, 2, 3].map(k => mez(o[a][k], o[b][k], f)); } }; }
-export function sigue(o, cam, d, t, { brio = 1, ladeo = 0 } = {}) {
-  const p = []; for (let i = 0; i < K; i++) { const s = i / (K - 1), q = cam.en(d - s * L), A = brio * (.35 + 6.2 * Math.pow(s, 2.3)); q[1] += A * Math.sin(t * 1.55 - s * 4.6); p.push(q); }
+export function sigue(o, cam, d, t, { brio = 1, ladeo = 0, desvia } = {}) {
+  const p = []; for (let i = 0; i < K; i++) { const s = i / (K - 1), q = cam.en(d - s * L), A = brio * (.35 + 6.2 * Math.pow(s, 2.3)); q[1] += A * Math.sin(t * 1.55 - s * 4.6); desvia?.(i, q); p.push(q); }
   for (let i = 0; i < K; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(K - 1, i + 1)], f = un([a[0] - b[0], a[1] - b[1], a[2] - b[2]]), h = Math.hypot(f[0], f[2]) || 1, y = Math.atan2(f[1], h); // hacia dónde es arriba, sin volverse loco al ir en vertical
     const lx = f[0] / h, lz = f[2] / h; let u = [-lx * Math.sin(y), Math.cos(y), -lz * Math.sin(y)], r = cr(f, u); const c = Math.cos(ladeo), s = Math.sin(ladeo); const u2 = u.map((q, k) => q * c + r[k] * s); r = cr(f, u2); guarda(o, i, p[i], u2, r); }
   o.cola = .10 * Math.cos(t * 1.55 - 4.6) * brio; }
