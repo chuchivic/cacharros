@@ -96,6 +96,8 @@ function dibujaCaldero() {
   ctx.fillStyle = '#100c0c'; ctx.beginPath(); ctx.ellipse(0, -r * 0.57, r * 0.84, r * 0.1, 0, 0, 6.283); ctx.fill();
   ctx.restore();
 }
+// la escena acaba donde empieza la barra de abajo
+const barra = $('abajo'), mideBarra = () => { document.documentElement.style.setProperty('--barra', barra.offsetHeight + 'px'); dispatchEvent(new Event('resize')); };
 function onResize(w, h) {
   const dpr = Shell.dpr(1.5);
   const changed = Math.abs(w / h - W / H) > 0.08 || !f;
@@ -246,7 +248,9 @@ else Shell.start(d => {
   if (typeof d.glow == 'boolean') { S.glow = d.glow; $('glow').checked = d.glow; }
   $('quality').value = S.quality;
   if (typeof d.pot == 'boolean') { S.pot = d.pot; $('pot').checked = d.pot; }
+  document.documentElement.style.setProperty('--barra', barra.offsetHeight + 'px');
   Shell.layout(onResize);
+  new ResizeObserver(mideBarra).observe(barra);
   loadScene(S.scene, !!d.scene); if (d.scene) frase(FRASE[S.scene] || FRASE.todas);
   document.fonts?.load('700 40px Texturina').then(pintaEscena, () => {}); // la caja de cerillas lleva letras
   // la pista: el caldero se mece

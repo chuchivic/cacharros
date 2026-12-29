@@ -157,30 +157,30 @@ const deg = d => d * Math.PI / 180;
 const dirFrom = (inc, az) => [Math.sin(deg(inc)) * Math.cos(deg(az)), Math.sin(deg(inc)) * Math.sin(deg(az)), Math.cos(deg(inc))];
 
 const SCENES = {
-  antenas: { cat: 'NGC 4038 y 4039', name: 'Las Antenas', info: 'Dos espirales iguales en órbita directa: tras el primer paso lanzan dos colas largas, como NGC 4038/39.', build(g, N) {
+  antenas: { corto: 'Antenas', cat: 'NGC 4038 y 4039', name: 'Las Antenas', info: 'Dos espirales iguales en órbita directa: tras el primer paso lanzan dos colas largas, como NGC 4038/39.', build(g, N) {
     const e = encounter(1, 1, 1.1, 7, 0);
     g.add({ m: 1, R: 1.25, p: e.p1, v: e.v1, normal: dirFrom(20, 90), spin: 1, stars: N / 2 });
     g.add({ m: 1, R: 1.25, p: e.p2, v: e.v2, normal: dirFrom(55, -40), spin: 1, stars: N / 2, warm: 0.4 });
   } },
-  ratones: { cat: 'NGC 4676', name: 'Los Ratones', info: 'Una galaxia de frente y otra de canto pasan rozándose: quedan dos colas finas y rectas, como NGC 4676.', build(g, N) {
+  ratones: { corto: 'Ratones', cat: 'NGC 4676', name: 'Los Ratones', info: 'Una galaxia de frente y otra de canto pasan rozándose: quedan dos colas finas y rectas, como NGC 4676.', build(g, N) {
     const e = encounter(1, 1, 1.5, 7, 0);
     g.add({ m: 1, R: 1.2, p: e.p1, v: e.v1, normal: dirFrom(10, 0), spin: 1, stars: N / 2 });
     g.add({ m: 1, R: 1.2, p: e.p2, v: e.v2, normal: dirFrom(80, 30), spin: 1, stars: N / 2, warm: 0.5 });
   } },
-  rueda: { cat: 'como ESO 350-40', name: 'Rueda de carro', info: 'Una galaxia pequeña atraviesa el centro de un disco: la sacudida lanza una onda en anillo hacia fuera.', build(g, N) {
+  rueda: { corto: 'Rueda', cat: 'como ESO 350-40', name: 'Rueda de carro', info: 'Una galaxia pequeña atraviesa el centro de un disco: la sacudida lanza una onda en anillo hacia fuera.', build(g, N) {
     g.add({ m: 1, R: 1.4, p: [0, 0, 0], v: [0, 0, 0.55 * 0.35], normal: [0, 0, 1], spin: 1, stars: Math.round(N * 0.85), arms: 2 });
     g.add({ m: 0.35, R: 0.35, a: 0.09, p: [0.08, 0.04, 4.2], v: [0, 0, -0.55], kind: 'eliptica', stars: Math.round(N * 0.15) });
   } },
-  andromeda: { cat: 'M31 y la nuestra', name: 'Vía Láctea y Andrómeda', info: 'Una recreación aproximada del choque previsto dentro de unos 4.500 millones de años: dos pasos y una fusión final.', build(g, N) {
+  andromeda: { corto: 'Andrómeda', cat: 'M31 y la nuestra', name: 'Vía Láctea y Andrómeda', info: 'Una recreación aproximada del choque previsto dentro de unos 4.500 millones de años: dos pasos y una fusión final.', build(g, N) {
     const e = encounter(1, 1.4, 0.9, 8, deg(25));
     g.add({ m: 1, R: 1.2, p: e.p1, v: e.v1, normal: dirFrom(35, 120), spin: 1, stars: Math.round(N * 0.42) });
     g.add({ m: 1.4, R: 1.55, p: e.p2, v: e.v2, normal: dirFrom(70, -20), spin: -1, stars: Math.round(N * 0.58), warm: 0.3, arms: 2 });
   } },
-  satelite: { cat: 'una corriente de estrellas', name: 'Satélite devorado', info: 'Una galaxia enana en órbita excéntrica pierde estrellas en cada paso y deja una corriente que rodea a la grande.', build(g, N) {
+  satelite: { corto: 'Satélite', cat: 'una corriente de estrellas', name: 'Satélite devorado', info: 'Una galaxia enana en órbita excéntrica pierde estrellas en cada paso y deja una corriente que rodea a la grande.', build(g, N) {
     g.add({ m: 1, R: 1.3, p: [0, 0, 0], v: [0, -0.06 * 0.45, 0], normal: [0, 0, 1], spin: 1, stars: Math.round(N * 0.72) });
     g.add({ m: 0.06, R: 0.3, a: 0.07, p: [2.6, 0, 0.7], v: [0, 0.45, 0.1], kind: 'eliptica', stars: Math.round(N * 0.28) });
   } },
-  grupo: { cat: 'como el Quinteto de Stephan', name: 'Grupo compacto', info: 'Cuatro galaxias ligadas por la gravedad se rozan una y otra vez hasta acabar en una sola, como el Quinteto de Stephan.', build(g, N) {
+  grupo: { corto: 'Grupo', cat: 'como el Quinteto de Stephan', name: 'Grupo compacto', info: 'Cuatro galaxias ligadas por la gravedad se rozan una y otra vez hasta acabar en una sola, como el Quinteto de Stephan.', build(g, N) {
     const P = [[1.6, 0.3, 0], [-1.3, 1.2, 0.4], [-0.4, -1.6, -0.5], [0.3, 0.2, 1.7]];
     const V = [[-0.05, 0.38, 0.05], [-0.3, -0.18, -0.08], [0.34, -0.05, 0.1], [0.02, -0.15, -0.07]];
     P.forEach((p, i) => g.add({ m: 0.5, R: 0.65, p, v: V[i], normal: dirFrom(20 + 40 * i, 70 * i), spin: i % 2 ? -1 : 1, stars: N / 4, warm: i * 0.15, kind: i == 3 ? 'eliptica' : 'espiral' }));

@@ -147,7 +147,7 @@ function revienta(f, cx, cy) {
   f.disc(cx, cy, Math.min(f.nx, f.ny) * 0.14, (c, w, dx, dy) => { if (f.solid[c]) return; f.T[c] = 2.0 * w + 0.4; f.D[c] = 2.2 * w; const l = Math.hypot(dx, dy) + 1e-3; f.u[c] = dx / l * 70 * w; f.v[c] = dy / l * 50 * w - 40 * w; });
 }
 const SCENES = {
-  hoguera: { name: 'Hoguera', la: 'la hoguera', pot: [0.5, 0.4], P: { wind: 0, buoy: 1, vort: 1, cool: 1 }, setup(f) {
+  hoguera: { name: 'Hoguera', la: 'la hoguera', pot: [0.5, 0.67], P: { wind: 0, buoy: 1, vort: 1, cool: 1 }, setup(f) {
     f.rect(0.36, 0.93, 0.64, 0.955); f.rect(0.41, 0.9, 0.59, 0.925);
     f.emitters.push({ x: 0.5, y: 0.9, w: 0.22, h: 0.07, T: 1.35, D: 0.45, up: 26 });
   } },

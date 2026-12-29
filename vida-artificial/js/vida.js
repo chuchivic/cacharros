@@ -101,7 +101,7 @@ const PRESETS = {
     A: K => M(K, (i, j) => i == j ? 0.25 : j == (i + 1) % K ? 0.4 : -0.15) },
   serpientes: { name: 'Serpientes', la: 'serpientes', K: 6, half: 0.05, rmax: 0.09, info: 'Cada color persigue al siguiente de la cadena: se forman gusanos de colores que reptan por la pantalla.',
     A: K => M(K, (i, j) => i == j ? 0.4 : j == (i + 1) % K ? 0.3 : j == (i + K - 1) % K ? -0.05 : -0.12) },
-  depredador: { name: 'Depredador y presa', la: 'caza', K: 3, half: 0.04, rmax: 0.11, info: 'Cada especie caza a la siguiente y huye de la anterior: persecuciones sin fin en círculo.',
+  depredador: { name: 'Depredador y presa', corto: 'Caza', la: 'caza', K: 3, half: 0.04, rmax: 0.11, info: 'Cada especie caza a la siguiente y huye de la anterior: persecuciones sin fin en círculo.',
     A: K => M(K, (i, j) => i == j ? 0.35 : j == (i + 1) % K ? 0.9 : j == (i + K - 1) % K ? -0.9 : 0) },
   galaxias: { name: 'Galaxias', la: 'galaxias', K: 5, half: 0.06, rmax: 0.12, info: 'Las atracciones no son recíprocas: los grupos giran sobre sí mismos como pequeños remolinos.',
     A: K => M(K, (i, j) => i == j ? 0.45 : j == (i + 1) % K ? 0.6 : j == (i + K - 1) % K ? -0.4 : -0.1) },

@@ -5,7 +5,7 @@ html,body{height:100%}
 body{margin:0;background:#0b1530;color:var(--crema);font:17px/1.35 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input,select{font:inherit;color:inherit}
 button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#stage{position:fixed;inset:0;touch-action:none}
+#stage{position:fixed;inset:0;bottom:var(--barra,58px);touch-action:none}
 #stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 #stage canvas+canvas{pointer-events:none}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -23,8 +23,14 @@ button{min-height:44px;padding:4px 14px;border:0;border-radius:3px;background:no
 #sonido svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sonido[aria-pressed=true] .no,#sonido[aria-pressed=false] .si{display:none}
 #toggle{font-size:18px}
+/* la barra de abajo: qué arde, a mano */
+#abajo{position:fixed;z-index:2;left:0;right:0;bottom:0;background:var(--papel);color:var(--tinta);box-shadow:inset 0 3px 0 var(--papel),inset 0 5px 0 var(--tinta),0 -4px 14px rgba(0,0,0,.45);padding:8px calc(6px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left))}
+#abajo .chips{justify-content:center;gap:4px}
+#abajo button{min-height:44px;padding:4px 12px;font:700 16px/1 Texturina,Georgia,serif;color:var(--tinta);white-space:nowrap}
+#abajo button[aria-pressed=true]{background:var(--tinta);color:var(--crema)}
+@media (max-width:420px){#abajo button{font-size:15px;padding:4px 9px}}
 /* lo que sale cuando ya se ha jugado */
-#fin{position:fixed;z-index:2;left:50%;bottom:var(--bajo);transform:translateX(-50%);display:flex;gap:10px;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
+#fin{position:fixed;z-index:2;left:50%;bottom:calc(var(--barra,58px) + 10px);transform:translateX(-50%);display:flex;gap:10px;justify-content:center;width:max-content;max-width:calc(100vw - 20px)}
 #fin[hidden],body:has(#panel:not([hidden])) #fin{display:none}
 #fin button,#fin .comparte-fin button{min-height:48px!important;white-space:nowrap;background:var(--papel)!important;color:var(--tinta)!important;border:0!important;border-radius:3px!important;opacity:1!important;box-shadow:inset 0 0 0 2px var(--papel),inset 0 0 0 3.5px var(--tinta),0 4px 14px rgba(0,0,0,.6);font:700 17px/1 Texturina,Georgia,serif}
 #fin .main{background:var(--tinta)!important;color:var(--crema)!important;box-shadow:inset 0 0 0 2px var(--tinta),inset 0 0 0 3.5px var(--papel),0 4px 14px rgba(0,0,0,.6)!important}

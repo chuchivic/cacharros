@@ -140,13 +140,14 @@ function resize() {
   const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
   renderer.setSize(W, H, false); camera.aspect = W / H; foto.mide(); escala();
   const mob = W < H, top = mob ? 60 : 0, fw = W, fh = H - top; // de pie, el título se lleva la franja de arriba
-  camera.setViewOffset(W, H, 0, -top / 2, W, H); camera.updateProjectionMatrix();
+  camera.setViewOffset(W, H, 0, ($('abajo').offsetHeight - top) / 2, W, H); camera.updateProjectionMatrix();
   const tv = Math.tan(camera.fov * Math.PI / 360), R = 3.6;
   const zoom = cam.d / cam.fit; // abrir los ajustes o girar el móvil no pierde el acercamiento
   cam.fit = Math.max((mob ? 4.6 : R) / (tv * fw / H), R / (tv * fh / H)) * 1.05;
   cam.d = cam.fit * zoom; foto.limpia();
 }
 addEventListener('resize', resize);
+new ResizeObserver(() => { document.documentElement.style.setProperty('--barra', $('abajo').offsetHeight + 'px'); resize(); }).observe($('abajo'));
 
 // ---------- entrada ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptrs = new Map();
@@ -224,7 +225,7 @@ el.addEventListener('wheel', ev => { ev.preventDefault(); acerca(cam.d * (1 + ev
 function flash(t) { $('hint').textContent = t; $('hint').classList.remove('used'); clearTimeout(flash.t); flash.t = setTimeout(() => $('hint').classList.add('used'), 8000); }
 
 // ---------- panel ----------
-$('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}" aria-pressed="false">${s.name}</button>`).join('');
+$('scenes').innerHTML = Object.entries(SCENES).map(([k, s]) => `<button data-s="${k}" aria-pressed="false">${s.corto}</button>`).join('');
 $('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.scene = b.dataset.s; build(S.level); snap(); } });
 $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.kind = b.dataset.k; document.querySelectorAll('#kinds button').forEach(x => x.setAttribute('aria-pressed', x == b)); });
 function togglePause() { S.paused = !S.paused; $('play').textContent = S.paused ? 'Seguir' : 'Pausa'; }

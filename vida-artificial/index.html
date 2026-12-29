@@ -25,15 +25,14 @@
 </header>
 <p class="oculto" role="status" id="dice"></p>
 <div id="mandos"><button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
-<div id="fin" hidden><button id="mutate" class="main">Que muten</button><button id="next"></button></div>
+<nav id="abajo" aria-label="Qué criaturas">
+  <div class="chips" id="scenes"></div>
+  <button id="mutate">Que muten</button>
+</nav>
+<div id="fin" hidden><button id="next" class="main"></button></div>
 <aside id="panel" aria-label="Ajustes" hidden>
-  <section>
-    <h2>Qué criaturas</h2>
-    <div class="chips" id="scenes"></div>
-    <p class="info" id="info"></p>
-  </section>
+  <p class="info" id="info"></p>
   <div class="row">
-    <button id="mutate2">Que muten</button>
     <button id="reset">Empezar otra vez</button>
     <button id="play">Pausa</button>
   </div>

@@ -119,7 +119,7 @@ let otra = 'serpientes';
 function sigue(k) { const l = Object.keys(PRESETS); otra = l[(l.indexOf(k) + 1) % l.length]; $('next').textContent = 'Ahora, ' + PRESETS[otra].la; }
 
 // ---------- controles ----------
-$('scenes').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button data-s="${k}">${p.name}</button>`).join('');
+$('scenes').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button data-s="${k}">${p.corto || p.name}</button>`).join('');
 const setScene = Shell.pick('scenes', 's', S.scene, k => loadScene(k));
 $('next').addEventListener('click', () => loadScene(otra));
 let lockK = false;
@@ -138,7 +138,8 @@ Shell.check('trails', v => { S.trails = v; save(); });
 $('count').addEventListener('change', e => { S.count = e.target.value; if (S.count != 'auto') { S.N = +S.count; populate(); } else autoTries = 0; save(); });
 function togglePause() { S.paused = !S.paused; $('play').textContent = S.paused ? 'Seguir' : 'Pausa'; }
 $('play').addEventListener('click', togglePause);
-$('mutate').addEventListener('click', doMutate); $('mutate2').addEventListener('click', doMutate);
+new ResizeObserver(() => document.documentElement.style.setProperty('--barra', $('abajo').offsetHeight + 'px')).observe($('abajo'));
+$('mutate').addEventListener('click', doMutate);
 $('reset').addEventListener('click', () => populate());
 function doMutate() { S.A = mutate(S.A); life.setMatrix(S.A); drawMatrix(); setScene(''); $('info').textContent = 'Han mutado: ya no son ninguna de las de arriba.'; $('dice').textContent = 'Han mutado.'; save(); }
 // las flechas remueven desde el centro
@@ -176,7 +177,6 @@ function frame() {
     if (S.count == 'auto' && frames > 90 && autoTries < 3) {
       const opts = [1500, 3000, 5000, 8000], i = opts.indexOf(S.N);
       if (stepMs > 11 && i > 0) { autoTries++; S.N = opts[i - 1]; populate(); }
-      else if (stepMs < 4 && i < 3 && autoTries < 2 && !MOB) { autoTries++; S.N = opts[i + 1]; populate(); }
       else if (frames > 180) autoTries = 9;
     }
   }
