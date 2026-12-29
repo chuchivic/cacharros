@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vidrio</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Una bola de vidrio al rojo en la punta de una caña. Dale vueltas, que se cae, y sopla.">
+<meta name="description" content="Una bola de vidrio al rojo en la punta de una caña. Dale vueltas, que se cae, sopla, hazle un cuello y guárdala en la ventana.">
 <meta name="theme-color" content="#0d0c12">
 <link rel="stylesheet" href="../volver.css">
 <style>
@@ -23,6 +23,8 @@ button{font:inherit;font-size:16px;color:#fff;min-height:44px;padding:8px 16px;b
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#231a18}
 #sopla{position:relative;min-width:132px;min-height:56px;border-radius:28px;font-size:18px;font-weight:600;touch-action:none;margin-right:auto;box-shadow:0 0 0 calc(var(--b,0)*10px) rgba(255,190,120,.28)}
+#volver{margin-right:auto;min-height:56px;border-radius:28px;font-weight:600}
+#guardar{background:#ffd9ad;color:#2a1a10}
 #sopla.llena{background:#ffd9ad;color:#2a1a10}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(28,22,24,.88);display:grid;gap:10px}
 #panel p{margin:0;font-size:16px}#panel p:empty{display:none}
@@ -33,15 +35,15 @@ button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#231a18}
 </style>
 </head>
 <body>
-<canvas id="escena" role="img" aria-label="Un taller de vidrio al anochecer. Una caña sostiene una bola de vidrio al rojo delante de la boca del horno. Arrastrar arriba o abajo la gira; hacia los lados la mete en el horno o la saca. Con teclado, las flechas y el espacio para soplar."></canvas>
+<canvas id="escena" role="img" aria-label="Un taller de vidrio al anochecer. Una caña sostiene una bola de vidrio al rojo delante de la boca del horno. Arrastrar arriba o abajo la gira; hacia los lados la mete en el horno o la saca; dejar el dedo quieto sobre el vidrio saca la pinza, y en la punta, la paleta. Con teclado, las flechas, el espacio para soplar, P y B."></canvas>
 <header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Vidrio</h1><p id="frase" aria-live="polite">Vidrio recién cogido del horno.</p></header>
 <div id="no" hidden></div><div id="fps"></div>
 <div id="panel" hidden>
   <div class="fila"><button id="son" type="button" aria-pressed="true">Sonido</button><button id="nueva" type="button">Otra bola</button><button id="mic" type="button" aria-pressed="false">Soplar al micro</button></div>
   <p id="aviso" aria-live="polite"></p>
-  <p id="teclas" hidden>Teclado: flechas para girar y empujar, espacio para soplar.</p>
+  <p id="teclas" hidden>Teclado: flechas para girar y empujar, espacio para soplar, P para la pinza y B para la paleta.</p>
 </div>
-<div id="barra"><button id="sopla" type="button">Soplar</button><button id="otra" type="button" hidden>Otra</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<div id="barra"><button id="sopla" type="button">Soplar</button><button id="volver" type="button" hidden>Otra pieza</button><button id="romper" type="button" hidden>Romperla</button><button id="ver" type="button" hidden>Estantería</button><button id="guardar" type="button" hidden>Guardarla</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>
