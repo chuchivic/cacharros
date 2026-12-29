@@ -8,8 +8,11 @@ const M = window.Matter;
 const grupos = $$('.grupo').map(g => ({ g, nombre: $('h3', g).textContent, frase: $('p', g).textContent, demos: [] }));
 const demos = grupos.flatMap(c => c.demos = $$('li', c.g).map(li => { const a = $('a', li), s = li.dataset; return {
   li, a, url: a.href, id: a.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, frase: $('span', li).textContent, cajon: c.nombre,
-  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
+  forma: s.forma || 'foto', con: (s.con || '').split(' ').concat(s.para), busca: s.busca || '', gafas: c.nombre === 'Virtual', alta: s.alta || '', min: +s.min || 0, dia: (s.dia || '').split(' ').filter(Boolean) }; }));
 const de = id => demos.find(d => d.id === id);
+// Las de realidad virtual solo salen al entrar si se entra con unas gafas. No vale preguntar por WebXR: muchos Android dicen que sí sin tenerlas
+const conGafas = /OculusBrowser|Quest|Pico|Wolvic|VisionOS/i.test(navigator.userAgent);
+const nuevas = () => { const l = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)); return (conGafas ? l : [...l.filter(d => !d.gafas), ...l.filter(d => d.gafas)]).map(d => d.id); };
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 grupos.forEach(c => c.clave = llano(c.nombre).replace(/[^a-z0-9]+/g, '-'));
 
@@ -23,16 +26,16 @@ let abiertos = leeAbiertos();
 // Es el mismo para todos, salvo que ya lo hayas abierto: entonces te toca el siguiente. data-dia le reserva una fecha (12-31) o un día de la semana (viernes).
 const hoy = () => { const f = new Date(), p = n => String(n).padStart(2, '0'); return { clave: `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}`, fecha: `${p(f.getMonth() + 1)}-${p(f.getDate())}`, semana: llano(f.toLocaleDateString('es', { weekday: 'long' })), etiqueta: f.toLocaleDateString('es', { day: 'numeric', month: 'short' }), n: Math.round(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5) }; };
 const paqueteDeHoy = () => { const h = hoy(), p = lee('paquete', null); if (p?.dia === h.clave && de(p.id)) return p;
-  const l = demos.filter(d => !d.con.includes('camara')), vale = d => !abiertos.has(d.id);
-  const d = l.find(d => d.dia.includes(h.fecha) && vale(d)) || l.find(d => d.dia.includes(h.semana) && vale(d))
+  const todas = demos.filter(d => !d.con.includes('camara')), l = todas.filter(d => conGafas || !d.gafas), vale = d => !abiertos.has(d.id);   // sin gafas, una virtual solo llega si es su día
+  const d = todas.find(d => d.dia.includes(h.fecha) && vale(d)) || todas.find(d => d.dia.includes(h.semana) && vale(d))
     || l.map((_, k) => l[(h.n * 17 + k * 7) % l.length]).find(vale) || l[h.n * 17 % l.length];   // 17 y 7: saltos para que no salgan en el orden de la lista
   const nuevo = { dia: h.clave, id: d.id, abierto: false }; guarda('paquete', nuevo); return nuevo; };
 let paquete = paqueteDeHoy();
 
-// ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta); cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
+// ── El mazo: qué sale en cada puñado. Al entrar, las más nuevas (data-alta), y sin gafas las virtuales las últimas; cada puñado sigue hacia atrás, y no se repite nada hasta que ha salido todo ──
 const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() * i-- | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const guardado = lee('mazo', null, 'sessionStorage');
-let estreno = !guardado, mazo = guardado?.filter?.(de) ?? [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id);   // dura lo que la visita
+let estreno = !guardado, mazo = guardado?.filter?.(de) ?? nuevas();   // dura lo que la visita
 // Al entrar salen las últimas, abiertas o no
 const roba = (n, fuera = []) => { const sale = [], no = id => (!estreno && abiertos.has(id)) || fuera.includes(id) || sale.includes(id) || (id === paquete.id && !paquete.abierto);
   for (let vuelta = 0; vuelta < 2 && sale.length < n; vuelta++) {
@@ -279,7 +282,7 @@ mideEscena(); montaMotor(); marca();
 const pedido = new URLSearchParams(location.search).get('cajon'), m = lee('monton', null, 'sessionStorage');
 cajon = grupos.find(z => z.clave === pedido) || null; apuntaCajon(); ponBalda();
 const igual = m && m.ultima === ultima && Math.abs(m.W - W) < 2 && Math.abs(m.H - H) < 2 && (m.cajon || null) === (cajon?.clave || null) && m.dia === paquete.dia;
-if (!igual) { estreno = true; mazo = [...demos].sort((a, b) => b.alta.localeCompare(a.alta)).map(d => d.id); }
+if (!igual) { estreno = true; mazo = nuevas(); }
 if (igual) { const ids = Object.keys(m.donde).filter(de); echa(ids.length ? ids : puñado(), m.donde).then(alVolver); }
 else { guarda('recien', null, 'sessionStorage'); echa(cajon ? baraja(cajon.demos.map(d => d.id)) : puñado()); }
 })();

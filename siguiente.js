@@ -1,7 +1,7 @@
 // El cajón que asoma: al acabar, o tras un rato, pregunta «¿Te ha molado?» y enseña dos cosas del cajón que no has abierto:
 // «Me ha molado» lleva a una del mismo rollo y «Otra cosa», a una bien distinta. Un toque y vas. No se envía nada.
 // <script src="../siguiente.js" defer></script>
-// Sale a los dos minutos y medio de uso y con las manos quietas, por encima de los botones que haya abajo, sin taparlos.
+// Sale a los dos tercios de lo que dura (data-min, en la lista), entre 45 segundos y dos minutos y medio de uso, con las manos quietas y por encima de los botones que haya abajo, sin taparlos.
 // data-final="#final": en las que tienen un final, sale poco después de verse ese elemento, y no por tiempo.
 // data-aparta, en un elemento de la página: tampoco lo tapa (el resultado de una partida, por ejemplo).
 // Si la página tiene algo a un lado, puede arrinconarlo con left o right en .cajon-siguiente.
@@ -12,7 +12,7 @@
 (() => {
 const yo = document.currentScript, { final = '', dentro = '' } = yo.dataset, base = new URL('./', yo.src);
 if (!('adoptedStyleSheets' in document)) return;
-const RATO = 150e3, OTRA = 240e3, QUIETO = 3500, CLAVE = 'cacharros.abiertos';
+const RATO = 150e3, POCO = 45e3, OTRA = 240e3, QUIETO = 3500, CLAVE = 'cacharros.abiertos';
 const lee = () => { try { return [].concat(JSON.parse(localStorage.getItem(CLAVE)) ?? []); } catch { return []; } };
 const apunta = id => { const l = lee(); if (id && !l.includes(id)) try { localStorage.setItem(CLAVE, JSON.stringify([...l, id])); } catch { /* sin memoria también va */ } };
 const aqui = location.pathname.slice(base.pathname.length).split('/')[0];
@@ -22,11 +22,11 @@ const baraja = l => { for (let i = l.length; i > 1;) { const j = Math.random() *
 // El rollo sale de la lista de la portada: las palabras de data-busca, el cajón, la cámara y si es de un minuto o de un rato.
 const COMODIN = new Set(['juego', 'niños', 'el']);   // palabras de data-busca que no dicen de qué va
 let lista = null;
+const trae = () => lista ??= fetch(new URL('index.html', base)).then(r => r.ok ? r.text() : Promise.reject()).then(t => [...new DOMParser().parseFromString(t, 'text/html').querySelectorAll('#lista .grupo li')].map(li => {
+    const a = li.querySelector('a'), url = new URL(a.getAttribute('href'), base), { busca = '', con = '', para = '', min = 0 } = li.dataset;
+    return { url: url.href, id: url.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, para, min: +min, grupo: li.closest('.grupo').querySelector('h3')?.textContent, palabras: busca.toLowerCase().split(/\s+/).filter(p => p && !COMODIN.has(p)), camara: /camara/.test(con), gafas: /gafas vr/.test(busca) }; }));
 const elige = async () => {
-  lista ??= fetch(new URL('index.html', base)).then(r => r.ok ? r.text() : Promise.reject()).then(t => [...new DOMParser().parseFromString(t, 'text/html').querySelectorAll('#lista .grupo li')].map(li => {
-    const a = li.querySelector('a'), url = new URL(a.getAttribute('href'), base), { busca = '', con = '', para = '' } = li.dataset;
-    return { url: url.href, id: url.pathname.split('/').filter(Boolean).pop(), nombre: a.textContent, para, grupo: li.closest('.grupo').querySelector('h3')?.textContent, palabras: busca.toLowerCase().split(/\s+/).filter(p => p && !COMODIN.has(p)), camara: /camara/.test(con), gafas: /gafas vr/.test(busca) }; }));
-  let l; try { l = await lista; } catch { lista = null; return []; }
+  let l; try { l = await trae(); } catch { lista = null; return []; }
   const yo = l.find(d => d.id === aqui), vistos = new Set([...lee(), aqui]), quedan = baraja(l.filter(d => !d.gafas && !vistos.has(d.id)));
   const juntas = d => yo ? d.palabras.filter(p => yo.palabras.includes(p)).length : 0;
   const cerca = d => yo ? 4 * juntas(d) + 3 * (d.grupo === yo.grupo) + 2 * (d.camara && yo.camara) + (d.para === yo.para) : 0;
@@ -89,7 +89,7 @@ if (dentro) { const pon = async () => { const el = document.querySelector(dentro
   apunta(aqui); const el = document.querySelector(dentro); if (el) ve.observe(el); return; }
 
 // ── Asomando ──
-let usado = 0, toca = RATO, veces = 0, ultimo = performance.now(), abajo = 0, pide = 0, acabo = false;
+let usado = 0, toca = RATO, veces = 0, ultimo = performance.now(), abajo = 0, pide = 0, acabo = false, medido = !!final;
 const guarda = () => { marco?.classList.remove('fuera'); puesto = false; pide = 0; toca = usado + OTRA; };
 const asoma = async () => { puesto = true; if (!await monta()) { cerrado = true; return; } document.body.append(casa); coloca(); marco.getBoundingClientRect(); marco.classList.add('fuera'); veces++; };
 // Mientras hay un dedo puesto o el ratón se mueve, no sale. Si está fuera y se sigue a lo de antes, se guarda
@@ -100,6 +100,7 @@ addEventListener('resize', coloca);
 let antes = performance.now();
 setInterval(() => { const t = performance.now(), dt = Math.min(1500, t - antes); antes = t; if (document.hidden) return;
   usado += dt; if (puesto) return coloca();
+  if (!medido && usado > POCO - 15e3) { medido = true; trae().then(l => { const m = l.find(d => d.id === aqui)?.min; if (m && !veces) toca = Math.min(RATO, Math.max(POCO, m * 40e3)); }).catch(() => { lista = null; }); }   // 40 s por minuto: dos tercios
   if (final && !acabo) { const f = document.querySelector(final); if (f && seVe(f)) { acabo = true; pide = t + 7000; } }
   if (cerrado || veces > 1 || abajo || document.fullscreenElement) return;
   if (pide ? t > pide && t - ultimo > 1200 : (!final || acabo) && usado > toca && t - ultimo > QUIETO) asoma(); }, 500);
