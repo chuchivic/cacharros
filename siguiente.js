@@ -50,6 +50,7 @@ button{position:absolute;margin:0;padding:0;border:0;background:none;color:inher
 svg{width:28px;height:28px;background:#86150f;border-radius:50%;padding:7px;box-sizing:border-box}
 a:focus-visible,button:focus-visible{outline:3px solid #ffc42e;outline-offset:-3px;border-radius:6px}
 .quieto .cierra,[hidden]{display:none}
+@media(max-width:359px){.papel{left:112px}.papel button{padding:0 6px}}
 @media(prefers-reduced-motion:reduce){.cajon,img,.cambia img{transition:none}}`);
 let casa, marco, puesto = false, cerrado = false, orden = [], cual = 0;
 const $ = s => marco.querySelector(s);

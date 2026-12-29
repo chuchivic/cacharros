@@ -6,7 +6,8 @@ const Shell = {
   // grupo de botones con uno pulsado
   pick(id, attr, value, onPick) {
     const box = $(id);
-    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
+    // Mediodía (?light=dia) no tiene botón propio: cuenta como el de Día
+    const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == (v == 'dia' ? 'tarde' : v)));
     box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(b.dataset[attr]); onPick(b.dataset[attr]); } });
     set(value);
     return set;
@@ -1983,7 +1984,6 @@ function setScene(name) {
   S.scene = name; SND.nWave = 0; SND.nGull = SND.t + 2; SND.nBird = SND.t + 1.5; SND.nSlosh = 0; // el ambiente de la escena nueva empieza enseguida
 
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == name));
-  $('shake').hidden = name != 'piscina';
   if (name == 'mar') {
     poolScene.visible = false; shore.visible = false; if (!sea) buildSea(); sea.visible = true;
     SIM.Lx = SIM.Lz = A3 ? A3.ladoMar(S.quality) : 70; SIM.H = 4; SIM.sub = 2; SIM.N = [192, 256, 320][S.quality];
@@ -2163,16 +2163,12 @@ function autoRain() {
 Mandos.monta({ el, que, bigWave });
 // la pista: la piscina cede un poco
 window.Amago?.(el, g => mueve(g * 0.45, 0), { puede: () => S.scene == 'piscina' && !Mandos.usos && !T.shake });
-$('shake').addEventListener('click', shakePool);
 function toggleRain() { S.rainAuto = false; S.rain = !S.rain; $('rain').textContent = 'Lluvia: ' + (S.rain ? 'sí' : 'no'); snap(); }
 $('rain').addEventListener('click', toggleRain);
 function toggleSound() { S.sound = !S.sound; $('snd').textContent = 'Sonido: ' + (S.sound ? 'sí' : 'no'); if (S.sound) sndWake(); snap(); }
 $('snd').addEventListener('click', toggleSound);
-const pct = v => Math.round(v * 100) + '%';
 Shell.range('wind', v => v < 0.15 ? 'calma' : v < 0.6 ? 'brisa' : v < 1.1 ? 'fresco' : 'temporal', v => { S.wind = v; setWaves(); snap(); });
 Shell.range('swell', v => v < 0.1 ? 'plano' : (v * 1.2).toFixed(1).replace('.', ',') + ' m', v => { S.swell = v; setWaves(); snap(); });
-Shell.range('foam', pct, v => { S.foam = v; snap(); });
-Shell.range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(v / 45) % 8], v => { S.dir = v; setWaves(); snap(); });
 $('quality').addEventListener('change', e2 => { S.quality = +e2.target.value; if (sea) { scene.remove(sea); sea.geometry.dispose(); sea = null; } applyQuality(); setScene(S.scene); });
 // ajustes que van en la URL; null = lo de partida, no hace falta escribirlo
 const ajustes = () => ({ scene: S.scene, light: S.light, wind: S.wind, swell: S.swell, foam: S.foam, dir: S.dir,
@@ -2308,7 +2304,7 @@ Shell.start(async d => {
   for (const k of ['scene', 'light']) if (P[k]) S[k] = P[k];
   if (P.rain != null) { if (P.rain != S.rain) toggleRain(); } else autoRain(); // por defecto la tormenta llueve
   if (P.q != null) S.quality = P.q;
-  for (const k of ['wind', 'swell', 'foam', 'dir']) if (P[k] != null) { S[k] = P[k]; $(k).value = P[k]; $(k).dispatchEvent(new Event('input')); }
+  for (const k of ['wind', 'swell', 'foam', 'dir']) if (P[k] != null) { S[k] = P[k]; if ($(k)) { $(k).value = P[k]; $(k).dispatchEvent(new Event('input')); } } // espuma y dirección, sólo por la dirección
   $('quality').value = S.quality;
   fit();
   setLight(S.light, true); setLightBtn(S.light); applyLight(0);
