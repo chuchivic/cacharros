@@ -39,7 +39,7 @@ function onResize(w, h) {
   // en vertical el ancho manda: grúa, cañón y dinamita se arriman, y el encuadre se ciñe a lo que hay que derribar
   const tall = Shell.sheet.matches, x0 = tall ? 330 : VIEW.x0, x1 = tall ? OBRA[S.scene][1] : VIEW.x1;
   crane.x = tall ? 470 : 250; crane.jibA = tall ? 370 : 150; CANNON.x = tall ? 390 : 110; CAJA.x = tall ? 590 : 440;
-  const top = tall ? 130 : h > 500 ? 92 : 0, low = tall ? 70 : 0, vw = x1 - x0, vh = VIEW.y1 - VIEW.y0;
+  const top = tall ? 130 : h > 500 ? 92 : 0, low = $('abajo').offsetHeight + (tall ? 24 : 0), vw = x1 - x0, vh = VIEW.y1 - VIEW.y0;
   base.s = Math.min(w / vw, Math.max(60, h - top - low) / vh);
   base.ox = (w - vw * base.s) * (tall ? 0.5 : 0.75) - x0 * base.s; // tumbado, lo que sobra se deja a la izquierda, para el título
   base.oy = h - low - VIEW.y1 * base.s - Math.max(0, h - top - low - vh * base.s) * (tall ? 0.35 : 0.08);
@@ -49,6 +49,7 @@ function onResize(w, h) {
 // ---------- mundo ----------
 const engine = Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8, constraintIterations: 4 });
 const world = engine.world;
+const LARGO = 430; // el cable
 let ball, rope, crane = { x: 250, top: 150, jibA: 150, jibB: 720, anchor: { x: 680, y: 165 } };
 let breakables = [], bullets = [], grab = null, piezas = [], caido = -1;
 let cuartos = [], obra = null; // las habitaciones del bloque, que cuelgan de su techo, y la obra pintada
@@ -143,9 +144,9 @@ function rebuild() {
   enteras = (Array.isArray(r) ? r : r.bodies).filter(b => !b.plugin.mueble).map(({ plugin: p }) => ({ x: p.de.x - p.w / 2, y: p.de.y - p.h / 2, w: p.w, h: p.h, mat: p.mat }));
   pinta();
   // grúa y bola
-  ball = Bodies.circle(crane.anchor.x, crane.anchor.y + 430, 46, { density: 0.02 * S.mass, frictionAir: 0.002, friction: 0.2, restitution: 0.05, plugin: { ball: true, mat: 'acero' } });
+  ball = Bodies.circle(crane.anchor.x, crane.anchor.y + LARGO, 46, { density: 0.02 * S.mass, frictionAir: 0.002, friction: 0.2, restitution: 0.05, plugin: { ball: true, mat: 'acero' } });
   ball.sleepThreshold = Infinity;
-  rope = Constraint.create({ pointA: { ...crane.anchor }, bodyB: ball, length: 430, stiffness: 0.95, damping: 0 });
+  rope = Constraint.create({ pointA: { ...crane.anchor }, bodyB: ball, length: LARGO, stiffness: 0.95, damping: 0 });
   Composite.add(world, [ball, rope]);
   document.querySelectorAll('#scenes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == S.scene));
 }
@@ -279,13 +280,28 @@ function drawCaja() {
   ctx.restore();
 }
 
-// ---------- las dos frases: la de la bola y, cuando ya se ha soltado una vez, lo que queda por tocar ----------
-let contado = 0;
-const calla = () => { $('hint').classList.add('used'); };
-function cuentaElResto() {
-  if (contado++) return;
-  setTimeout(() => { if (caido != -1 || cargas.length || bullets.length || lleva || aim) return; $('hint').textContent = 'También hay un cañón y una caja de dinamita.'; $('hint').classList.remove('used'); setTimeout(calla, 9000); }, 3500);
+// ---------- la herramienta elegida: decide qué hace un toque donde no hay nada que coger ----------
+const FRASE = { bola: 'Echa la bola hacia atrás y suéltala.', canon: 'Toca donde quieras pegar el cañonazo.', dinamita: 'Toca donde quieras la explosión.', mano: 'Coge una pieza y tírala.' };
+let herramienta = 'bola', callaT = 0;
+function di(t) { clearTimeout(callaT); $('hint').textContent = t; $('hint').classList.remove('used'); callaT = setTimeout(calla, 9000); }
+Shell.pick('tools', 't', herramienta, t => { herramienta = t; di(FRASE[t]); Ruido.abre(); });
+// el cañonazo que pasa por donde se ha tocado
+function disparaA(p) {
+  const dx = p.x - CANNON.x, dy = p.y - CANNON.y, n = Math.min(55, Math.max(16, Math.hypot(dx, dy) / 28));
+  let vx = dx / n * (1 + 0.0025 * n), vy = dy / n * (1 + 0.0025 * n) - 0.139 * S.grav * n;
+  const L = Math.hypot(vx, vy); if (L > 46) { vx *= 46 / L; vy *= 46 / L; }
+  fire({ x: vx, y: vy });
 }
+// la pieza más cercana al dedo, aunque no le dé de lleno
+function cerquita(p, r) {
+  let mejor = null, d = r;
+  for (const b of Composite.allBodies(world)) if (!b.isStatic && b !== ball) { const q = Math.hypot(b.position.x - p.x, b.position.y - p.y); if (q < d) { d = q; mejor = b; } }
+  return mejor;
+}
+
+// ---------- las frases ----------
+const calla = () => { $('hint').classList.add('used'); };
+let tocado = false; // hasta entonces, la pista mece la bola
 // ---------- entrada: cada cosa se coge directamente ----------
 let aim = null;
 const ptr = ev => { const r = cv.getBoundingClientRect(); return toWorld(ev.clientX - r.left, ev.clientY - r.top); };
@@ -299,14 +315,17 @@ cv.addEventListener('pointerdown', ev => {
   fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   if (fingers.size > 1) { aim = lleva = null; release(); if (fingers.size == 2) pinch = pinchState(); return; }
   const p = ptr(ev);
-  calla(); Ruido.abre();
+  calla(); Ruido.abre(); tocado = true;
   // qué hay bajo el dedo. En pantallas pequeñas, lo que se coge es más ancho que su dibujo
   const cerca = (q, r) => Math.hypot(p.x - q.x, p.y - q.y) < Math.max(r, (ev.pointerType == 'touch' ? 30 : 18) / scale);
   if (!cerca(ball.position, 52)) {
     if (cerca({ x: CAJA.x, y: CAJA.y - 14 }, 50)) { lleva = { x: p.x, y: p.y, alza: ev.pointerType == 'touch' ? 46 / scale : 0 }; return; }
     if (cerca(CANNON, 50)) { aim = { from: p, to: p }; return; }
+    if (herramienta == 'canon') { aim = { from: p, to: p, toque: true }; return; } // arrastrar apunta como un tirachinas; tocar dispara ahí
+    if (herramienta == 'dinamita') { lleva = { x: p.x, y: p.y, x0: p.x, y0: p.y, alza: 0 }; return; }
     const l = Query.point(Composite.allBodies(world).filter(b => !b.isStatic && b !== ball), p), b = l[l.length - 1];
     if (b) { Sleeping.set(b, false); coge(b, p, Vector.rotate(Vector.sub(p, b.position), -b.angle), 0.12); return; }
+    if (herramienta == 'mano') { const c = cerquita(p, 70 / Math.min(1, scale * 2)); if (c) { Sleeping.set(c, false); coge(c, { ...c.position }, { x: 0, y: 0 }, 0.12); grab.dx = c.position.x - p.x; grab.dy = c.position.y - p.y; } return; }
   }
   // ni caja, ni cañón, ni pieza: la bola, sin que salte hacia el dedo
   coge(ball, { ...ball.position }, { x: 0, y: 0 }, 0.05); grab.dx = ball.position.x - p.x; grab.dy = ball.position.y - p.y;
@@ -325,9 +344,9 @@ cv.addEventListener('pointermove', ev => {
   if (grab) { grab.pointA.x = p.x + (grab.dx || 0); grab.pointA.y = p.y + (grab.dy || 0); }
 });
 const release = () => {
-  if (aim) { const v = shotVel(aim.from, aim.to); if (Math.hypot(v.x, v.y) > 2) fire(v); aim = null; }
-  if (lleva) { const q = { x: lleva.x, y: lleva.y - lleva.alza }; if (Math.hypot(lleva.x - CAJA.x, lleva.y - CAJA.y) > 60) { dejaCarga(q); Ruido.mecha(); } lleva = null; } // devuelta a la caja, no pasa nada
-  if (grab) { if (grab.bodyB === ball) cuentaElResto(); Composite.remove(world, grab); grab = null; }
+  if (aim) { const v = shotVel(aim.from, aim.to); if (Math.hypot(v.x, v.y) > 2) fire(v); else if (aim.toque) disparaA(aim.from); aim = null; }
+  if (lleva) { const q = { x: lleva.x, y: lleva.y - lleva.alza }; if (lleva.x0 != null || Math.hypot(lleva.x - CAJA.x, lleva.y - CAJA.y) > 60) { dejaCarga(q); Ruido.mecha(); } lleva = null; } // devuelta a la caja, no pasa nada
+  if (grab) { Composite.remove(world, grab); grab = null; }
 };
 const lift = ev => {
   fingers.delete(ev.pointerId);
@@ -353,7 +372,7 @@ function dibujaBola(x, y, R, a) {
 function drawBody(b) {
   const pl = b.plugin || {};
   if (pl.ground) return;
-  if (pl.ball) { const a = b === ball ? Math.atan2(b.position.y - crane.anchor.y, b.position.x - crane.anchor.x) - Math.PI / 2 : 0; dibujaBola(wx(b.position.x), wy(b.position.y), b.circleRadius, a); return; }
+  if (pl.ball) { const a = b === ball ? cable().a : 0; dibujaBola(wx(b.position.x), wy(b.position.y), b.circleRadius, a); return; }
   const w = pl.w, h = pl.h;
   ctx.save(); ctx.translate(wx(b.position.x), wy(b.position.y)); ctx.rotate(b.angle); ctx.scale(scale, scale);
   if (pl.mueble) MUEBLE[pl.mueble][2](ctx);
@@ -383,6 +402,13 @@ function drawShadows(bodies) { // sol a la izquierda: la sombra cae hacia la der
   }
   ctx.globalAlpha = 1;
 }
+// la curva del cable: recta si está tenso; si sobra, hace un seno que cae por su peso. a: cómo cuelga la bola
+function cable() {
+  const o = { x: crane.anchor.x, y: crane.anchor.y + 7 }, p = ball.position, d = Math.max(1, Math.hypot(p.x - o.x, p.y - o.y)), sobra = Math.max(0, LARGO - 7 - d);
+  const panza = Math.sqrt(sobra * (d + sobra * 0.5)) * 0.7, ancho = Math.min(70, sobra * 0.3) * Math.max(0, 1 - Math.abs(p.x - o.x) / 240); // el ancho separa las dos ramas
+  const y = (o.y + p.y) / 2 + panza, c1 = { x: o.x + ancho, y }, c2 = { x: p.x - ancho, y };
+  return { o, c1, c2, a: Math.atan2(c2.y - p.y, c2.x - p.x) + Math.PI / 2 };
+}
 function drawCrane() {
   ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); ctx.lineCap = 'round';
   const { x, top, jibA, jibB, anchor } = crane, a = x - 17, b = x + 17, osc = '#a32718';
@@ -396,7 +422,7 @@ function drawCrane() {
   caja(ctx, jibA - 8, top + 4, 50, 46, '#b7ad9b'); caja(ctx, jibA - 8, top + 4, 50, 5, '#d8cfbd'); caja(ctx, jibA + 16, top + 4, 2, 46, 'rgba(50,30,25,.4)'); // contrapeso
   caja(ctx, x - 21, top + 14, 46, 44, '#f5ead2'); caja(ctx, x - 21, top + 52, 46, 6, '#cdbd9d'); forma(ctx, '#2f6473', x - 2, top + 20, x + 25, top + 20, x + 25, top + 44, x - 2, top + 44); forma(ctx, 'rgba(255,255,255,.4)', x + 4, top + 20, x + 11, top + 20, x + 3, top + 44, x - 2, top + 44); // cabina
   caja(ctx, anchor.x - 15, top + 13, 30, 9, TINTA); bola(ctx, anchor.x - 9, top + 12, 4, '#6d7d82'); bola(ctx, anchor.x + 9, top + 12, 4, '#6d7d82');
-  const p = ball.position, q = Math.atan2(p.y - anchor.y, p.x - anchor.x); raya(ctx, TINTA, 3, anchor.x, top + 22, p.x - Math.cos(q) * 62, p.y - Math.sin(q) * 62);
+  const { o, c1, c2, a: q } = cable(), p = ball.position; ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p.x + Math.sin(q) * 62, p.y - Math.cos(q) * 62); ctx.stroke();
   ctx.restore();
 }
 function drawCannon(v) {
@@ -497,6 +523,8 @@ function frame(now) {
     acc += dt * (S.slow ? 0.25 : 1);
     let n = 0;
     while (acc >= STEP && n < 3) {
+      // el cable tira, pero no empuja: si la bola se acerca, se afloja y cuelga
+      rope.stiffness = Vector.magnitude(Vector.sub(ball.position, crane.anchor)) > LARGO ? 0.95 : 1e-6;
       Engine.update(engine, STEP);
       // uniones que se rompen
       for (const c of breakables) {
@@ -555,6 +583,7 @@ function frame(now) {
 
 // ---------- panel ----------
 Shell.pick('scenes', 's', S.scene, ponObra);
+new ResizeObserver(() => { document.documentElement.style.setProperty('--barra', $('abajo').offsetHeight + 'px'); dispatchEvent(new Event('resize')); }).observe($('abajo'));
 $('again').addEventListener('click', rebuild); $('next').addEventListener('click', () => ponObra(sigue()));
 function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused ? 'Seguir' : 'Pausa'; }
 function toggleSlow() { S.slow = !S.slow; $('slowBtn').setAttribute('aria-pressed', S.slow); snapS(); }
@@ -594,6 +623,6 @@ Shell.start(d => {
   document.fonts?.load('90px "Passion One"').then(pinta, () => {}); // el anuncio lleva letras
   if (typeof d.mass == 'number') setMass(d.mass);
   // la bola se mece sola un poco: es lo que se coge
-  window.Amago?.(cv, g => { if (g && ball && !S.paused) Body.setVelocity(ball, { x: ball.velocity.x - g * 0.16, y: ball.velocity.y }); }, { puede: () => !contado });
+  window.Amago?.(cv, g => { if (g && ball && !S.paused) Body.setVelocity(ball, { x: ball.velocity.x - g * 0.16, y: ball.velocity.y }); }, { puede: () => !tocado });
   requestAnimationFrame(t => { last = t; frame(t); });
 });

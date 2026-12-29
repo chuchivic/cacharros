@@ -31,20 +31,25 @@
   <button id="toggle" aria-expanded="false" aria-controls="panel">Ajustes</button>
 </div>
 <button id="viewAll">Ver todo</button>
+<nav id="abajo" aria-label="Con qué y qué derribar">
+  <div id="tools">
+    <button data-t="bola"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 11 9"/><circle class="lleno" cx="10" cy="15.5" r="6.5"/></svg>Bola</button>
+    <button data-t="canon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lleno" d="M5 9.5 20 5l1.6 5L8 15.5z"/><circle cx="8" cy="16" r="4.5"/></svg>Cañón</button>
+    <button data-t="dinamita"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="lleno" x="6" y="9" width="10" height="12" rx="1.5"/><path d="M11 9c0-4 2-5 5-4M17 2.5l1-1.5M18.5 5.5H21"/></svg>Dinamita</button>
+    <button data-t="mano"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.6 1.6 0 0 1 3.2 0v5-6.5a1.6 1.6 0 0 1 3.2 0V11V6a1.6 1.6 0 0 1 3.2 0v9c0 4-2.6 7-6.4 7-3 0-4.400-1.3-6-4.2L3.400 14c-.8-1.800 1.400-3 2.600-1.400z"/></svg>Mano</button>
+    <button id="rebuild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.100M7 2.5v4.700h4.700"/></svg>Otra vez</button>
+  </div>
+  <div class="chips" id="scenes">
+    <button data-s="torre">Pisos</button>
+    <button data-s="muro">Muro</button>
+    <button data-s="piramide">Pirámide</button>
+    <button data-s="castillo">Castillo</button>
+    <button data-s="puente">Puente</button>
+  </div>
+</nav>
 <div id="fin" hidden><button id="again" class="main">Levantarla otra vez</button><button id="next"></button></div>
 <aside id="panel" aria-label="Ajustes" hidden>
-  <section>
-    <h2>Qué derribar</h2>
-    <div class="chips" id="scenes">
-      <button data-s="torre">Bloque de pisos</button>
-      <button data-s="muro">Muro</button>
-      <button data-s="piramide">Pirámide</button>
-      <button data-s="castillo">Castillo</button>
-      <button data-s="puente">Puente</button>
-    </div>
-  </section>
   <div class="row">
-    <button id="rebuild">Reconstruir</button>
     <button id="slowBtn" aria-pressed="false">Cámara lenta</button>
     <button id="pause">Pausa</button>
   </div>

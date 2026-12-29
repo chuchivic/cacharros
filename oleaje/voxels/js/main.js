@@ -32,7 +32,7 @@ let camBase = ''; const camKey = () => [cam.th, cam.ph, cam.d].map(v => v.toFixe
 function setScene(name) {
   if (!canSea) name = 'piscina';
   S.scene = name; const pool = name == 'piscina'; SND.nWave = 0; SND.nGull = SND.t + 2; SND.nBird = SND.t + 1.5; SND.nSlosh = 0; // el ambiente de la escena nueva empieza enseguida
-  setSceneBtn(name); $('solo').hidden = !pool; $('shake').hidden = !pool; Mandos.escena(name);
+  setSceneBtn(name); $('solo').hidden = !pool; Mandos.escena(name);
   if (name == 'mar') { cam.th = -0.6; cam.ph = 0.07; cam.d = MOB ? 22 : 16; cam.look.set(0, 0.8, 0); }
   else if (name == 'rocas') { cam.th = 0.55; cam.ph = 0.2; cam.d = MOB ? 27 : 21; cam.look.set(-1, 1, -3); }
   else { cam.th = 0.7; cam.ph = 0.5; cam.d = MOB ? 17 : 13; cam.look.set(0, -0.6, 0); }
@@ -151,7 +151,7 @@ addEventListener('keydown', ev => {
 
 // ---------- panel ----------
 const pick = (sel, attr, on) => { // grupo de botones con uno pulsado
-  const set = v => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == v));
+  const set = v => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b.dataset[attr] == (v == 'dia' ? 'tarde' : v))); // Mediodía cuenta como Día
   document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => on(b.dataset[attr]))); return set;
 };
 const range = (id, fmt, on) => { const i = $(id), f = () => { $(id + 'O').textContent = fmt(+i.value); on(+i.value); }; i.addEventListener('input', f); return v => { i.value = v; f(); }; };
@@ -165,7 +165,7 @@ function togglePause() { S.paused = !S.paused; $('pause').textContent = S.paused
 Mandos.monta({ el, que, bigWave }); Mandos.FRASE.piscina[1] = 'Si la coges por el borde, se inclina.';
 // la pista: la piscina cede un poco
 window.Amago?.(el, g => moveTo(g * 0.14, 0), { puede: () => S.scene == 'piscina' && !Mandos.usos && !T.shake });
-$('shake').addEventListener('click', shakePool); $('rain').addEventListener('click', toggleRain); $('snd').addEventListener('click', toggleSound);
+$('rain').addEventListener('click', toggleRain); $('snd').addEventListener('click', toggleSound);
 document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { sndShake(); ACT[b.dataset.a](); }));
 $('pause').addEventListener('click', togglePause); $('reset').addEventListener('click', () => resetPool()); $('center').addEventListener('click', () => { T.tgt.set(0, 0, 0); T.angT.set(0, 0, 0); });
 const setStartBtn = pick('[data-w]', 'w', w => { setStartBtn(w); resetPool(w); }), setColorBtn = pick('[data-c]', 'c', c => { S.color = c; setColorBtn(c); });
@@ -174,8 +174,6 @@ const waves = () => { if (canSea) setWaves(); snap(); };
 const SET = {
   wind: range('wind', v => v < 0.15 ? 'calma' : v < 0.6 ? 'brisa' : v < 1.1 ? 'fresco' : 'temporal', v => { S.wind = v; waves(); }),
   swell: range('swell', v => v < 0.1 ? 'plano' : dec(v * 1.2) + ' m', v => { S.swell = v; waves(); }),
-  foam: range('foam', pct, v => { S.foam = v; snap(); }),
-  dir: range('dir', v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(v / 45) % 8], v => { S.dir = v; waves(); }),
   g: range('g', v => dec(v) + ' m/s²', v => { S.g = v; }), flip: range('flip', pct, v => { S.flip = v; }), size: range('size', pct, v => { S.size = v; })
 };
 $('quality').addEventListener('change', ev => { S.quality = +ev.target.value; applyQuality(); setScene(S.scene); });

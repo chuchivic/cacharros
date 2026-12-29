@@ -9,7 +9,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [Púas](https://chuchivic.github.io/cacharros/puas/) ([código](puas/)) | Un charco de ferrofluido que se eriza cuando le acercas un imán. El imán es tu dedo. |
-| [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Enciende hogueras, sopla las llamas y pinta obstáculos. |
+| [Humo y fuego](https://chuchivic.github.io/cacharros/humo-y-fuego/) ([código](humo-y-fuego/)) | Sopla el fuego de seis sitios a oscuras, mece el caldero sobre la hoguera y pinta paredes. |
 | [Tela](https://chuchivic.github.io/cacharros/tela/) ([código](tela/)) | Siete tejidos que se arrugan, se rasgan siguiendo el hilo y dejan pasar la luz. |
 | [Oleaje](https://chuchivic.github.io/cacharros/oleaje/) ([código](oleaje/)) | Mar abierto, una costa con rocas y una piscina que puedes volcar. También [hecho de cubitos](https://chuchivic.github.io/cacharros/oleaje/voxels/) ([código](oleaje/voxels/)) y [con fluido 3D](https://chuchivic.github.io/cacharros/oleaje/realista/) ([código](oleaje/realista/)), que necesita WebGPU. |
 | [Trago](https://chuchivic.github.io/cacharros/trago/) ([código](trago/)) | El móvil es un vaso lleno. Se inclina, se agita, se derrama y se bebe. |
@@ -19,7 +19,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | [Mancha](https://chuchivic.github.io/cacharros/mancha/) ([código](mancha/)) | Tres tubos de óleo y un tablero de seis colores. Tu mancha es la mezcla de los dos últimos tubos: cúbrelo todo antes de quedarte sin pintura. |
 | [A deshora](https://chuchivic.github.io/cacharros/a-deshora/) ([código](a-deshora/)) | Una cocina pintada al óleo en la que cada pincelada lleva su propia hora. Encuentra al gato en sus seis sitios y junta las cosas de dos personas que no coinciden. |
 | [Cauce](https://chuchivic.github.io/cacharros/cauce/) ([código](cauce/)) | Un trozo de mundo sobre la mesa donde llueve y el agua esculpe el paisaje. Mil años en un minuto. |
-| [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Puntos con reglas sencillas que acaban pareciendo bichos. |
+| [Vida artificial](https://chuchivic.github.io/cacharros/vida-artificial/) ([código](vida-artificial/)) | Una gota al microscopio donde puntos con reglas sencillas acaban siendo bichos. |
 
 ### Para mirar
 
@@ -74,7 +74,7 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
 | [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
-| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
+| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan, como en una astrofotografía. |
 | [Más allá](https://chuchivic.github.io/cacharros/mas-alla/) ([código](mas-alla/)) | ¿Qué hay más allá del universo? Un viaje didáctico con scroll para descubrirlo. |
 | [Más allá de tu ventana](https://chuchivic.github.io/cacharros/mas-alla-de-tu-ventana/) ([código](mas-alla-de-tu-ventana/)) | La misma pregunta, en un viaje 3D de siete escenas que pilotas tú: estiras el espacio, buscas su centro y cruzas tres puertas. |
 
@@ -138,7 +138,7 @@ Realista es la misma página que Malla (carga [`oleaje/oleaje.js`](oleaje/oleaje
 
 Todo esto vive en [`oleaje/versiones.js`](oleaje/versiones.js), que cargan todas las versiones. Lo que se coge, los ajustes y las frases están en [`oleaje/mandos.js`](oleaje/mandos.js), también común. Para sumar otra:
 
-1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones" class="selector"></nav>` en la cabecera, junto a las escenas, y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
+1. Ponla en una carpeta dentro de `oleaje/`. En su `index.html`, carga `../versiones.js`, pon un `<nav id="versiones" class="selector"></nav>` en la cabecera y llama a `Versiones.leer()` al arrancar, a `Versiones.montar('id', ajustes)` y a `Versiones.cambia()` cuando cambie algo. `oleaje/index.html` sirve de ejemplo.
 2. Añade su línea a `LISTA`. El botón aparece en todas.
 
 ## Estadísticas

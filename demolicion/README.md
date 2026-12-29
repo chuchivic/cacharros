@@ -2,7 +2,9 @@
 
 Se derriba un bloque de pisos abierto en canal, un muro con un anuncio pintado, una pirámide, un castillo o un puente, con física de sólidos rígidos, polvo y sonido.
 
-No hay herramientas que elegir: cada cosa se coge directamente. La bola de la grúa se echa hacia atrás y se suelta; del cañón se tira como de un tirachinas; la dinamita se saca de su caja y se deja donde se quiera, con algo más de un segundo de mecha; y las piezas se lanzan con la mano. Si se arrastra donde no hay nada, se mueve la bola. Cuando un tercio de las piezas ha caído, salen los botones para levantarla otra vez o pasar a la siguiente. Lo demás está detrás de «Ajustes».
+Abajo, a la vista: con qué (Bola, Cañón, Dinamita, Mano), «Otra vez» y qué se derriba. La herramienta solo decide qué hace un toque donde no hay nada: con Cañón, dispara hacia ahí; con Dinamita, pone ahí la carga (algo más de un segundo de mecha); con Mano, coge la pieza más cercana. La bola, el cañón, la caja de dinamita y las piezas se siguen cogiendo directamente con cualquiera. Cuando un tercio de las piezas ha caído, salen los botones para levantarla otra vez o pasar a la siguiente. Lo demás está detrás de «Ajustes».
+
+Aquí se salta a propósito la norma de «sin modos»: sin los botones no se veía que hubiera cañón ni dinamita.
 
 **Pruébalo:** https://chuchivic.github.io/cacharros/demolicion/
 
@@ -21,4 +23,5 @@ Sin compilación. La física es Matter.js, el mismo archivo de la portada (`../p
 - **La obra se pinta entera, una sola vez**, en un lienzo aparte (`pintaObra`). Cada pieza recuerda su sitio original (`plugin.de`) y dibuja solo ese trozo: por eso el anuncio o la puerta del castillo se descolocan al caer. Para pintar algo encima de una obra, va en `ENCIMA`.
 - **Las habitaciones no son cuerpos**: van pintadas y cuelgan de su techo. Se rompen en trozos de papel cuando el techo o un tabique se separan más de la cuenta entre sí (`rota`). No se mira la distancia al suelo porque el edificio se asienta un poco al empezar.
 - **Los muebles sí son cuerpos**, pero no cuentan para saber si ha caído. Qué hay en cada planta está en `PISOS`, y cada mueble en `MUEBLE`.
+- **El cable de la bola tira, pero no empuja**: si la bola se acerca al carro, la restricción se suelta (rigidez casi cero) y `cable()` lo dibuja haciendo un seno.
 - Las letras del anuncio necesitan la tipografía: al llegar, se vuelve a pintar.
