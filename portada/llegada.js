@@ -19,11 +19,11 @@ const caben = L.filter(d => d.deCasa && !d.gafas), cabe = id => caben.some(d => 
 // Recibe uno que se disfrute en un minuto y arranque solo, sin cámara: el más nuevo sin abrir
 const primero = () => { const ya = abiertos(), l = [...caben].sort((a, b) => b.alta.localeCompare(a.alta)), reciben = l.filter(d => d.recibe && !d.camara && d.para === 'minuto');
   return (reciben.find(d => !ya.includes(d.id)) ?? reciben[Math.random() * reciben.length | 0]).id; };
-// Después: lo nuevo desde tu última visita, el paquete de hoy y, a partir de ahí, siempre uno distinto. La cámara puede tocar desde el segundo, y nunca dos seguidas
+// Después: lo nuevo desde tu última visita, el paquete de hoy y, a partir de ahí, siempre uno distinto. La cámara puede tocar desde el tercero, nunca dos seguidas, aunque sea nueva
 let sacados = 0; const regalo = paquete(L, window.CON_GAFAS), envuelto = id => id === regalo.id && !regalo.abierto;
-const siguiente = id => { const ya = abiertos(), nuevo = caben.find(d => novedades.has(d.id) && !ya.includes(d.id) && d.id !== id); if (nuevo) return nuevo.id;
+const siguiente = id => { const ya = abiertos(), toca = d => !d.camara || sacados > 0 && !de(id).camara, nuevo = caben.find(d => novedades.has(d.id) && !ya.includes(d.id) && d.id !== id && toca(d)); if (nuevo) return nuevo.id;
   if (!regalo.abierto && regalo.id !== id && !ya.includes(regalo.id)) return regalo.id;
-  const [parecido, distinto] = siguientes(caben.filter(d => !d.camara || d.id === id || sacados > 1 && !de(id).camara), id, true); return (distinto ?? parecido).id; };
+  const [parecido, distinto] = siguientes(caben.filter(d => d.id === id || toca(d)), id, true); return (distinto ?? parecido).id; };
 
 // ── Cómo se ve cada cosa ──
 const imagen = (id, como = '') => new Promise(ok => { const i = new Image; i.onload = () => ok(i); i.onerror = () => { if (i.dataset.otra) return ok(null); i.dataset.otra = 1; i.src = `portada/${id}.jpg`; }; i.src = `portada/recortes/${id}${como}.webp`; });
