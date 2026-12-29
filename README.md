@@ -59,7 +59,6 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 | Demo | Qué es |
 |---|---|
-| [La mesa de ajedrez](https://chuchivic.github.io/cacharros/ajedrez/) ([código](ajedrez/)) | La página de la sección: seis entradas directas a las demos y, aparte, un tablero de juego rápido con cuatro partidas reales a falta de la jugada buena y una muestra de las otras dos. Usa las reglas (chess.js) de `inmortal/lib/` y las piezas de `cinco-segundos/js/`. |
 | [Cinco segundos](https://chuchivic.github.io/cacharros/cinco-segundos/) ([código](cinco-segundos/)) | Ves un tablero de ajedrez cinco segundos y lo reconstruyes de memoria. Un experimento clásico de psicología que haces sobre tu propia cabeza, sin saber jugar. |
 | [La Inmortal](https://chuchivic.github.io/cacharros/inmortal/) ([código](inmortal/)) | La partida Anderssen–Kieseritzky de 1851 en 3D, a la luz de dos velas que se consumen con las piezas. Se mueve con el scroll. |
 | [Una noche en la Ópera](https://chuchivic.github.io/cacharros/opera/) ([código](opera/)) | La partida de Morphy en la ópera de París, 1858, vista desde el palco en 3D. Cada pieza blanca que sale suma un instrumento a la orquesta. Se mueve con el scroll. |
@@ -177,6 +176,7 @@ El montón: un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, s
 - **Tu balda**: lo que te has quedado con «Quédatelo», que sale al acabar cada cacharro. Para quitarlo, «Soltarlo», en el mismo sitio. Lo que abres deja el montón, y al volver cae algo nuevo en su hueco; lo demás sigue como estaba.
 - **Compartir**: «Compartir» bajo el título manda Cacharros; cada cacharro se comparte desde dentro. En el móvil abre el menú del sistema y en el ordenador copia el enlace. Sin scripts de terceros.
 - **Memoria**: `localStorage` guarda lo abierto (`cacharros.abiertos`), tu balda (`cacharros.mios`), cuándo fue la visita anterior (`cacharros.visita`), el paquete (`cacharros.paquete`) y si hay sonido (`cacharros.mudo`). `sessionStorage` guarda cómo queda el montón al irte y lo que queda por salir (`cacharros.mazo`). No sale del navegador.
+- **Ajedrez** tuvo una página índice, [`ajedrez/`](ajedrez/), con un tablero y cuatro mates. Ya no sale en la lista ni se llega a ella: hacía de cacharro sin serlo. Sigue en su dirección para quien tenga el enlace.
 - **Ir directo a un cajón**: con «Elige cajón», o con un enlace como [`?cajon=ajedrez`](https://chuchivic.github.io/cacharros/?cajon=ajedrez), que echa solo las de ese. La clave es el nombre sin tildes y con guiones (`con-la-camara`): si cambias el nombre, cambia el enlace. Un cajón es un `<div class="grupo">` de la lista.
 - **Accesibilidad**: el montón también se recorre con el tabulador, y con «reducir movimiento» las cosas aparecen ya colocadas.
 
@@ -208,7 +208,7 @@ El montón: un cajón lleno de cosas con peso. Cada cosa es una demo: se coge, s
    Pon también su fila en la tabla de ese cajón, en este README.
 4. Si tiene un final, díselo a la línea única: `data-final="SELECTOR"` (el siguiente sale al verse ese elemento, y no por tiempo). Si es una página que se lee, `data-dentro="SELECTOR"`. Si quieres además un botón de compartir a la vista, `data-en="SELECTOR"`. Están explicadas en [cacharro.js](cacharro.js), [siguiente.js](siguiente.js) y [compartir.js](compartir.js). Si algo no se debe tapar, ponle `data-aparta`.
    Sin final, el siguiente sale a los dos tercios de lo que dura según `data-min`, entre 45 segundos y dos minutos y medio de uso, y con las manos quietas. Primero ofrece uno del mismo rollo y, con «Otro», uno distinto: el rollo se saca de `data-busca`, el cajón, `data-con` y `data-para`, así que ponlos bien.
-5. Si es de ajedrez, vuelve a su página (`href="../ajedrez/"`) y añade también su `<li>` en la lista de `ajedrez/index.html`.
+5. Si es de ajedrez, vuelve a su cajón: `href="../?cajon=ajedrez"`.
 6. Si usa la cámara o el micrófono, copia de `nadie/index.html` la política de seguridad (ver «Estadísticas»). La línea única le vale: no carga código de fuera.
 7. Al compartir va su descripción. Si quieres otra frase, ponla en [frases.js](frases.js), por el nombre de la carpeta.
 
