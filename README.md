@@ -73,7 +73,7 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 | [Caída](https://chuchivic.github.io/cacharros/caida/) ([código](caida/)) | Cae dentro de un agujero negro. Al cruzar el horizonte ya no hay vuelta atrás. |
 | [El niño del telescopio](https://chuchivic.github.io/cacharros/telescopio/) ([código](telescopio/)) | Corto de animación. Un niño mira por su telescopio y la vista se aleja hasta el borde del universo. |
 | [Pupila](https://chuchivic.github.io/cacharros/pupila/) ([código](pupila/)) | Corto de animación con aspecto de rotoscopia. Entras por el ojo de un niño, cruzas el universo y vuelves a salir. |
-| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan. |
+| [Choque de galaxias](https://chuchivic.github.io/cacharros/galaxias/) ([código](galaxias/)) | Lanza una galaxia contra otra y mira cómo se despedazan, como en una astrofotografía. |
 | [Más allá](https://chuchivic.github.io/cacharros/mas-alla/) ([código](mas-alla/)) | ¿Qué hay más allá del universo? Un viaje didáctico con scroll para descubrirlo. |
 | [Más allá de tu ventana](https://chuchivic.github.io/cacharros/mas-alla-de-tu-ventana/) ([código](mas-alla-de-tu-ventana/)) | La misma pregunta, en un viaje 3D de siete escenas que pilotas tú: estiras el espacio, buscas su centro y cruzas tres puertas. |
 
