@@ -113,6 +113,7 @@ export class Mundo {
   constructor({ pasos = 8 } = {}) {
     this.pasos = pasos; this.cuerpos = []; this.bolas = []; this.contactos = new Float64Array(6000); this.nc = 0; this.sucesos = []; this.dureza = 1; this.paredes = { x: 3.6, z0: -2.6, z1: 2.6 };
     this.mesa = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; this.mov = [0, 0, 0]; this.inercia = [0, 0, 0]; // lo que sacude el móvil
+    this.piso = null; this.resbala = this.pringue = 1; // para el camarero: el suelo que hay más abajo, { en(x): altura, v: [x, y, z] }, y cuánto rozan y cuánto se pegan a la bandeja
     this.presion = null; this.mano = null; this.moldes = []; this.pares = new Map(); this.t = 0;
   }
   pon(c) { this.cuerpos.push(c); return c; }
@@ -169,15 +170,21 @@ export class Mundo {
     let W = 0; const e = V - 6 * B.V0, mal = sueltos ? Math.sign(e) * max(0, abs(e) - .114 * B.V0) : e; if (sueltos && !mal) return; for (const i of FUERA) { if (sueltos && toca[i]) continue; const q = i * 3; W += w[i] * (g[q] * g[q] + g[q + 1] * g[q + 1] + g[q + 2] * g[q + 2]); } const l = -mal / W; for (const i of FUERA) { if (sueltos && toca[i]) continue; const q = i * 3, k = l * w[i]; x[q] += k * g[q]; x[q + 1] += k * g[q + 1]; x[q + 2] += k * g[q + 2]; } return true;
   }
 
+  // Lo que se ha caído de la bandeja, contra el suelo, que se mueve
+  alPiso(B, i, h) {
+    const { x, p, w, toca } = B, q = i * 3, V = this.piso.v, d = x[q + 1] - this.piso.en(x[q]); if (d > 0) { toca[i] &= ~1; return 0; }
+    if (!(toca[i] & 1)) { const vn = V[1] - B.v[q + 1]; if (vn > .3) { B.golpe += vn * B.m[i]; B.golpeEn = 'suelo'; B.chof = 1; } toca[i] |= 1; }
+    x[q + 1] -= d; const tx = x[q] - p[q] - V[0] * h, tz = x[q + 2] - p[q + 2] - V[2] * h, t = hypot(tx, tz), f = t > 1e-12 ? min(1, B.P.roza * 1.1 * -d / t) : 0; x[q] -= tx * f; x[q + 2] -= tz * f; B.apoyos++; return -d;
+  }
   // Un punto contra la mesa. Devuelve lo que se ha hundido
   suelo(B, i, h) {
-    const { x, p, w, toca } = B, q = i * 3, M = this.mesa, X = x[q] - M.x, Z = x[q + 2] - M.z, y = x[q + 1] - M.y; if (y > PLATO.borde + .06) { if (toca[i] & 1) toca[i] &= ~1; return 0; }
+    const { x, p, w, toca } = B, q = i * 3, M = this.mesa, X = x[q] - M.x, Z = x[q + 2] - M.z, y = x[q + 1] - M.y; if (this.piso && (y < -.3 || hypot(X, Z) > PLATO.r + .03)) return this.alPiso(B, i, h); if (y > PLATO.borde + .06) { if (toca[i] & 1) toca[i] &= ~1; return 0; }
     const a = altura(X, Z), e = .01; let nx = 0, ny = 1, nz = 0; if (a > 0 && a != PLATO.fondo) { nx = -(altura(X + e, Z) - altura(X - e, Z)) / (2 * e); nz = -(altura(X, Z + e) - altura(X, Z - e)) / (2 * e); const l = 1 / hypot(nx, 1, nz); nx *= l; ny = l; nz *= l; }
     let d = (y - a) * ny; if (d < 0 && a > 0) { const r = hypot(X, Z), R = PLATO.r; if (r < R && r > R - .25 && a - y > R - r + .002) { nx = X / r; ny = 0; nz = Z / r; d = r - R; } } // al borde del plato, si se llega de lado, se le sale por el lado
     if (d > 0) { if (!(toca[i] & 1)) return 0; if (d > .07 * B.tam) { toca[i] &= ~1; return 0; } const f = min(d, B.P.pega * B.pegado * G * B.masa / 24 * w[i] * h * h); x[q] -= f * nx; x[q + 1] -= f * ny; x[q + 2] -= f * nz; return 0; } // se despega a regañadientes
     if (!(toca[i] & 1)) { const vn = -(B.v[q] * nx + (B.v[q + 1] - M.vy) * ny + B.v[q + 2] * nz); if (vn > .3) { B.golpe += vn * B.m[i]; B.golpeEn = a > 0 ? 'plato' : 'mantel'; } toca[i] |= 1; }
     x[q] -= d * nx; x[q + 1] -= d * ny; x[q + 2] -= d * nz; let tx = x[q] - p[q] - M.vx * h, ty = x[q + 1] - p[q + 1] - M.vy * h, tz = x[q + 2] - p[q + 2] - M.vz * h; const n = tx * nx + ty * ny + tz * nz; tx -= n * nx; ty -= n * ny; tz -= n * nz;
-    const t = sqrt(tx * tx + ty * ty + tz * tz), f = t > 1e-12 ? min(1, (B.P.roza * (a > 0 ? .85 : 1.1) * -d + 2.2 * B.P.pega * B.pegado * G * B.masa / 24 * w[i] * h * h) / t) : 0; x[q] -= tx * f; x[q + 1] -= ty * f; x[q + 2] -= tz * f; B.apoyos++; return -d;
+    const t = sqrt(tx * tx + ty * ty + tz * tz), f = t > 1e-12 ? min(1, (this.resbala * B.P.roza * (a > 0 ? .85 : 1.1) * -d + this.pringue * 2.2 * B.P.pega * B.pegado * G * B.masa / 24 * w[i] * h * h) / t) : 0; x[q] -= tx * f; x[q + 1] -= ty * f; x[q + 2] -= tz * f; B.apoyos++; return -d;
   }
   // Blando contra blando: un punto de A y un triángulo de B
   choca(h) {
@@ -204,7 +211,7 @@ export class Mundo {
     for (let i = 0, q = 0; i < NV; i++, q += 3) { const w = m[i]; X += w * x[q]; Y += w * x[q + 1]; Z += w * x[q + 2]; a += w * v[q]; b += w * v[q + 1]; d += w * v[q + 2]; } X *= M; Y *= M; Z *= M; a *= M; b *= M; d *= M; c[0] = X; c[1] = Y; c[2] = Z; vc[0] = a; vc[1] = b; vc[2] = d;
     let lx = 0, ly = 0, lz = 0, xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0; for (let i = 0, q = 0; i < NV; i++, q += 3) { const w = m[i], rx = x[q] - X, ry = x[q + 1] - Y, rz = x[q + 2] - Z, ux = v[q], uy = v[q + 1], uz = v[q + 2]; lx += w * (ry * uz - rz * uy); ly += w * (rz * ux - rx * uz); lz += w * (rx * uy - ry * ux); xx += w * (ry * ry + rz * rz); yy += w * (rx * rx + rz * rz); zz += w * (rx * rx + ry * ry); xy -= w * rx * ry; xz -= w * rx * rz; yz -= w * ry * rz; }
     const A = yy * zz - yz * yz, Bq = xz * yz - xy * zz, Cq = xy * yz - xz * yy, D = 1 / (xx * A + xy * Bq + xz * Cq), ox = (A * lx + Bq * ly + Cq * lz) * D, oy = (Bq * lx + (xx * zz - xz * xz) * ly + (xy * xz - xx * yz) * lz) * D, oz = (Cq * lx + (xy * xz - xx * yz) * ly + (xx * yy - xy * xy) * lz) * D; om[0] = ox; om[1] = oy; om[2] = oz;
-    const k = 1 - exp(-B.P.freno * h), r = 1 - exp(-(B.apoyado ? .4 + .4 * B.P.freno + (B.nivel > 1 ? VAIVEN : 0) : .15) * h), l = B.nivel > 1 && B.apoyado ? 1 - exp(-VAIVEN * h) : 0, la = a * l, ld = d * l; let top = 0; // en una torre, además, se frena el vaivén lento
+    if (B.chof > 0) B.chof -= h * 1.6; const k = 1 - exp(-(B.P.freno + (B.chof > 0 ? 45 : 0)) * h), /* chof: recién caído al suelo se espachurra en vez de botar */ r = 1 - exp(-(B.apoyado ? .4 + .4 * B.P.freno + (B.nivel > 1 ? VAIVEN : 0) : .15) * h), l = B.nivel > 1 && B.apoyado ? 1 - exp(-VAIVEN * h) : 0, la = a * l, ld = d * l; let top = 0; // en una torre, además, se frena el vaivén lento
     for (let i = 0, q = 0; i < NV; i++, q += 3) { const rx = x[q] - X, ry = x[q + 1] - Y, rz = x[q + 2] - Z, ex = oy * rz - oz * ry, ey = oz * rx - ox * rz, ez = ox * ry - oy * rx; v[q] += (a + ex - v[q]) * k - ex * r - la; v[q + 1] += (b + ey - v[q + 1]) * k - ey * r; v[q + 2] += (d + ez - v[q + 2]) * k - ez * r - ld; const s = v[q] ** 2 + v[q + 1] ** 2 + v[q + 2] ** 2; if (s > top) top = s; }
     B.vMax = sqrt(top);
   }
@@ -266,14 +273,14 @@ export class Mundo {
   bola(x, y, z, r = .2) { const o = { x: [x, y, z], p: [x, y, z], v: [0, 0, 0], r, w: 1 / .05, cerca: [], vMax: 0, giro: [0, 0, 0, 1], golpe: 0 }; this.bolas.push(o); return o; }
   bolaCae(o, h) { o.v[1] -= G * h; for (let j = 0; j < 3; j++) { o.v[j] += this.inercia[j] * h; o.p[j] = o.x[j]; o.x[j] += o.v[j] * h; } }
   bolaChoca(o, h) {
-    const { x, p, r } = o, M = this.mesa; let toca = false; const v0 = o.v[1];
+    const { x, p, r } = o, M = this.mesa; let toca = false; const v0 = o.v[1], fuera = this.piso && (x[1] < -.3 || hypot(x[0] - M.x, x[2] - M.z) > PLATO.r);
     for (const [B, k] of o.cerca) {
       const y = B.x, ia = B.piel[k], ib = B.piel[k + 1], ic = B.piel[k + 2], a = ia * 3, b = ib * 3, c = ic * 3; cercano(y, a, b, c, ...x); const q = [...cp], e = [y[b] - y[a], y[b + 1] - y[a + 1], y[b + 2] - y[a + 2]], f = [y[c] - y[a], y[c + 1] - y[a + 1], y[c + 2] - y[a + 2]]; let N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = hypot(...N); N = N.map(v => v / l);
       let d = [x[0] - q[0], x[1] - q[1], x[2] - q[2]], D = hypot(...d), s = d[0] * N[0] + d[1] * N[1] + d[2] * N[2]; if (s > 0 && D > 1e-6) N = d.map(v => v / D); else D = s; if (D >= r) continue; toca = true;
       const W = o.w + q[3] ** 2 * B.w[ia] + q[4] ** 2 * B.w[ib] + q[5] ** 2 * B.w[ic], u = (r - D) / W, t = [0, 1, 2].map(j => x[j] - p[j] - q[3] * (y[a + j] - B.p[a + j]) - q[4] * (y[b + j] - B.p[b + j]) - q[5] * (y[c + j] - B.p[c + j])), tn = t[0] * N[0] + t[1] * N[1] + t[2] * N[2];
       for (let j = 0; j < 3; j++) { x[j] += N[j] * u * o.w - (t[j] - tn * N[j]) * .12; if (B.dormido) continue; const z = N[j] * u; y[a + j] -= z * q[3] * B.w[ia]; y[b + j] -= z * q[4] * B.w[ib]; y[c + j] -= z * q[5] * B.w[ic]; B.v[a + j] -= z * q[3] * B.w[ia] / h * .5; B.v[b + j] -= z * q[4] * B.w[ib] / h * .5; B.v[c + j] -= z * q[5] * B.w[ic] / h * .5; }
     }
-    const X = x[0] - M.x, Z = x[2] - M.z, a = altura(X, Z) + M.y; if (x[1] < a + r) { const e = .02, nx = -(altura(X + e, Z) - altura(X - e, Z)) / (2 * e), nz = -(altura(X, Z + e) - altura(X, Z - e)) / (2 * e), l = 1 / hypot(nx, 1, nz), d = a + r - x[1]; x[0] += d * nx * l * l; x[1] += d * (nx || nz ? l * l + .2 : 1); x[2] += d * nz * l * l; toca = true; o.suelo = a > .02 ? 'plato' : 'mantel'; }
+    const X = x[0] - M.x, Z = x[2] - M.z, a = altura(X, Z) + M.y; if (fuera) { const y = this.piso.en(x[0]) + r; if (x[1] < y) { x[1] = y; toca = true; const k = min(1, h * 4), V = this.piso.v; for (const j of [0, 2]) p[j] = p[j] + ((x[j] - V[j] * h) - p[j]) * k; } } else if (x[1] < a + r) { const e = .02, nx = -(altura(X + e, Z) - altura(X - e, Z)) / (2 * e), nz = -(altura(X, Z + e) - altura(X, Z - e)) / (2 * e), l = 1 / hypot(nx, 1, nz), d = a + r - x[1]; x[0] += d * nx * l * l; x[1] += d * (nx || nz ? l * l + .2 : 1); x[2] += d * nz * l * l; toca = true; o.suelo = a > .02 ? 'plato' : 'mantel'; }
     const D = this.paredes; if (D) { const X = D.x * (1 - (D.k || 0) * max(0, x[2])); x[0] = lim(x[0], r - X, X - r); x[2] = lim(x[2], D.z0 + r, D.z1 - r); }
     for (let j = 0; j < 3; j++) o.v[j] = (x[j] - p[j]) / h; if (toca) { const k = exp(-h * 1.4); o.v[0] *= k; o.v[2] *= k; if (v0 < -1.5 && o.v[1] < -v0 * .32) { o.v[1] = -v0 * .32; o.golpe = -v0; } }
     // rueda: gira lo que avanza

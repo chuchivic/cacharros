@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El camarero · Flan</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Lleva los flanes a la mesa sin que se caigan.">
+<meta name="theme-color" content="#5a3a26">
+<link rel="stylesheet" href="../../volver.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three-0.180.0/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#5a3a26;color:#fff;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .35s}
+.lista #escena{opacity:1}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:16px;pointer-events:none;text-shadow:0 1px 8px rgba(40,18,6,.85),0 0 2px rgba(40,18,6,.6)}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:600}
+header p{margin:4px 0 0;min-height:1.4em;max-width:34ch}
+#barra{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;pointer-events:none}
+button{font:inherit;font-size:16px;color:#fff;min-height:44px;padding:8px 18px;border:1px solid rgba(255,255,255,.34);border-radius:22px;background:rgba(62,34,18,.74);cursor:pointer;touch-action:manipulation;pointer-events:auto}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button[aria-pressed=true]{background:rgba(255,250,240,.94);color:#3a2010}
+button:disabled{opacity:.5}
+#sigue{font-weight:600;background:#ffd27a;color:#3a1f08;border-color:transparent;min-width:96px}
+#ajustes{margin-left:auto}
+#panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(52,28,15,.93);display:grid;gap:12px}
+#panel p{margin:0;font-size:16px}
+#panel .fila{display:flex;gap:8px;flex-wrap:wrap}
+#panel label{display:grid;gap:2px;font-size:16px}
+#panel input{width:100%;height:44px;margin:0;accent-color:#ffd27a}
+.puntas{display:flex;justify-content:space-between;font-size:15px;margin-top:-6px}
+#via{position:relative;height:18px;margin:8px 2px 0}
+#via::before,#via::after{content:"";position:absolute;top:50%;transform:translateY(-50%)}
+#via::before{left:0;right:0;height:3px;border-radius:2px;background:rgba(255,250,240,.6);box-shadow:0 0 6px rgba(40,18,6,.6)}
+#via::after{right:-6px;width:12px;height:12px;border-radius:50%;background:#c22a20;border:2px solid #fff}
+#via b{position:absolute;top:50%;left:0;width:18px;height:14px;margin:-8px 0 0 -9px;border-radius:5px 5px 3px 3px;background:linear-gradient(#a34a12 32%,#ffdf94 34%);box-shadow:0 0 0 2px #fff,0 1px 6px rgba(40,18,6,.8);z-index:1}
+#escalones i{position:absolute;top:50%;width:3px;height:11px;margin:-5.5px 0 0 -1px;background:#fff;border-radius:1px}
+#reloj{position:absolute;right:0;top:-2px;font-size:30px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#reloj.poco{color:#ffd27a}
+#panel a{color:inherit;display:inline-flex;align-items:center;min-height:44px;font-size:16px}
+[hidden]{display:none!important}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+#fps{position:fixed;left:16px;bottom:72px;font-size:14px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="Un pasillo con ventanales. Un camarero de una sola rueda lleva flanes en una bandeja hasta una mesa puesta. Con teclado: las flechas mueven la bandeja y espacio repite el viaje."></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a la mesa de los flanes" title="Volver a la mesa de los flanes">←</a>El camarero</h1><span id="reloj" aria-label="Segundos que quedan"></span><p id="frase" aria-live="polite"></p><div id="via" aria-hidden="true"><b></b><span id="escalones"></span></div></header>
+<div id="no" hidden></div><div id="fps"></div>
+<div id="panel" hidden>
+  <div class="fila"><button id="son" type="button" aria-pressed="true">Sonido</button></div>
+  <div class="fila"><button type="button" data-viaje="0">Un flan</button><button type="button" data-viaje="1">Dos flanes</button></div>
+  <p id="teclas" hidden>Teclado: las flechas mueven la bandeja y espacio repite el viaje.</p>
+</div>
+<div id="barra"><button id="sigue" type="button" hidden>Otra vez</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<script type="module" src="../js/camarero.js"></script>
+</body>
+</html>

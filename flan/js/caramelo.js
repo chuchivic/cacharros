@@ -53,14 +53,16 @@ export class Pelicula {
 }
 
 export class Caramelo {
-  constructor(mundo) { this.m = mundo; this.peliculas = new Map; this.gotas = []; const n = NC * NC; this.h = new Float32Array(n); this.mancha = new Float32Array(n); this.suelo = new Float32Array(n); this.pisa = new Uint8Array(n); this.fx = new Float32Array(n); this.fz = new Float32Array(n); this.dx = 2 * LADO / NC; this.version = 0; this.activo = false; this.quieto = 0; this.t = 0; this.turno = 0; this.sucesos = [];
+  constructor(mundo) { this.m = mundo; this.peliculas = new Map; this.gotas = []; const n = NC * NC; this.h = new Float32Array(n); this.mancha = new Float32Array(n); this.suelo = new Float32Array(n); this.pisa = new Uint8Array(n); this.fx = new Float32Array(n); this.fz = new Float32Array(n); this.dx = 2 * LADO / NC; this.version = 0; this.activo = false; this.quieto = 0; this.t = 0; this.turno = 0; this.sucesos = []; this.perdido = 0; this.caidas = []; // con el camarero, lo que acaba en el suelo: cuánto y dónde
     for (let j = 0, q = 0; j < NC; j++) for (let i = 0; i < NC; i++, q++) { const x = (i + .5) * this.dx - LADO, z = (j + .5) * this.dx - LADO; this.suelo[q] = altura(x, z); } }
   pon(c, carga) { const p = new Pelicula(c, carga); this.peliculas.set(c, p); return p; }
   quita(c) { this.peliculas.delete(c); }
-  volumen() { let V = 0; for (const p of this.peliculas.values()) V += p.volumen(); for (const g of this.gotas) V += g.V; const a = this.dx ** 2; for (let q = 0; q < this.h.length; q++) V += (this.h[q] + this.mancha[q]) * a; return V; }
+  volumen() { let V = 0; for (const p of this.peliculas.values()) V += p.volumen(); for (const g of this.gotas) V += g.V; V += this.perdido; const a = this.dx ** 2; for (let q = 0; q < this.h.length; q++) V += (this.h[q] + this.mancha[q]) * a; return V; }
   charco(x, z, V, r = 1.6) { // cae en la mesa
+    if (this.m.piso && hypot(x, z) > PLATO.r) return this.pierde(x, z, V);
     x = (x - this.m.mesa.x + LADO) / this.dx - .5; z = (z - this.m.mesa.z + LADO) / this.dx - .5; x = lim(x, 0, NC - 1); z = lim(z, 0, NC - 1); const R = Math.ceil(r * 2), c = []; let W = 0; for (let j = max(0, (z | 0) - R); j <= min(NC - 1, (z | 0) + R + 1); j++) for (let i = max(0, (x | 0) - R); i <= min(NC - 1, (x | 0) + R + 1); i++) { const w = exp(-((i - x) ** 2 + (j - z) ** 2) / r / r); if (w > .02) { c.push(j * NC + i, w); W += w; } } for (let i = 0; i < c.length; i += 2) this.h[c[i]] += V * c[i + 1] / W / this.dx ** 2; this.activo = true; this.quieto = 0;
   }
+  pierde(x, z, V) { this.perdido += V; this.caidas.push([x, z, V]); }
   gota(x, y, z, V, v = [0, 0, 0]) { if (this.gotas.length > 70) return this.charco(x, z, V); this.gotas.push({ x: [x, y, z], v: [...v], V, r: Math.cbrt(V * .239), t: 0 }); }
   // El punto del borde de la base que toca a cada tramo
   borde(c, k) { const a = (k + .5) / TRAMOS * 12, i = a | 0, f = a - i, p = (7 + i % 12) * 3, q = (7 + (i + 1) % 12) * 3, x = c.x; return [x[p] * (1 - f) + x[q] * f, x[p + 1] * (1 - f) + x[q + 1] * f, x[p + 2] * (1 - f) + x[q + 2] * f, p, q]; }
@@ -73,9 +75,9 @@ export class Caramelo {
     } this.turno++;
     // las gotas
     for (const g of this.gotas) {
-      g.t += dt; g.v[1] -= G * dt; for (let j = 0; j < 3; j++) g.x[j] += g.v[j] * dt; const [x, y, z] = g.x; let fin = false;
+      g.t += dt; g.v[1] -= G * dt; if (m.piso) for (let j = 0; j < 3; j++) g.v[j] += I[j] * dt; for (let j = 0; j < 3; j++) g.x[j] += g.v[j] * dt; const [x, y, z] = g.x; let fin = false;
       for (const B of m.cuerpos) { const b = B.caja; if (g.de == B && g.t < .25 || x < b[0] || x > b[3] || y < b[1] || y > b[4] + .05 || z < b[2] || z > b[5]) continue; busca(B, x, y, z, .6); if (hallado.k >= 0 && hallado.d < .03 && this.enPostre(B, x, y, z, g.V, 1.5)) { fin = true; break; } }
-      const M = m.mesa; if (!fin && y < altura(x - M.x, z - M.z) + M.y + g.r * .5) { this.charco(x, z, g.V); fin = true; if (g.v[1] < -5) this.sucesos.push({ q: 'gota', f: g.r }); } g.fin = fin;
+      const M = m.mesa; if (m.piso && !fin && (y < -.2 || hypot(x, z) > PLATO.r)) { if (y < m.piso.en(x)) { this.pierde(x, z, g.V); g.fin = true; } continue; } if (!fin && y < altura(x - M.x, z - M.z) + M.y + g.r * .5) { this.charco(x, z, g.V); fin = true; if (g.v[1] < -5) this.sucesos.push({ q: 'gota', f: g.r }); } g.fin = fin;
     }
     this.gotas = this.gotas.filter(g => !g.fin); if (this.activo && this.turno % 2) this.extiende(min(.04, dt * 2));
   }
