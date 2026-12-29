@@ -264,6 +264,7 @@ En realidad virtual quedan además rayas finas que parpadean a lo lejos.
 
 ### Diseño
 
+- Recorrido entero: [`prueba-llegada/`](prueba-llegada/) prueba a entrar directamente en un cacharro, sin portada. Según salga, se hace así o con un solo cacharro en la mano al llegar.
 - Repaso de diseño de la portada y de las demos. Del plan por bloques queda el ajedrez; el recorrido corto de Blanco está anotado en Aprender a mirar.
 - Catapulta de sábana, sin decidir: una sorpresa cada pocas siestas y compartir el resultado como reto. Quest 2, más adelante (notas en [`catapulta/README.md`](catapulta/README.md)).
 
