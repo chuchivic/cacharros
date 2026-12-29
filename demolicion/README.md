@@ -1,9 +1,24 @@
 # Demolición
 
-Derriba torres, muros, pirámides, castillos y puentes con física de sólidos rígidos (matter.js incrustado), con polvo y esquirlas en los impactos.
+Se derriba un bloque de pisos abierto en canal, un muro con un anuncio pintado, una pirámide, un castillo o un puente, con física de sólidos rígidos, polvo y sonido.
 
 No hay herramientas que elegir: cada cosa se coge directamente. La bola de la grúa se echa hacia atrás y se suelta; del cañón se tira como de un tirachinas; la dinamita se saca de su caja y se deja donde se quiera, con algo más de un segundo de mecha; y las piezas se lanzan con la mano. Si se arrastra donde no hay nada, se mueve la bola. Cuando un tercio de las piezas ha caído, salen los botones para levantarla otra vez o pasar a la siguiente. Lo demás está detrás de «Ajustes».
 
 **Pruébalo:** https://chuchivic.github.io/cacharros/demolicion/
 
-Todo está en un único `index.html`, sin compilación, más tres piezas comunes de la carpeta de arriba (`amago.js`, `siguiente.js` y `compartir.js`); cada push a `main` del repo cacharros se despliega solo en GitHub Pages.
+## Archivos
+
+Sin compilación. La física es Matter.js, el mismo archivo de la portada (`../portada/lib/`).
+
+- `js/juego.js`: el mundo físico, lo que se coge, el bucle y el dibujo de cada fotograma.
+- `js/pintura.js`: todo lo pintado: cielo, fondo y subsuelo de cada sitio (`SITIO`, `FONDOS`), la obra, el papel de las habitaciones y los muebles.
+- `js/polvo.js`: el polvo, un fluido de baja resolución en una rejilla (fluidos estables de Stam). El polvo denso pesa y rueda por el suelo; el calor de las explosiones sube. Se deshace en los bordes de la rejilla para que no se vea dónde acaba.
+- `js/sonido.js`: ruido filtrado y osciladores, nada grabado. Suena según lo que choca y la fuerza.
+- `js/mandos.js`: panel de ajustes.
+
+## Lo que no se ve a primera vista
+
+- **La obra se pinta entera, una sola vez**, en un lienzo aparte (`pintaObra`). Cada pieza recuerda su sitio original (`plugin.de`) y dibuja solo ese trozo: por eso el anuncio o la puerta del castillo se descolocan al caer. Para pintar algo encima de una obra, va en `ENCIMA`.
+- **Las habitaciones no son cuerpos**: van pintadas y cuelgan de su techo. Se rompen en trozos de papel cuando el techo o un tabique se separan más de la cuenta entre sí (`rota`). No se mira la distancia al suelo porque el edificio se asienta un poco al empezar.
+- **Los muebles sí son cuerpos**, pero no cuentan para saber si ha caído. Qué hay en cada planta está en `PISOS`, y cada mueble en `MUEBLE`.
+- Las letras del anuncio necesitan la tipografía: al llegar, se vuelve a pintar.
