@@ -145,7 +145,7 @@ function pinta(dt) {
 
 /* ---------- la frase: una a la vista, y cambia cuando ya se ha hecho ---------- */
 let guia = 0, hecho = 0; const di = t => { const f = $('#frase'); f.classList.add('ida'); if (t) setTimeout(() => { f.textContent = t; f.classList.remove('ida'); }, 700); };
-function guiar(dt) { if (s.fase === 'alud' && guia < 3) { guia = 3; di(''); } hecho += dt; if (guia === 0 && usado > 2.6) { guia = 1; hecho = 0; di('Empuja un montoncito.'); } else if (guia === 1 && (rodado > 14 || hecho > 26 && usado > 9)) { guia = 2; di('Insiste en lo alto de la ladera.'); } }
+function guiar(dt) { if (s.fase === 'alud' && guia < 3) { guia = 3; di(''); } if (guia === 3 && s.fase === 'despues') { guia = 4; di('Rómpela ahora por otro lado.'); } if (guia === 4 && s.fase === 'alud') { guia = 5; di(''); } hecho += dt; if (guia === 0 && usado > 2.6) { guia = 1; hecho = 0; di('Empuja un montoncito.'); } else if (guia === 1 && (rodado > 14 || hecho > 26 && usado > 9)) { guia = 2; di('Insiste en lo alto de la ladera.'); } }
 
 /* ---------- ajustes ---------- */
 $('#ajustes').onclick = e => { const o = $('#panel').hidden; $('#panel').hidden = !o; e.currentTarget.setAttribute('aria-expanded', o); };
@@ -156,7 +156,7 @@ $('#nueva').onclick = () => { $('#panel').hidden = true; $('#ajustes').setAttrib
 /* ---------- cada cuadro ---------- */
 let tiempo = 0, tCopos = 50, cuadro = 0, antes = 0, lentos = 0, cuenta = 0, suma = 0, sumaF = 0, cocheX = 0; const ver = Q.has('fps') && document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:12px;bottom:12px;pointer-events:none' }));
 function avanza(dt) { tiempo += dt; tCopos += dt * (.75 + .5 * s.nieva); const t = performance.now(); mueveDedos(dt); s.paso(dt); sumaF += performance.now() - t; flotan(dt); escucha(); guiar(dt);
-  for (let i = 0; i < 2; i++) incl[i] += (inclQ[i] - incl[i]) * Math.min(1, dt * 1.5); const a = s.alud, f = corta(a.enMarcha / 9e5 || 0) * corta((a.media || 0) / 9), cerca = S(-165, -45, a.frente); if (!s.p.n) a.enMarcha = 0; tiembla = Math.max(tiembla * Math.exp(-dt * 2.6), f * (.25 + .75 * cerca)); let b = null; for (const o of s.bolas) { const v = Math.hypot(o.vx, o.vz); if (!b || v > b.v) b = { v, r: o.r, pan: lado(o.x) }; } son.paso(dt, suenaDedo, b, { fuerza: f, cerca, x: lado(a.x || 0) });
+  for (let i = 0; i < 2; i++) incl[i] += (inclQ[i] - incl[i]) * Math.min(1, dt * 1.5); const a = s.alud, f = corta(a.enMarcha / 9e5 || 0) * corta((a.media || 0) / 9), cerca = S(-165, -45, a.frente); if (!s.p.n) a.enMarcha = 0; tiembla = Math.max(tiembla * Math.exp(-dt * 2.6), f * (.25 + .75 * cerca)); let b = null; for (const o of s.bolas) { const v = Math.hypot(o.vx, o.vz); if (!b || v > b.v) b = { v, r: o.r, pan: lado(o.x) }; } son.paso(dt, suenaDedo, b, { fuerza: f, cerca, x: lado(a.x || 0), duro: a.duro || 0 });
   const q = s.coches.reduce((m, c) => m + c.x + c.z * 1.7, 0); if (Math.abs(q - cocheX) > .15 && !(cuadro % 3)) { cocheX = q; sombraVieja = true; }
   // Si nadie toca, un montoncito se suelta solo y rueda: se entiende sin decirlo
   if (!dedos.size) quieta += dt; if (!calma && s.fase === 'calma' && vistas < 3 && !s.bolas.length && quieta > (vistas ? 16 : 1.1) && usado < 6) { quieta = 0; const m = s.montones.filter(o => o.vivo && Math.abs(o.x) < 24 * Math.max(.6, W / H) && o.z < -80); if (m.length) { const o = vistas ? m[Math.random() * m.length | 0] : m.sort((a, b) => a.z - b.z)[0], k = s.coge(o.x, o.z, 1); if (k) { k.dedo = null; k.vz = 3.2; k.vx = o.x > 0 ? -1.2 : 1.2; } } vistas++; } }

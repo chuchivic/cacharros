@@ -10,7 +10,7 @@ Decide lo que hay bajo el dedo:
 
 - **Arrastrar** abre un surco. Lo apartado va a los lados y lo pisado queda más denso.
 - **Empezar en un montoncito** hace una bola, que crece con lo que recoge y deja rastro. Al soltarla, sigue sola.
-- **Insistir en lo alto** (unos 3 s) agrieta la placa, la parte y baja el alud.
+- **Insistir en lo alto** (unos 2 s) agrieta la placa, la parte y baja un alud, distinto según dónde se rompa. Lo que queda sin caer se puede soltar después, o con el primero aún bajando.
 - Después salen los vecinos con la pala (20 s), nieva (66 s) y la ladera vuelve a su sitio.
 
 Si nadie toca, a la segunda rueda un montoncito solo (no con «reducir movimiento»). Con teclado: flechas para mover, espacio para apretar.
@@ -37,6 +37,14 @@ Si nadie toca, a la segunda rueda un montoncito solo (no con «reducir movimient
 
 **La placa.** Bajo la parte alta hay una capa débil. Insistir la daña hasta que cede: primero corre la grieta (algo más de un segundo), luego se suelta por bloques de unos 5 m, y cada bloque se deshace en terrones, nieve suelta y polvo.
 
+**Según dónde se rompa.** Tres cosas cambian de un sitio a otro de la placa:
+
+- *La altura* decide hasta dónde corre la grieta (`lim`). Abajo cae una bolsa de unas 200 t que se queda en el prado; arriba, un costado entero (de 400 a 1.000 t); arriba y en el centro, casi toda la placa (unas 1.600 t).
+- *El lado.* El viento de cada ladera (`viento`, según la semilla) carga un costado. Ahí la placa es dura y gruesa (`DU` cerca de 1): tarda más en ceder y baja en bloques, con poco polvo. En el otro es blanda y baja hecha una nube. Cada partícula recuerda su dureza (`pK`).
+- *Los lomos.* En x ≈ ±17 la placa es más fina y a la grieta le cuesta cruzar: por eso quedan paños sin caer.
+
+El golpe de la placa suena más grave cuanta más cede, y la dura baja a golpes.
+
 **La masa.** `masa()` lleva la cuenta: lo que hay, menos lo nevado, más lo retirado con las palas, no cambia.
 
 ## Lo que no se ve a primera vista
@@ -58,7 +66,7 @@ En la dirección: `?fps`, `?q=0` a `3` (calidad fija), `?semilla=7`, `?para` (no
 node nevada/pruebas/fisica.mjs              # masa, reposo, surco, bola, alud y milisegundos
 python3 -m http.server 8123                 # en la raíz, para las dos de abajo
 node nevada/pruebas/gestos.cjs              # toques de verdad sobre la página en marcha
-node nevada/pruebas/captura.cjs carpeta movil inicio surco bola alud7
+node nevada/pruebas/captura.cjs carpeta movil inicio surco bola alud7 blando5 duro5 abajo26
 ```
 
-`fisica.mjs` admite `basico` o números de semilla para repartir el trabajo; los milisegundos solo se juzgan entera y sin nada más en marcha.
+`fisica.mjs` admite `basico`, `sitios` (un alud por sitio) o números de semilla para repartir el trabajo; los milisegundos solo se juzgan entera y sin nada más en marcha.
