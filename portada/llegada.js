@@ -89,10 +89,10 @@ const trae = async id => { if (traido.has(id) || navigator.connection?.saveData)
 const entra = async (id, contar) => { const t = performance.now(); aqui = id; titula(); const sorpresa = envuelto(id); await Promise.all([mete(id, contar), sorpresa ? rasga(id).then(() => espera(500)) : espera(calma ? 0 : novedades.has(id) ? 1300 : 900)]); apunta(id);
   cajon.classList.add('entra'); await espera(calma ? 60 : 540);
   cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra', 'guarda', 'acaba'); dice.textContent = 'Otro';
-  sigue = siguiente(aqui); $('#asoma').replaceChildren(await chica(sigue)); await pinta(sigue); cajon.getBoundingClientRect(); cajon.classList.remove('ya'); ocupado = false; marco.contentWindow?.focus(); descansa();
+  sigue = siguiente(aqui); $('#asoma').replaceChildren(await chica(sigue)); await pinta(sigue); cajon.getBoundingClientRect(); cajon.classList.remove('ya'); ocupado = false; marco.contentWindow?.focus(); descansa(); if (acabado) acaba(true);
   Llegada.tardo = Math.round(performance.now() - t); setTimeout(() => { if (!ocupado && cabe(sigue)) trae(sigue); }, 2500);
   if (quiere) { const q = quiere; quiere = null; if (q !== aqui) va(q); } };
-const va = async id => { ocupado = true; clearTimeout(reloj); cajon.classList.remove('acaba'); cajon.classList.add('hunde'); if (id !== sigue) await pinta(id); arriba(); await espera(calma ? 0 : 480);
+const va = async id => { ocupado = true; acabado = false; clearTimeout(reloj); cajon.classList.remove('acaba'); cajon.classList.add('hunde'); if (id !== sigue) await pinta(id); arriba(); await espera(calma ? 0 : 480);
   if (cabe(id)) return entra(id, true);
   apunta(id); if (envuelto(id)) await rasga(id); await espera(700); location.assign(de(id).url); };
 const cambia = () => { if (ocupado) return; const id = sigue; sacados++; if (cabe(id)) history.pushState({ n: id }, '', `?n=${id}`); va(id); };
@@ -100,7 +100,8 @@ const cambia = () => { if (ocupado) return; const id = sigue; sacados++; if (cab
 addEventListener('popstate', e => { const id = de(e.state?.n) && e.state.n; if (!id) return; if (ocupado) quiere = id; else if (id !== aqui) va(id); });
 
 // ── Al acabar un cacharro (lo dice siguiente.js), el cajón da un saltito y deja compartir ese ──
-const acaba = si => { if (!si || ocupado) return void cajon.classList.remove('acaba');
+let acabado = false;   // si avisa mientras el cajón aún se coloca, se guarda para después
+const acaba = si => { acabado = si; if (!si || ocupado) return void cajon.classList.remove('acaba');
   papel(); $('#pasa').hidden = !marco.contentWindow.Comparte; cajon.style.setProperty('--alza', estorba(innerWidth - 210, innerWidth, 76) + 'px'); cajon.classList.add('acaba');
   if (!calma) $('#asoma').animate([{}, { translate: '0 -16px', offset: .3 }, { translate: '0 0', offset: .55 }, { translate: '0 -8px', offset: .75 }, {}], 900); };
 $('#pasa').addEventListener('click', e => { const v = marco.contentWindow; v.focus(); v.Comparte?.(e.currentTarget); });
