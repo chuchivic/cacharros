@@ -61,6 +61,25 @@ export function vecino(O, p, y, t) { // va o cava: la pala entra, sube y tira la
   if (p.anda) { for (const i of [-1, 1]) O.caja(L, i * .29, .82, 0, .13, .56, .15, R, 0, w * i * .6); } else { const m = [0, .95 - .25 * baja + .3 * tira, .52 + .2 * baja]; for (const i of [-1, 1]) { const q = [i * .27, 1.28, hz], n = 4; for (let k = 0; k < n; k++) { const u = k / n; O.caja(L, mez(q[0], m[0] + i * .05, u + .12), mez(q[1], m[1], u + .12) - .07, mez(q[2], m[2] + i * .12, u + .12), .13, .14, .16, R, 0); } }
     const b = [0, m[1] - .75 + .62 * tira, m[2] + .62], n = 7; for (let k = 0; k <= n; k++) { const u = k / n; O.caja(L, 0, mez(m[1] + .18, b[1], u), mez(m[2] - .2, b[2], u), .05, .14, .15, [.2, .13, .07], 1); } O.caja(L, 0, b[1] - .06, b[2] + .16, .42, .07, .44, [.1, .11, .13], 4); if (tira > .02 && f < .58 || f > .3 && f < .55) O.caja(L, 0, b[1], b[2] + .16, .36, .2, .36, [1, 1, 1], 2); } }
 
+// El esquiador. e: lo que lleva la cuenta (esquiador.js); k: a qué tamaño; pen: la pendiente [x, z]. Devuelve dónde queda el farol
+const ES = [[.95, .50, .05], [.62, .05, .045], [.05, .055, .08], [.50, .33, .24], [.92, .72, .22]];   // esquís, chaqueta, pantalón, cara, gorro
+export function esquiador(O, e, y, k, pen, t) {
+  const c = Math.cos(e.a), s = Math.sin(e.a), pz = pen[0] * s + pen[1] * c, px = pen[0] * c - pen[1] * s, vuela = e.aire > 0, incl = Math.max(-.7, Math.min(.7, -e.giro * e.v * .02 + (e.estado === 'llega' && e.v > 1 ? -.3 * e.frena : 0)));
+  const mundo = (a, b, d) => [e.x + a * c + d * s, y + b, e.z - a * s + d * c], cae = vuela ? .10 : pz, tam = e.tumbo > 0 ? Math.sin(t * 40) * .25 : 0;
+  const N = [1, 1, 1], esq = (L, i, ab = .13) => { O.caja(L, i * ab, 0, .1, .13, .05, 1.9, ES[0], 4); O.caja(L, i * ab, .03, 1.12, .12, .045, .3, ES[0], 4, 3); };
+  if (e.estado === 'pillado') { const r = e.fase === 'rueda' ? e.rueda : 0, sale = e.fase === 'sale' ? Math.min(1, e.tf * 2.6) : 0, men = e.fase === 'hundido' ? Math.sin(t * 17) * .13 * S(.3, .7, e.tf) : 0;
+    if (e.fase === 'rueda') { const C = Math.cos(r), Z = Math.sin(r), L = (a, b, d) => { b -= .75; return mundo((a + b * .35 * Math.sin(r * .7)) * k, (b * C - d * Z + .75) * k, (b * Z + d * C) * k); }; for (const i of [-1, 1]) esq(L, i, .24 + .12 * Math.sin(r * 1.3 + i)); cuerpo(L, .1, 0, false, t); return L(0, .8, .6); }
+    // Los esquís, de punta y en uve
+    for (const i of [-1, 1]) { const w = r + i * .22 + men * i, C = Math.cos(w), Z = Math.sin(w), L = (a, b, d) => { const h = d + .75, q = a + i * (.22 + .5 * sale); return mundo((q * C + h * Z) * k, (h * C - q * Z) * k * .95 + .1, (b + .1 * i - .5 * sale) * k); }; esq(L, 0, 0); }
+    if (!sale) return mundo(.55 * k, .35 * k, .35 * k);
+    const sac = e.tf > .35 && e.tf < 1.5 ? Math.sin(e.tf * 34) * .5 * (1 - (e.tf - .35) / 1.3) : 0, C = Math.cos(sac), Z = Math.sin(sac), L = (a, b, d) => mundo((a * C + d * Z) * k, (b - 1.15 * (1 - sale * 1.02)) * k, (d * C - a * Z + .3) * k); cuerpo(L, 0, 0, e.tf < .8, t); return L(.42, .75, .3); }
+  const L = (a, b, d) => { const A = a + b * (incl + tam); return mundo(A * k, (b * (1 - .25 * Math.abs(incl)) + d * cae + a * (vuela ? 0 : px)) * k, d * k); };
+  const ag = e.estado === 'baja' ? (vuela ? .2 : 1) : .25; for (const i of [-1, 1]) esq(L, i, vuela ? .2 : .14); cuerpo(L, ag, incl, false, t); return L(0, .86 - .16 * ag, .62);
+  function cuerpo(L, ag, incl, nieve, t) { const cad = .82 - .22 * ag, atr = -.20 * ag, hom = cad + .56 - .06 * ag, ad = .38 * ag; for (const i of [-1, 1]) { O.caja(L, i * .14, .05, 0, .17, .42 - .08 * ag, .22, ES[2], 0, .3 * ag); O.caja(L, i * .14, .42 - .08 * ag, .1 * ag, .19, cad - .36 + .08 * ag, .23, ES[2], 0, -.85 * ag); }
+    O.caja(L, 0, cad - .04, atr, .46, .60, .30, ES[1], 0, (ad - atr) / .6 * .8); O.caja(L, 0, hom + .02, ad - .04, .24, .24, .24, ES[3], 0); O.caja(L, 0, hom + .14, ad + .075, .23, .07, .03, [.02, .025, .03], 4); O.caja(L, 0, hom + .22, ad - .05, .27, .13, .27, ES[4], 0); O.caja(L, 0, hom + .35, ad - .06, .11, .10, .11, nieve ? N : ES[1], nieve ? 2 : 0); if (nieve) O.caja(L, 0, hom + .33, ad - .05, .34, .12, .32, N, 2);
+    for (const i of [-1, 1]) { O.caja(L, i * .30, hom - .34, ad * .8 + .06, .14, .32, .16, ES[1], 0, -.3); O.caja(L, i * .30, hom - .42, ad + .16, .13, .13, .32, ES[1], 0); O.caja(L, i * .36, hom - .36, ad + .3 - 1.15 * ag, .035, .035, 1.15 * ag + .05, [.55, .55, .58], 4, 0); }
+    O.caja(L, 0, hom - .52, ad + .24, .2, .24, .18, [3.4, 1.9, .75], 5); O.caja(L, 0, hom - .28, ad + .24, .24, .05, .22, [.04, .045, .05], 4); } }
+
 /* ---------- los árboles ---------- */
 export function bosque() { const r = dado(9), A = [], az = (a, b) => a + (b - a) * r(), pon = (x, z, h) => A.push(x, tierra(x, z) + .25, z, h, r() * 4 | 0, r());
   // Tres corros en la ladera para que haya algo con lo que comparar, los lados espesos y una hilera en la cumbre

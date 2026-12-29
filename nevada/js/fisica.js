@@ -24,7 +24,7 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
   const mancha = j => { if (j < filas.a) filas.a = j; if (j > filas.b) filas.b = j; };
   const despierta = (i, j) => { viva[(j >> 4) * TX + (i >> 4)] = 30; mancha(j); };
   const suceso = (tipo, x, z, f = 1) => { if (sucesos.length < 60) sucesos.push({ tipo, x, z, f }); };
-  const e = { t: 0, nevado: 0, retirado: 0, nieva: .12, fase: 'calma', tf: 0, alud: { t: -1, masa: 0, frente: 0, v: 0, bloques: 0 }, tension: 0, filas, sucesos };
+  const e = { t: 0, brio: 1, ritmo: 0, refugio: null, nevado: 0, retirado: 0, nieva: .12, fase: 'calma', tf: 0, alud: { t: -1, masa: 0, frente: 0, v: 0, bloques: 0 }, tension: 0, filas, sucesos };
 
   /* ---------- el manto en calma ---------- */
   const montones = MONTONES.map(([x, z]) => ({ x, z, r: 2.5, h: 1.25, vivo: true }));
@@ -72,12 +72,12 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
   /* ---------- 2. el dedo ---------- */
   const dedos = new Map();
   // Un dedo que va de a a b, con un surco de radio Rr. Devuelve lo que ha apartado, para el sonido
-  function surca(id, ax, az_, bx, bz, Rr, dt) {
+  function surca(id, ax, az_, bx, bz, Rr, dt, hondura = 1) { // hondura < 1: unos esquís, que marcan sin apretar la placa
     let f = dedos.get(id); if (!f) dedos.set(id, f = { ref: alto(H, ax, az_), resto: 0, dx: 0, dz: 0 });
     const L = Math.hypot(bx - ax, bz - az_), pasos = Math.max(1, Math.ceil(L / (Rr * .3))), v = Math.min(30, L / Math.max(dt, 1e-3)); let ux = 0, uz = 0, total = 0, dura = 0; if (L > .02) { ux = (bx - ax) / L; uz = (bz - az_) / L; }
     for (let n = 1; n <= pasos; n++) { const cx = ax + (bx - ax) * n / pasos, cz = az_ + (bz - az_) * n / pasos; if (cx < X0 + 3 || cx > X0 + LX - 3 || cz > -2 || cz < -LZ + 3) continue;
       f.ref += (Math.min(3.2, alto(H, cx + ux * Rr * 1.5, cz + uz * Rr * 1.5)) - f.ref) * (L > .02 ? .4 : 0);
-      const kc = jDe(cz) * NX + iDe(cx), rho = M[kc] / Math.max(.05, H[kc]); dura = Math.max(dura, S(150, 420, rho)); const P = Math.min(.66 * f.ref, 1.05) * (1 - .75 * S(230, 470, rho)), Rg = Rr * 1.95, i0 = iDe(cx - Rg), i1 = iDe(cx + Rg), j0 = jDe(cz + Rg), j1 = jDe(cz - Rg); let cubo = 0, pesos = 0; const ap = [];
+      const kc = jDe(cz) * NX + iDe(cx), rho = M[kc] / Math.max(.05, H[kc]); dura = Math.max(dura, S(150, 420, rho)); const P = hondura * Math.min(.66 * f.ref, 1.05) * (1 - .75 * S(230, 470, rho)), Rg = Rr * 1.95, i0 = iDe(cx - Rg), i1 = iDe(cx + Rg), j0 = jDe(cz + Rg), j1 = jDe(cz - Rg); let cubo = 0, pesos = 0; const ap = [];
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i; if (muro[k]) continue; const dx = X0 + (i + .5) * D - cx, dz = -(j + .5) * D - cz, d = Math.hypot(dx, dz) / Rr; if (d > 1.95) continue;
         if (d < 1) { const meta = Math.max(.1, f.ref - P * Math.pow(1 - d * d, .65)), q = (H[k] - meta) * (L > .02 ? .75 : .25); if (q <= .002) continue;
           const ro = M[k] / H[k], hc = Math.min(q * .42, H[k] * Math.max(0, 1 - ro / RHOMAX)); H[k] -= hc; cubo += saca(k, q - hc); C[k] += (.55 - C[k]) * .5; R[k] += (.12 - R[k]) * .5; if (sano[k] && H[k] < .8) { sano[k] = 0; } despierta(i, j); }
@@ -85,7 +85,7 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
       if (cubo > 0) { total += cubo; if (pesos <= 0) { mete(cx, cz, cubo, 180); continue; } const vuela = L > .02 ? .16 * Math.min(1, v / 8) : 0; f.resto += cubo * vuela; cubo *= 1 - vuela;
         for (let q = 0; q < ap.length; q += 2) { const k = ap[q], m = cubo * ap[q + 1] / pesos / A, dh = m / 185; M[k] += m; H[k] += dh; C[k] += (.12 - C[k]) * Math.min(1, dh * 6); R[k] += (1 - R[k]) * Math.min(1, dh * 14); despierta(k % NX, k / NX | 0); }
         while (f.resto > 9) { const m = Math.min(f.resto, az(6, 26)), l = r() < .5 ? 1 : -1; f.resto -= m; const q = Rr * az(.7, 1.15) * l; terron(cx + uz * q, cz - ux * q, ux * v * az(.1, .4) + uz * l * az(1, 3.4), az(1.2, 3.6), uz * v * az(.1, .4) - ux * l * az(1, 3.4), m, 170); } }
-      insiste(cx, cz, dt / pasos * (.45 + Math.min(1.3, v / 9)), Rr * 2.6); }
+      if (hondura === 1) insiste(cx, cz, dt / pasos * (.45 + Math.min(1.3, v / 9)), Rr * 2.6); }
     return { kg: total, v, dura }; }
   function suelta(id) { const f = dedos.get(id); if (f) { dedos.delete(id); if (f.resto > 0) e.pendiente = (e.pendiente || 0) + f.resto, f.resto = 0; } }
 
@@ -101,6 +101,8 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
     if (peor > .25) { const R2 = 5 + 9 * peor, m = Math.ceil(R2 / FD), f1 = S(.25, 1, peor); for (let j = Math.max(0, cj - m); j <= Math.min(FZ - 1, cj + m); j++) for (let i = Math.max(0, ci - m); i <= Math.min(FX - 1, ci + m); i++) { if (!hayPlaca[j * FX + i]) continue; const d = Math.hypot(i - ci, j - cj) * FD / R2, g = f1 * (1 - d * d), c0 = j * 2 * NX + i * 2; if (g > 0) for (const c of [c0, c0 + 1, c0 + NX, c0 + NX + 1]) if (K[c] < g) K[c] = g; } mancha(Math.max(0, (cj - m) * 2)); mancha(Math.min(NZ - 1, (cj + m) * 2 + 1)); }
     e.aguanta = 1 - Math.min(1, peor); if (peor > .3 && peor - crujio > .11) { crujio = peor; suceso('cruje', x, z, peor); }
     if (roto >= 0) grieta(roto); return true; }
+  // Las huellas del esquiador la cortan de una vez, por la celda con placa más cercana
+  function corta_(x, z) { let m = 1e9, q = -1; const ci = (x - X0) / FD | 0, cj = -z / FD | 0; for (let b = -6; b < 7; b++) for (let a = -9; a < 10; a++) { const i = ci + a, j = cj + b, d = a * a + b * b; if (i > 0 && j > 0 && i < FX && j < FZ && hayPlaca[j * FX + i] && d < m) { m = d; q = j * FX + i; } } if (q < 0) return false; grieta(q); return true; }
   // La grieta corre por la capa débil: a cada celda, el tiempo que tarda en llegar.
   // lim, hasta dónde llega: abajo suelta una bolsa; en lo alto, un paño entero; en lo alto y en el centro, donde más tira la placa, casi todo
   function grieta(k0) {
@@ -113,7 +115,7 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
     let zm = -1e9; for (const q of cu.keys()) zm = Math.max(zm, sem[q * 2 + 1]);
     // sin islas: el bloque que se queda rodeado de otros que caen, cae
     for (const [q, o] of cu) if (o.n * 4 < celdas[q].length * .35) cu.delete(q); for (let v = 0; v < 3; v++) for (let q = VX + 1; q < VX * VZ - VX - 1; q++) { if (cu.has(q) || !celdas[q] || !celdas[q].some(k => sano[k])) continue; let n = 0, t = 0; for (const d of [-1, 1, -VX, VX, -VX - 1, -VX + 1, VX - 1, VX + 1]) { const o = cu.get(q + d); if (o) { n++; t = Math.max(t, o.t); } } if (n >= 4) cu.set(q, { n: 99, t }); }
-    for (const [q, o] of cu) { enCurso.push({ q, t: e.t + Math.max(o.t, ultima * .75) + .45 + .25 * r() + (zm - sem[q * 2 + 1]) * .006, listo: false }); }
+    for (const [q, o] of cu) { enCurso.push({ q, t: e.t + (Math.max(o.t, ultima * .75) + .45 + .25 * r()) / e.brio + (zm - sem[q * 2 + 1]) * .006, listo: false }); }
     // la corona: hacia dónde queda placa sin romper
     let du = 0; for (const k of visto) du += DU[(k / FX | 0) * 2 * NX + (k % FX) * 2]; const sigue = e.fase === 'alud';
     suceso('whumpf', x0, z0, Math.min(1, visto.size / 2000)); Object.assign(e.alud, { t: e.t, masa: sigue ? e.alud.masa : 0, area: visto.size * FD * FD, duro: du / visto.size, frente: sigue ? e.alud.frente : z0, v: 0, bloques: enCurso.length, x: x0, z: z0, dura: ultima }); e.fase = 'alud'; e.tf = 0; e.tension = 0; crujio = 0; e.agrietando = [...visto]; }
@@ -126,11 +128,11 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
       for (const k of celdas[q]) if (sano[k]) { const h = H[k] - LECHO - .06 * r(); sano[k] = 0; K[k] = 0; hayPlaca[(k / NX >> 1) * FX + (k % NX >> 1)] = 0; if (h <= 0) continue; const d = saca(k, h); m += d; g += h; area++; x += d * (k % NX); z += d * (k / NX | 0); C[k] = .5; R[k] = .25; for (const l of [k - 1, k + 1, k - NX, k + NX]) if (C[l] > .3) C[l] = .3; despierta(k % NX, k / NX | 0); }
       if (m < 50) { if (m > 0) mete(sem[q * 2], sem[q * 2 + 1], m, 220); continue; } e.alud.masa += m; const px = sem[q * 2], pz = sem[q * 2 + 1];
       bloques.push({ q, x: px, z: pz, y: suelo(px, pz), vx: 0, vz: .3, m, h: g / area, p: forma(q), giro: 0, vg: az(-.25, .25), t: 0, ido: 0, duro: DU[jDe(pz) * NX + iDe(px)], aguanta: az(3, 8) + 26 * DU[jDe(pz) * NX + iDe(px)] * r(), cab: 0, lad: 0, vc: az(-.12, .12), vl: az(-.12, .12) }); if (r() < .35) suceso('parte', px, pz); }
-    for (let n = bloques.length - 1; n >= 0; n--) { const b = bloques[n], [gx, gz] = grad(b.x, b.z), q = 1 + gx * gx + gz * gz, v = Math.hypot(b.vx, b.vz) + 1e-4, mu = .22 * G / Math.sqrt(q);
-      b.t += dt; b.vx += (-G * gx / q - mu * b.vx / v) * dt; b.vz += (-G * gz / q - mu * b.vz / v) * dt; b.x += b.vx * dt; b.z += b.vz * dt; b.ido += v * dt; b.giro += b.vg * dt * Math.min(1, v / 3); const s = Math.min(1, b.ido / 6); b.cab += b.vc * dt * v * .4; b.lad += b.vl * dt * v * .4; b.y += (suelo(b.x, b.z) - b.y) * Math.min(1, dt * 14);
+    for (let n = bloques.length - 1; n >= 0; n--) { const b = bloques[n], [gx, gz] = grad(b.x, b.z), q = 1 + gx * gx + gz * gz, v = Math.hypot(b.vx, b.vz) + 1e-4, mu = .22 / e.brio * G / Math.sqrt(q);
+      b.t += dt; b.vx += (-G * gx / q - mu * b.vx / v) * dt; b.vz += (-G * gz / q - mu * b.vz / v) * dt; if (e.ritmo) b.vz += (e.ritmo * .9 - b.vz) * Math.min(1, dt * 1.6); b.x += b.vx * dt; b.z += b.vz * dt; b.ido += v * dt; b.giro += b.vg * dt * Math.min(1, v / 3); const s = Math.min(1, b.ido / 6); b.cab += b.vc * dt * v * .4; b.lad += b.vl * dt * v * .4; b.y += (suelo(b.x, b.z) - b.y) * Math.min(1, dt * 14);
       // De lo que se va desmenuzando sale polvo por los bordes
       if (s > .15 && r() < dt * mez(3, 1, b.duro)) { const a = r() * 6.28, m = Math.min(b.m * .002, 20); b.m -= m; polvo(b.x + Math.cos(a) * 2.5, b.y + .8, b.z + Math.sin(a) * 2.5, b.vx * .6, .7, b.vz * .6, m, 1.3); }
-      if (b.ido > b.aguanta || b.t > 9) { bloques.splice(n, 1); parte(b); } } }
+      if (b.ido * e.brio > b.aguanta || b.t > 9) { bloques.splice(n, 1); parte(b); } } }
   function parte(b) { // un bloque se deshace en partículas, con trozos de todos los tamaños
     const n = Math.min(Math.max(6, Math.round(b.m / masaP)), max - np), c = Math.cos(b.giro), s = Math.sin(b.giro); if (n <= 0) { mete(b.x, b.z, b.m, RHOALUD, .12); return; } const u = b.m / n;
     for (let i = 0; i < n; i++) { let x, z, d = 0; do { const a = b.p[r() * b.p.length | 0], q = b.p[r() * b.p.length | 0], w = r(), f = Math.sqrt(r()); x = (a[0] + (q[0] - a[0]) * w) * f; z = (a[1] + (q[1] - a[1]) * w) * f; } while (++d < 4 && Math.hypot(x, z) < 1);
@@ -161,11 +163,12 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
     for (let i = np - 1; i >= 0; i--) {
       let x = pX[i], z = pZ[i], u = vX[i], w = vZ[i]; const I = corta((x - X0) / FD | 0, 1, FX - 2), J = corta(-z / FD | 0, 1, FZ - 2), k = J * FX + I, h = Math.max(.04, FH[k]);
       const fi = corta((x - X0) / D | 0, 2, NX - 3), fj = corta(-z / D | 0, 2, NZ - 3), c = fj * NX + fi; let gx = muro[c - 2] || muro[c + 2] ? 0 : (B[c + 2] + H[c + 2] - B[c - 2] - H[c - 2]) / (4 * D), gz = muro[c - 2 * NX] || muro[c + 2 * NX] ? 0 : (B[c - 2 * NX] + H[c - 2 * NX] - B[c + 2 * NX] - H[c + 2 * NX]) / (4 * D);
-      gx = corta(gx, -1.3, 1.3); gz = corta(gz, -1.3, 1.3); const q = 1 + gx * gx + gz * gz, px = (FH[k + 1] - FH[k - 1]) / (2 * FD), pz = (FH[k - FX] - FH[k + FX]) / (2 * FD), v = Math.hypot(u, w), roza = (.27 + .06 * pK[i] + .13 * Math.exp(-v / 6) + .26 * Math.exp(-h / .4)) * G / Math.sqrt(q) + G * v * v / (mez(2700, 1700, pK[i]) * Math.max(.45, h));
-      u -= (G * gx / q + 6 * px) * dt; w -= (G * gz / q + 6 * pz) * dt; const v1 = Math.hypot(u, w), fr = v1 > 1e-5 ? Math.max(0, 1 - roza * dt / v1) : 0; u *= fr; w *= fr;
+      gx = corta(gx, -1.3, 1.3); gz = corta(gz, -1.3, 1.3); const q = 1 + gx * gx + gz * gz, px = (FH[k + 1] - FH[k - 1]) / (2 * FD), pz = (FH[k - FX] - FH[k + FX]) / (2 * FD), v = Math.hypot(u, w), roza = (.27 + .06 * pK[i] + .13 * Math.exp(-v / 6) + .26 * Math.exp(-h / .4)) / e.brio * G / Math.sqrt(q) + G * v * v / (mez(2700, 1700, pK[i]) * e.brio * Math.max(.45, h));
+      u -= (G * gx / q + 6 * px) * dt; w -= (G * gz / q + 6 * pz) * dt; if (e.ritmo) w += (e.ritmo * (.84 + .2 * Math.min(1, pH[i])) - w) * Math.min(1, dt * 2.6); const v1 = Math.hypot(u, w), fr = v1 > 1e-5 ? Math.max(0, 1 - roza * dt / v1) : 0; u *= fr; w *= fr;
       if (FM[k] > 1) { const b = Math.min(1, dt * 4); u += (FU[k] / FM[k] - u) * b; w += (FW[k] / FM[k] - w) * b; }
       x += u * dt; z += w * dt; const cc = cercana[k]; if (cc >= 0) { const o = choca(casas[cc], x, z, u, w, .25); if (o) { [x, z, u, w] = o; casas[cc].golpe += o[4] * pM[i] * 1e-4; } }
       if (x < X0 + 2) { x = X0 + 2; u *= -.2; } if (x > X0 + LX - 2) { x = X0 + LX - 2; u *= -.2; } if (z > -1.5) { z = -1.5; w = 0; } if (z < -LZ + 2) { z = -LZ + 2; w = 0; }
+      if (e.refugio) { const o = e.refugio, X = x - o.x, Z = z - o.z, d = Math.hypot(X, Z) + 1e-4; if (d < o.r) { const a = X / d, b = Z / d, n = u * a + w * b; x = o.x + a * o.r; z = o.z + b * o.r; if (n < 0) { u -= n * a; w -= n * b; } u *= .9; w *= .9; } }
       const vf = Math.hypot(u, w); pX[i] = x; pZ[i] = z; vX[i] = u; vZ[i] = w; pT[i] += dt; if (vf > vmax) vmax = vf; if (z > frente && vf > 2) frente = z; sv += vf * pM[i]; sm += pM[i]; sx += x * pM[i];
       // Al pasar deprisa arranca algo del manto y levanta polvo; los trozos se van gastando
       if (vf > 3 && !muro[c]) { if (pM[i] < masaP * 2.3 && H[c] > .42) { const m = Math.min(pM[i] * .0045 * vf * dt, (H[c] - .4) * M[c] / H[c] * A * .2), d = saca(c, m * H[c] / (M[c] * A)); pM[i] += d; R[c] += (.9 - R[c]) * .02; if (sano[c]) sano[c] = 0; } if (pR[i] > .28) pR[i] -= vf * dt * .0035;
@@ -268,6 +271,6 @@ export function nevada(semilla = 1, { max = 7000, plano = null } = {}) {
     const quieto = !np && !bloques.length && !enCurso.length && !e.agrietando; if (e.fase === 'alud' && quieto && e.tf > 2) { e.fase = 'despues'; e.tf = 0; e.salen = false; } if (e.fase === 'despues' && e.tf > 20) { e.fase = 'nieva'; e.tf = 0; } if (e.fase === 'nieva' && e.tf > 66) { e.fase = 'calma'; e.tf = 0; debil(); }
     const q = e.fase === 'nieva' ? 1 : e.fase === 'calma' ? e.fondo ?? .12 : .06; e.nieva += (q - e.nieva) * Math.min(1, dt * .45); if (!e.agrietando && !enCurso.length) cuaja(dt); }
   const masa = () => { let s = 0; for (let k = 0; k < N; k++) s += M[k]; s *= A; const manto = s; let p = 0; for (let i = 0; i < np; i++) p += pM[i]; for (let i = 0; i < ng; i++) p += gM[i]; for (let i = 0; i < nn; i++) p += nM[i]; for (const b of bloques) p += b.m; for (const b of bolas) p += b.m; for (const d of dedos.values()) p += d.resto; p += e.pendiente || 0; return { manto, suelta: p, total: manto + p, cuadra: manto + p - e.nevado + e.retirado }; };
-  return Object.assign(e, { viento, DU, B, M, H, C, R, K, Z, FH, FM, FU, FW, FX, FZ, FD, sem, muro, sano, hayPlaca, bloques, bolas, montones, casas, coches, vecinos, restos, dedos, paso, surca, suelta, insiste, coge, mete, terron, polvo, suelo, grad, masa,
+  return Object.assign(e, { viento, DU, B, M, H, C, R, K, Z, FH, FM, FU, FW, FX, FZ, FD, sem, muro, sano, hayPlaca, bloques, bolas, montones, casas, coches, vecinos, restos, dedos, paso, surca, suelta, insiste, corta: corta_, coge, mete, terron, polvo, suelo, grad, masa,
     p: { x: pX, z: pZ, vx: vX, vz: vZ, m: pM, r: pR, h: pH, get n() { return np; } }, g: { x: gX, y: gY, z: gZ, m: gM, d: gD, get n() { return ng; } }, n: { x: nX, y: nY, z: nZ, u: nU, v: nV, w: nW, r: nR, t: nT, d: nD, get n() { return nn; } } });
 }

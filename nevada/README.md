@@ -1,10 +1,20 @@
 # Nevada
 
-Una ladera de noche y un pueblo abajo. La nieve se toca con el dedo. Es una **prueba**: no sale en la portada ni en la lista, y lleva `noindex`.
+Un juego de diez segundos: bajas con esquís y un farol, tus huellas cortan la placa y el alud te persigue. Entre bajada y bajada, la nieve se toca con el dedo. Es una **prueba**: no sale en la portada ni en la lista, y lleva `noindex`.
 
 WebGL2 y módulos, sin bibliotecas ni nada de fuera: mallas, texturas y sonido se calculan al cargar.
 
-## Qué se hace
+## La bajada
+
+Un toque corto y sale, por donde se haya tocado. Con el dedo, apartarlo de donde se apoyó gira; soltar es ir recto. Con ratón, el puntero; con teclado, Intro y las flechas.
+
+- **Recto** se salva con unos 15 m y casi sin puntos. **Cada curva frena**, y se puntúa por ir a menos de 14 m del alud: cuanto más cerca, mucho más.
+- **Los montoncitos** son rampas: en el aire, puntos dobles y casi no se gira. **Los árboles** frenan en seco. La valla del prado se salta sola.
+- **El sitio decide el alud:** por el lado blando, polvo; por el duro, bloques; por el centro, la ladera entera.
+- **Si llega,** frena en la plaza y se dice lo que ha faltado: lo más cerca que ha estado el alud desde z = −100. **Si lo pilla,** rueda, asoman los esquís, sale y se sacude. Los puntos se pierden.
+- La mejor puntuación se guarda en el aparato (`nevada-mejor`).
+
+## La nieve, cuando no se baja
 
 Decide lo que hay bajo el dedo:
 
@@ -13,7 +23,7 @@ Decide lo que hay bajo el dedo:
 - **Insistir en lo alto** (unos 2 s) agrieta la placa, la parte y baja un alud, distinto según dónde se rompa. Lo que queda sin caer se puede soltar después, o con el primero aún bajando.
 - Después salen los vecinos con la pala (20 s), nieva (66 s) y la ladera vuelve a su sitio.
 
-Si nadie toca, a la segunda rueda un montoncito solo (no con «reducir movimiento»). Con teclado: flechas para mover, espacio para apretar.
+Si nadie toca, a los nueve segundos rueda un montoncito solo (no con «reducir movimiento»). Con teclado: flechas para mover, espacio para apretar.
 
 ## Archivos
 
@@ -21,7 +31,8 @@ Si nadie toca, a la segunda rueda un montoncito solo (no con «reducir movimient
 | --- | --- |
 | `js/terreno.js` | La forma de la ladera y dónde está cada cosa |
 | `js/fisica.js` | La nieve. No sabe nada de la pantalla y corre en node |
-| `js/escena.js` | Mallas: casas, iglesia, árboles, coches, vecinos |
+| `js/esquiador.js` | El esquiador y las reglas de la bajada. Tampoco sabe nada de la pantalla |
+| `js/escena.js` | Mallas: casas, iglesia, árboles, coches, vecinos, el esquiador |
 | `js/sombras.js` | Todos los sombreadores |
 | `js/sonido.js` | El sonido, calculado |
 | `js/gl.js` | Ayudas de WebGL2, las de `lo-que-nada` con un arreglo para listas de uniformes |
@@ -47,8 +58,25 @@ El golpe de la placa suena más grave cuanta más cede, y la dura baja a golpes.
 
 **La masa.** `masa()` lleva la cuenta: lo que hay, menos lo nevado, más lo retirado con las palas, no cambia.
 
+## Cómo funciona la bajada
+
+`esquiador(s, arboles)` va sobre una `nevada` y se adelanta con `paso(dt)`, después del de la nieve. Estados: `arriba`, `baja`, `llega` y `pillado` (`rueda`, `hundido`, `sale`).
+
+**Velocidad.** La pendiente en la dirección en que va, menos 0,5, menos 0,0095·v², menos 0,22·v·giro. Sale de z = −172 a 6 m/s; al pasar de −160 llama a `s.corta()`, que rompe la placa por ahí.
+
+**El paso del alud.** Con la física sola, quien va recto lo deja a 50 m. Por eso, fuera de la placa (z > −120), la nieve en marcha tiende a su propia velocidad, `s.ritmo`: unos 16,5 m/s, algo más si se queda atrás y casi la del esquiador si lo tiene en los talones. Así persigue siempre, y yendo recto aún se escapa. Con `ritmo` 0 y `brio` 1 la nieve es la de siempre.
+
+**Pillado** es estar un momento en nieve honda que va más deprisa que él; si va más despacio, solo frena.
+
+**El hueco del final.** `s.refugio` es un círculo donde la nieve no entra: el radio es lo que ha faltado, con 3 m como poco para que se le vea.
+
+**La cámara** va delante, ladera abajo, y sube al llegar para verlo por encima de los tejados. Entre ella y el esquiador el polvo se aparta (`claro`), los pedruscos no se dibujan (`estorba`) y los árboles se transparentan. El farol (`uFarol`) alumbra la nieve y enciende la nube por dentro.
+
+**Otra.** Cada bajada estrena la misma ladera detrás de una racha blanca (`velo`). A los nueve segundos de acabar, la cámara vuelve atrás.
+
 ## Lo que no se ve a primera vista
 
+- El toque corto se mide con la hora del propio toque, no con la del cuadro: en un móvil lento también vale. Más de 0,26 s o 9 px ya es tocar la nieve.
 - `sucesos` es la cola por la que la física avisa al dibujo y al sonido (`cruje`, `whumpf`, `rompe`, `ventana`…).
 - La masa de cada partícula se decide al romperse la placa, según las que quepan. Si se llena el cupo, la nieve no debe caer de golpe en un punto: salían cúpulas.
 - La nevada no suma nieve sin más: lleva cada celda hacia su altura de calma (`Zb`), por eso también se come los restos.
@@ -64,8 +92,10 @@ En la dirección: `?fps`, `?q=0` a `3` (calidad fija), `?semilla=7`, `?para` (no
 
 ```sh
 node nevada/pruebas/fisica.mjs              # masa, reposo, surco, bola, alud y milisegundos
-python3 -m http.server 8123                 # en la raíz, para las dos de abajo
-node nevada/pruebas/gestos.cjs              # toques de verdad sobre la página en marcha
+python3 -m http.server 8123                 # en la raíz, para las que abren la página
+node nevada/pruebas/bajada.mjs              # reglas de la bajada, con jugadores de mentira
+node nevada/pruebas/gestos.cjs              # tocar la nieve, con toques de verdad
+node nevada/pruebas/partidas.cjs dedo       # partidas enteras: dedo, raton o teclas
 node nevada/pruebas/captura.cjs carpeta movil inicio surco bola alud7 blando5 duro5 abajo26
 ```
 

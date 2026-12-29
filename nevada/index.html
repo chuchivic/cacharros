@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nevada</title>
-<meta name="description" content="Una ladera de noche, un pueblo abajo y nieve que se deja tocar. Demasiado, a veces.">
+<meta name="description" content="Bajas con esquís y un farol, y el alud detrás. Cuanto más cerca, más puntos.">
 <meta property="og:title" content="Nevada">
-<meta property="og:description" content="Una ladera de noche, un pueblo abajo y nieve que se deja tocar. Demasiado, a veces.">
+<meta property="og:description" content="Bajas con esquís y un farol, y el alud detrás. Cuanto más cerca, más puntos.">
 <meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/nevada.jpg">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a1224">
@@ -29,13 +29,27 @@ button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#142036}
 #panel label{display:grid}
 #panel input{width:100%;height:44px;margin:0;accent-color:#ffc27a;touch-action:none}
 #panel .fila{display:flex;gap:8px;flex-wrap:wrap}
+#marca{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 2px 18px rgba(4,8,20,.8);color:color-mix(in srgb,#ffb65c calc(var(--g,0)*100%),#fff);transform:scale(calc(1 + var(--g,0)*.35));transform-origin:100% 0;opacity:0;transition:opacity .3s}
+.bajando #marca{opacity:1}
+.bajando #barra{opacity:0;pointer-events:none;visibility:hidden}
+#barra{transition:opacity .3s}
+.bajando header{right:110px}
+#fin{position:fixed;left:16px;right:16px;top:max(84px,calc(env(safe-area-inset-top) + 74px));text-align:center;pointer-events:none;text-shadow:0 2px 20px rgba(4,8,20,.95),0 0 5px rgba(4,8,20,.8);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;display:grid;gap:8px;justify-items:center}
+#fin.ve{opacity:1;transform:none}
+#fin b{font-size:clamp(34px,9.5vw,60px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+#fin span{font-size:19px}
+#fin i{font-style:normal;margin-top:4px;padding:9px 18px;border-radius:22px;background:rgba(10,18,36,.62)}
+@media (max-height:480px){#fin{top:56px;gap:4px}#fin b{font-size:34px}}
+@media (prefers-reduced-motion:reduce){#fin{transform:none;transition:opacity .2s}#marca{transform:none}}
 #no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
 #no[hidden]{display:none}
 </style>
 </head>
 <body>
-<canvas id="escena" tabindex="0" aria-label="Una ladera nevada de noche, con luna, y un pueblo abajo con las ventanas encendidas. La nieve se aparta con el dedo."></canvas>
-<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Nevada</h1><p id="frase" aria-live="polite">Pasa el dedo por la nieve.</p></header>
+<canvas id="escena" tabindex="0" aria-label="Una ladera nevada de noche, con luna, y un pueblo abajo con las ventanas encendidas. En lo alto espera alguien con esquís y un farol. Con Intro baja, con las flechas gira."></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Nevada</h1><p id="frase" aria-live="polite">Toca y baja.</p></header>
+<div id="marca" aria-hidden="true">0</div>
+<div id="fin" role="status"><b></b><span></span><i></i></div>
 <div id="no" hidden></div>
 <div id="panel" hidden>
   <label>Nieve que cae<input id="cae" type="range" min="0" max="1" step="0.01" value="0.3"></label>
