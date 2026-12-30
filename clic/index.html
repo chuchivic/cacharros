@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clic</title>
+<link rel="canonical" href="https://cacharros.eu/clic/">
+<meta name="description" content="Alguien enciende la luz y el tiempo casi se para.">
+<meta property="og:title" content="Clic">
+<meta property="og:description" content="Alguien enciende la luz y el tiempo casi se para.">
+<meta property="og:image" content="https://cacharros.eu/portada/clic.jpg">
+<meta name="theme-color" content="#05070c">
+<link rel="stylesheet" href="../volver.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070c'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ffcf87' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23fff1d2'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#05070c;color:#ffeccb;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;opacity:0;transition:opacity 1.2s}
+[data-modo] #escena{opacity:1}
+header{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:16px;pointer-events:none;text-shadow:0 1px 8px #000,0 0 2px #000;transition:opacity .8s}
+h1{margin:0;font-size:24px;line-height:1.2}
+header p{margin:4px 0 0;transition:opacity .8s}
+[data-modo=peli] header{opacity:0}
+[data-modo=peli] header:focus-within{opacity:1}
+.usado header p{opacity:0}
+#frase-libre{display:none}[data-modo=libre] #frase-libre{display:block}[data-modo=libre] #frase{display:none}
+#puerta{position:fixed;z-index:2;inset:auto 0 max(13dvh,64px);display:grid;justify-items:center;gap:14px;transition:opacity .6s}
+[data-modo=peli] #puerta,[data-modo=libre] #puerta{opacity:0;visibility:hidden}
+#entra{min-height:56px;padding:0 30px;border:1.5px solid #ffcf87;border-radius:28px;background:rgba(5,7,12,.55);color:#ffeccb;font:600 19px/1 system-ui,sans-serif;cursor:pointer;transition:background .2s,opacity .6s}
+#entra:disabled{opacity:0}
+#entra:hover{background:#ffcf87;color:#141008}
+#aviso{margin:0;padding:0 20px;text-align:center}#aviso:empty{display:none}
+#mandos{position:fixed;z-index:3;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;align-items:center;transition:opacity .8s}
+#mandos button{width:48px;height:48px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(5,7,12,.45);color:#ffeccb;cursor:pointer}
+#mandos svg{width:24px;height:24px;display:block}
+#son[aria-pressed=false] .suena{display:none}#son[aria-pressed=true] .calla{display:none}
+#cubo{position:fixed;z-index:3;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:76px;height:76px;touch-action:none;cursor:grab;border-radius:50%;background:rgba(5,7,12,.4)}
+#cubo:active{cursor:grabbing}
+[data-modo=puerta] #mandos,[data-modo=puerta] #cubo,[data-modo=peli] #mandos,[data-modo=peli] #cubo,body:not([data-modo]) #mandos,body:not([data-modo]) #cubo{opacity:0;visibility:hidden}
+:focus-visible{outline:2px solid #ffcf87;outline-offset:3px}#escena:focus-visible{outline:none}
+#fin{position:fixed;right:0;bottom:0;width:1px;height:1px}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="escena" tabindex="0" role="img" aria-label="Un cuarto de noche. Al encenderse la bombilla, la luz crece despacio como una burbuja y descubre una mesa con una nota, un niño dormido con un gato encima y, en el espejo, a su madre, que acaba de llegar"></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Clic</h1><p id="frase">Alguien enciende la luz y el tiempo casi se para.</p><p id="frase-libre">Arrastra la luz. Toca y enciende otra.</p></header>
+<div id="puerta"><button id="entra" type="button" disabled>Entrar a oscuras</button><p id="aviso" role="status"></p></div>
+<div id="mandos">
+<button id="otra" type="button" aria-label="Ver otra vez la película" title="Ver otra vez"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+<button id="son" type="button" aria-pressed="true" aria-label="Sonido" title="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="suena" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="calla" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+</div>
+<canvas id="cubo" width="128" height="128" tabindex="0" role="img" aria-label="Girar la cámara: arrastra o usa las flechas" data-aparta></canvas>
+<i id="fin" hidden></i>
+<noscript><p style="position:fixed;inset:40% 20px auto;text-align:center">Hace falta JavaScript.</p></noscript>
+<script src="../amago.js"></script>
+<script type="module" src="js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#mandos" data-icono></script>
+</body>
+</html>
