@@ -50,7 +50,9 @@ export class Pasta {
     const { S } = this, { h, rgb } = S; if (!this.pelada) { S.colorea(0, 0, W, H); this.pelada = new Uint32Array(rgb.slice().buffer); if (h.some((v) => v > 0)) { const q = S.h; S.h = new Float32Array(W * H); S.colorea(0, 0, W, H); this.pelada = new Uint32Array(rgb.slice().buffer); S.h = q; } }
     const T = new Uint32Array(rgb.buffer); for (let y = y0; y < y1; y++) for (let x = x0; x < x1;) { const n = y * W + x; if (h[n] <= 0.002) { T[n] = this.pelada[n]; x++; continue; } let e = x + 1; while (e < x1 && h[y * W + e] > 0.002) e++; S.colorea(x, y, e, y + 1); x = e; }
   }
-  limpia() { this.S.h.fill(0); this.aire = {}; this.toca(0, 0, W, H); }
+  /** Lo limpiado se guarda, por si ha sido sin querer. */
+  recupera() { const a = this.antes; if (!a) return false; this.S.h.set(a.h); this.S.k.set(a.k); this.antes = null; this.aire = {}; this.toca(0, 0, W, H); return true; }
+  limpia() { if (this.S.h.some((v) => v > 0.002)) this.antes = { h: this.S.h.slice(), k: this.S.k.slice() }; this.S.h.fill(0); this.aire = {}; this.toca(0, 0, W, H); }
 
   /** Lo que lleva la hoja, si ha cambiado: altura en mm y color sRGB lineal de cada casilla. */
   hoja(id) { const U = this.utiles[id]; if (!U?.nuevo) return null; U.nuevo = false; const c = new Float32Array(COL * FIL * 3), { q } = U; let s = 0; for (let n = 0; n < COL * FIL; n++) { s += U.v[n]; if (U.v[n] > 0.02) c.set(globalThis.Pintura.lineal(U.q.subarray(n * C, n * C + C)), n * 3); } return { v: U.v.slice(), c, lleva: s / (COL * FIL) }; }
