@@ -53,6 +53,7 @@ window.FRASES = {
   inmortal: 'He entregado la dama y las dos torres y aun así he ganado. No pienso hacerlo nunca en casa.',
   opera: 'Se ruega silencio en la sala. En el palco se está jugando al ajedrez.',
   emboscada: 'Me han tendido una trampa en 1918 y sigo aquí pensando. Si no contesto, es eso.',
+  turco: 'Estoy jugando contra Napoleón desde dentro de un armario. No hagas ruido.',
   orbita: 'Aquí Soyuz 9. Tierra, mueven ustedes. Cambio.',
   'ciento-veinte-ceros': 'Cuatro jugadas y ya hay una partida que solo has visto tú. Cuídala.',
   caida: 'Me he caído en un agujero negro. No hay vuelta, así que te mando el enlace desde aquí.',

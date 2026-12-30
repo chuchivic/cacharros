@@ -1,0 +1,86 @@
+/* El Turco. Bodoni, la letra de los impresos del Imperio, y Garamond para leer. Todo a la luz de las velas. */
+@font-face{font-family:"Bodoni Moda";src:url(fuentes/bodoni-moda-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url(fuentes/bodoni-moda-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url(fuentes/bodoni-moda-latin-500-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fuentes/eb-garamond-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fuentes/eb-garamond-latin-400-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:"EB Garamond";src:url(fuentes/eb-garamond-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:dark;--noche:#0d0907;--hueso:#f6ecd8;--humo:#d8c9ae;--oro:#eab95f;--rojo:#e0634f;--m:clamp(18px,5vw,64px);--ab:max(clamp(16px,3.4vh,40px),env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--noche);scrollbar-width:none;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+html::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--hueso);font:400 19px/1.4 "EB Garamond",Georgia,serif;-webkit-tap-highlight-color:transparent}
+#c,#fundido,#sombra{position:fixed;inset:0;width:100%;height:100vh;height:100lvh}
+#c{display:block;outline:none;touch-action:pan-y;transition:opacity 1.6s}
+.cargando #c{opacity:0}
+.libre #c{cursor:pointer}
+#fundido,#sombra{pointer-events:none}
+#fundido{opacity:0}
+#sombra{background:linear-gradient(#0d0907c0,#0d090700 13%),radial-gradient(120% 90% at 50% 42%,#0000 50%,#0d0907c0 100%),linear-gradient(#0000 60%,#0d0907d0 96%)}
+.en-apertura #sombra{background:linear-gradient(#0d0907c0,#0d090700 13%),linear-gradient(#0000 58%,#0d0907e0 78%)}
+#recorrido{width:1px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+button{font:600 17px/1.2 "EB Garamond",Georgia,serif;color:var(--hueso);background:none;border:0;padding:12px 4px;min-height:44px;cursor:pointer;text-align:left}
+button:hover{color:var(--oro)}
+:focus-visible{outline:2px solid var(--oro);outline-offset:3px;border-radius:2px}
+
+header{position:fixed;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:18px;padding:max(10px,env(safe-area-inset-top)) max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));pointer-events:none}
+header>*{pointer-events:auto}
+header .volver{font:400 22px/44px "EB Garamond",Georgia,serif;width:44px;margin-left:-6px;opacity:.75}
+#bSonido{margin-left:auto;display:flex;align-items:center;gap:9px}
+#bSonido::before{content:"";width:22px;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 2px,#0000 2px 5px);clip-path:polygon(0 40%,10% 40%,10% 60%,0 60%,0 40%,23% 40%,33% 40%,33% 60%,23% 60%,23% 40%,45% 40%,56% 40%,56% 60%,45% 60%,45% 40%,68% 40%,100% 40%,100% 60%,68% 60%,68% 40%);opacity:.7}
+#bSonido[aria-pressed=true]{color:var(--oro)}
+#bSonido[aria-pressed=true]::before{opacity:1;clip-path:polygon(0 30%,10% 30%,10% 70%,23% 70%,23% 0,33% 0,33% 100%,45% 100%,45% 20%,56% 20%,56% 80%,68% 80%,68% 5%,78% 5%,78% 95%,90% 95%,90% 35%,100% 35%,100% 65%,0 65%)}
+
+#portada{position:fixed;z-index:2;inset:0;padding:clamp(56px,8.6vh,110px) var(--m) var(--ab);pointer-events:none;height:100vh;height:100svh}
+h1{font:500 clamp(70px,min(22vw,23vh),260px)/.86 "Bodoni Moda",Georgia,serif;text-shadow:0 0 22px #0d0907,0 1px 5px #0d0907;letter-spacing:-.01em;margin:0;color:var(--hueso)}
+h1 span{display:block;white-space:nowrap}
+h1 span:first-child{font-style:italic;font-size:.5em;color:var(--oro);margin-bottom:.06em}
+.quien{margin:0;font-size:clamp(17px,min(4.4vw,2.7vh),23px);color:var(--humo);max-width:22em;font-style:italic}
+.pie{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--ab) + 28px);text-shadow:0 0 10px #0d0907}
+.lema{margin:0 0 .3em;font:500 clamp(21px,min(5.6vw,3.7vh),32px)/1.24 "Bodoni Moda",Georgia,serif}
+.baja{margin:.5em 0 0;color:var(--humo);font-size:17px}
+.rueda{display:none}@media(pointer:fine){.rueda{display:inline}.dedo{display:none}}
+
+#texto{position:fixed;z-index:2;left:max(var(--m),env(safe-area-inset-left));right:var(--m);bottom:var(--ab);pointer-events:none;text-shadow:0 1px 14px #0d0907,0 0 3px #0d0907;transition:opacity .3s}
+#texto p{margin:0}
+#nota{font:500 clamp(46px,min(13vw,10vh),104px)/1 "Bodoni Moda",Georgia,serif;white-space:nowrap}
+#nota small{font-size:.48em;letter-spacing:0;color:var(--humo);margin-right:.35em;vertical-align:.06em}
+#nota small.mal{color:var(--rojo);margin:0 0 0 .1em;font-style:italic}
+#frase{font:400 clamp(19px,min(5vw,3.3vh),27px)/1.32 "EB Garamond",Georgia,serif;max-width:21em;min-height:2.64em;padding-top:.3em;text-wrap:balance}
+#texto.cambia{opacity:0;transition-duration:.12s}
+#texto.grande #nota{font-size:clamp(70px,min(22vw,18vh),180px);line-height:.9;font-style:italic}
+
+/* Una muesca por tramo */
+#riel{position:fixed;z-index:3;right:0;top:50%;height:min(56vh,520px);transform:translateY(-50%);width:26px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;transition:opacity .5s}
+#riel a{display:block;flex:1;width:100%;position:relative;cursor:pointer}
+#riel a::after{content:"";position:absolute;right:0;top:50%;height:2px;width:7px;background:var(--humo);opacity:.4;transition:width .25s,opacity .25s,background .25s}
+#riel a.capta::after{width:12px;opacity:.65}
+#riel a.ya::after{opacity:.95}
+#riel a.es::after{width:22px;background:var(--oro);opacity:1}
+#riel a:hover::after{width:22px}
+.en-apertura #riel,.libre #riel{opacity:0;pointer-events:none}
+@media(pointer:coarse){#riel{pointer-events:none;width:14px}#riel a.es::after{width:14px}#riel a::after{width:5px}#riel a.capta::after{width:8px}}
+
+#final{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:0 var(--m) var(--ab);pointer-events:none}
+#final[hidden]{display:none}
+#final p{margin:0 0 6px;min-height:2.7em;display:flex;align-items:flex-end;font:400 clamp(19px,4.8vw,25px)/1.32 "EB Garamond",Georgia,serif;text-shadow:0 0 10px #0d0907,0 0 3px #0d0907;max-width:24em;text-wrap:balance}
+.botones{display:flex;flex-wrap:wrap;gap:0 28px;pointer-events:auto;align-items:flex-end}
+.botones button{border-bottom:2px solid var(--oro);padding:10px 0 7px;text-shadow:0 0 6px #0d0907}
+#bDentro{border-color:#d8c9ae66;color:var(--humo)}
+.botones button[hidden]{display:none}
+
+#sin3d{position:relative;z-index:5;padding:90px var(--m) 60px;max-width:44em}
+#sin3d ol{columns:2}
+.aviso{padding:120px 24px}
+
+/* Horizontal: el texto a la izquierda */
+@media(min-aspect-ratio:5/4){
+  #sombra,.en-apertura #sombra{background:linear-gradient(#0d0907c0,#0d090700 13%),radial-gradient(120% 110% at 56% 46%,#0000 46%,#0d0907c0 100%),linear-gradient(90deg,#0d0907b8,#0000 40%),linear-gradient(#0000 70%,#0d0907b8)}
+  #texto{max-width:min(44vw,660px)}
+  h1{font-size:clamp(70px,min(13vw,28vh),260px)}
+  .pie{right:auto;max-width:min(24em,34vw)}
+}
+@media(max-height:480px){header{padding-top:4px}#portada{padding-top:56px}h1{font-size:22vh}.pie{bottom:var(--ab)}.lema{font-size:20px}#nota{font-size:13vh}#frase{font-size:19px;min-height:0;max-width:20em}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}#fundido{transition-duration:.35s!important}}
