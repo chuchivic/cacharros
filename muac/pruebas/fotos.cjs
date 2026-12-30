@@ -1,0 +1,11 @@
+// node muac/pruebas/fotos.cjs [carpeta]: con la raíz del repo servida en el puerto 8000 (o URL=…). Planos en horizontal y de pie, «reducir movimiento», y el recorrido de verdad: empezar, acabar y otro beso.
+// Si el Chromium de Playwright no es el que toca, CHROME=ruta/al/chrome. Vale también playwright-core.
+let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
+const D = process.argv[2] || 'fotos-muac', URL = process.env.URL || 'http://localhost:8000/muac/'; require('fs').mkdirSync(D, { recursive: true }); let mal = 0; const pide = (q, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  ', q, d); if (!ok) mal++; };
+(async () => {
+  const b = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const abre = async (o, q) => { const x = await b.newContext(o), p = await x.newPage(); p.on('pageerror', e => pide('sin errores', false, e.message)); await p.goto(URL + q); await p.waitForFunction('window.listo', null, { timeout: 60000 }); return p; }, foto = (p, n) => p.screenshot({ path: `${D}/${n}.jpg`, type: 'jpeg', quality: 86 });
+  const pc = { viewport: { width: 1366, height: 768 } }, movil = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+  for (const [n, o, ts] of [['pc', pc, [4, 26, 38, 46, 56, 78]], ['movil', movil, [23, 37, 78]], ['calma', { ...pc, reducedMotion: 'reduce' }, [6, 30, 46, 66]]]) { const p = await abre(o, '?fijo&calidad=.56'); for (const t of ts) { await p.evaluate(t => muac.ve(t), t); await p.waitForTimeout(120); await foto(p, `${n}-${t}`); } await p.context().close(); }
+  const p = await abre(pc, '?fijo&calidad=.56'); await p.click('#ver'); await p.waitForTimeout(500); pide('empieza', await p.evaluate(() => muac.modo === 'peli' && muac.s > 0)); await p.evaluate(() => muac.peli(77.5)); await p.waitForTimeout(7000); pide('acaba y suelta la cámara', await p.evaluate(() => muac.modo === 'libre')); await foto(p, 'final'); await p.click('#otro'); await p.waitForTimeout(300); pide('otro beso', await p.evaluate(() => muac.modo === 'peli' && muac.s > 15 && muac.s < 18)); await b.close(); console.log(mal ? mal + ' mal' : 'Todo bien'); process.exit(mal ? 1 : 0);
+})();

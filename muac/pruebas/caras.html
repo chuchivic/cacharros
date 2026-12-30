@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Muac: las caras</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three-0.180.0/three.module.min.js"}}</script>
+<script type="module">
+// Las dos cabezas en gris, en sus dos poses, de frente y de perfil. El labio va en rojo.
+import * as T from 'three';
+const m={},bin={};for(const n of ['abuela','nieta']){m[n]=await (await fetch(`../datos/${n}.json`)).json();bin[n]=await (await fetch(`../datos/${n}.bin`)).arrayBuffer()}const W=innerWidth,H=innerHeight,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.append(r.domElement);r.autoClear=false;r.setClearColor(0x2a2c33);r.clear();
+const cel=[];for(const n of ['abuela','nieta'])for(const q of ['a','b'])for(const g of [0,1.57])cel.push([n,q,g]);
+cel.forEach(([n,q,g],i)=>{const c=m[n],b=bin[n],e=new T.Scene,geo=new T.BufferGeometry,p=new Float32Array(new Int16Array(b,c[q].en,c[q].n)),d=new Uint8Array(b,c.d.en,c.d.n),col=new Float32Array(p.length);for(let k=0;k<p.length;k++)p[k]=p[k]*c.escala+c.centro[k%3];for(let k=0;k<p.length/3;k++){const l=d[k*4]/255,s=d[k*4+1]/255;col.set([s*.9,s*.75*(1-l*.8),s*.68*(1-l*.8)],k*3)}geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.setIndex(new T.BufferAttribute(new Uint32Array(b,c.i.en,c.i.n),1));geo.computeVertexNormals();
+e.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.6})),new T.HemisphereLight(0xffffff,0x555566,1.6));const l=new T.DirectionalLight(0xffffff,2);l.position.set(2,3,3);e.add(l);const y=c.boca[1]+.55,cam=new T.PerspectiveCamera(20,W/H,.1,50);cam.position.set(Math.sin(g)*8,y,Math.cos(g)*8+.7*Math.sin(g));cam.lookAt(0,y,.7);const w=W/4,h=H/2;cam.aspect=w/h;cam.updateProjectionMatrix();r.setViewport(i%4*w,H-h-(i>>2)*h,w,h);r.render(e,cam)});window.listo=true;
+</script>

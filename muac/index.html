@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muac</title>
+<link rel="canonical" href="https://cacharros.eu/muac/">
+<meta name="description" content="En la mejilla de una abuela hay un pueblo diminuto. Hace mucho que no pasa nada. Hasta que asoman unos labios por el horizonte.">
+<meta property="og:title" content="Muac">
+<meta property="og:description" content="En la mejilla de una abuela hay un pueblo. Y hoy viene un beso.">
+<meta property="og:image" content="https://cacharros.eu/portada/muac.jpg">
+<meta name="theme-color" content="#0d0a12">
+<link rel="stylesheet" href="../volver.css">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+</head>
+<body data-modo="carga">
+<canvas id="c" tabindex="0" role="img" aria-label="En la mejilla de una abuela dormida hay un pueblo diminuto. Unos labios asoman tras la nariz, bajan y le dan un beso: el pueblo entero sale volando, cae en su sitio y la mejilla se pone colorada y florece. Al alejarse se ve a la abuela, que sonríe, y a su nieta. Arrastra para girar."></canvas>
+<a class="volver suelto" href="../">Cacharros</a>
+<p id="aviso" role="status">Despertando al pueblo…</p>
+<div id="entrada" hidden><h1>Muac</h1><p>En la mejilla de una abuela hay un pueblo.</p><button id="ver">Bajar a verlo</button></div>
+<p id="frase" aria-live="polite"></p>
+<div id="fin" hidden><p>¿Cuánto hace que no das uno?</p><button id="otro">Otro beso</button></div>
+<button id="son" aria-pressed="true">Sonido</button>
+<script type="module" src="js/obra.js"></script>
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fin" data-icono></script>
+</body>
+</html>

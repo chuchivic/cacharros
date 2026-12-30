@@ -39,6 +39,7 @@ Se publica con GitHub Pages en el dominio propio que dice `CNAME` (no lo borres)
 
 | Demo | Qué es |
 |---|---|
+| [Muac](https://cacharros.eu/muac/) ([código](muac/)) | En la mejilla de una abuela dormida hay un pueblo diminuto donde hace mucho que no pasa nada. Unos labios asoman por detrás de la nariz, lo tapan entero y, al despegarse, casas y vecinos salen volando a cámara lenta. Luego la mejilla se pone colorada, florece, y la cámara se aleja hasta que se ve a las dos. |
 | [Un año en el valle](https://cacharros.eu/valle/) ([código](valle/)) | Un valle pintado a mano con un gran cerezo. Una cinta recorre el año y otra la hora del día, adelante y atrás. |
 | [Jardín de la tortuga](https://cacharros.eu/jardin-tortuga/) ([código](jardin-tortuga/)) | Una tortuga gigante nada entre nubes con un jardín japonés de vóxeles a cuestas, del amanecer al anochecer. |
 | [Alguien estuvo aquí](https://cacharros.eu/cueva/) ([código](cueva/)) | Una cueva a oscuras y una antorcha. La pared esconde algo, y luego dejas tu mano en ella. |
@@ -374,13 +375,14 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta, Muac) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Pon la Luna en su sitio y El agua no sube: `luna/mapas/` y `marea/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |
 | Parquesol: calles y edificios | Colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL |
 | Parquesol: relieve, y color de suelo y tejados | Instituto Geográfico Nacional | CC BY 4.0 |
+| Muac: `muac/datos/`, las dos caras | Malla base y gestos de [MakeHuman](https://github.com/makehumancommunity/makehuman), modificados | CC0 |
 | Nadie: `modelo/interpretacion.bin` | Vídeos de Intel y *Tears of Steel*, de Blender Foundation, adaptados | CC BY 4.0 y CC BY 3.0 |
 
 El detalle está en el README de cada demo. Las marcas y los productos recreados son de sus dueños.

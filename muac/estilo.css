@@ -1,0 +1,21 @@
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#0d0a12;color:#fff;font:400 18px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+#aviso{position:fixed;inset:auto 0 45%;margin:0;text-align:center;pointer-events:none}
+[hidden]{display:none!important}
+button{font:inherit;font-size:17px;min-height:48px;padding:10px 24px;border:0;border-radius:24px;background:#fff;color:#4a1420;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+#entrada{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,rgba(13,10,18,.62),rgba(13,10,18,.1) 70%);pointer-events:none}
+#entrada button{pointer-events:auto;margin-top:10px}
+#entrada p{margin:0;text-wrap:balance;font-size:20px;text-shadow:0 1px 12px #000}
+h1{margin:0;font-size:clamp(64px,14vw,132px);line-height:1;font-weight:700;letter-spacing:-.03em;text-shadow:0 2px 40px rgba(0,0,0,.6)}
+#frase{position:fixed;left:24px;right:24px;bottom:max(12%,64px);margin:0;text-align:center;font-size:clamp(21px,3.1vw,34px);line-height:1.25;text-wrap:balance;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 26px rgba(0,0,0,.8);opacity:0;transition:opacity .9s;pointer-events:none}
+#frase.sale{opacity:1}
+#fin{position:fixed;left:16px;right:16px;bottom:max(24px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;pointer-events:none;animation:sale 1.4s both}
+#fin>*{pointer-events:auto}
+#fin p{margin:0;font-size:clamp(20px,2.6vw,28px);text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.9)}
+#son{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:44px;padding:8px 16px;font-size:15px;background:rgba(20,14,24,.55);color:#fff;opacity:.8}
+#son[aria-pressed=false]{text-decoration:line-through}
+body[data-modo=entrada] #son,body[data-modo=carga] #son{display:none}
+@keyframes sale{from{opacity:0}}
+@media(max-width:599px){#fin p{flex-basis:100%;text-align:center}}

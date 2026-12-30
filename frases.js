@@ -35,6 +35,7 @@ window.FRASES = {
   valle: 'Estoy en un valle y me he ido directo a abril. No me esperéis hasta que caiga la hoja.',
   'jardin-tortuga': 'Me he subido a una tortuga con jardín. Me quedo hasta que enciendan las linternas.',
   cueva: 'Alguien dejó aquí su mano hace miles de años. Pon la tuya al lado.',
+  muac: 'Vivo en la mejilla de una abuela y hoy ha venido la nieta. Ha volado hasta la iglesia.',
   'pim-pam': 'Me he metido dentro de un golpe de ping-pong. La pelota lleva un rato sin llegar.',
   barrio: 'Llevo un rato siguiendo a un vecino que no me conoce. Se le hace tarde y sufro.',
   'gioconda-ascii': 'He visto a la Gioconda perder las formas. Yo no digo nada, pero mira.',
