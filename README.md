@@ -42,6 +42,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [El agua no sube](https://chuchivic.github.io/cacharros/marea/) ([código](marea/)) | Cómo funcionan las mareas. En un puerto de maqueta pasan las horas con el dedo y el mar sube dos veces; luego la cámara se aleja y se ve que el agua está quieta y eres tú quien entra y sale. Después, por qué hay dos bultos y qué pinta el Sol. |
 | [Pon la Luna en su sitio](https://chuchivic.github.io/cacharros/luna/) ([código](luna/)) | Arrastras la Luna a la distancia que crees, y unas Tierras en fila la miden. Luego ves la noche de un pueblo de costa con tu Luna en el cielo, con su tamaño y su marea. |
 | [La tostada](https://chuchivic.github.io/cacharros/tostada/) ([código](tostada/)) | ¿Por qué cae siempre por la mantequilla? La empujas, cae y su vuelta se queda dibujada en el aire. Luego subes la mesa y lo entiendes. Un ratón se encarga de recoger. |
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
@@ -343,8 +344,8 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
-| Pon la Luna en su sitio: `luna/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, El agua no sube) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| Pon la Luna en su sitio y El agua no sube: `luna/mapas/` y `marea/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
 | Ciento veinte ceros: `js/piezas.js` | Cburnett y Rfc1394, en Wikimedia Commons | CC BY-SA 3.0 |

@@ -30,6 +30,7 @@ window.FRASES = {
   'pim-pam': 'Me he metido dentro de un golpe de ping-pong. La pelota lleva un rato sin llegar.',
   barrio: 'Llevo un rato siguiendo a un vecino que no me conoce. Se le hace tarde y sufro.',
   'gioconda-ascii': 'He visto a la Gioconda perder las formas. Yo no digo nada, pero mira.',
+  marea: 'Llevo toda la vida diciendo que sube la marea y resulta que el que sube soy yo. Agárrate y míralo.',
   luna: 'He puesto la Luna donde yo creía y se ha inundado un pueblo. Prueba tú, listillo.',
   tostada: 'Llevo la vida entera echándole la culpa a la suerte. Y era la mesa.',
   tictac: 'He desmontado un reloj pieza a pieza. Si llego tarde, ya sabes por qué.',
