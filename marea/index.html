@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El agua no sube</title>
+<meta name="description" content="Dos mareas al día, y el agua ni se ha movido. Arrastra y verás quién sí.">
+<meta property="og:title" content="El agua no sube">
+<meta property="og:description" content="Dos mareas al día, y el agua ni se ha movido. Arrastra y verás quién sí.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/marea.jpg">
+<meta name="theme-color" content="#0b1026">
+<link rel="stylesheet" href="../volver.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#0b1026;color:#fff;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena,#capa{position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+#escena{touch-action:none;outline:none}#capa{pointer-events:none}
+.lista #escena,.lista #capa{opacity:1}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:16px;pointer-events:none;text-shadow:0 1px 10px rgba(8,14,36,.95),0 0 4px rgba(8,14,36,.9),0 0 2px rgba(8,14,36,.7)}
+h1{margin:0;font-size:24px;line-height:1.2;font-weight:600}
+header p{margin:4px 0 0;min-height:2.8em;max-width:36ch;font-size:18px}
+#barra{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;display:flex;gap:10px;align-items:flex-end;pointer-events:none}
+button{font:inherit;font-size:16px;color:#fff;min-height:44px;padding:8px 16px;border:1px solid rgba(255,255,255,.34);border-radius:22px;background:rgba(20,28,58,.84);cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button[aria-pressed=true]{background:rgba(255,250,240,.94);color:#171c30}
+#sigue{font-weight:600;background:#ffe3a1;color:#2a1f08;border-color:transparent}
+#ajustes{margin-left:auto}
+#panel{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(16,22,46,.97);display:grid;gap:12px;justify-items:start}
+#panel p{margin:0;font-size:16px}
+#fin{flex:0 1 520px;padding:12px 14px;border-radius:18px;background:#fff6e2;color:#2a2118;font-size:16px;line-height:1.35;pointer-events:auto}
+#fin p{margin:0}
+#fila{display:flex;gap:8px;align-items:center;margin-top:8px}
+#fila button{color:#2a2118;background:#f3dfb3;border-color:rgba(60,40,10,.25);padding:8px 14px}
+#fila button[aria-pressed=true]{background:#24557c;color:#fff}
+#otra{width:44px;padding:0!important;display:grid;place-items:center;flex:none}
+[hidden]{display:none!important}
+@media (max-width:374px){h1{font-size:20px}header p{font-size:17px}#fin{font-size:15px;padding:10px}#fila{gap:6px}#fila button{padding:8px 10px;font-size:15px}}
+@media (max-width:599px){#barra:has(#fin:not([hidden])) #ajustes{display:none}}
+@media (max-height:479px) and (min-width:560px){header{right:auto;width:min(270px,34vw)}header p{font-size:16px}#fin{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(322px,44vw);font-size:15px;line-height:1.3}#fin{padding:10px 12px}#fila{gap:6px}#fila button{padding:8px 11px}.acaba header p{display:none}}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+#fps{position:fixed;left:16px;bottom:72px;font-size:14px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="escena" tabindex="0" role="img" aria-label="Un puerto de maqueta con su barca. Al arrastrar pasan las horas y el agua sube y baja; luego se ve el planeta entero, con el agua estirada hacia la Luna. Con teclado: izquierda y derecha giran la Tierra, arriba y abajo mueven la Luna, e Intro sigue."></canvas>
+<canvas id="capa" aria-hidden="true"></canvas>
+<header><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>El agua no sube</h1><p id="frase" aria-live="polite"></p></header>
+<div id="no" hidden></div><div id="fps"></div>
+<div id="panel" hidden>
+  <button id="son" type="button" aria-pressed="true">Sonido</button>
+  <p id="teclas" hidden>Teclado: izquierda y derecha giran la Tierra, arriba y abajo mueven la Luna, e Intro sigue.</p>
+</div>
+<div id="barra"><button id="sigue" type="button" hidden></button><div id="fin" hidden><p><b>El agua no sube: entras y sales tú.</b> Luego cada costa lo cambia mucho: en Santander pasa de cuatro metros y en el Mediterráneo apenas se nota.</p><div id="fila"><button id="mes" type="button" aria-pressed="false">Un mes</button><button id="sin" type="button" aria-pressed="false">Sin Luna</button><button id="otra" type="button" aria-label="Otra vez" title="Otra vez"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.6h4.6"/></svg></button></div></div><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<script type="module" src="./js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fila" data-icono></script>
+</body>
+</html>
