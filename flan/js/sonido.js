@@ -19,5 +19,11 @@ export class Sonido {
   roce(v) { if (this.libre('roce', .12)) this.aire('bandpass', 700, 500, .8, Math.min(.12, v * .02), .16, { sube: .05 }); }
   cuenta(i) { this.tono(1046 * 1.1225 ** (i * 2), 1046 * 1.1225 ** (i * 2), .06, .5, { sube: .002 }); this.tono(2790 * 1.1225 ** (i * 2), 2790 * 1.1225 ** (i * 2), .02, .3, { sube: .002 }); }
   premio(n) { [0, 4, 7, 12, 16].slice(0, Math.min(5, n)).forEach((s, i) => { const f = 784 * 2 ** (s / 12); this.tono(f, f, .09, .7, { cu: i * .085, sube: .002 }); this.tono(f * 2.76, f * 2.76, .02, .4, { cu: i * .085, sube: .002 }); }); }
+  // El camarero: voces, bocado, gato y puerta. a: lo aguda que es la voz
+  voz(a, notas, v = .16) { const c = this.c; if (!c) return; let cu = 0; for (const [f0, f1, d, F = 800] of notas) { const T = c.currentTime + cu, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(), b2 = c.createBiquadFilter(), g2 = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * a, T); o.frequency.exponentialRampToValueAtTime(f1 * a, T + d); b.type = b2.type = 'bandpass'; b.frequency.value = F; b.Q.value = 4; b2.frequency.value = F * 2.6; b2.Q.value = 6; g2.gain.value = .4; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v * 3, T + d * .2); g.gain.linearRampToValueAtTime(v * 2.2, T + d * .7); g.gain.linearRampToValueAtTime(0, T + d); o.connect(b); o.connect(b2); b2.connect(g2); b.connect(g); g2.connect(g); g.connect(this.m); o.start(T); o.stop(T + d + .02); cu += d + .05; } }
+  gusto(a) { this.voz(a, [[190, 250, .22, 420], [260, 200, .5, 480]]); } pena(a) { this.voz(a, [[260, 230, .25, 620], [215, 140, .6, 520]]); } ejem(a) { this.voz(a, [[170, 150, .1, 700], [180, 130, .22, 700]], .13); }
+  bocado(k = 1) { this.aire('bandpass', 700 * k, 260 * k, 3, .6, .12); this.tono(240 * k, 90 * k, .6, .16, { cu: .02 }); this.tono(160 * k, 420 * k, .35, .09, { cu: .17 }); }
+  maulla(f = 1) { this.voz(f, [[520, 860, .13, 1100], [860, 430, .42, 1300]], .2); }
+  portazo(f) { const v = Math.min(1, .35 + f * .12); this.tono(150, 70, v, .22); this.tono(410, 260, .35 * v, .1); this.aire('lowpass', 1600, 300, .7, .7 * v, .16); }
   guinda(f) { if (this.libre('guinda', .06)) { const v = Math.min(1, f * .1); this.tono(520, 300, .3 * v, .07); this.aire('bandpass', 2400, 1500, 3, .16 * v, .04); } }
 }
