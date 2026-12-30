@@ -81,6 +81,7 @@ window.FRASES = {
   faro: 'Aviso a navegantes: temporal toda la noche. No vendrá nadie, y se está de maravilla.',
   surco: 'Cara A. Siéntate en la aguja y no toques nada.',
   perseida: 'He durado un segundo y medio, pero desde la era se me ha visto muy bien. Pide algo, que ya estoy abajo.',
+  totalidad: 'Cuatro minutos y treinta y ocho segundos sin gafas mirando el sol, y era de día otra vez. Los pájaros ni se han enterado.',
   'aprender-a-mirar': 'Me han dado un limón y ahora miro todo distinto. Hasta la nevera.',
   blanco: 'Llevo un rato mirando una tela blanca y no es blanca. Me han engañado toda la vida.',
   trazo: 'He calcado a Van Gogh con su caña. Él no tiene nada que temer.',

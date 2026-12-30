@@ -132,6 +132,7 @@ Se puede entrar a todas por [El cuarto](https://cacharros.eu/virtual/) ([código
 | [Faro](https://cacharros.eu/faro/) ([código](faro/)) | La sala alta de un faro en mitad del mar, con temporal, mientras cae la noche. Se abre la ventana, se busca voz en la radio y se lee el cuaderno, sentado o de pie. |
 | [Surco](https://cacharros.eu/surco/) ([código](surco/)) | Vas sentado en la aguja de un tocadiscos y el cañón que recorres es la canción que suena. Trae una, o pon la tuya, que no sale del navegador. |
 | [Perseida](https://cacharros.eu/perseida/) ([código](perseida/)) | Vas sentado en una piedrecita que soltó el cometa Swift-Tuttle en 1479. Los años pasan, la Tierra se cruza en tu camino y entras en la atmósfera a 59 km/s, a cámara lenta, entre otras Perseidas. Te apagas, y en una era sobre un pueblo una niña pide un deseo. Luego caen más, y se señalan con la mano. |
+| [Totalidad](https://cacharros.eu/totalidad/) ([código](totalidad/)) | El eclipse total del 2 de agosto de 2027, desde un cerro sobre Tarifa, con África enfrente. Con las gafas de cartón miras cómo la Luna muerde el sol, y bajo el olivo salen lunitas. La luz se vuelve de plata, refresca, callan los pájaros, y la sombra llega por el oeste a 4.600 km/h. Entonces hay que quitarse las gafas: corona, Venus, Júpiter y un atardecer alrededor. |
 
 ## Versiones de Oleaje
 

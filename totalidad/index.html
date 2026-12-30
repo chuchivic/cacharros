@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="El eclipse total de sol del 2 de agosto de 2027, sentado en un cerro sobre Tarifa con África enfrente. Las gafas de cartón puestas, y quitadas sólo en la totalidad. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#0a1020">
+<title>Totalidad</title>
+<link rel="canonical" href="https://cacharros.eu/totalidad/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1020'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23dfe8ff' opacity='.35'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23dfe8ff' opacity='.6'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%23060810'/%3E%3Ccircle cx='11.6' cy='20.2' r='1.6' fill='%23fff'/%3E%3C/svg%3E">
+<meta property="og:title" content="Totalidad">
+<meta property="og:description" content="El eclipse total del 2 de agosto de 2027 desde un cerro sobre Tarifa: la sombra de la Luna cruza el Estrecho a 4.600 km/h y, durante 4 minutos y 38 segundos, se pueden quitar las gafas.">
+<meta property="og:image" content="https://cacharros.eu/portada/totalidad.jpg">
+<link rel="stylesheet" href="../volver.css?v=3">
+<link rel="stylesheet" href="estilo.css">
+<style>main#portada{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}#portada .volver.suelto{position:absolute}#portada>.volver+*{margin-top:auto}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script src="../virtual/llega.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="El sol eclipsado, negro con su corona blanca, sobre el Estrecho de Gibraltar; en el horizonte, todo alrededor, luz de atardecer"></canvas>
+<main id="portada">
+  <a class="volver suelto" href="../">Cacharros</a>
+  <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
+  <h1>Totali<b>dad</b></h1>
+  <p class="lema">2 de agosto de 2027, en un cerro sobre Tarifa. La Luna tapa el sol y su sombra cruza el Estrecho. Durante 4 minutos y 38 segundos te puedes quitar las gafas.</p>
+  <div class="modos">
+    <button type="button" data-modo="corta" disabled><b>Corta</b><span>Unos cuatro minutos. La totalidad, más deprisa.</span></button>
+    <button type="button" data-modo="entera" disabled><b>Entera</b><span>Siete minutos y medio, con la totalidad como allí: 4 min 38 s.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. Tienes unas gafas de eclipse en la mano derecha: acércatelas a la cara para mirar el sol y apártalas para quitártelas, sólo en la totalidad. Mira alrededor, también atrás. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas. Para ir a otra experiencia, mantén B o Y.</p>
+  <p class="ayuda en-pantalla">Arrastra para mirar. «Poner gafas» o G te las pone y te las quita: sólo se quitan en la totalidad. R empieza otra vez, M quita el sonido y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p class="ayuda nota">En un eclipse de verdad, al sol sólo se mira con gafas homologadas (ISO 12312-2), y sin ellas únicamente durante la totalidad.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<button type="button" id="gafas" aria-pressed="false" hidden>Poner gafas</button>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

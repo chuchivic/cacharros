@@ -4,7 +4,7 @@
 
 `index.html`, `cuarto.css` y `cuarto.js`: la entrada a las experiencias virtuales. Una habitación de noche con una estantería y un objeto por experiencia; se coge uno, se sujeta hasta que se llena el aro y se va allí. Primera versión, probada con emulador; **falta en las gafas**. Todavía no se puede volver al cuarto desde dentro de una experiencia.
 
-- **Los objetos salen de `DEMOS`**, en `siguiente.js`: arriba las tranquilas y debajo las rápidas, de cuatro en cuatro. Una nueva aparece sola; caben cuatro baldas (`ALTURAS`) y con Perseida están llenas: la próxima rápida pide una quinta altura.
+- **Los objetos salen de `DEMOS`**, en `siguiente.js`: arriba las tranquilas y debajo las rápidas, de cuatro en cuatro. Una nueva aparece sola; caben cuatro baldas (`ALTURAS`) y con Perseida están llenas: la próxima rápida pide una quinta altura. Con Totalidad se llena también la de las tranquilas: la próxima, sea rápida o tranquila, pide una quinta altura.
 - Coger, el aro y el viaje son los de `Siguiente`, con `sitios`: cada objeto fijo en su balda y siempre abierto.
 - Brillan los que no se han abierto (`cacharros.abiertos`, lo mismo que usa la portada).
 - La estantería se pone delante y a la altura de los ojos al entrar, y otra vez con A o X. Sus patas se hunden en el suelo para valer a cualquier altura.
