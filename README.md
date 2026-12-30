@@ -43,6 +43,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [No bosteces](https://chuchivic.github.io/cacharros/bostezo/) ([código](bostezo/)) | Unos bichos con sueño bostezan en una cama y se lo van pegando, cada vez más seguido. Tienes que aguantar un minuto. Al final, lo que se sabe de por qué se contagia. |
 | [Pon la Luna en su sitio](https://chuchivic.github.io/cacharros/luna/) ([código](luna/)) | Arrastras la Luna a la distancia que crees, y unas Tierras en fila la miden. Luego ves la noche de un pueblo de costa con tu Luna en el cielo, con su tamaño y su marea. |
 | [La tostada](https://chuchivic.github.io/cacharros/tostada/) ([código](tostada/)) | ¿Por qué cae siempre por la mantequilla? La empujas, cae y su vuelta se queda dibujada en el aire. Luego subes la mesa y lo entiendes. Un ratón se encarga de recoger. |
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
