@@ -6,6 +6,7 @@ for (const d of [0, 0.6, 1]) test(`dureza ${d}: remover no gana ni pierde pintur
   const P = new Pasta(); P.dureza = d; P.empieza(); const antes = P.cantidad; vueltas(P, 300); igual(P, antes); assert.ok([...P.S.h, ...P.utiles[0].v].every((v) => v >= -1e-4 && Number.isFinite(v)));
   const verdes = P.recoge().reduce((s, { rgb }) => { for (let i = 0; i < rgb.length; i += 4) if (rgb[i + 1] > rgb[i] + 25 && rgb[i + 1] > rgb[i + 2] + 10) s++; return s; }, 0); assert.ok(verdes > 500, `verdes: ${verdes}`);
 });
+test('lo que se limpia sin querer vuelve igual', () => { const P = new Pasta(); P.empieza(); vueltas(P, 40); const h = P.S.h.slice(), k = P.S.k.slice(); P.limpia(); assert.equal(P.S.h.some((v) => v > 0), false); P.limpia(); assert.ok(P.recupera()); assert.deepEqual(P.S.h, h); assert.deepEqual(P.S.k, k); assert.equal(P.recupera(), false); });
 test('en el canto de la losa tampoco', () => { const P = new Pasta(); for (let i = 0; i < 40; i++) P.chorro(W - 20, 100 + i * 4, 14, 'blanco', 1); const antes = P.cantidad; for (let i = 0; i < 30; i++) P.arrastra(W - 60, 100 + i * 5, W + 10, 110 + i * 5, { ...FILO, aprieta: 0.9 }); igual(P, antes); });
 test('de canto carga, plana extiende, y el trapo la deja limpia', () => {
   const P = new Pasta(); P.empieza(); const antes = P.cantidad; for (let i = 0; i < 6; i++) P.arrastra(420, 400 + i * 14, 620, 400 + i * 14, { ...FILO, giro: Math.PI / 2, plano: 0, aprieta: 0.8 }); const llena = carga(P); assert.ok(llena > 1500, `carga ${llena}`);
