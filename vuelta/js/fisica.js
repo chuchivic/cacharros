@@ -4,9 +4,9 @@ import { MESAS, RHO } from './mesas.js';
 const { sin, cos, abs, min, max, hypot, sqrt, exp, PI } = Math, lim = (v, a, b) => v < a ? a : v > b ? b : v, suave = t => (t = lim(t, 0, 1), t * t * (3 - 2 * t));
 export const G = 9.81, PASO = 1 / 2000, NC = 29, NR = 3, RP = .004, TM = .004, TP = .006;
 // la cocina: la parrilla del fuego, la encimera (acaba en CANTO), la campana, el techo y el perro
-export const FUEGO = .93, ENCIMERA = .9, CANTO = .52, CAMPANA = { x0: -.34, x1: .34, y: 1.62 }, TECHO = 2.42, PERRO = { x: 1.08, boca: [.95, .52], alcance: .25 };
+export const FUEGO = .93, ENCIMERA = .9, CANTO = .52, CAMPANA = { x0: -.34, x1: .34, y: 1.62 }, TECHO = 2.42, PERRO = { x: 1.08, boca: [.95, .52], alcance: .25 }, NEVERA = [1.7, 1.85]; // la nevera: dónde empieza y lo alta que es
 // la mano: «vuelta», lo que sube el dedo (en pantallas) para media vuelta. La muñeca es un muelle con tope; el brazo sigue al dedo hacia arriba.
-export const MANO = { vuelta: .22, eje: -.055, wn: 30, z: .8, wmax: 30, w0: 6, wk: 7, amax: 1000, remate: 2.4, brazo: .9, bwn: 22, baja: 8, bz: .9, btope: .3, agarre: 14, aguante: .08, cede: .06 };
+export const MANO = { vuelta: .22, eje: -.055, wn: 30, z: .8, wmax: 30, w0: 6, wk: 5, amax: 1000, remate: 2.4, brazo: .9, bwn: 22, baja: 8, bz: .9, btope: .3, agarre: 22, aguante: .08, cede: .06, sigue: .8 };
 
 // ---------- los sólidos: una línea quebrada con grosor, en sus propios ejes ----------
 const H = { d: 0, nx: 0, ny: 1 };
@@ -33,7 +33,7 @@ const sarten = S => { const { Rb, Rr, H: h } = S; return new Solido('sarten', [-
 // el plato, derecho: la cara de comer en y = 0 en el centro y el ala que sube hasta el borde. La línea va por el medio de la loza
 export const alaPlato = (P, r) => { const Rf = P.R * .56; return .02 * (P.R / .155) * max(0, (abs(r) - Rf) / (P.R - Rf)) ** 1.7; };
 const plato = P => { const pt = []; for (let k = 0; k <= 16; k++) { const x = (k / 8 - 1) * P.R; pt.push(x, alaPlato(P, x) - TP / 2); } return new Solido('plato', pt, TP, .45, { m: P.m, I: P.m * P.R * P.R / 3 }); };
-const cocina = () => [new Solido('encimera', [-3, ENCIMERA, CANTO, ENCIMERA, CANTO, 0], .004, .5), new Solido('suelo', [-3, 0, 3.5, 0], .004, .6), new Solido('techo', [-3, TECHO, 3.5, TECHO], .004, .6, { pega: 3 }), new Solido('campana', [CAMPANA.x0, CAMPANA.y + .25, CAMPANA.x0, CAMPANA.y, CAMPANA.x1, CAMPANA.y, CAMPANA.x1, CAMPANA.y + .25], .006, .6, { pega: 2 }), new Solido('pared', [-3, 0, -3, TECHO], .004, .5), new Solido('pared', [3.5, 0, 3.5, TECHO], .004, .5)];
+const cocina = () => [new Solido('encimera', [-3, ENCIMERA, CANTO, ENCIMERA, CANTO, 0], .004, .5), new Solido('suelo', [-3, 0, 3.5, 0], .004, .6), new Solido('techo', [-3, TECHO, 3.5, TECHO], .004, .6, { pega: 3 }), new Solido('campana', [CAMPANA.x0, CAMPANA.y + .25, CAMPANA.x0, CAMPANA.y, CAMPANA.x1, CAMPANA.y, CAMPANA.x1, CAMPANA.y + .25], .006, .6, { pega: 2 }), new Solido('nevera', [NEVERA[0], 0, NEVERA[0], NEVERA[1], NEVERA[0] + .7, NEVERA[1]], .004, .5), new Solido('pared', [-3, 0, -3, TECHO], .004, .5), new Solido('pared', [3.5, 0, 3.5, TECHO], .004, .5)];
 
 // ---------- la tortilla: un corte por el diámetro, NC columnas por NR filas, en triángulos ----------
 export class Tortilla {
@@ -109,9 +109,9 @@ export class Tortilla {
 
 // ---------- la mano: la muñeca gira lo que sube el dedo; el brazo lo sigue hacia arriba ----------
 export class Mano {
-  constructor(x0, y0, sube = 0) { this.x0 = x0; this.y0 = y0; this.sube = sube; this.th = this.w = this.thT = 0; this.dir = -1; this.bx = this.by = this.vx = this.vy = this.bxT = this.byT = 0; this.remate = false; this.al = 0; this.vs = 0; }
+  constructor(x0, y0, sube = 0) { this.x0 = x0; this.y0 = y0; this.sube = sube; this.th = this.w = this.thT = 0; this.dir = -1; this.bx = this.by = this.vx = this.vy = this.bxT = this.byT = 0; this.remate = false; this.wr = 0; this.al = 0; this.vs = 0; }
   paso(h) {
-    const M = MANO, K = M.wn * M.wn, C = 2 * M.z * M.wn, tope = this.remate ? M.remate : min(M.wmax, M.w0 + M.wk * this.vs); let a = lim(K * (this.thT - this.th) - C * this.w, -M.amax, M.amax); this.w = lim(this.w + a * h, -tope, tope); this.th += this.w * h; this.al = a;
+    const M = MANO, K = M.wn * M.wn, C = 2 * M.z * M.wn, tope = this.remate ? max(M.remate, this.wr) : min(M.wmax, M.w0 + M.wk * this.vs); let a = lim(K * (this.thT - this.th) - C * this.w, -M.amax, M.amax); this.w = lim(this.w + a * h, -tope, tope); this.th += this.w * h; this.al = a;
     const wb = this.byT < this.by - .002 ? M.baja : M.bwn, k = wb * wb, c = 2 * M.bz * wb; this.vx += (k * (this.bxT - this.bx) - c * this.vx) * h; this.vy += (k * (this.byT - this.by) - c * this.vy) * h; this.bx += this.vx * h; this.by += this.vy * h;
   }
   // dónde está el eje de la muñeca
@@ -148,7 +148,7 @@ export class Vuelta {
   // se levanta el dedo: si no ha llegado, la muñeca acaba la vuelta como puede (o vuelve atrás); el brazo frena y baja
   suelta() {
     const m = this.mano; if (this.fase == 'tapada') { this.cogido = false; m.byT = 0; return; } if (this.fase != 'vuelta') return;
-    if (abs(m.thT) < PI - 1e-6) { if (abs(m.th) > PI * .42) { m.thT = m.dir * PI; m.remate = true; } else { m.thT = 0; } }
+    if (abs(m.thT) < PI - 1e-6) { if (abs(m.th) > PI * .42 || m.vs > MANO.sigue) { m.thT = m.dir * PI; m.remate = true; m.wr = min(MANO.wmax, MANO.w0 + MANO.wk * m.vs); } else { m.thT = 0; } } // con el impulso que lleva, la muñeca acaba la vuelta a esa velocidad
     m.byT = m.by; this.baja = .22;
   }
   // ---------- un cuadro ----------
@@ -167,20 +167,20 @@ export class Vuelta {
     if (f == 'lleva') { const L = this.llevo, k = 1 - exp(-dt * 26), x = P.x + (L.x - P.x) * k, y = P.y + (L.y - P.y) * k, a = P.a + (PI * suave((u - .04) / .3) - P.a) * min(1, dt * 30); this.dPlato = [x, y, a]; }
     else if (f == 'tapa' || f == 'vuelve') { const [x0, y0, a0] = this.desde, d = f == 'tapa' ? .16 : .4, k = suave(u / d), dest = f == 'tapa' ? this.asiento() : [this.platoX, ENCIMERA + TP + .006, 0]; this.dPlato = [x0 + (dest[0] - x0) * k, y0 + (dest[1] - y0) * k + (f == 'vuelve' ? sin(k * PI) * .08 : 0), a0 + (dest[2] - a0) * k]; if (u >= d) { this.fase = f == 'tapa' ? 'tapada' : 'cuaja'; this.tf = 0; this.sucesos.push({ q: f == 'tapa' ? 'clac' : 'deja' }); } }
     else if (f == 'vuelta') { const m = this.mano; if (abs(abs(m.th) - PI) < .09 && abs(m.w) < 1.6 && abs(m.thT) >= PI - 1e-6) { this.fase = 'asienta'; this.tf = 0; } else if (abs(m.th) < .05 && abs(m.w) < .5 && m.thT == 0 && u > .2) { this.fase = 'tapada'; this.tf = 0; } }
-    else if (f == 'asienta' && u > .7) { this.fase = 'levanta'; this.tf = 0; this.desdeS = [this.sarten.x, this.sarten.y, this.sarten.a]; this.desde = [P.x, P.y, P.a]; this.dPlato = [...this.desde]; this.dSarten = [...this.desdeS]; } // el destino viejo del plato no vale: venía de antes de la vuelta
+    else if (f == 'asienta' && u > .3) { this.fase = 'levanta'; this.tf = 0; this.desdeS = [this.sarten.x, this.sarten.y, this.sarten.a]; this.desde = [P.x, P.y, P.a]; this.dPlato = [...this.desde]; this.dSarten = [...this.desdeS]; } // el destino viejo del plato no vale: venía de antes de la vuelta
     else if (f == 'levanta') {
-      const [sx, sy, sa] = this.desdeS, [px, py, pa] = this.desde, k1 = suave(u / .5), hueco = -(S.Rr + this.P.R + .03), sa0 = Math.round(sa / (2 * PI)) * 2 * PI, pa0 = Math.round(pa / (2 * PI)) * 2 * PI;
-      if (u >= .8 && !this.resultado) this.evalua();
-      let k2 = suave((u - 1.7) / .55), k3 = suave((u - .85) / .85);
-      if (this.resultado && this.resultado != 'bien') { k2 = 0; k3 = 0; } // si algo se queda pegado, la sartén se queda arriba, enseñándolo
+      const [sx, sy, sa] = this.desdeS, [px, py, pa] = this.desde, k1 = suave(u / .3), hueco = -(S.Rr + this.P.R + .03), sa0 = Math.round(sa / (2 * PI)) * 2 * PI, pa0 = Math.round(pa / (2 * PI)) * 2 * PI;
+      if (u >= .45 && !this.resultado) this.evalua();
+      let k2 = suave((u - 1.05) / .4), k3 = suave((u - .5) / .6);
+      if (this.resultado && this.resultado != 'bien' && this.resultado != 'rota') { k2 = 0; k3 = 0; this.ensena = min(1, (this.ensena || 0) + dt * 2.5); } // si algo se queda pegado, la sartén se queda arriba y se gira hacia quien mira, enseñándolo (eso solo se dibuja)
       const top = sy + .17 * k1; this.dSarten = [sx, top + (this.y0 - top) * k2, sa + (sa0 - sa) * k2];
       this.dPlato = [px + (hueco - px) * k3, py + (this.y0 + S.H + .045 - py) * k3, pa + (pa0 - pa) * k3];
-      if (u > 2.3) { this.fase = this.resultado == 'bien' ? 'devuelve' : 'fin'; this.tf = 0; this.desde = [...this.dPlato]; }
+      if (u > 1.5) { this.fase = this.resultado == 'bien' ? 'devuelve' : 'fin'; this.tf = 0; this.desde = [...this.dPlato]; }
     } else if (f == 'devuelve') {
       // el borde del plato se apoya en el de la sartén y se inclina de una vez: la tortilla resbala dentro
-      const [px, py, pa] = this.desde, k = suave(u / .55), inc = suave((u - .6) / .5) * .78, a = pa + (0 - pa) * k - inc, bx = this.P.R, by = alaPlato(this.P, this.P.R), ex = -S.Rr + .006, ey = this.y0 + S.H + TM + .003, c = cos(a), s = sin(a), cx = ex - (bx * c - by * s), cy = ey - (bx * s + by * c);
-      this.dPlato = [px + (cx - px) * k, py + (cy - py) * k, a]; const [tx, ty] = this.tor.centro(this.tor.lista[0] || []); if (u > .8 && abs(tx) < S.Rb && ty < this.y0 + .05 && !this.metida) { this.metida = true; this.sucesos.push({ q: 'dentro' }); } if (this.metida && u > 1.9 || u > 3.5) { this.fase = 'recoge'; this.tf = 0; this.desde = [...this.dPlato]; }
-    } else if (f == 'recoge') { const [x0, y0, a0] = this.desde, k = suave(u / .5); this.dPlato = [x0 + (this.platoX - x0) * k, y0 + (ENCIMERA + TP + .006 - y0) * k + sin(k * PI) * .05, a0 * (1 - k)]; if (u > .7) { this.fase = 'hecha'; this.tf = 0; } }
+      const [px, py, pa] = this.desde, k = suave(u / .4), inc = suave((u - .42) / .35) * .78, a = pa + (0 - pa) * k - inc, bx = this.P.R, by = alaPlato(this.P, this.P.R), ex = -S.Rr + .006, ey = this.y0 + S.H + TM + .003, c = cos(a), s = sin(a), cx = ex - (bx * c - by * s), cy = ey - (bx * s + by * c);
+      this.dPlato = [px + (cx - px) * k, py + (cy - py) * k, a]; const [tx, ty] = this.tor.centro(this.tor.lista[0] || []); if (u > .55 && abs(tx) < S.Rb && ty < this.y0 + .05 && !this.metida) { this.metida = true; this.sucesos.push({ q: 'dentro' }); } if (this.metida && u > 1.2 || u > 2.6) { this.fase = 'recoge'; this.tf = 0; this.desde = [...this.dPlato]; }
+    } else if (f == 'recoge') { const [x0, y0, a0] = this.desde, k = suave(u / .35); this.dPlato = [x0 + (this.platoX - x0) * k, y0 + (ENCIMERA + TP + .006 - y0) * k + sin(k * PI) * .05, a0 * (1 - k)]; if (u > .45) { this.fase = 'hecha'; this.tf = 0; } }
   }
   asiento() { const m = this.mano, sa = this.sarten.a, [x, y] = this.sarten.mundo(0, this.Y0); return [x, y, sa + PI]; }
   micro(h, k = 1, P0, S0) {
@@ -249,7 +249,8 @@ export class Vuelta {
     const ax = (hs[4] - 2 * hs[2] + hs[0]) / (h * h), ay = (hs[5] - 2 * hs[3] + hs[1]) / (h * h), m = this.P.m, k = 1 - exp(-h / MANO.cede); this.fa = this.fa || [0, 0]; const mm = m + this.mc; this.fa[0] += (mm * ax - this.fa[0]) * k; this.fa[1] += (mm * (ay + G) - this.fa[1]) * k;
     const th = this.sarten.a, nx = -sin(th), ny = cos(th), Fn = this.fa[0] * nx + this.fa[1] * ny, Ft = abs(this.fa[0] * ny - this.fa[1] * nx), tira = max(0, -Fn), lado = Ft - (.8 * this.agarre + .5 * max(0, Fn)), sobra = max(0, tira - this.agarre, lado);
     this.esfuerzo = max(tira / this.agarre, Ft / (.8 * this.agarre + .5 * max(0, Fn))); this.carga = this.carga * exp(-h / .2) + sobra * h; this.maxE = max(this.maxE || 0, this.esfuerzo); this.maxC = max(this.maxC || 0, this.carga);
-    if (this.carga > MANO.aguante) this.abre();
+    // y la mano no sigue a una muñeca demasiado rápida: pasado lo que aguanta cada mesa, el plato se escapa. Así más deprisa es siempre más riesgo
+    if (this.carga > MANO.aguante || abs(this.mano.w) > (this.M.escapa ?? 99) && abs(th) > .25 * PI) this.abre();
   }
   // la mano no puede: el plato se suelta con lo que llevaba
   abre() {
@@ -276,20 +277,20 @@ export class Vuelta {
   // ---------- lo que ha pasado ----------
   cuenta(dt) {
     const T = this.tor; T.tocaA = Uint8Array.from(T.toca);
-    for (const [en, g] of Object.entries(this.toco)) { this.sucesos.push({ q: 'golpe', en, f: g.f, m: g.m }); if (g.f > 1.3 && (en == 'plato' || en == 'suelo' || en == 'encimera' || en == 'techo' || en == 'campana')) this.salpica(min(8, g.f * 3 | 0), g.f); this.toco[en] = null; delete this.toco[en]; }
+    for (const [en, g] of Object.entries(this.toco)) { this.sucesos.push({ q: 'golpe', en, f: g.f, m: g.m }); if (g.f > 1.3 && (en == 'plato' || en == 'suelo' || en == 'encimera' || en == 'techo' || en == 'campana' || en == 'nevera')) this.salpica(min(8, g.f * 3 | 0), g.f); this.toco[en] = null; delete this.toco[en]; }
     if (this.fase == 'vuela' && !this.resultado) {
       for (const cols of T.lista) {
         if (T.comida[cols[0]]) continue; const [cx, cy, mm] = T.centro(cols), [vx, vy] = T.velocidad(cols), toca = cols.some(i => [0, 1, 2].some(r => T.toca[i * NR + r] || T.tocaA[i * NR + r]));
         const b = PERRO.boca; if (mm > .08 * T.masa && hypot(cx - b[0], cy - b[1]) < PERRO.alcance && (cy > .06 || !toca)) { for (const i of cols) T.comida[i] = 1; for (const i of cols) for (let r = 0; r < NR; r++) T.w[i * NR + r] = 0; this.perro = { cols, x: cx, y: cy }; this.sucesos.push({ q: 'perro', x: cx, y: cy }); this.marca('perro'); }
       }
-      for (const n of ['techo', 'campana', 'suelo', 'encimera']) if (this.tocado(n)) this.marca(n);
+      for (const n of ['techo', 'campana', 'nevera', 'suelo', 'encimera']) if (this.tocado(n)) this.marca(n);
       let rapido = 0; for (let i = 0; i < T.n; i++) if (T.w[i]) rapido = max(rapido, hypot(T.v[i * 2], T.v[i * 2 + 1])); this.quieto = rapido < .08 && !T.en.some(e => e && e.pega) ? this.quieto + dt : 0;
       if (this.quieto > .5 || this.tf > 6 || this.perro && this.tf > 1.2) this.acaba(this.peor());
     }
   }
   tocado(nombre) { const k = this.solidos.findIndex(b => b.nombre == nombre), T = this.tor; return T.toca.some(t => t & (1 << k)); }
   marca(n) { (this.donde ??= new Set).add(n); }
-  peor() { const d = this.donde || new Set; return d.has('perro') ? 'perro' : d.has('techo') || d.has('campana') ? 'techo' : d.has('suelo') ? 'suelo' : d.has('encimera') ? 'encimera' : this.platoRoto ? 'suelo' : 'plato'; }
+  peor() { const d = this.donde || new Set; return d.has('perro') ? 'perro' : d.has('techo') || d.has('campana') ? 'techo' : d.has('nevera') ? 'nevera' : d.has('suelo') ? 'suelo' : d.has('encimera') ? 'encimera' : this.platoRoto ? 'suelo' : 'plato'; }
   acaba(q) { if (this.resultado) return; this.resultado = q; if (this.fase != 'levanta') { this.fase = 'fin'; this.tf = 0; } this.sucesos.push({ q: 'fin', r: q, donde: [...(this.donde || [])] }); }
   // al levantar la sartén: ¿qué hay en el plato y qué se ha quedado pegado?
   evalua() {

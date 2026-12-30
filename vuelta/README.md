@@ -7,12 +7,12 @@ Una tortilla de patatas en la sartén. Se le pone el plato encima, se sujeta y s
 ## Cómo se juega
 
 - **El plato** está en la encimera. Se arrastra hasta la sartén y se queda boca abajo encima, apoyado en el borde.
-- **Sujetar y tirón.** Con el plato puesto, el dedo en cualquier sitio sujeta. Un tirón hacia arriba le da la vuelta: lo que sube el dedo es lo que gira la muñeca (un 22 % de la pantalla, media vuelta), y lo deprisa que sube, lo deprisa que gira.
-- **Si te quedas corto** (despacio), lo pegado no se arranca: al levantar la sartén, la tortilla sube con ella y el plato se queda vacío. Si sueltas antes de acabar, la muñeca remata despacio o vuelve atrás.
-- **Si te pasas**, la mano no aguanta el plato: se abre y la tortilla sale por donde iba: a la encimera, al suelo, al perro (que la coge al vuelo) o, alguna vez, a la campana o al techo. El plato, si cae fuerte, se rompe.
+- **Sujetar y tirón.** Con el plato puesto, el dedo en cualquier sitio sujeta. Un tirón hacia arriba le da la vuelta: lo deprisa que sube el dedo es lo deprisa que gira la muñeca. Basta un tirón corto: con el impulso, la vuelta se acaba sola.
+- **Si vas despacio**, lo pegado no se arranca: al levantar la sartén, la tortilla sube con ella, y la sartén se gira para que lo veas.
+- **Si te pasas**, la mano no aguanta el plato: se abre y la tortilla sale por donde iba: a la encimera, contra la nevera, al suelo, al perro (que la coge al vuelo) o, alguna vez, a la campana o al techo. El plato, si cae fuerte, se rompe.
 - **Si sale bien**, cae en el plato, la sartén vuelve al fuego y la tortilla resbala dentro con su ruido.
-- Tras un fallo, un toque trae otra tortilla al momento (si no, llega sola a los cuatro segundos).
-- Con teclado: `P` pone el plato y espacio da la vuelta; con mayúsculas, de más, y con `Ctrl`, de menos.
+- Tras un fallo, un toque trae otra tortilla al momento (si no, llega sola a los tres segundos).
+- Con teclado: `P` pone el plato y espacio da la vuelta; con mayúsculas, a lo loco, y con `Ctrl`, despacio.
 
 ### Las mesas
 
@@ -44,34 +44,36 @@ Al acabar la cuarta sale el final (`#fin`) con el botón de compartir. La racha 
 - **Gotea.** Lo crudo de la cara de arriba, y de cualquier grieta, suelta gotas cuando le queda hacia abajo y la empujan. Las gotas caen de verdad y se quedan donde dan.
 - **Se pega a la sartén** por abajo, con una zona más pegada en un sitio al azar. Cada punto pegado vuelve a su sitio con una fuerza que tiene tope (más hacia fuera que de lado) y se despega si se aparta más de unos milímetros **o si se aparta deprisa**: el huevo pegado aguanta un tirón lento y se arranca con uno seco (`arranca` en `mesas.js`). La cuarta se pega más cuanto más espera.
 - **La sartén y el plato** son sólidos, con su grosor. La sartén va siempre en la mano. El plato también, hasta que la mano no puede con él.
-- **La mano** sujeta el plato contra la sartén con una fuerza que no es infinita. En cada paso se calcula lo que hace falta para que el plato siga a la sartén: su propio peso, lo que acelera y lo que empuja la tortilla. Si hay que tirar de él más de lo que aprieta la mano, el plato se suelta y pasa a ser un cuerpo libre, con su peso y su giro, que choca con la cocina y se rompe si cae fuerte.
-- **La muñeca** gira lo que sube el dedo, alrededor de un eje un poco por debajo de la sartén, y la levanta mientras gira para que el plato, boca abajo, no dé en el fuego. Es un muelle con tope de velocidad, y el tope crece con lo deprisa que sube el dedo (medido con el reloj de los toques, no con el de la física): un tirón flojo es un giro flojo.
+- **La mano** sujeta el plato contra la sartén con una fuerza que no es infinita: en cada paso se calcula lo que hace falta para que el plato siga a la sartén (su peso, lo que acelera y lo que empuja la tortilla). Y no sigue a cualquier muñeca: cada mesa tiene una velocidad de giro (`escapa` en `mesas.js`) a partir de la cual el plato se escapa. Suelto, el plato es un cuerpo libre, con su peso y su giro, que choca con la cocina y se rompe si cae fuerte.
+- **La muñeca** gira lo que sube el dedo, alrededor de un eje un poco por debajo de la sartén, y la levanta mientras gira para que el plato, boca abajo, no dé en el fuego. Es un muelle con tope de velocidad, y el tope crece con lo deprisa que sube el dedo (medido con el reloj de los toques, no con el de la física). Si el dedo se levanta a medio camino pero iba deprisa, la muñeca acaba la vuelta con ese impulso: un tirón corto y seco da la vuelta entera.
 
 ### Por qué hay un punto justo
 
 Nadie elige el resultado. Sale de dos cosas que tiran en contra:
 
 - **Despacio**, la tortilla se aparta de la sartén despacio y lo pegado aguanta. Al levantar la sartén, se va con ella.
-- **Deprisa**, el giro la separa de golpe y arranca lo pegado, pero la mano tiene que tirar del plato con más fuerza (su peso, lo que acelera y lo que empuja la tortilla). Si pasa de lo que aprieta la mano un rato, el plato se va.
+- **Deprisa**, el giro arranca lo pegado, pero la mano no sigue a la muñeca: pasado lo que aguanta cada mesa, el plato se va. Más deprisa es siempre más riesgo, nunca menos.
 
-Lo que sale con un tirón de un tercio de pantalla, según lo que tarda, con diez zonas pegadas distintas (`pruebas/fisica.mjs` y una tanda de semillas):
+Lo que sale según lo deprisa que sube el dedo, en pantallas por segundo, con cinco zonas pegadas distintas. Un arrastre tranquilo va a 0,5; un tirón normal de pulgar, a 2 o 3; uno a lo bestia, a 5 o más:
 
-| Tirón | Bien cuajada | Jugosa | De doce huevos | Ardiendo |
+| Dedo | Bien cuajada | Jugosa | De doce huevos | Ardiendo |
 |---|---|---|---|---|
-| 0,1 s | vuela | vuela | vuela | vuela |
-| 0,15 s | bien | bien | vuela | bien |
-| 0,2 s | bien | bien | vuela | bien |
-| 0,25 s | bien | a medias | vuela | a medias |
-| 0,3 s | bien | pegada | bien | pegada |
-| 0,4 s | bien | pegada | bien o pegada | pegada |
-| 0,6 s o más | bien | pegada | pegada | pegada |
+| 0,3 | bien | pegada | casi siempre pegada | casi siempre pegada |
+| 0,6 | bien | pegada o bien | pegada o bien | pegada o bien |
+| 1,5 | bien | bien | bien | bien |
+| 2 | bien | bien | bien | bien |
+| 3 | bien | bien | vuela (al perro) | vuela (al perro) |
+| 5 o más | vuela | vuela | vuela | vuela |
 
-La de doce huevos pesa el triple: la mano no aguanta un tirón seco y hay que darlo algo más lento, pero no mucho.
+La de doce huevos pesa el triple y la de la sartén ardiendo tiene prisa: las dos piden un tirón decidido pero no a lo loco.
 
 ### Lo que no se ve a primera vista
 
 - **El disco de tres dimensiones** se hace con el corte: cada columna se estira hacia el fondo lo que mide la cuerda del círculo en ese punto, y el borde se redondea. Donde se ha roto, se tapa con la cara de dentro, con su patata.
+- **La cámara** va de cerca: la sartén, el plato y la tortilla, con lo justo alrededor. Cuando algo vuela, va detrás de la tortilla (y del plato mientras siga entero), no de toda la cocina.
 - **La cámara lenta** solo llega cuando el plato se ha escapado, durante medio segundo de física: mientras el dedo manda, el tiempo es el de verdad.
+- **Lo pegado se enseña.** Si la tortilla se queda en la sartén, la sartén sube y se gira hacia quien mira, para que se vea dentro. Ese giro solo se dibuja: la física sigue de lado.
+- **La nevera** es un sólido más: lo que sale disparado hacia la derecha se estampa en ella y cae junto al perro, a la vista.
 - **El perro** no es física: mira la tortilla y, si un trozo grande le pasa cerca de la boca, lo coge al vuelo y se lo come.
 - **En el techo y en la campana** la tortilla se pega como a la sartén y se va despegando con su peso.
 - **Las mesas** y el estado se guardan con `vuelta.mesa` (la última alcanzada) y `vuelta.marca` (la mejor racha).

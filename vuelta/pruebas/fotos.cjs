@@ -16,7 +16,7 @@ let mal = 0; const pide = (q, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  
     r = await foto('3vuelta', () => { tira(.19); return vuelta.haz(.15); }); r = await foto('4plato', () => hasta(e => e.resultado, 4)); pide(`${n}: un tirón medio la deja en el plato`, r.resultado == 'bien', r.resultado);
     r = await foto('5dentro', () => hasta(e => /Dentro|primera/.test(e.frase), 4)); pide(`${n}: y vuelve a la sartén`, /Dentro|primera/.test(r.frase), r.frase);
     r = await foto('6siguiente', () => hasta(e => e.mesa == 2 && e.fase == 'cuaja', 4)); pide(`${n}: luego, la de doce huevos`, r.mesa == 2, JSON.stringify(r));
-    await p.evaluate(() => { vuelta.haz(1.5, false); pon(); tira(.07, .4); }); r = await foto('7vuela', () => vuelta.haz(.5)); r = await foto('8cae', () => hasta(e => e.acabado, 8)); pide(`${n}: un tirón a lo loco: el plato se escapa`, ['techo', 'perro', 'suelo', 'encimera', 'plato'].includes(r.resultado), r.resultado + ' · ' + r.frase);
+    await p.evaluate(() => { vuelta.haz(1.5, false); pon(); tira(.07, .4); }); r = await foto('7vuela', () => vuelta.haz(.5)); r = await foto('8cae', () => hasta(e => e.acabado, 8)); pide(`${n}: un tirón a lo loco: el plato se escapa`, ['techo', 'perro', 'nevera', 'suelo', 'encimera', 'plato'].includes(r.resultado), r.resultado + ' · ' + r.frase);
     await p.evaluate(() => { vuelta.nueva(1); vuelta.haz(1.5, false); pon(); tira(.9); }); r = await foto('9flojo', () => hasta(e => e.acabado, 8)); pide(`${n}: flojo, se queda pegada`, ['pegada', 'mitad', 'rota'].includes(r.resultado), r.resultado + ' · ' + r.frase);
     await p.context().close();
   };

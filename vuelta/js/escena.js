@@ -5,7 +5,7 @@ import { FUEGO, ENCIMERA, CANTO, CAMPANA, TECHO, PERRO, TM, TP, alaPlato } from 
 import { TortillaMalla } from './tortilla.js';
 const { sin, cos, PI, min, max, tan, exp, hypot, atan2, random } = Math, V = (...a) => new T.Vector3(...a);
 export const suave = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
-export const GIRO = .2, FONDO = -.34, FRENTE = .3; const PITCH = .3;
+export const GIRO = .2, FONDO = -.34, FRENTE = .3; const PITCH = .42;
 const lienzo = (w, h, f, color = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const torno = (p, n = 48) => new T.LatheGeometry(p.map(a => new T.Vector2(max(1e-5, a[0]), a[1])), n);
 let semilla = 5; const az = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
@@ -116,7 +116,11 @@ export class Escena {
   pon(v, t, dt) {
     const S = v.sarten, P = v.plato; this.sarten.position.set(S.x, S.y, 0); this.sarten.rotation.set(0, 0, S.a);
     this.plato.position.set(P.x, P.y, 0); this.plato.rotation.set(0, 0, P.a);
-    this.tor.o.position.set(0, 0, 0); this.tor.o.rotation.set(0, 0, 0); this.tor.pon(v.tor, v.tostado); this.aceite.opacity = .4 + .2 * sin(t * 2.3);
+    this.tor.o.position.set(0, 0, 0); this.tor.o.rotation.set(0, 0, 0); this.tor.pon(v.tor, v.tostado);
+    if (v.ensena) { // lo pegado: la sartén, con lo que lleva dentro, se gira hacia quien mira
+      const q = this._qx ??= new T.Quaternion(), c = V(S.x, S.y, 0); q.setFromAxisAngle(V(1, 0, 0), -2 * suave(v.ensena));
+      for (const o of [this.sarten, this.tor.o]) { o.position.sub(c).applyQuaternion(q).add(c); o.quaternion.premultiply(q); }
+    } this.aceite.opacity = .4 + .2 * sin(t * 2.3);
     // el gas, siempre; el fuego grande, en la mesa que arde
     for (const o of this.gas) o.scale.set(1, .8 + .4 * sin(t * 37 + o.userData.a * 7) * sin(t * 13 + o.userData.a * 3), 1);
     const arde = v.quema ? .6 + .9 * v.tostado : 0; this.brasa.intensity = arde * (1.6 + .6 * sin(t * 23) * sin(t * 9));

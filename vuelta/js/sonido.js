@@ -31,6 +31,7 @@ export class Sonido {
     else if (en == 'encimera') { this.plof(v); this.tono(400, 200, .15 * v, .04); }
     else if (en == 'campana') { this.plof(v * .8); this.tono(620, 600, .2 * v, .5); this.tono(1340, 1320, .1 * v, .4); }
     else if (en == 'techo') { this.plof(v * .9); }
+    else if (en == 'nevera') { this.plof(v); this.tono(190, 120, .35 * v, .3); this.tono(760, 740, .06 * v, .5); }
     else if (en == 'loza') { this.tono(2100, 2000, .12 * v, .2, { sube: .001 }); this.tono(300, 180, .25 * v, .05); }
   }
   plof(v) { this.tono(160, 45, .8 * v, .2); this.aire('lowpass', 1100, 150, 1.2, .7 * v, .16); this.aire('bandpass', 500, 1700, 5, .3 * v, .14, { cu: .03, sube: .03 }); }

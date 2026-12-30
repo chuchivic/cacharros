@@ -21,6 +21,7 @@ function veredicto() {
     rota: ['En el plato, pero hecha trozos. Revuelto también se come.', 'Rota. Un pelo más rápido y sale entera.'],
     techo: d.has('campana') ? ['A la campana. Eso ya no hay quien lo limpie.', 'Contra la campana. Con menos brío.'] : ['Al techo. Y ahí se queda.', 'Al techo. La próxima, menos fuerza.'],
     perro: ['Para el perro. Él, encantado.', 'El perro no se lo cree. Menos fuerza.'],
+    nevera: ['Contra la nevera. Con menos brío.', 'Estampada en la nevera. Menos fuerza.'],
     suelo: v.platoRoto ? ['Al suelo, plato incluido.', 'Plato roto y tortilla al suelo. Con más calma.'] : ['Al suelo. Menos fuerza, que se escapa el plato.', 'Al suelo. El plato no aguanta tanto tirón.'],
     encimera: ['En la encimera. Tanto tirón y el plato se escapa.', 'Fuera del plato. Menos fuerza.'],
     plato: ['Se te ha escapado el plato.'], quemada: ['Quemada. Con este fuego no hay tiempo de pensarlo.', 'Quemada, y la alarma sonando. Más rápido.']
@@ -44,7 +45,7 @@ function sigue() { nueva(v.resultado == 'bien' && mesa < 3 ? mesa + 1 : mesa); }
 let dedo = null, d0 = null; const xy = e => { const b = nodo.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 function abajo(id, x, y) {
   if (dedo != null) return; son.abre();
-  if (acabado) { if (tFin > .5) sigue(); return; }
+  if (acabado) { if (tFin > .25) sigue(); return; }
   dedo = id; d0 = { x, y }; const f = v.fase;
   if (f == 'cuaja') { if (v.coge()) { usado.plato = true; v.lleva(...esc.enPlano(x, y)); } }
   else if (f == 'tapada') { if (v.sujeta()) navigator.vibrate?.(6); }
@@ -62,8 +63,8 @@ for (const n of ['pointerup', 'pointercancel']) nodo.addEventListener(n, e => ar
 addEventListener('keydown', e => {
   if (e.target.closest?.('button,a')) return; const k = e.key.toLowerCase(); if (k != 'p' && k != ' ' && k != 'enter') return; e.preventDefault(); son.abre();
   if (acabado) { if (tFin > .3) sigue(); return; } if (teclado) return;
-  if (v.fase == 'cuaja' && v.coge()) { usado.plato = true; teclado = { que: 'plato', t: 0, luego: k != 'p' ? (e.shiftKey ? .1 : e.ctrlKey || e.altKey ? .6 : .26) : 0 }; }
-  else if (v.fase == 'tapada' && k != 'p') { v.sujeta(); usado.vuelta = true; teclado = { que: 'tira', t: 0, T: e.shiftKey ? .1 : e.ctrlKey || e.altKey ? .6 : .26 }; }
+  if (v.fase == 'cuaja' && v.coge()) { usado.plato = true; teclado = { que: 'plato', t: 0, luego: k != 'p' ? (e.shiftKey ? .07 : e.ctrlKey || e.altKey ? .6 : .2) : 0 }; }
+  else if (v.fase == 'tapada' && k != 'p') { v.sujeta(); usado.vuelta = true; teclado = { que: 'tira', t: 0, T: e.shiftKey ? .07 : e.ctrlKey || e.altKey ? .6 : .2 }; }
 });
 function teclea(dt) {
   const k = teclado; if (!k) return; k.t += dt;
@@ -96,7 +97,7 @@ function vida(dt) {
   }
   v.sucesos.length = 0;
   if (!acabado && (v.fase == 'fin' || v.fase == 'hecha')) { acabado = true; tFin = 0; veredicto(); }
-  if (acabado) { tFin += dt; if (v.resultado == 'bien' ? tFin > 1.1 : tFin > 4.2) sigue(); }
+  if (acabado) { tFin += dt; if (v.resultado == 'bien' ? tFin > 1 : tFin > 2.8) sigue(); }
   // todo se para cuando ya no se mueve nada, para no gastar
   quieto = acabado && tFin > 2.5 ? quieto + dt : 0;
   if (v.fase == 'tapada' && !v.cogido && dicho == INICIO[mesa]) frase(tactil ? 'Y ahora, de un tirón hacia arriba.' : 'Y ahora, arrastra hacia arriba de un tirón.');
@@ -117,11 +118,17 @@ function mide(dt) {
   const W = nodo.clientWidth, H = nodo.clientHeight, n = libre(), k = dt > .5 ? 1 : 1 - exp(-dt * 5); L = L ? { t: L.t + (n.t - L.t) * k, b: L.b + (n.b - L.b) * k } : n; const ancho = max(120, L.b - L.t) / W;
   let alto = max(.8, .8 * ancho), prisa = 3; const ancha = max(0, alto / ancho - 1); if (ancha > .3) alto = max(alto, 1.05); ojo.set(min(.42, -.19 + ancha * .62), FUEGO + .1 - min(.2, ancha * .25), 0); // en pantalla ancha se ve también el perro
   const vuela = v.fase == 'vuela' || v.fase == 'fin' && v.donde?.size;
-  if (vuela) { const T = v.tor; let x0 = v.sarten.x - .15, x1 = v.sarten.x + .15, y0 = ENCIMERA - .05, y1 = v.sarten.y + .1; for (let i = 0; i < NC; i++) { if (T.comida[i]) continue; for (let r = 0; r < NR; r += 2) { const a = T.x[(i * NR + r) * 2], b = T.x[(i * NR + r) * 2 + 1]; x0 = min(x0, a); x1 = max(x1, a); y0 = min(y0, b); y1 = max(y1, b); } } if (v.perro) { x1 = max(x1, 1.2); y0 = min(y0, 0); }
-    y1 = min(TECHO + .05, y1); y0 = max(-.02, y0); caja[0] += (x0 - caja[0]) * min(1, dt * 6); caja[1] += (y0 - caja[1]) * min(1, dt * 6); caja[2] += (x1 - caja[2]) * min(1, dt * 6); caja[3] += (y1 - caja[3]) * min(1, dt * 6);
-    alto = max(alto, (caja[3] - caja[1]) * 1.25 + .1, (caja[2] - caja[0]) * 1.2 * ancho); alto = min(alto, 2.9); ojo.set((caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2, 0); prisa = 4; }
-  else { caja[0] = v.sarten.x - .15; caja[1] = ENCIMERA - .05; caja[2] = v.sarten.x + .15; caja[3] = v.sarten.y + .1; }
-  if (!vuela) ojo.y += max(0, alto - .6) * .12;
+  if (vuela) { // de cerca, detrás de la tortilla (y del plato mientras siga entero); la sartén solo al principio
+    const T = v.tor, P = v.plato; let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const mete = (a, b, r = 0) => { x0 = min(x0, a - r); x1 = max(x1, a + r); y0 = min(y0, b - r); y1 = max(y1, b + r); };
+    for (let i = 0; i < NC; i++) { if (T.comida[i]) continue; for (let r = 0; r < NR; r += 2) mete(T.x[(i * NR + r) * 2], T.x[(i * NR + r) * 2 + 1]); }
+    if (v.fase == 'vuela' && v.tf < .3 || x0 > 8) mete(v.sarten.x, v.sarten.y, .15); if (!v.platoRoto && P.y > 0 && P.x < 1.8) mete(P.x, P.y, v.P.R); if (v.perro) mete(1, .35, .3);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = max(.26, (x1 - x0) / 2 + .06), hy = max(.18, (y1 - y0) / 2 + .06); x0 = cx - hx; x1 = cx + hx; y0 = max(-.02, cy - hy); y1 = min(TECHO + .05, cy + hy); const k = min(1, dt * 10);
+    caja[0] += (x0 - caja[0]) * k; caja[1] += (y0 - caja[1]) * k; caja[2] += (x1 - caja[2]) * k; caja[3] += (y1 - caja[3]) * k;
+    alto = min(2.9, max((caja[3] - caja[1]) * 1.3, (caja[2] - caja[0]) * 1.05 * ancho)); ojo.set((caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2, 0); prisa = 4; }
+  else { // de cerca: la sartén, el plato y la tortilla, con lo justo alrededor; si el plato se aparta, se abre lo que haga falta
+    const S = v.sarten, P = v.plato, R = v.S.Rr + .02, Rp = v.P.R + .02, x0 = min(S.x - R, P.x - Rp), x1 = max(S.x + R, P.x + Rp), y0 = min(S.y - .04, P.y - .03), y1 = max(S.y + v.S.H + .05, P.y + .05), k = dt > .5 ? 1 : min(1, dt * 5);
+    caja[0] += (x0 - caja[0]) * k; caja[1] += (y0 - caja[1]) * k; caja[2] += (x1 - caja[2]) * k; caja[3] += (y1 - caja[3]) * k;
+    alto = max(.34, (caja[3] - caja[1]) * 1.4, (caja[2] - caja[0]) * (ancho > 1 ? 1.05 : 1.3) * ancho); ojo.set((caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2 + alto * .1, 0); }
   esc.encuadra(W, H, L, ojo, alto, dt, prisa);
 }
 let ta = 0, fps = 60, mal = 0, cuadros = 0;
