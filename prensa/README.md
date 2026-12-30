@@ -1,6 +1,8 @@
 # La prensa
 
-Prueba, fuera de la portada y de las listas: <https://chuchivic.github.io/cacharros/prensa/>. Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
+**Pruébalo:** https://chuchivic.github.io/cacharros/prensa/
+
+Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
 
 ## Cómo se juega
 
@@ -31,7 +33,7 @@ La primera visita va siempre en el mismo orden: lata vacía, sandía, pato de go
 
 ## Cómo funciona el motor
 
-Cada cosa es una cáscara cerrada de puntos unidos por aristas (XPBD, diez pasos por cuadro). Tres reglas la distinguen:
+Cada cosa es una cáscara cerrada de puntos unidos por aristas (XPBD, diez pasos por cuadro; más si el cuadro es largo). Tres reglas la distinguen:
 
 - **Lo que lleva dentro.** El agua no se comprime y empuja las paredes; el aire sí, y puede escaparse por el pito.
 - **La memoria.** Tira de los puntos hacia la forma de reposo. La goma vuelve; la plastilina la va olvidando.
@@ -52,6 +54,8 @@ El desenlace no está escrito. Estalla si se comprime más de `revienta`; si no,
 - El zumo es rosa claro a propósito. En rojo oscuro, la pared parecía otra cosa.
 - Con movimiento reducido no hay cámara lenta, ni sacudida, ni gotas en el cristal.
 - Si va por debajo de 42 cuadros por segundo, baja la nitidez y luego simplifica las sombras.
+
+**La lata se duerme.** La chapa fina tiembla y se va arrugando sola, sobre todo a 120 imágenes por segundo. Quieta un momento, deja de calcularse (`vela`, en `fisica.js`) hasta que la toca la prensa, el dedo o el cepillo; y en pantallas de 120 la física va una imagen sí y otra no.
 
 ## Pruebas
 

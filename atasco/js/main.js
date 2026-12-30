@@ -7,7 +7,7 @@ const COLOR = ['#d8412f', '#e9e4d8', '#2f6fb5', '#f0b429', '#3f8f6b', '#c9ced3',
 
 // ---------- lo que se dice ----------
 let dicho = ''; const frase = s => { if (s != dicho) $('#frase').textContent = dicho = s; };
-const BOTON = { mira: 'Arréglalo', gana: 'Otro coche', pierde: 'Otra vez' }; function pon(f) { fase = f; tf = 0; const b = $('#sigue'); b.hidden = !BOTON[f] || f == 'mira'; b.textContent = f == 'gana' && T.c.length >= TOPE ? 'Empezar de nuevo' : BOTON[f] || ''; }
+const BOTON = { mira: 'Arréglalo', gana: 'Otro coche', pierde: 'Otra vez' }; function pon(f) { fase = f; tf = 0; const b = $('#sigue'); b.hidden = !BOTON[f] || f == 'mira'; $('#fin').hidden = f != 'gana'; b.textContent = f == 'gana' && T.c.length >= TOPE ? 'Empezar de nuevo' : BOTON[f] || ''; }
 
 // ---------- las rondas ----------
 function viste() { esc.vacia(); T.c.forEach((c, i) => esc.nuevo(c, esc.pinta1(i), i % 6 == 5 ? '#f4f4f0' : COLOR[usados++ % 12])); }
