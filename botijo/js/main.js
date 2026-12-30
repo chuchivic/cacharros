@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s), { min, max, abs, hypot, round, exp } =
 let esc; try { esc = new Escena(nodo); } catch (e) { console.error(e); $('#no').textContent = 'Este navegador no puede dibujar el patio. Prueba con otro más nuevo.'; $('#no').hidden = false; throw e; }
 const son = new Sonido, patio = new Patio('sevilla', 10), NOMBRE = ['de barro', 'vidriado', 'pintado'];
 // delante, el de barro; en la hornacina, el vidriado y el pintado
-patio.botijos.push(new Botijo('barro', .28), new Botijo('vidriado', .28), new Botijo('pintado', .28)); patio.botijos[1].hornacina = patio.botijos[2].hornacina = true;
+patio.botijos.push(new Botijo('barro', .15), new Botijo('vidriado', .15), new Botijo('pintado', .15)); patio.botijos[1].hornacina = patio.botijos[2].hornacina = true;
 const RITMO = 150, PANTALLA = 4 * 3600, MUESTRA = 300, LLENA = .95; // segundos de reloj por segundo sin tocar; lo que vale una pantalla de arrastre; cada cuánto se apunta la gráfica; litros por segundo del cántaro
 // El calor en motas: dos por grado por encima de 12 con el botijo lleno, así que cada mota vale lo que enfría medio grado un botijo lleno
 const POR_GRADO = 2, MOTA = LLENO * 4186 / POR_GRADO;

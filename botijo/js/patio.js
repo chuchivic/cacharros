@@ -10,7 +10,10 @@ const mezcla = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1
 let semilla = 11; const az = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
 export const COLOR = { aire: '#c8402a', agua: '#2b67a6', bulbo: '#6b7684' };
 // El agua del color de su temperatura: azul fresca a 18 grados, verdosa a 27 y ámbar a 38
-export function colorAgua(T) { const k = min(1, max(0, (T - 18) / 20)); return k < .45 ? mezcla([40, 110, 196], [86, 160, 170], k / .45) : mezcla([86, 160, 170], [214, 128, 52], (k - .45) / .55); }
+// El agua del color de su temperatura: azul hondo fresca, azul claro a 28, crema a 30, ámbar a 35 y anaranjada a 40.
+// Va por el claro y no por el medio de azul y naranja, que es gris.
+const ESCALA = [[18, [28, 92, 190]], [24, [52, 138, 214]], [28, [128, 192, 228]], [29.6, [222, 228, 214]], [31.5, [240, 212, 160]], [35, [236, 156, 76]], [40, [212, 96, 48]]];
+export function colorAgua(T) { if (T <= ESCALA[0][0]) return ESCALA[0][1]; for (let i = 1; i < ESCALA.length; i++) { const [t1, c1] = ESCALA[i], [t0, c0] = ESCALA[i - 1]; if (T <= t1) return mezcla(c0, c1, (T - t0) / (t1 - t0)); } return ESCALA[ESCALA.length - 1][1]; }
 export const grados = T => `${T.toFixed(1).replace('.', ',')}°`;
 const hora = h => { h = ((h % 24) + 24) % 24; const m = round(h * 60) % 1440; return `${floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, w | 0); c.height = max(1, h | 0); return c; };
@@ -101,8 +104,10 @@ export class Escena {
     if (e.echa) this.cantaro(g, e);
     if (e.bebe) this.chorro(g, e);
     // la luz: sol donde no tapa la parra, sombra fría, oro al atardecer y azul de noche
-    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = rgb(mezcla(mezcla([70, 80, 130], [255, 255, 255], dia), [255, 200, 150], oro * .6)); g.fillRect(0, L.techo - 20, W, H); g.fillStyle = `rgba(150,170,210,${.22 * dia})`; g.fillRect(0, L.techo - 20, soleado > 0 ? L.parra : W, H); g.restore();
-    if (soleado > 0) { g.save(); g.globalCompositeOperation = 'soft-light'; const sg = g.createLinearGradient(L.parra - L.r * .5, 0, L.parra + L.r * .5, 0); sg.addColorStop(0, 'rgba(255,220,160,0)'); sg.addColorStop(1, `rgba(255,214,150,${.75 * soleado})`); g.fillStyle = sg; g.fillRect(L.parra - L.r * .5, L.techo - 20, W, H); g.restore(); g.save(); g.globalAlpha = .5 * soleado; g.globalCompositeOperation = 'screen'; g.drawImage(this.capas.lunares, 0, 0, W, H); g.restore(); }
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = rgb(mezcla(mezcla([70, 80, 130], [255, 255, 255], dia), [255, 200, 150], oro * .6)); g.fillRect(0, L.techo - 20, W, H);
+    if (soleado > 0) { const borde = L.r * .35, sg = g.createLinearGradient(L.parra - borde, 0, L.parra + borde, 0), c = `rgba(92,112,168,${(.22 + .36 * soleado) * dia})`; sg.addColorStop(0, c); sg.addColorStop(1, 'rgba(92,112,168,0)'); g.fillStyle = c; g.fillRect(0, L.techo - 20, L.parra - borde, H); g.fillStyle = sg; g.fillRect(L.parra - borde, L.techo - 20, borde * 2, H); }
+    else { g.fillStyle = `rgba(150,170,210,${.22 * dia})`; g.fillRect(0, L.techo - 20, W, H); } g.restore();
+    if (soleado > 0) { g.save(); g.globalCompositeOperation = 'soft-light'; const sg = g.createLinearGradient(L.parra - L.r * .35, 0, L.parra + L.r * .35, 0); sg.addColorStop(0, 'rgba(255,220,160,0)'); sg.addColorStop(1, `rgba(255,214,150,${.85 * soleado})`); g.fillStyle = sg; g.fillRect(L.parra - L.r * .35, L.techo - 20, W, H); g.restore(); g.save(); g.globalAlpha = .3 * soleado; g.globalCompositeOperation = 'screen'; g.drawImage(this.capas.lunares, 0, 0, W, H); g.restore(); }
     g.save(); g.drawImage(this.capas.parra, 0, 0, W, H); g.globalCompositeOperation = 'multiply'; g.fillStyle = rgb(mezcla([60, 70, 120], [255, 255, 255], dia)); g.fillRect(0, 0, L.parra + L.r, L.techo + L.r * 2); g.restore();
     if (noche > .05) { const fx = L.puerta.x + L.puerta.w + L.r * .4, fy = L.puerta.y + L.r * .2, fg = g.createRadialGradient(fx, fy, 2, fx, fy, L.r * 3.5); fg.addColorStop(0, `rgba(255,210,130,${.5 * noche})`); fg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = fg; g.fillRect(fx - L.r * 3.5, fy - L.r * 3.5, L.r * 7, L.r * 7); g.fillStyle = `rgba(255,230,170,${noche})`; g.beginPath(); g.arc(fx, fy, L.r * .1, 0, 7); g.fill(); }
     // encima, lo que hay que poder leer: el agua y el calor del de delante, el panel y las etiquetas
@@ -151,7 +156,7 @@ export class Escena {
       semilla = 4; g.fillStyle = 'rgba(70,30,12,.35)'; for (let k = 0; k < 90; k++) { const a = az() * PI - PI / 2, d = ri + az() * (r - ri); g.beginPath(); g.arc(cos(a) * d, sin(a) * d * .96, r * .012 + az() * r * .01, 0, 7); g.fill(); } // los poros
       if (b.clase != 'barro') { g.strokeStyle = b.clase == 'vidriado' ? '#2f7d4c' : '#e9e2d0'; g.lineWidth = r * .035; g.beginPath(); g.ellipse(0, 0, r * .985, r * .945, 0, -PI / 2, PI / 2); g.stroke(); } // la capa que tapa los poros
       g.fillStyle = '#3a2216'; g.beginPath(); g.ellipse(0, 0, ri, ri * .96, 0, -PI / 2, PI / 2); g.fill();
-      if (b.litros > 0) { const yl = this.nivelY(b, r); g.save(); g.beginPath(); g.ellipse(0, 0, ri, ri * .96, 0, -PI / 2, PI / 2); g.clip(); g.rotate(-giro); const ca = colorAgua(b.T), wg = g.createLinearGradient(0, yl, 0, ri); wg.addColorStop(0, rgb(mezcla(ca, [255, 255, 255], .25), .95)); wg.addColorStop(1, rgb(mezcla(ca, [0, 0, 40], .25), .95)); g.fillStyle = wg; g.fillRect(-r * 2, yl, r * 4, r * 3); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-r * 2, yl); g.lineTo(r * 2, yl); g.stroke(); g.restore(); }
+      // el agua se pinta en dentro(), encima de las luces
       g.strokeStyle = 'rgba(255,240,220,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.stroke(); g.restore(); });
     // el sudor, por fuera: perlas en lo mojado de la mitad que no está cortada
     if (b.clase == 'barro' && b.litros > 0) { const quiere = round(14 * b.mojado); while (this.perlas.length < quiere) this.perlas.push(this.perla(b.mojado)); this.perlas.length = min(this.perlas.length, quiere); for (const p of this.perlas) { p.t += .016; const s = r * .05 * min(1, p.t) * p.s; g.fillStyle = 'rgba(70,32,16,.4)'; g.beginPath(); g.arc(p.u * r, p.v * r + s * .3, s, 0, 7); g.fill(); g.fillStyle = 'rgba(205,230,240,.85)'; g.beginPath(); g.arc(p.u * r, p.v * r, s, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.u * r - s * .35, p.v * r - s * .35, s * .32, 0, 7); g.fill(); } } else this.perlas.length = 0;
@@ -175,6 +180,8 @@ export class Escena {
   dentro(g, e, dt) {
     const { cx, cy, giro, r, b } = this.pose(e); this.b = b; if (b.litros <= 0) this.motas.length = 0; else this.objetivo(e.calor); const calma = e.calma, yl = this.nivelY(b, 1);
     g.save(); g.translate(cx, cy); g.rotate(giro);
+    // el agua del corte, de su color: va encima de las luces para que se lea igual a la sombra que al sol (de noche, algo apagada)
+    if (b.litros > 0) { const ri = r * HUECO, ylr = this.nivelY(b, r), noche = 1 - suave((e.alto + .06) / .2), ca = mezcla(colorAgua(b.T), [24, 32, 70], .45 * noche); g.save(); g.beginPath(); g.ellipse(0, 0, ri, ri * .96, 0, -PI / 2, PI / 2); g.clip(); g.rotate(-giro); const wg = g.createLinearGradient(0, ylr, 0, ri); wg.addColorStop(0, rgb(mezcla(ca, [255, 255, 255], .2))); wg.addColorStop(1, rgb(mezcla(ca, [0, 0, 0], .16))); g.fillStyle = wg; g.fillRect(-r * 2, ylr, r * 4, r * 3); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-r * 2, ylr); g.lineTo(r * 2, ylr); g.stroke(); g.restore(); }
     // las motas dentro del agua, temblando
     for (const m of this.motas) { m.f = min(1, m.f + dt * 2); if (!calma) { m.vu += (random() - .5) * dt * 1.2; m.vv += (random() - .5) * dt * 1.2; m.vu *= .96; m.vv *= .96; m.u += m.vu * dt; m.v += m.vv * dt; } if (m.u < .07 || m.v < yl + .03 || (m.u / HUECO) ** 2 + (m.v / (HUECO * .96)) ** 2 > .85) { const n = this.mota(); m.u = n.u; m.v = n.v; m.vu = m.vv = 0; } this.punto(g, m.u * r, m.v * r, r, m.f, false); }
     // los viajes: de dentro a una gota por el barro, y de la gota al aire con el vapor; o del aire y del sol hacia dentro
