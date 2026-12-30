@@ -11,7 +11,8 @@ const cuadra = (p) => p.evaluate(async () => { const { Chess } = await import('.
 const PRUEBAS = {
   async scroll(abre) {
     const p = await abre(); const alto = await p.evaluate(() => ({ h: document.documentElement.scrollWidth > innerWidth, t: document.documentElement.scrollHeight })); ok(!alto.h, 'sin desplazamiento horizontal');
-    await p.evaluate(() => scrollTo(0, 1e7)); await espera(p, () => emboscada.estado.pausa === 'pausa33'); let e = await est(p); ok(e.pausa === 'pausa33' && e.t === 32, `bajar del tirón se detiene en la primera pausa (${e.pausa}, t=${e.t})`);
+    // Un gesto largo muere en cada jugada clave; insistiendo se llega a la primera pausa
+    let paradas = 0; for (let k = 0; k < 6; k++) { await p.evaluate(() => scrollTo(0, 1e7)); const q = await espera(p, () => emboscada.estado.pausa === 'pausa33', null, 4000); if (q) break; paradas++; } ok(paradas > 0, `antes de la primera pausa hay ${paradas} paradas`); await espera(p, () => emboscada.estado.pausa === 'pausa33'); let e = await est(p); ok(e.pausa === 'pausa33' && e.t === 32, `bajar del tirón se detiene en la primera pausa (${e.pausa}, t=${e.t})`);
     await p.evaluate(() => emboscada.abre());
     // Ida y vuelta por todas las paradas con scroll real; en cada una el tablero debe ser el del FEN
     for (const [q, d] of [['hacia abajo', 1], ['hacia arriba', -1]]) {
@@ -62,10 +63,10 @@ const PRUEBAS = {
     await arrastra('d2', 'd4'); ok(await espera(p, () => emboscada.estado.t === 1 && emboscada.estado.linea.sans.join() === 'd4'), 'mover d4 abre una variante'); await arrastra('e7', 'e5'); await espera(p, () => emboscada.estado.t === 2); await arrastra('g1', 'f3'); await espera(p, () => emboscada.estado.t === 3); await arrastra('e5', 'd4'); ok(await espera(p, () => emboscada.estado.t === 4 && emboscada.estado.linea.sans.join() === 'd4,e5,Nf3,exd4'), 'variante con captura'); ok(await cuadra(p) === 'si', 'y el tablero cuadra');
     await p.click('#bPartida'); ok(await espera(p, () => emboscada.estado.linea.sans.length === 71 && emboscada.estado.t === 0), 'deshacer la variante'); for (const v of ['w', 'b', '', 'wb']) await p.check(`input[value="${v}"]`, { force: true });
     await p.click('#bVolver'); ok(await espera(p, () => !emboscada.estado.enFinal && !emboscada.estado.viaje && Math.abs(emboscada.estado.t - 71) < 0.05), 'volver a la partida'); ok(await cuadra(p) === 'si', 'con el final en su sitio');
-    await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido se activa solo al pedirlo');
+    ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido viene puesto'); await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'false', 'y se quita con el botón');
   },
   async sonido(abre) {
-    const p = await abre(); ok(await p.evaluate(() => emboscada.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => emboscada.abre()); await p.click('#bSonido');
+    const p = await abre(); ok(await p.evaluate(() => emboscada.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => emboscada.abre()); await p.keyboard.press('Shift');   // viene puesto: basta la primera tecla
     const oye = (id, u0, u1, calma = 700) => p.evaluate(async ([id, u0, u1, calma]) => { const I = emboscada, t = I.TRAMOS.find((t) => t.id === id); I.salta(t.y0 + t.largo * u0); let m = 0; const f = performance.now() + 1900 + calma; await new Promise((r) => setTimeout(r, calma)); if (u1) scrollTo(0, (t.y0 + t.largo * u1) * I.estado.U); while (performance.now() < f) { await new Promise((r) => setTimeout(r, 25)); m = Math.max(m, I.S.nivel()); } return +m.toFixed(3); }, [id, u0, u1, calma]);
     const sala = await oye('m2', 0.97, null, 2500), pieza = await oye('m2', 0.05, 0.97), ataque = await oye('m44', 0.97, null, 3500), noche = await oye('m50', 0.97, null, 3500), rey = await oye('rinde', 0.1, 0.95, 2500); console.log('      picos:', { sala, pieza, ataque, noche, rey });
     ok(sala > 0.002, 'se oyen el reloj y la calle'); ok(pieza > sala * 2, 'las piezas suenan al posarse'); ok(ataque > sala * 1.5, 'el ataque aprieta'); ok(noche < ataque * 0.7, 'y afloja cuando se acaban los jaques'); ok(rey > noche * 1.5, 'el rey suena al caer'); ok(Math.max(pieza, ataque, noche, rey) < 1, 'sin saturar');
@@ -78,7 +79,7 @@ const PRUEBAS = {
 (async () => {
   const s = http.createServer((q, r) => { let f = path.join(raiz, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }); await new Promise((f) => s.listen(0, f));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/emboscada/?calidad=0`); await espera(p, () => window.emboscada && !document.body.classList.contains('cargando')); return p; };
+  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at|siguiente\.js/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/emboscada/?calidad=0`); await espera(p, () => window.emboscada && !document.body.classList.contains('cargando')); return p; };
   for (const [n, f] of Object.entries(PRUEBAS)) if (cual === 'todo' || cual === n) { console.log('— ' + n); await f(abre); }
   await b.close(); s.close(); console.log(mal ? `${mal} fallos` : 'Todo bien');
 })();

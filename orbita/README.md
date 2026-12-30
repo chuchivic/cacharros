@@ -10,6 +10,7 @@ La primera partida de ajedrez entre el espacio y la Tierra (Soyuz 9, junio de 19
 - **Sin radio no hay partida.** La línea de arriba son las cuatro vueltas, en rojo donde hay señal. Al otro lado del planeta nadie contesta.
 - **Nada cae.** Las piezas capturadas se quedan flotando por la cabina.
 - **Dos pausas** (31.Ae5+ y 34.Te8+) para encontrar la jugada: arrastrando, tocando pieza y casilla, o con el teclado. Hay pistas y se pueden saltar.
+- **En las jugadas clave se ve el tablero entero** (jaques, entregas y respuestas de las pausas), desde media altura, y la cámara se mueve antes o después que la pieza, no a la vez. Tras varias de ellas el scroll se detiene 0,6 s. La tabla `CLAVE` de `js/guion.js` dice cuáles; `GIRO` retoca azimuts para no girar más de 30° entre jugadas.
 - **Tablero libre** al final: deslizador de jugadas, variantes propias y las casillas que controla cada bando.
 - **Teclado**: ↓ ↑ avanzan y retroceden una parada, Inicio y Fin van a los extremos. En el tablero, flechas, Intro y Escape.
 - **Sonido** puesto: empieza con el primer toque o tecla. Las voces de la radio son sílabas sintetizadas: no dicen nada.
@@ -41,7 +42,7 @@ El motor es el de [La Inmortal](../inmortal/) y [Una noche en la Ópera](../oper
 
 ```
 node pruebas/partida.mjs          # legalidad, poses frente a FEN, lo que dicen los textos, pausas, órbita y guion
-node pruebas/planos.mjs           # la pieza que mueve se ve en las 70 jugadas, en vertical y en horizontal
+node pruebas/planos.mjs           # la pieza que mueve se ve en las 70 jugadas, en vertical y en horizontal; en las clave, las 64 casillas
 node pruebas/pagina.cjs           # la página en Chromium: scroll, dedo, teclado, radio, sonido, tablero libre (necesita Playwright)
 ```
 

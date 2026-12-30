@@ -1,8 +1,9 @@
 // Mide si la pieza que mueve se ve en cada plano, en vertical y en horizontal: node pruebas/planos.mjs [arregla]
 // Con «arregla» busca el giro y la subida de cámara más pequeños que la dejan a la vista.
 import { crearLinea, movimientos, xz } from '../js/partida.js';
-import { TRAMOS } from '../js/guion.js';
-import { encuadre, deForma } from '../js/camara.js';
+import { TRAMOS, instante, viajeCamara } from '../js/guion.js';
+import { PerspectiveCamera, Vector3 } from '../lib/three.min.js';
+import { encuadre, deForma, mezclaFoto } from '../js/camara.js';
 const L = crearLinea(movimientos()), ALTO = { p: 0.9, r: 1.02, n: 1.24, b: 1.28, q: 1.5, k: 1.8 }, ANCHO = { p: 0.17, r: 0.24, n: 0.27, b: 0.19, q: 0.22, k: 0.24 };
 const pos = [0, 0, 0], cam = { position: { set(...p) { pos.splice(0, 3, ...p); } }, lookAt() {}, setViewOffset() {}, updateProjectionMatrix() {}, updateMatrixWorld() {} };
 /** Parte de la pieza (0..1) que otras tapan desde la cámara. */
@@ -24,3 +25,20 @@ for (const t of TRAMOS.filter((t) => t.tipo === 'jugada')) {
   console.log(`${t.id.padEnd(4)} ${L.jugadas[t.n - 1].es.padEnd(6)} tapada ${(v * 100).toFixed(0)} %` + (arregla ? `  → az ${m.a}, el ${m.e} (${(m.w * 100).toFixed(0)} %)` : ''));
 }
 console.log(mal ? `${mal} planos con la pieza tapada` : 'bien  la pieza que mueve se ve en los 33 planos'); if (mal && !arregla) process.exitCode = 1;
+
+// El tablero no se pierde: en pausas y jugadas clave se ven las 64 casillas, y la cámara no viaja mientras se mueve la pieza
+const CLAVE = [19, 21, 25, 29, 31, 33], TAM = [[360, 640], [390, 844], [820, 1180], [1280, 720], [1440, 900]], pt = new Vector3(); let peros = 0; const pero = (t) => { peros++; process.exitCode = 1; console.log('MAL   ' + t); };
+const plano = (f, W, H) => deForma(f, W, H), encuadra = (f, W, H) => { const c = new PerspectiveCamera(34, W / H, 0.2, 400); encuadre(c, W, H, f); return c; };
+const dentro = (f, W, H) => { const c = encuadra(plano(f, W, H), W, H); let n = 0; for (let k = 0; k < 64; k++) { const [x, z] = xz(k); pt.set(x, 0.05, z).project(c); const px = (pt.x + 1) / 2 * W, py = (1 - pt.y) / 2 * H; if (px > 4 && px < W - 4 && py > 50 && py < H - 4) n++; } return n; };
+TRAMOS.forEach((t, i) => {
+  const antes = TRAMOS[i - 1], j = t.tipo === 'jugada', clave = t.tipo === 'pausa' || j && CLAVE.includes(t.n);
+  if (j && ['jugada', 'pausa'].includes(antes.tipo) && Math.abs(t.foto.az - antes.foto.az) > 30) pero(`${t.id} gira ${Math.abs(t.foto.az - antes.foto.az)}°`);
+  if (!clave) return; if (t.foto.el < 40) pero(`${t.id} se ve desde ${t.foto.el}°, demasiado bajo`);
+  for (const [W, H] of TAM) { const n = dentro(t.foto, W, H); if (n < 64) pero(`${t.id} enseña ${n} casillas en ${W}×${H}`); }
+  if (!j) return; const [a, b] = viajeCamara(t), de = t.n - 1; let previo = null;
+  for (let u = 0; u <= 1.0001; u += 0.01) {
+    const v = instante(i, u) - de; if (v > 0.25 && v < 0.69) { if (u > a + 0.005 && u < b - 0.005) pero(`${t.id}: la cámara viaja con la pieza en el aire (${u.toFixed(2)})`); if (t.quieta && dentro(antes.foto, 390, 844) < 64) pero(`${t.id}: la pieza sale con el tablero cortado`); }
+    const k = Math.min(1, Math.max(0, (u - a) / (b - a))), c = encuadra(mezclaFoto(plano(antes.foto, 390, 844), plano(t.foto, 390, 844), k), 390, 844).position.clone(); if (previo && c.distanceTo(previo) > 2.2) pero(`${t.id}: tirón de cámara en ${u.toFixed(2)}`); previo = c;
+  }
+});
+if (!peros) console.log('bien  en los momentos clave se ve el tablero entero, y la cámara espera a la pieza');

@@ -8,6 +8,8 @@ La partida de Paul Morphy contra el duque de Brunswick y el conde Isouard (Parí
 - **Cada pieza es un instrumento.** La primera vez que se mueve una pieza blanca, entra un instrumento en la orquesta. La dama es la soprano: aparece en escena con 5.Dxf3 y, cuando Morphy la entrega en 16.Db8+, calla todo.
 - **Las candilejas de arriba** cuentan las piezas que se han movido, sin peones ni rey. Las siete blancas salen a escena; de las negras, solo cinco. El alfil de f8 y la torre de h8 no se mueven nunca.
 - **Dos pausas** (16.Db8+ y 17.Td8#) para encontrar la jugada: arrastrando, tocando pieza y casilla, o con el teclado. Hay pistas y se pueden saltar.
+- **En las jugadas clave se ve el tablero entero** (jaques, entregas y respuestas de las pausas), desde media altura, y la cámara se mueve antes o después que la pieza, no a la vez. Tras varias de ellas el scroll se detiene 0,6 s. La tabla `CLAVE` de `js/guion.js` dice cuáles; `GIRO` retoca azimuts para no girar más de 30° entre jugadas.
+- **Las pausas se ven desde las negras**, como el resto de la partida, así que las flechas del teclado van invertidas en ellas.
 - **Tablero libre** al final: deslizador de jugadas, variantes propias y las casillas que controla cada bando.
 - **Teclado**: ↓ ↑ avanzan y retroceden una jugada, Inicio y Fin van a los extremos. En el tablero, flechas, Intro y Escape.
 - **Sonido** puesto: empieza con el primer toque o tecla.
@@ -33,7 +35,7 @@ Lo lejano se pinta una sola vez con los bordes blandos, y eso hace de desenfoque
 
 ```
 node pruebas/partida.mjs          # legalidad, mate, poses frente a FEN, piezas en escena, pistas con solución única
-node pruebas/planos.mjs           # la pieza que mueve se ve en los 33 planos, en vertical y en horizontal
+node pruebas/planos.mjs           # la pieza que mueve se ve en los 33 planos, en vertical y en horizontal; en las clave, las 64 casillas
 node pruebas/pagina.cjs           # la página en Chromium: scroll, dedo, teclado, sonido, tablero libre (necesita Playwright)
 ```
 

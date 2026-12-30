@@ -332,7 +332,7 @@ Para niños de 10 años, sin prisa.
 
 ### Ajedrez: una parada antes de la jugada siguiente
 
-Hecho en La Inmortal: parada corta tras las jugadas clave, tablero entero en ellas, cámara quieta mientras se mueve la pieza y sin espera al acertar. Falta pasarlo a Una noche en la Ópera (que además da la vuelta al tablero en las pausas), La emboscada y Jaque desde la órbita. El modo automático, sin empezar.
+Hecho en las cuatro partidas: parada corta tras las jugadas clave, tablero entero en ellas, cámara quieta mientras se mueve la pieza y sin espera al acertar. Falta que Jesús lo pruebe en el móvil (si 0,6 s de parada es lo suyo) y el modo automático, sin empezar.
 
 En las partidas que avanzan al deslizar hacia abajo, el control tiene que hacer una pequeña parada antes de pasar a la jugada siguiente. Ahora avanza sin pausa. Jesús lo ve como si le hiciera hacer alguna prueba, y quiere revisarlo.
 

@@ -11,7 +11,8 @@ const cuadra = (p) => p.evaluate(async () => { const { Chess } = await import('.
 const PRUEBAS = {
   async scroll(abre) {
     const p = await abre(); const alto = await p.evaluate(() => ({ h: document.documentElement.scrollWidth > innerWidth, t: document.documentElement.scrollHeight })); ok(!alto.h, 'sin desplazamiento horizontal');
-    await p.evaluate(() => scrollTo(0, 1e7)); await espera(p, () => opera.estado.pausa === 'pausa31'); let e = await est(p); ok(e.pausa === 'pausa31' && e.t === 30, `bajar del tirón se detiene en la primera pausa (${e.pausa}, t=${e.t})`);
+    // Un gesto largo muere en cada jugada clave; insistiendo se llega a la primera pausa
+    let paradas = 0; for (let k = 0; k < 6; k++) { await p.evaluate(() => scrollTo(0, 1e7)); const q = await espera(p, () => opera.estado.pausa === 'pausa31', null, 4000); if (q) break; paradas++; } ok(paradas > 0, `antes de la primera pausa hay ${paradas} paradas`); await espera(p, () => opera.estado.pausa === 'pausa31'); let e = await est(p); ok(e.pausa === 'pausa31' && e.t === 30, `bajar del tirón se detiene en la primera pausa (${e.pausa}, t=${e.t})`);
     await p.evaluate(() => opera.abre());
     // Ida y vuelta por todas las paradas con scroll real; en cada una el tablero debe ser el del FEN
     for (const [q, d] of [['hacia abajo', 1], ['hacia arriba', -1]]) {
@@ -46,8 +47,8 @@ const PRUEBAS = {
     const p = await abre(); await p.keyboard.press('ArrowDown'); await espera(p, () => !opera.estado.viaje); for (let k = 0; k < 3; k++) { await p.keyboard.press('ArrowDown'); await espera(p, (k) => !opera.estado.viaje && opera.estado.t > k + 0.9, k); }
     ok(await cuadra(p) === 'si' && Math.round((await est(p)).t) === 3, 'tres flechas, tres jugadas: ' + await p.textContent('#nota')); await p.keyboard.press('ArrowUp'); ok(await espera(p, () => !opera.estado.viaje && opera.estado.t < 2.1), 'flecha arriba deshace una');
     await p.keyboard.press('End'); ok(await espera(p, () => opera.estado.pausa === 'pausa31'), 'Fin lleva a la pausa'); await espera(p, () => !opera.estado.viaje); ok(await p.evaluate(() => document.activeElement.id) === 'c', 'el foco pasa al tablero');
-    // de d4 a b3, coger, ir a b8 y soltar
-    for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowDown', 'Enter', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter']) await p.keyboard.press(k); ok(await espera(p, () => opera.estado.t > 30.9 && !opera.estado.viaje), 'la pausa se resuelve con el teclado');
+    // de d4 a b3, coger, ir a b8 y soltar (se ve desde las negras: las flechas van según la pantalla)
+    for (const k of ['ArrowRight', 'ArrowRight', 'ArrowUp', 'Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) await p.keyboard.press(k); ok(await espera(p, () => opera.estado.t > 30.9 && !opera.estado.viaje), 'la pausa se resuelve con el teclado');
   },
   async final(abre) {
     const p = await abre({ viewport: { width: 360, height: 640 } }); await p.click('#bLibre'); ok(await espera(p, () => opera.estado.enFinal), 'el tablero libre se abre desde la portada'); await p.waitForTimeout(400); ok(/28 casillas/.test(await p.textContent('#lectura')), await p.textContent('#lectura'));
@@ -57,10 +58,10 @@ const PRUEBAS = {
     await arrastra('d2', 'd4'); ok(await espera(p, () => opera.estado.t === 1 && opera.estado.linea.sans.join() === 'd4'), 'mover d4 abre una variante'); await arrastra('d7', 'd5'); await espera(p, () => opera.estado.t === 2); await arrastra('c2', 'c4'); await espera(p, () => opera.estado.t === 3); await arrastra('d5', 'c4'); ok(await espera(p, () => opera.estado.t === 4 && opera.estado.linea.sans.join() === 'd4,d5,c4,dxc4'), 'variante con captura'); ok(await cuadra(p) === 'si', 'y el tablero cuadra');
     await p.click('#bPartida'); ok(await espera(p, () => opera.estado.linea.sans.length === 33 && opera.estado.t === 0), 'deshacer la variante'); for (const v of ['w', 'b', '', 'wb']) await p.check(`input[value="${v}"]`, { force: true });
     await p.click('#bVolver'); ok(await espera(p, () => !opera.estado.enFinal && !opera.estado.viaje && Math.abs(opera.estado.t - 33) < 0.05), 'volver a la partida'); ok(await cuadra(p) === 'si', 'con el mate en su sitio');
-    await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido se activa solo al pedirlo');
+    ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido viene puesto'); await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'false', 'y se quita con el botón');
   },
   async sonido(abre) {
-    const p = await abre(); ok(await p.evaluate(() => opera.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => opera.abre()); await p.click('#bSonido');
+    const p = await abre(); ok(await p.evaluate(() => opera.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => opera.abre()); await p.keyboard.press('Shift');   // viene puesto: basta la primera tecla
     const oye = (id, u0, u1, calma = 700) => p.evaluate(async ([id, u0, u1, calma]) => { const I = opera, t = I.TRAMOS.find((t) => t.id === id); I.salta(t.y0 + t.largo * u0); let m = 0; const f = performance.now() + 1900 + calma; await new Promise((r) => setTimeout(r, calma)); if (u1) scrollTo(0, (t.y0 + t.largo * u1) * I.estado.U); while (performance.now() < f) { await new Promise((r) => setTimeout(r, 25)); m = Math.max(m, I.S.nivel()); } return +m.toFixed(3); }, [id, u0, u1, calma]);
     const uno = await oye('j2', 0.97), tutti = await oye('j28', 0.97), mueve = await oye('j2', 0.1, 0.97), capta = await oye('j29', 0.1, 0.97), calla = await oye('j31', 0.97, null, 3400), aplauso = await oye('mate4', 0.97); console.log('      picos:', { uno, tutti, mueve, capta, calla, aplauso });
     ok(uno > 0.01, 'la orquesta suena desde la primera jugada'); ok(tutti > uno * 1.4, 'y crece con cada instrumento'); ok(calla < uno * 0.5, 'al entregar la dama se calla'); ok(aplauso > calla * 2, 'y con el mate llegan los aplausos'); ok(mueve > uno, 'las piezas se oyen por encima'); ok(Math.max(tutti, mueve, capta, aplauso) < 1, 'sin saturar');
@@ -73,7 +74,7 @@ const PRUEBAS = {
 (async () => {
   const s = http.createServer((q, r) => { let f = path.join(raiz, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }); await new Promise((f) => s.listen(0, f));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/opera/?calidad=0`); await espera(p, () => window.opera && !document.body.classList.contains('cargando')); return p; };
+  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at|siguiente\.js/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/opera/?calidad=0`); await espera(p, () => window.opera && !document.body.classList.contains('cargando')); return p; };
   for (const [n, f] of Object.entries(PRUEBAS)) if (cual === 'todo' || cual === n) { console.log('— ' + n); await f(abre); }
   await b.close(); s.close(); console.log(mal ? `${mal} fallos` : 'Todo bien');
 })();

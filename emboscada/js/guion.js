@@ -21,6 +21,13 @@ const JUGADAS = [
   [62, F('b5', -14, 23, 9.4), 'Tu torre se mueve por primera vez desde la esquina.', 0.9], [63, F('c3', 27, 20, 8.4), 'Y el caballo sale de casa en la jugada 32.', 0.85], [64, F('c4', -8, 22, 8.8), '', 0.6], [65, F('b5', 8, 19, 8), 'Un peón se escapa.', 0.8], [66, F('c4', -23, 22, 9), '', 0.6], [68, F('d4', 20, 24, 10.5), '', 0.8],
   [69, F('b7', 14, 17, 8), 'Está a una casilla de ser dama.', 0.95], [70, F('e4', -8, 22, 9.6), '', 0.65], [71, F('f7', -12, 15, 7.4), 'Jaque. Esta vez, el tuyo.', 1.2],
 ];
+/** Jugadas que deciden (jaques, entregas y respuestas de las pausas): plano de las 64 casillas, desde media altura. n: [azimut, elevación] */
+const CLAVE = {30: [-6, 46], 32: [6, 46], 33: [-6, 46], 34: [6, 46], 38: [-6, 46], 44: [6, 46], 45: [-6, 46], 46: [6, 46], 71: [-6, 46]};
+/** Azimuts retocados para que la cámara no gire más de 30° entre jugadas. */
+const GIRO = {4: -7, 25: -11, 27: 4, 29: 3, 36: -5, 42: -14, 48: -14, 62: 25, 64: -2, 66: 22};
+/** Tras estas jugadas el scroll se detiene un momento, para que un gesto largo no se las salte. */
+const RETIENE = new Set([30, 33, 34, 38, 45, 46, 71]);
+const encaja = (n, f) => { const c = CLAVE[n]; if (c) return { ...TODO(c[0], c[1]), az: c[0] }; return GIRO[n] === undefined ? f : { ...f, az: GIRO[n] }; };
 const PAUSAS = {
   33: { frase: 'Te toca. Solo una jugada te salva.', foto: TODO(0, 50), pistas: ['Su alfil ataca a tu dama.', 'Ese alfil se puede comer.', 'Tómalo con el peón de h3.'] },
   45: { frase: 'Estás en jaque. Solo una jugada te salva.', foto: TODO(0, 50), pistas: ['Taparlo con un alfil pierde.', 'Tiene que moverse el rey.', 'Hacia delante, a d3.'] },
@@ -30,7 +37,7 @@ export const FIN = 71;
 
 const T = [{ tipo: 'apertura', id: 'apertura', de: 0, n: 0, largo: 1.5, frase: '', foto: F([-3, 4.2, -8], 0, 9.5, 22, { cx: 0, v: { mira: [0, 4.2, -8], el: 10.7, ancho: 14.5, cx: 0, cy: -0.07 } }) }];
 let m = 0;
-for (const [n, foto, frase, largo] of JUGADAS) { const p = PAUSAS[n]; if (p) T.push({ tipo: 'pausa', id: 'pausa' + n, de: n - 1, n: n - 1, largo: 0.8, ...p }); T.push({ tipo: 'jugada', id: 'm' + n, de: m, n, largo: largo * 0.86, frase, foto }); m = n; }
+for (const [n, foto, frase, largo] of JUGADAS) { const p = PAUSAS[n]; if (p) T.push({ tipo: 'pausa', id: 'pausa' + n, de: n - 1, n: n - 1, largo: 0.8, ...p }); const f = encaja(n, foto); T.push({ tipo: 'jugada', id: 'm' + n, de: m, n, largo: largo * 0.86, frase, foto: f, retiene: RETIENE.has(n), quieta: !!(f.todo && T.at(-1).foto.todo) }); m = n; }
 T.push(
   { tipo: 'cierre', id: 'rinde', de: FIN, n: FIN, largo: 1.4, titulo: 'Se rinde', frase: 'Faltaban cinco jugadas para el mate.', foto: F('g7', -10, 15, 8.2) },
   { tipo: 'cierre', id: 'leyenda', de: FIN, n: FIN, largo: 1.2, frase: 'Se dijo que Marshall llevaba nueve años guardando esta trampa para ti.', foto: SALA(-7, 17) },
@@ -43,7 +50,12 @@ export const TRAMOS = T, TOTAL = y;
 /** Tramo i y avance u (0..1) en la posición de scroll y, medida en pantallas. */
 export function enQueTramo(y) { let i = 0; while (i < T.length - 1 && y >= T[i].y1) i++; return { i, u: Math.min(1, Math.max(0, (y - T[i].y0) / T[i].largo)) }; }
 /** Instante de la partida en ese punto. Un tramo con dos jugadas las reparte a medias. */
-export const instante = (i, u) => T[i].de + (T[i].n - T[i].de) * (T[i].tipo === 'jugada' ? u : 0);
+export const instante = (i, u) => T[i].de + (T[i].n - T[i].de) * (T[i].tipo === 'jugada' ? avance(T[i], u) : 0);
+// Cámara y pieza se turnan en los planos de tablero entero. Si el anterior ya lo era (`quieta`), primero la pieza y luego la cámara;
+// si no, la cámara llega antes de que la pieza salga (en 0.24 de su jugada).
+const avance = (t, u) => (!t.foto.todo || t.n - (t.de ?? t.n - 1) > 1 ? u : t.quieta ? Math.min(1, u / 0.72) : u < 0.36 ? u / 0.36 * 0.24 : Math.min(1, 0.24 + (u - 0.36) / 0.5 * 0.76));
+/** Entre qué avances del tramo viaja la cámara; null, el de siempre. */
+export const viajeCamara = (t) => (t.tipo !== 'jugada' || !t.foto.todo ? null : t.quieta ? [0.72, 0.97] : [0, 0.36]);
 /** Puntos de reposo dentro del tramo: tras cada jugada. */
 export const reposos = (t) => (t.tipo !== 'jugada' ? [1 - 0.02 / t.largo] : t.n - t.de === 2 ? [0.5, 0.97] : [0.97]);
 

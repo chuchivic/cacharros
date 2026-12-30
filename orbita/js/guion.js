@@ -58,6 +58,13 @@ const REMATE = [
   [67, F('e8', -22, 7, 6.2, -60, 15), 'Tercer jaque: el espacio entrega la torre.', 1.2], [68, F('e8', 14, 12, 6.4, -63, 15), 'La dama la toma y deja sola a su torre.', 0.9],
   [69, F('f6', -16, 9, 6, -66, 15), 'Cuarto jaque.', 1], [70, F('g8', 10, 13, 6.8, -69, 15), 'Al rey solo le queda una casilla.', 1],
 ];
+/** Jugadas que deciden (jaques, entregas y respuestas de las pausas): plano de las 64 casillas, desde media altura. n: [azimut, elevación] */
+const CLAVE = {61: [-6, 46], 65: [6, 46], 67: [-6, 46], 68: [6, 46], 69: [-6, 46], 70: [6, 46]};
+/** Azimuts retocados para que la cámara no gire más de 30° entre jugadas. */
+const GIRO = {30: 9, 40: 24, 46: 13, 56: 12};
+/** Tras estas jugadas el scroll se detiene un momento, para que un gesto largo no se las salte. */
+const RETIENE = new Set([61, 65, 67, 68, 69, 70]);
+const encaja = (n, f) => { const c = CLAVE[n]; if (c) return { ...TODO(c[0], c[1], f.r, f.b), az: c[0] }; return GIRO[n] === undefined ? f : { ...f, az: GIRO[n] }; };
 const PAUSAS = {
   61: { frase: 'Te toca. Da jaque sin perder nada.', foto: TODO(0, 56, -34, 16), pistas: ['La diagonal que acaba en el rey está vacía.', 'Es cosa del alfil.', 'El alfil quiere llegar a e5.'] },
   67: { frase: 'Entrega algo para ganar una torre.', foto: TODO(0, 56, -58, 16), pistas: ['La dama roja defiende a su torre. Hay que distraerla.', 'La torre puede dar jaque.', 'La torre quiere llegar a e8.'] },
@@ -67,10 +74,10 @@ export const FIN = 70;
 const T = [{ tipo: 'apertura', id: 'apertura', de: 0, n: 0, largo: 2.4, frase: '', foto: SALA(0, -20, 17), paso: 0 }];
 let m = 0;
 JUGADAS.forEach((js, p) => {
-  for (const [foto, frase, largo = 0.72] of js) { m++; T.push({ tipo: 'jugada', id: 'j' + m, de: 2 * m - 2, n: 2 * m, largo, frase, foto, paso: p }); }
+  for (const [foto, frase, largo = 0.72] of js) { m++; T.push({ tipo: 'jugada', id: 'j' + m, de: 2 * m - 2, n: 2 * m, largo, frase, foto: encaja(2 * m, foto), paso: p }); }
   if (SILENCIOS[p]) SILENCIOS[p].forEach(([foto, frase, largo], k) => T.push({ tipo: 'silencio', id: 's' + (p + 1) + 'ab'[k], de: 2 * m, n: 2 * m, largo, frase, foto, paso: p, parte: k }));
 });
-for (const [n, foto, frase, largo] of REMATE) { const p = PAUSAS[n]; if (p) T.push({ tipo: 'pausa', id: 'pausa' + n, de: n - 1, n: n - 1, largo: 0.8, paso: 3, ...p }); T.push({ tipo: 'jugada', id: 'm' + n, de: n - 1, n, largo, frase, foto, paso: 3 }); }
+for (const [n, foto, frase, largo] of REMATE) { const p = PAUSAS[n]; if (p) T.push({ tipo: 'pausa', id: 'pausa' + n, de: n - 1, n: n - 1, largo: 0.8, paso: 3, ...p }); const f = encaja(n, foto); T.push({ tipo: 'jugada', id: 'm' + n, de: n - 1, n, largo, frase, foto: f, paso: 3, retiene: RETIENE.has(n), quieta: !!(f.todo && T.at(-1).foto.todo) }); }
 T.push(
   { tipo: 'cierre', id: 'recuento', de: FIN, n: FIN, largo: 1.1, frase: 'A cada bando le quedan la dama y cinco peones.', foto: TODO(0, 52, -72, 15), paso: 3 },
   { tipo: 'cierre', id: 'tablas', de: FIN, n: FIN, largo: 1.3, titulo: 'Tablas', frase: 'Seis horas y cuatro vueltas a la Tierra después, no gana nadie.', foto: SALA(0, -76, 14, 26), paso: 3 },
@@ -89,7 +96,12 @@ export const TRAMOS = T, TOTAL = y;
 /** Tramo i y avance u (0..1) en la posición de scroll y, medida en pantallas. */
 export function enQueTramo(y) { let i = 0; while (i < T.length - 1 && y >= T[i].y1) i++; return { i, u: Math.min(1, Math.max(0, (y - T[i].y0) / T[i].largo)) }; }
 /** Instante de la partida en ese punto. Un tramo con dos jugadas las reparte a medias. */
-export const instante = (i, u) => T[i].de + (T[i].n - T[i].de) * (T[i].tipo === 'jugada' ? u : 0);
+export const instante = (i, u) => T[i].de + (T[i].n - T[i].de) * (T[i].tipo === 'jugada' ? avance(T[i], u) : 0);
+// Cámara y pieza se turnan en los planos de tablero entero. Si el anterior ya lo era (`quieta`), primero la pieza y luego la cámara;
+// si no, la cámara llega antes de que la pieza salga (en 0.24 de su jugada).
+const avance = (t, u) => (!t.foto.todo || t.n - (t.de ?? t.n - 1) > 1 ? u : t.quieta ? Math.min(1, u / 0.72) : u < 0.36 ? u / 0.36 * 0.24 : Math.min(1, 0.24 + (u - 0.36) / 0.5 * 0.76));
+/** Entre qué avances del tramo viaja la cámara; null, el de siempre. */
+export const viajeCamara = (t) => (t.tipo !== 'jugada' || !t.foto.todo ? null : t.quieta ? [0.72, 0.97] : [0, 0.36]);
 /** Minuto de vuelo. En el silencio arranca y frena, para que el planeta no dé un tirón. */
 export function minuto(i, u) { const t = T[i]; let e = u; if (t.tipo === 'silencio') e = t.parte ? 1 - (1 - u) ** 1.7 : u ** 1.7; if (t.tipo === 'salida') e = u * u * (3 - 2 * u); return t.m0 + (t.m1 - t.m0) * e; }
 /** Puntos de reposo dentro del tramo: tras cada jugada. */
