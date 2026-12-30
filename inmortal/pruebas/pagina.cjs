@@ -11,7 +11,10 @@ const cuadra = (p) => p.evaluate(async () => { const { Chess } = await import('.
 const PRUEBAS = {
   async scroll(abre) {
     const p = await abre(); const alto = await p.evaluate(() => ({ h: document.documentElement.scrollWidth > innerWidth, t: document.documentElement.scrollHeight })); ok(!alto.h, 'sin desplazamiento horizontal');
-    await p.evaluate(() => scrollTo(0, 1e7)); await espera(p, () => inmortal.estado.pausa === 'pausa35'); let e = await est(p); ok(e.pausa === 'pausa35' && e.t === 34, `bajar del tirón se detiene en la primera pausa (${e.pausa}, t=${e.t})`);
+    // Un gesto larguísimo muere en la primera jugada clave; insistiendo se pasa por todas hasta la primera pausa
+    await p.evaluate(() => scrollTo(0, 1e7)); ok(await espera(p, () => inmortal.estado.retenes === 7, null, 20000), 'el retén se suelta solo'); let e = await est(p); ok(Math.abs(e.t - 6) < 0.05, `bajar del tirón se detiene en el primer jaque (t=${e.t})`);
+    await p.evaluate(() => scrollTo(0, 1e7)); await espera(p, () => inmortal.estado.retenes === 6); e = await est(p); ok(Math.abs(e.t - 22) < 0.05, `y luego en la caída del alfil (t=${e.t})`);
+    await p.evaluate(() => scrollTo(0, 1e7)); await espera(p, () => inmortal.estado.pausa === 'pausa35'); e = await est(p); ok(e.pausa === 'pausa35' && e.t === 34, `y luego en la primera pausa (${e.pausa}, t=${e.t})`);
     await p.evaluate(() => inmortal.abre());
     // Ida y vuelta por todas las paradas con scroll real; en cada una el tablero debe ser el del FEN
     for (const [q, d] of [['hacia abajo', 1], ['hacia arriba', -1]]) {
@@ -52,10 +55,10 @@ const PRUEBAS = {
     await arrastra('d2', 'd4'); ok(await espera(p, () => inmortal.estado.t === 1 && inmortal.estado.linea.sans.join() === 'd4'), 'mover d4 abre una variante'); await arrastra('d7', 'd5'); await espera(p, () => inmortal.estado.t === 2); await arrastra('c2', 'c4'); await espera(p, () => inmortal.estado.t === 3); await arrastra('d5', 'c4'); ok(await espera(p, () => inmortal.estado.t === 4 && inmortal.estado.linea.sans.join() === 'd4,d5,c4,dxc4'), 'variante con captura'); ok(await cuadra(p) === 'si', 'y el tablero cuadra');
     await p.click('#bPartida'); ok(await espera(p, () => inmortal.estado.linea.sans.length === 45 && inmortal.estado.t === 0), 'deshacer la variante'); for (const v of ['w', 'b', '', 'wb']) await p.check(`input[value="${v}"]`, { force: true });
     await p.click('#bVolver'); ok(await espera(p, () => !inmortal.estado.enFinal && !inmortal.estado.viaje && Math.abs(inmortal.estado.t - 45) < 0.05), 'volver a la partida'); ok(await cuadra(p) === 'si', 'con el mate en su sitio');
-    await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido se activa solo al pedirlo');
+    ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'true', 'el sonido viene puesto'); await p.click('#bSonido'); await p.waitForTimeout(300); ok(await p.getAttribute('#bSonido', 'aria-pressed') === 'false', 'y se quita con el botón');
   },
   async sonido(abre) {
-    const p = await abre(); ok(await p.evaluate(() => inmortal.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => inmortal.abre()); await p.click('#bSonido');
+    const p = await abre(); ok(await p.evaluate(() => inmortal.S.nivel()) === 0, 'en silencio hasta que se pide'); await p.evaluate(() => inmortal.abre()); await p.keyboard.press('Shift');   // viene puesto: basta la primera tecla
     const oye = (id, u0, u1) => p.evaluate(async ([id, u0, u1]) => { const I = inmortal, t = I.TRAMOS.find((t) => t.id === id); I.salta(t.y0 + t.largo * u0); let m = 0; const f = performance.now() + 2600; await new Promise((r) => setTimeout(r, 700)); if (u1) scrollTo(0, (t.y0 + t.largo * u1) * I.estado.U); while (performance.now() < f) { await new Promise((r) => setTimeout(r, 25)); m = Math.max(m, I.S.nivel()); } return +m.toFixed(3); }, [id, u0, u1]);
     const fondo = await oye('j3', 0.02), tenso = await oye('j42', 0.97), mueve = await oye('j3', 0.1, 0.97), capta = await oye('j36', 0.1, 0.97), quieto = await oye('mate2', 0.9); console.log('      picos:', { fondo, tenso, mueve, capta, quieto });
     ok(tenso > fondo * 1.5, 'el ambiente crece con la tensión'); ok(mueve > fondo * 1.5, 'mover suena a madera'); ok(capta > mueve, 'capturar golpea más fuerte'); ok(quieto < tenso, 'en el mate se calla casi todo'); ok(Math.max(tenso, mueve, capta) < 1, 'sin saturar');
@@ -68,7 +71,7 @@ const PRUEBAS = {
 (async () => {
   const s = http.createServer((q, r) => { let f = path.join(raiz, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }); await new Promise((f) => s.listen(0, f));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/inmortal/?calidad=0`); await espera(p, () => window.inmortal && !document.body.classList.contains('cargando')); return p; };
+  const abre = async (o = {}) => { const c = await b.newContext({ viewport: { width: 220, height: 440 }, ...o }), p = await c.newPage(); p.on('pageerror', (e) => ok(false, 'error en la página: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(false, 'consola: ' + m.text().slice(0, 300)); }); await p.route(/goatcounter|gc\.zgo\.at|siguiente\.js/, (r) => r.abort()); await p.goto(`http://localhost:${s.address().port}/inmortal/?calidad=0`); await espera(p, () => window.inmortal && !document.body.classList.contains('cargando')); return p; };
   for (const [n, f] of Object.entries(PRUEBAS)) if (cual === 'todo' || cual === n) { console.log('— ' + n); await f(abre); }
   await b.close(); s.close(); console.log(mal ? `${mal} fallos` : 'Todo bien');
 })();

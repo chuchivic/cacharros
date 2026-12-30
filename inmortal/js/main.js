@@ -1,5 +1,5 @@
 import * as P from './partida.js';
-import { TRAMOS, TOTAL, enQueTramo, instante } from './guion.js';
+import { TRAMOS, TOTAL, enQueTramo, instante, viajeCamara } from './guion.js';
 import { crearEscena } from './escena.js';
 import { mezclaFoto, encuadre } from './camara.js';
 import { crearSonido } from './sonido.js';
@@ -28,7 +28,12 @@ let U = 800, ancho = 0; const resueltas = new Set();
 const pausas = TRAMOS.filter((t) => t.tipo === 'pausa');
 const pendiente = () => pausas.find((t) => !resueltas.has(t.n + 1));
 /** Hasta dónde se puede bajar: la pausa sin resolver más cercana, o el final. */
-const tope = () => { const p = pendiente(); return p ? p.y1 - 0.02 : TRAMOS[FIN].y0 + 0.5; };
+const topePausa = () => { const p = pendiente(); return p ? p.y1 - 0.02 : TRAMOS[FIN].y0 + 0.5; };
+// Retén: tras una jugada clave la página acaba ahí unas décimas, así la inercia del dedo muere en ella. Solo la primera vez.
+const ESPERA = 0.6, retenes = TRAMOS.filter((t) => t.retiene).map((t) => t.y1 - 0.03 * t.largo); let retenido = 0;
+const tope = () => Math.min(topePausa(), retenes[0] ?? Infinity);
+/** Quita los retenes anteriores a `y`: quien va directo a un sitio no para por el camino. */
+const libera = (y) => { let si = false; while (retenes.length && retenes[0] < y - 0.005) { retenes.shift(); si = true; } if (si) { retenido = 0; altura(); } };
 const altura = () => { $('#recorrido').style.height = Math.round(tope() * U + innerHeight) + 'px'; };
 const enY = () => scrollY / U;
 function mide() {
@@ -39,14 +44,14 @@ let listo = false, sucio = true;
 
 // ---------- viaje animado (teclado, botones, muescas) ----------
 let viaje = null;
-function irA(y, dur) {
-  y = lim(y, 0, tope()); const de = enY(); if (quieto.matches || dur === 0) { viaje = null; scrollTo(0, y * U); return; }
-  viaje = { de, a: y, t: 0, dur: dur ?? lim(0.55 + Math.abs(y - de) * 0.55, 0.7, 3.4) };
+function irA(y, dur, sale) {
+  y = lim(y, 0, topePausa()); libera(y); const de = enY(); if (quieto.matches || dur === 0) { viaje = null; scrollTo(0, y * U); return; }
+  viaje = { de, a: y, t: 0, dur: dur ?? lim(0.55 + Math.abs(y - de) * 0.55, 0.7, 3.4), sale };
 }
 const suelta = () => { viaje = null; };
 addEventListener('wheel', suelta, { passive: true }); addEventListener('touchstart', suelta, { passive: true });
 const paradas = TRAMOS.map((t, k) => (k === FIN ? t.y0 + 0.5 : t.tipo === 'pausa' ? t.y1 - 0.02 : t.y1 - 0.03 * t.largo)); paradas.unshift(0);
-const paso = (d) => { const y = viaje ? viaje.a : enY(), L = d > 0 ? paradas.find((p) => p > y + 0.012) : paradas.findLast((p) => p < y - 0.012); if (L === undefined) return; if (d > 0 && L > tope() + 0.001) { if (enY() < tope() - 0.02) irA(tope()); else if (pausaViva) lienzo.focus({ preventScroll: true }); return; } irA(L); };
+const paso = (d) => { const y = viaje ? viaje.a : enY(), L = d > 0 ? paradas.find((p) => p > y + 0.012) : paradas.findLast((p) => p < y - 0.012); if (L === undefined) return; if (d > 0 && L > topePausa() + 0.001) { if (enY() < topePausa() - 0.02) irA(topePausa()); else if (pausaViva) lienzo.focus({ preventScroll: true }); return; } irA(L); };
 
 // ---------- estado ----------
 let y = 0, ancla = null, ultimoY = 0, quietoDesde = 0, dir = 1, tVista = 0, tAntes = 0, indice = -1, clave = '', reloj = 0, ritmo = 1, apagada = 0, susto = 0, tension = 0, luz = 0;
@@ -111,7 +116,8 @@ const dice = (s) => { clave = 'dice' + s; clearTimeout(esperaTexto); texto.class
 function daPista() { pista = Math.min(pista + 1, pausaViva.pistas.length - 1); dice(pausaViva.pistas[pista]); $('#bPista').textContent = pista < pausaViva.pistas.length - 1 ? 'Otra pista' : 'Pista'; $('#bPista').hidden = pista >= pausaViva.pistas.length - 1; if (pista >= 1) { const j = PARTIDA.jugadas[pausaViva.n]; E.marca.pon(6, j.de, 1); if (pista > 1) E.marca.pon(6, j.a, 1); } }
 function resuelve() {
   const n = pausaViva.n + 1; resueltas.add(n); cierraPausa(); altura(); const t = Y('j' + n);
-  setTimeout(() => { if (enY() > t.y0 - 0.9) irA(t.y1 - 0.03 * t.largo, 2.4); }, mano?.fija ? 750 : 60);
+  // Si la has movido tú, la pieza ya está en su sitio: la partida sigue sin esperar. Si se salta, hay que verla viajar
+  if (enY() > t.y0 - 0.9) irA(t.y1 - 0.03 * t.largo, mano?.fija ? 1.7 : 2.4, !!mano?.fija);
 }
 function cierraPausa() { pausaViva = null; elige(null); E.marca.borra(5); E.marca.borra(6); $('#pausa').hidden = true; cuerpo.classList.remove('pausada'); lienzo.removeAttribute('tabindex'); if (mano && !mano.fija) devuelve(); }
 function abrePausa(t) { pausaViva = t; fallos = 0; pista = -1; $('#bPista').textContent = 'Pista'; $('#bPista').hidden = false; $('#pausa').hidden = false; cuerpo.classList.add('pausada'); preparaTeclado(P.num('d4')); if (conTeclado) lienzo.focus({ preventScroll: true }); }
@@ -165,7 +171,7 @@ addEventListener('keydown', (e) => {
   const b = e.target.closest?.('button,a'), av = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey && !b), re = ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey && !b);
   if (!av && !re && e.key !== 'Home' && e.key !== 'End') return; conTeclado = true; e.preventDefault();
   if (enFinal && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { vePor(tMeta + (av ? 1 : -1)); return; }
-  if (e.key === 'Home') irA(0); else if (e.key === 'End') irA(tope()); else paso(av ? 1 : -1);
+  if (e.key === 'Home') irA(0); else if (e.key === 'End') irA(topePausa()); else paso(av ? 1 : -1);
 });
 
 // ---------- tablero libre ----------
@@ -188,7 +194,7 @@ rJ.oninput = () => vePor(+rJ.value); $('#bAntes').onclick = () => vePor(tMeta - 
 $('#calor').onchange = (e) => { calor = e.target.value; pintaCalor(); };
 $('#bPartida').onclick = () => { const k = coincide(); L = PARTIDA; tLibre = Math.min(tLibre, k); vePor(k); };
 $('#bVolver').onclick = () => irA(paradas[tramoDe('j45') + 1], 1.6);
-$('#bLibre').onclick = () => { pausas.forEach((t) => resueltas.add(t.n + 1)); altura(); tMeta = tLibre = 45; irA(tope(), 0); y = tope(); };
+$('#bLibre').onclick = () => { pausas.forEach((t) => resueltas.add(t.n + 1)); altura(); tMeta = tLibre = 45; irA(topePausa(), 0); y = topePausa(); };
 function entra() { enFinal = true; $('#final').hidden = false; texto.hidden = true; cuerpo.classList.add('libre'); preparaTeclado(P.num('e4')); orbita = { az: 0, el: 0, zoom: 1 }; tLibre = tVista; tMeta = 45; ajustaFinal(); midePanel(); }
 /** Hueco que dejan la cabecera y los mandos: ahí tiene que caber el tablero. */
 let hueco = null; const midePanel = () => { hueco = [8, 60, E.W - 8, E.H - $('#final').offsetHeight - 4]; if (hueco[3] - hueco[1] < 120) hueco[3] = hueco[1] + 120; };
@@ -204,7 +210,7 @@ const A0 = () => (vertical() ? { mira: [-0.5, 0.86, 3.5], az: 24, el: 9, ancho: 
 const vuelo = {};
 function planoEn(i, u) {
   const t = TRAMOS[i]; let f;
-  if (t.tipo === 'apertura') f = mezclaFoto(A0(), { ...(vertical() ? { cx: 0, cy: -0.065 } : { cx: 0.07, cy: -0.02 }), ...t.foto }, suave(0.16, 0.92, u)); else { const k = quieto.matches ? 1 : suave(0, t.tipo === 'pausa' ? 0.62 : t.tipo === 'jugada' ? 0.5 : 0.62, u); f = k >= 1 ? mezclaFoto(t.foto, t.foto, 0) : mezclaFoto(TRAMOS[i - 1].foto, t.foto, k); }
+  if (t.tipo === 'apertura') f = mezclaFoto(A0(), { ...(vertical() ? { cx: 0, cy: -0.065 } : { cx: 0.07, cy: -0.02 }), ...t.foto }, suave(0.16, 0.92, u)); else { const k = quieto.matches ? 1 : suave(...viajeCamara(t), u); f = k >= 1 ? mezclaFoto(t.foto, t.foto, 0) : mezclaFoto(TRAMOS[i - 1].foto, t.foto, k); }
   if (f.sigue && t.tipo === 'jugada') { P.pose(PARTIDA, tVista, PARTIDA.jugadas[t.n - 1].id, vuelo); f.mira = [mez(f.mira[0], vuelo.x, f.sigue), f.mira[1] + vuelo.y * f.sigue * 0.4, mez(f.mira[2], vuelo.z, f.sigue)]; }
   if (!quieto.matches && !(f.todo > 0.99)) { const s = y * 1.7; const v = 1 - f.todo; f.az += Math.sin(s) * 1.8 * v; f.el += Math.sin(s * 0.7 + 1) * 0.8 * v; }
   return f;
@@ -228,7 +234,7 @@ function vigila(dt) {
 let previo = 0, firmaMarca = '', sombraPar = 0;
 function cuadro(ms) {
   requestAnimationFrame(cuadro); const real = Math.min(0.1, (ms - previo) / 1000 || 0.016), calma = quieto.matches; vigila((ms - previo) / 1000); previo = ms;
-  if (viaje) { viaje.t += real / viaje.dur; const k = lim(viaje.t), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; scrollTo(0, mez(viaje.de, viaje.a, e) * U); if (k >= 1) viaje = null; }
+  if (viaje) { viaje.t += real / viaje.dur; const k = lim(viaje.t), e = viaje.sale ? 1 - (1 - k) ** 3 : k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; scrollTo(0, mez(viaje.de, viaje.a, e) * U); if (k >= 1) viaje = null; }
 
   // 1. Del scroll a la posición suavizada. Si el visitante se para a media jugada, la pieza termina de posarse
   let ry = lim(enY(), 0, tope() + 0.01); const mov = ry - ultimoY; if (Math.abs(mov) > 1e-5) { dir = Math.sign(mov); ultimoY = ry; quietoDesde = 0; } else quietoDesde += real;
@@ -240,6 +246,8 @@ function cuadro(ms) {
   }
   const yAntes = y; y = calma || !listo ? ry : mez(ry, y, Math.exp(-real * 9)); if (Math.abs(y - ry) < 2e-4) y = ry;
   q = enQueTramo(y); t = TRAMOS[q.i]; if (calma && Math.abs(y - yAntes) > 0.02 && listo) funde();
+
+  if (retenes.length && y > retenes[0] - 0.02) { if ((retenido += real) > ESPERA) { retenes.shift(); retenido = 0; altura(); } } else retenido = 0;
 
   // 2. Final y pausas
   const quiereFinal = t.tipo === 'final' && q.u > 0.22; if (quiereFinal !== enFinal) quiereFinal ? entra() : sal();
@@ -283,4 +291,4 @@ const inicio = performance.now() / 1000 + 0.2;
 history.scrollRestoration = 'manual'; addEventListener('resize', mide); quieto.addEventListener('change', () => { sucio = true; });
 E.mide(); mide(); $('#final').hidden = false; midePanel(); $('#final').hidden = true; scrollTo(0, 0); requestAnimationFrame(cuadro);
 // Para las pruebas y para curiosos
-window.inmortal = { S, TRAMOS, TOTAL, paradas, irA, resueltas, PARTIDA, salta(v) { suelta(); scrollTo(0, v * U); ultimoY = v; y = v; }, abre() { pausas.forEach((t) => resueltas.add(t.n + 1)); altura(); }, get estado() { return { y, meta: enY(), U, t: tVista, tramo: TRAMOS[enQueTramo(y).i].id, pausa: pausaViva?.id || null, enFinal, congela, apagada, mano, linea: L, viaje: !!viaje, escala: E.escala, carga: E.carga }; }, tablero() { const o = {}, b = {}; for (const p of L.piezas) { const m = E.fichas[p.id], s = L.sitio[Math.round(tVista)][p.id]; if (s >= 0) b[nom(Math.floor(m.position.z + 4) * 8 + Math.floor(m.position.x + 4))] = p.color + L.tipos[Math.round(tVista)][p.id]; } return b; }, pantalla(c, h = 0.05) { const v = new Vector3(P.xz(P.num(c))[0], h, P.xz(P.num(c))[1]).project(E.cam); return [(v.x + 1) / 2 * lienzo.clientWidth, (1 - v.y) / 2 * lienzo.clientHeight]; } };
+window.inmortal = { S, TRAMOS, TOTAL, paradas, irA, resueltas, PARTIDA, salta(v) { suelta(); libera(v); scrollTo(0, v * U); ultimoY = v; y = v; }, abre() { pausas.forEach((t) => resueltas.add(t.n + 1)); libera(Infinity); altura(); }, get estado() { return { y, retenes: retenes.length, meta: enY(), U, t: tVista, tramo: TRAMOS[enQueTramo(y).i].id, pausa: pausaViva?.id || null, enFinal, congela, apagada, mano, linea: L, viaje: !!viaje, escala: E.escala, carga: E.carga }; }, tablero() { const o = {}, b = {}; for (const p of L.piezas) { const m = E.fichas[p.id], s = L.sitio[Math.round(tVista)][p.id]; if (s >= 0) b[nom(Math.floor(m.position.z + 4) * 8 + Math.floor(m.position.x + 4))] = p.color + L.tipos[Math.round(tVista)][p.id]; } return b; }, pantalla(c, h = 0.05) { const v = new Vector3(P.xz(P.num(c))[0], h, P.xz(P.num(c))[1]).project(E.cam); return [(v.x + 1) / 2 * lienzo.clientWidth, (1 - v.y) / 2 * lienzo.clientHeight]; } };
