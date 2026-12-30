@@ -1,6 +1,6 @@
 # El botijo
 
-¿Por qué sale fresca el agua del botijo en pleno agosto, sin nevera? Un patio pintado al sol, un botijo de barro y dos termómetros, el del aire y el del agua, que se van separando con las horas. El barro suda, y cada gota que se seca se lleva calor.
+¿Por qué sale fresca el agua del botijo en pleno agosto, sin nevera? Un patio pintado al sol y un botijo de barro grande, cortado por la mitad: por fuera suda y por dentro se ve el agua con su calor, en motas rojas. Cada gota que se seca se lleva una. Arriba, los dos termómetros, el del aire y el del agua, se van separando con las horas.
 
 **Pruébalo:** https://cacharros.eu/botijo/
 
@@ -13,19 +13,19 @@ Está en la portada, en «Para entender».
 3. **Lo que se descubre tocando**, sin que se diga antes:
    - **El sitio.** El botijo se arrastra por el patio: bajo la parra hay sombra; al otro lado, sol.
    - **La corriente.** Un toque en la puerta del zaguán la abre y entra aire. Corre más cerca de la puerta.
-   - **El barro.** Junto al de barro esperan otros dos, vacíos: uno vidriado y otro pintado. Se llenan y se mueven igual, pero no sudan.
+   - **El barro.** En una hornacina de la pared esperan otros dos, vacíos: uno vidriado y otro pintado. Un toque en uno lo trae delante, al sitio del que estaba, y el otro sube a su hueco. Se llenan y se mueven igual, pero no sudan. En la hornacina se ve la temperatura de cada uno, y sigue su cuenta: allí hay sombra y no llega la corriente.
    - **Medio lleno.** El que está a medias, porque se llenó así o porque se ha bebido, se calienta antes.
    - **La ciudad.** El botón «A Bilbao» lleva el mismo patio a Bilbao, a la misma hora y con el agua como estaba.
-4. **Beber.** «Beber» levanta el último botijo que se ha tocado e inclina el pitorro, y sale el chorro. La primera vez que el agua sale fresca de verdad (4 grados por debajo del aire, o cerca de su límite si el aire es húmedo), sale la explicación, una vez y con los números de ese momento. Es el final para `siguiente.js`.
+4. **Beber.** «Beber» levanta el botijo de delante e inclina el pitorro, y sale el chorro. La primera vez que el agua sale fresca de verdad (4 grados por debajo del aire, o cerca de su límite si el aire es húmedo), sale la explicación, una vez y con los números de ese momento. Es el final para `siguiente.js`.
 
-Las frases cuentan lo que se ve («El aire se calienta y el agua no le sigue», «El vidriado no suda»), nunca el porqué. Las pistas («¿Y si abres la puerta del zaguán?», «¿Y en Bilbao?») salen de una en una, después de la explicación o de cinco horas de reloj, y solo si no se está tocando nada. El botijo de barro hace un amago (`amago.js`) hasta que se mueve por primera vez.
+Las frases cuentan lo que se ve («El aire se calienta y el agua no le sigue», «El vidriado no suda»), nunca el porqué. Las pistas («¿Y si abres la puerta del zaguán?», «¿Y en Bilbao?») salen de una en una, después de la explicación o de cinco horas de reloj, y solo si no se está tocando nada. El botijo de delante hace un amago (`amago.js`) hasta que se mueve por primera vez. Vacío, lo rodea un aro de puntos que late.
 
-Con teclado: Intro llena (mientras se mantiene), la flecha derecha o el espacio pasan un cuarto de hora, A y D mueven el botijo, 1, 2 y 3 lo eligen, P abre la puerta, B bebe y C cambia de ciudad.
+Con teclado: Intro llena (mientras se mantiene), la flecha derecha o el espacio pasan un cuarto de hora, A y D mueven el botijo, 1, 2 y 3 traen delante el de barro, el vidriado o el pintado, P abre la puerta, B bebe y C cambia de ciudad.
 
 ## Cómo funciona
 
 - `js/fisica.js`: el tiempo que hace (aire, humedad, sol y viento según la ciudad, la hora y el sitio) y cada botijo. No sabe nada de la pantalla.
-- `js/patio.js`: el patio pintado, los botijos, las gotas, el calor que entra y sale, los termómetros, la gráfica, el cántaro y el chorro. Todo hecho con código, en un lienzo 2D; lo que no cambia se pinta una vez por ciudad y tamaño.
+- `js/patio.js`: el patio pintado; el botijo de delante, cortado, con el agua y las motas de calor; los de la hornacina; el panel con los termómetros y la gráfica; el cántaro y el chorro. Todo hecho con código, en un lienzo 2D; lo que no cambia se pinta una vez por ciudad y tamaño. De pie, el panel va arriba a todo lo ancho y la hornacina encima del asa del botijo; tumbado, el panel a la derecha y la hornacina debajo o a su lado, y el botijo solo anda hasta ella.
 - `js/sonido.js`: todo calculado: cigarras de día (pocas en Bilbao) y grillos de noche, la corriente, el gorgoteo al llenarlo (más agudo cuanto más lleno), el chorro y los tragos.
 - `js/main.js`: el dedo, el reloj, las frases y el final.
 
@@ -73,14 +73,17 @@ Se llena a las 10 con agua del grifo y se mira a las 17:00, lo más caluroso (`n
 
 ### Lo que no se ve a primera vista
 
-- **Cada gota que se seca** suelta una voluta roja que sube, y el calor que entra llega en motas naranjas (amarillas si vienen del sol). Unas y otras son la cuenta, y cada una vale lo mismo: se ve cuál gana. Cuando el reloj corre más, cada una vale más, para que no se llene la pantalla.
-- El barro mojado es más oscuro: se ve desde fuera hasta dónde llega el agua dentro.
-- La gráfica de la pared son las horas que lleva, hasta doce, sin retocar: el aire en rojo y cada botijo en su color. El hueco sombreado es lo que ha conseguido el de barro. Tras la explicación aparece el bulbo húmedo, a rayas.
-- Al cambiar de ciudad la línea del aire salta y el agua no: el agua tarda.
-- Con «reducir movimiento» no hay volutas ni motas, solo las gotas.
+- **Las motas rojas** del agua son su calor: dos por cada grado por encima de 12, con el botijo lleno (a medias, la mitad). Así, cada mota vale lo que enfría medio grado un botijo lleno, unos 6.700 julios.
+- **Cada vez que se ha secado agua por valor de una mota**, una mota cruza el barro hasta una gota del borde, la gota crece, se seca y la mota se va con el vapor. Por el otro lado, el calor que llega del aire, las paredes y el sol entra en motas iguales (amarillas las del sol). Las dos son la cuenta de `fisica.js`, y se ve cuál gana; si se cruzan más de las que se pueden dibujar, el número de motas se cuadra solo con la temperatura. El vidriado no suelta ninguna.
+- Simplificado: el calor de fuera llega a la cara mojada y casi todo se va con el vapor sin llegar al agua. Se dibuja como si entrara y saliera; lo que cuenta, la diferencia, es lo mismo.
+- La pared del corte se pinta más gorda de lo que es (14 % del radio, no 8 mm), con sus poros, para que se vea por dónde pasa el agua. El vidriado y el pintado llevan una raya por fuera: la capa que los tapa.
+- El agua cambia de color con su temperatura: azul a 18 grados, verdosa hacia 27 y ámbar a 38. El barro mojado es más oscuro, hasta donde llega el agua, y en la mitad sin cortar salen las gotas del sudor.
+- El panel enseña los dos termómetros a la misma escala que la gráfica, y la diferencia en grande. La gráfica son las horas que lleva el de delante, hasta doce, sin retocar; el hueco sombreado entre el aire y el agua es lo que ha conseguido. Tras la explicación aparece el bulbo húmedo, a rayas, con la palabra «límite».
+- Al cambiar de ciudad la línea del aire salta y el agua no: el agua tarda. Si ya ha salido la explicación, se rehace con el bulbo húmedo de la ciudad nueva.
+- Con «reducir movimiento» las motas no viajan ni tiemblan: solo cambia cuántas hay.
 
 ## Pruebas
 
 - `node botijo/pruebas/fisica.mjs`: el experimento de laboratorio y días enteros sin pantalla, en cada sitio y con cada botijo. Comprueba lo que se descubre tocando. Si se toca la física, la tabla de arriba y los números de la explicación salen de aquí.
-- `node botijo/pruebas/fotos.cjs [carpeta] [escenas]`: con la raíz del repo servida en el puerto 8000, capturas en cuatro tamaños y gestos de verdad (llenar con el dedo, pasar las horas, mover el botijo, abrir la puerta y beber). Si no está `playwright`, vale `playwright-core` con el navegador en la variable `CHROMIUM`.
+- `node botijo/pruebas/fotos.cjs [carpeta] [escenas]`: con la raíz del repo servida en el puerto 8000, capturas en cuatro tamaños y gestos de verdad (llenar con el dedo, pasar las horas, mover el botijo, abrir la puerta, beber y traer otro de la hornacina). Comprueba también que el botijo, el panel y la hornacina no se pisan y que las motas siguen a la temperatura. Si no está `playwright`, vale `playwright-core` con el navegador en la variable `CHROMIUM`.
 - En la dirección, `?fps` enseña los cuadros por segundo y `?para` no arranca el reloj. Se adelanta con `botijo.haz(segundos)` (cuadros) o `botijo.pasa(segundos)` (reloj de golpe).

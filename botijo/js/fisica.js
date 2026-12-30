@@ -120,6 +120,6 @@ export class Patio {
   get bulbo() { return bulbo(this.aire, this.vapor); }
   get alto() { return sol(this.c, this.h); }
   sitio(x) { return sitio(this.c, this.h, x, this.puerta); }
-  // Avanza s segundos de reloj, en pasos de 10 segundos como mucho
-  pasa(s) { while (s > 1e-6) { const d = min(10, s); s -= d; const a = this.aire, e = this.vapor; for (const b of this.botijos) b.paso(d, a, e, this.sitio(b.x)); this.h += d / 3600; if (this.h >= 24) { this.h -= 24; this.dia++; } } }
+  // Avanza s segundos de reloj, en pasos de 10 segundos como mucho. Un botijo en la hornacina está a la sombra y no le llega la corriente.
+  pasa(s) { while (s > 1e-6) { const d = min(10, s); s -= d; const a = this.aire, e = this.vapor; for (const b of this.botijos) b.paso(d, a, e, b.hornacina ? sitio(this.c, this.h, .2, false) : this.sitio(b.x)); this.h += d / 3600; if (this.h >= 24) { this.h -= 24; this.dia++; } } }
 }
