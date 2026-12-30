@@ -2,7 +2,7 @@
 
 La pantalla es un agujero en la pared. La cámara frontal sigue tu cabeza y la perspectiva se calcula desde tus ojos, así que puedes asomarte y ver lo que hay detrás de los bordes.
 
-https://chuchivic.github.io/cacharros/hueco/
+https://cacharros.eu/hueco/
 
 Hay cuatro mundos (Caja, Teatrillo, Acuario y Pozo) y se cambia deslizando el dedo. En cada uno hay un ratón que solo se ve asomándose mucho. Sin cámara funciona con el dedo o el ratón.
 

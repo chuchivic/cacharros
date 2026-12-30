@@ -2,9 +2,9 @@
 
 Una mesa de postres. Cae un flan del molde, tiembla, y se le puede dar con el dedo, coger, lanzar y apilar.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/flan/
+**Pruébalo:** https://cacharros.eu/flan/
 
-**El camarero:** https://chuchivic.github.io/cacharros/flan/camarero/ (también desde «Ajustes»)
+**El camarero:** https://cacharros.eu/flan/camarero/ (también desde «Ajustes»)
 
 Es una prueba: no sale en la portada ni en la lista. Para darlo por bueno le faltan la foto, compartir y contar visitas.
 

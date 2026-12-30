@@ -19,7 +19,7 @@ Segunda versión: misma geografía, con modelos y luz más realistas. Se puede a
 | Color de tejados y suelo, y la mayoría de los árboles (sacados de la ortofoto) | Coches, bancos, setos y farolas: están donde es lógico, no donde están de verdad |
 | Sombras de los edificios a esas horas de un día de abril; la del reloj de sol cae en su hora solar | El detalle del reloj, del estadio y de la cúpula de la piscina |
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/parquesol/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/parquesol/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Manejo
 

@@ -2,7 +2,7 @@
 
 Remover óleo con una espátula sobre una losa de mármol, en realidad virtual, y colgar lo que salga en la pared. No hay objetivos ni prisa: es de las tranquilas.
 
-**Pruébala:** https://chuchivic.github.io/cacharros/remolino/
+**Pruébala:** https://cacharros.eu/remolino/
 
 - **Remover**: la espátula va en el mando; sin mandos, el índice. Cuanto más bajas la mano, más aprieta.
 - **Cargar y extender**: el óleo se acumula en la hoja y se queda al levantarla. De canto rasca y carga; plana, lo extiende. El dedo carga mucho menos.

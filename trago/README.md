@@ -2,7 +2,7 @@
 
 El móvil es un vaso lleno. Si lo inclinas, el líquido va hacia el borde; si lo agitas, salpica y hace espuma; si lo vuelcas, se derrama.
 
-https://chuchivic.github.io/cacharros/trago/
+https://cacharros.eu/trago/
 
 Hay seis líquidos y se cambia deslizando el dedo: agua con hielo, cerveza, miel, mercurio, lava, y aceite con agua. Se rellena manteniendo un dedo pulsado y se remueve metiéndolo. Para beber, se inclina hacia uno. El reto es caminar diez pasos sin derramar una gota. En un ordenador el vaso se arrastra con el ratón.
 

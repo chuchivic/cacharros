@@ -2,7 +2,7 @@
 
 Por qué es tan difícil acertar con la temperatura. Se gira el grifo, no pasa nada, se gira más y quema; se corrige de más y hiela. Hasta que se cae la pared y se ve por dónde viene el agua.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/ducha/
+**Pruébalo:** https://cacharros.eu/ducha/
 
 ## Cómo va
 

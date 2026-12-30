@@ -2,7 +2,7 @@
 
 Un Viceroy de cuarzo en 3D, recreado a partir de dos fotos. Se ve por delante, por detrás y por dentro, y anda de verdad: un motor simulado da media vuelta por segundo y todo lo demás son engranajes.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/reloj-edu/
+**Pruébalo:** https://cacharros.eu/reloj-edu/
 
 - **Un segundo**: del temblor del cuarzo al salto de la aguja, miles de veces más despacio y con una barra para ir adelante y atrás.
 - **Desmontar**: las piezas salen por capas, cada una con su nombre.

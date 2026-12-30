@@ -2,7 +2,7 @@
 
 Siete tejidos que puedes coger, arrugar, rasgar y recortar con los dedos: algodón, lino, seda, terciopelo, vaquero, punto y gasa.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/tela/
+**Pruébalo:** https://cacharros.eu/tela/
 
 ## Cómo se toca
 

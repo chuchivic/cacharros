@@ -8,7 +8,7 @@ Seis sitios a oscuras que se ven por donde los alumbra el fuego: una hoguera en 
 - Abajo, a la vista, los seis sitios. En Ajustes: el aire, quitar el caldero y dibujar paredes.
 - Teclado: ← y → soplan, 1 a 6 cambian de sitio, R empieza otra vez y Espacio pausa.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/humo-y-fuego/
+**Pruébalo:** https://cacharros.eu/humo-y-fuego/
 
 ## Archivos
 

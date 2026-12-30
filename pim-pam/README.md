@@ -2,7 +2,7 @@
 
 Un punto de ping-pong de tres segundos contado en 34, pintado al óleo en 3D. Al acabar, la cámara es tuya.
 
-**Verlo:** https://chuchivic.github.io/cacharros/pim-pam/
+**Verlo:** https://cacharros.eu/pim-pam/
 
 `jugadores.html` enseña el movimiento sin pintar.
 

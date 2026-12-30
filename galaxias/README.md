@@ -2,7 +2,7 @@
 
 Simulador 3D de colisiones de galaxias: decenas de miles de estrellas forman colas de marea, anillos y puentes cuando dos galaxias se cruzan, y se ven como en una astrofotografía.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/galaxias/
+**Pruébalo:** https://cacharros.eu/galaxias/
 
 - Escenas: Las Antenas, Los Ratones, Rueda de carro, Vía Láctea y Andrómeda, Satélite devorado y Grupo compacto. Abajo, el pie de la foto: cuál es y cuántos años lleva.
 - Arrastra en el vacío para lanzar una galaxia nueva: una línea muestra por dónde irá. Si coges una galaxia, giras la vista; con dos dedos o la rueda, te acercas.

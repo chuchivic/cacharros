@@ -2,7 +2,7 @@
 
 La partida Anderssen–Kieseritzky (Londres, 1851) contada en 3D y movida con el scroll. Las blancas entregan un alfil, las dos torres y la dama, y dan mate con las tres piezas menores que les quedan.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/inmortal/
+**Pruébalo:** https://cacharros.eu/inmortal/
 
 - **Cada tramo de scroll es una jugada**, y se deshace al subir. Si paras a medias, la pieza termina de posarse.
 - **Dos velas miden las fuerzas.** Su altura es el material que le queda a cada bando: la blanca acaba en 15, la negra en 36. Con el mate se apaga la negra.

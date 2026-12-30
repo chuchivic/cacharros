@@ -2,7 +2,7 @@
 
 Por qué cae siempre por la mantequilla. Se empuja una tostada, cae, y luego se sube la mesa hasta que deja de pasar.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/tostada/
+**Pruébalo:** https://cacharros.eu/tostada/
 
 ## Cómo se juega
 

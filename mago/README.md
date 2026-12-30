@@ -2,7 +2,7 @@
 
 Una mesa puesta y un mantel, en un teatro pequeño. Tiras de golpe y la vajilla se queda; si dudas, se va todo al suelo.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/mago/
+**Pruébalo:** https://cacharros.eu/mago/
 
 ## Cómo se juega
 

@@ -4,7 +4,7 @@ Ves una posición de ajedrez durante cinco segundos, desaparece y la reconstruye
 
 > Aviso: lo que sigue destripa la demo.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/cinco-segundos/
+**Pruébalo:** https://cacharros.eu/cinco-segundos/
 
 - **Dos o cuatro rondas**, alternadas: una posición de partida y las mismas piezas tiradas al azar. No se avisa del cambio hasta el final.
 - **Reconstruir**: tocar pieza y tocar casilla, o arrastrar. Tocar una pieza puesta la quita. Sin límite de tiempo.

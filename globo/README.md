@@ -1,6 +1,6 @@
 # Globo de agua
 
-<https://chuchivic.github.io/cacharros/globo/>. Llenas un globo, lo balanceas y lo pinchas a cámara lenta para apagar las velas de la mesa. El agua sigue hacia donde iba, así que importa cuándo lo pinchas.
+<https://cacharros.eu/globo/>. Llenas un globo, lo balanceas y lo pinchas a cámara lenta para apagar las velas de la mesa. El agua sigue hacia donde iba, así que importa cuándo lo pinchas.
 
 ## Cómo se juega
 

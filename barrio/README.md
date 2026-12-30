@@ -2,7 +2,7 @@
 
 San Lorenzo de El Escorial en miniatura, viva y generada por código. Unos 300 vecinos con nombre, casa, oficio, amistades y horario. Si alguien camina es porque va a algún sitio.
 
-**Ábrela:** https://chuchivic.github.io/cacharros/barrio/
+**Ábrela:** https://cacharros.eu/barrio/
 
 ## Qué puedes hacer
 

@@ -68,4 +68,4 @@ línea temporal usan datos verificables y atmosféricos, no sinopsis.
 ## Publicación
 
 Se publica con el resto del repo cacharros cada vez que se hace `push` a `main`:
-https://chuchivic.github.io/cacharros/bola-negra-night/
+https://cacharros.eu/bola-negra-night/

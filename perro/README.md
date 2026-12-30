@@ -2,7 +2,7 @@
 
 Un perro grande y peludo, lleno de barro. Lo mojas, lo frotas y, cuando menos conviene, se sacude y te pone perdida la pantalla.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/perro/ (es una prueba: no está en la portada ni en la lista, y lleva `noindex`)
+**Pruébalo:** https://cacharros.eu/perro/ (es una prueba: no está en la portada ni en la lista, y lleva `noindex`)
 
 ## Cómo se juega
 
@@ -58,5 +58,5 @@ La unidad es medio metro. Hay 560 mechones guía en móvil y 680 en ordenador, c
 
 - `node perro/pruebas/fisica.mjs`: que el pelo no atraviesa el cuerpo, que mojado cuelga más, que el agua cuadra, que vuelve al reposo sin temblar y los milisegundos. Con `partida`, además, dos minutos jugados. Medio minuto.
 - `node perro/pruebas/fotos.cjs [carpeta] [escenas]`: con la raíz del repo servida en el puerto 8000, capturas en cuatro tamaños y gestos de verdad. Las escenas se pueden lanzar a la vez en varias órdenes.
-- [`pruebas/bloque.html`](https://chuchivic.github.io/cacharros/perro/pruebas/bloque.html): el bloque peludo con el que se probó el motor, con sus cuadros por segundo.
+- [`pruebas/bloque.html`](https://cacharros.eu/perro/pruebas/bloque.html): el bloque peludo con el que se probó el motor, con sus cuadros por segundo.
 - En la dirección, `?fps` enseña los cuadros por segundo, `?guias=` y `?pelos=` cambian las cantidades y `?para` no arranca el reloj (se adelanta con `perro.haz(segundos)`).

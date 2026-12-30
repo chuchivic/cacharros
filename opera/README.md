@@ -2,7 +2,7 @@
 
 La partida de Paul Morphy contra el duque de Brunswick y el conde Isouard (París, 1858), contada en 3D desde el palco y movida con el scroll. Morphy entrega un caballo, una torre y la dama, y da mate en diecisiete jugadas con una torre y un alfil.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/opera/
+**Pruébalo:** https://cacharros.eu/opera/
 
 - **Te sientas con los aliados.** Morphy juega enfrente, de espaldas al escenario, y la función pasa justo detrás de sus piezas.
 - **Cada pieza es un instrumento.** La primera vez que se mueve una pieza blanca, entra un instrumento en la orquesta. La dama es la soprano: aparece en escena con 5.Dxf3 y, cuando Morphy la entrega en 16.Db8+, calla todo.

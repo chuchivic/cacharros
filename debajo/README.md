@@ -2,7 +2,7 @@
 
 Una sábana tapa algo en un desván. La palpas con el dedo, se ciñe a lo que hay debajo, adivinas y tiras de ella.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/debajo/
+**Pruébalo:** https://cacharros.eu/debajo/
 
 ## Cómo se juega
 

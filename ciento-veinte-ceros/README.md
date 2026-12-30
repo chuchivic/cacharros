@@ -2,7 +2,7 @@
 
 Cuántas partidas de ajedrez son posibles, dibujadas a tinta hasta que no queda papel. Primero da vértigo; luego vuelve a la tuya.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/ciento-veinte-ceros/
+**Pruébalo:** https://cacharros.eu/ciento-veinte-ceros/
 
 - **Juegas por los dos bandos**, dos jugadas blancas y dos negras: tocando, arrastrando o con el teclado. Con cada una aparecen todas las alternativas y la tuya queda en rojo, con su número exacto: 20, 400, 8.902 y 197.281.
 - **El scroll aleja la vista** desde la punta de tu rama. Las ramas llenan el papel, los átomos salen como estrellas y no bastan, y todo se recoge por el hilo rojo hasta tu tablero.

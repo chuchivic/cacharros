@@ -25,7 +25,7 @@ Web estática, sin compilación ni servidor propio. Three.js r188 va incluido en
 - El volumen, el crujido, el rasguño y la canción de demostración.
 - Tu canción: si se puede elegir y leer el MP3, y cuánto tarda.
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/surco/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/surco/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Poner tu canción
 

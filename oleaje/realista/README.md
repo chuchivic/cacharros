@@ -2,7 +2,7 @@
 
 La versión con fluido 3D de [Oleaje](../): las mismas escenas, rocas, cámara, luces, menú y sonido, pero el agua son cientos de miles de partículas que rompen, salpican y se derraman.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/oleaje/realista/ (Chrome o Edge actualizados; sin WebGPU avisa y enseña el agua de Malla)
+**Pruébalo:** https://cacharros.eu/oleaje/realista/ (Chrome o Edge actualizados; sin WebGPU avisa y enseña el agua de Malla)
 
 - **Rocas**: toda la cala es fluido. Las olas entran por los dos lados abiertos (el frente y la derecha) en diez trenes de longitudes y rumbos distintos, así que se cruzan, forman grupos de crestas cortas, rompen contra los farallones y caen en cascada entre las piedras. Siguen el mando de dirección hasta donde deja el acantilado: nunca vienen de tierra.
 - **Piscina**: todo el vaso es fluido. Si la mueves de golpe, el agua se sale por el borde; lo derramado vuelve al vaso sin que se note, para que no se vacíe.

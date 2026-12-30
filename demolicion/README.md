@@ -6,7 +6,7 @@ Abajo, a la vista: con qué (Bola, Cañón, Dinamita, Mano), «Otra vez» y qué
 
 Aquí se salta a propósito la norma de «sin modos»: sin los botones no se veía que hubiera cañón ni dinamita.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/demolicion/
+**Pruébalo:** https://cacharros.eu/demolicion/
 
 ## Archivos
 

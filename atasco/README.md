@@ -1,6 +1,6 @@
 # El atasco fantasma
 
-<https://chuchivic.github.io/cacharros/atasco/>. Una rotonda llena donde todo fluye. Tocas un coche, frena un segundo y aparece un atasco que ya no se va, sin nada delante. Luego te toca deshacerlo con un solo coche.
+<https://cacharros.eu/atasco/>. Una rotonda llena donde todo fluye. Tocas un coche, frena un segundo y aparece un atasco que ya no se va, sin nada delante. Luego te toca deshacerlo con un solo coche.
 
 ## Cómo se juega
 

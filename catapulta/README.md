@@ -2,7 +2,7 @@
 
 Las cuatro de la tarde, doce vecinos durmiendo y una sábana atada en la azotea: se tensa, se suelta y se les despierta a naranjazos.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/catapulta/
+**Pruébalo:** https://cacharros.eu/catapulta/
 
 ## Cómo se juega
 

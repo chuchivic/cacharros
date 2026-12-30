@@ -2,7 +2,7 @@
 
 Un jardín japonés de vóxeles sobre el caparazón de una tortuga gigante que nada despacio entre nubes volumétricas, del amanecer al anochecer. Hecho con three.js.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/jardin-tortuga/
+**Pruébalo:** https://cacharros.eu/jardin-tortuga/
 
 - **Luz indirecta en tiempo real**: una rejilla de sondas traza rayos por los vóxeles en la GPU, así que el color rebota entre superficies y cambia con la hora.
 - **Linternas** que proyectan sombra y parpadean en cuatro grupos independientes.

@@ -2,7 +2,7 @@
 
 Mira tu mano por la cámara: ya no es la tuya. Es de relojería, de hueso, de madera, de porcelana o de raíces, y se mueve como tú, falange a falange.
 
-https://chuchivic.github.io/cacharros/ajena/
+https://cacharros.eu/ajena/
 
 ## Privacidad
 

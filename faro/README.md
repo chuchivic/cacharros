@@ -16,7 +16,7 @@ Web estática, sin compilación. Three.js r188 va incluido en `vendor/three` (li
 
 Los fps, la comodidad, el volumen, la vibración y si se llega bien a todo sentado **no están comprobados en el dispositivo**.
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/faro/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/faro/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Manejo
 

@@ -2,7 +2,7 @@
 
 Un taller al anochecer y una bola de vidrio al rojo en la punta de una caña. Si no se le da vueltas, se descuelga. Se sopla, se le hace un cuello con la pinza y una base con la paleta y, ya fría, se guarda en una estantería delante de la ventana, donde el sol la atraviesa.
 
-https://chuchivic.github.io/cacharros/vidrio/
+https://cacharros.eu/vidrio/
 
 **Versión de prueba.** No sale en la portada ni en la lista. Faltan probarla en un móvil, el estallido por enfriarla deprisa, compartir, contar visitas y la foto de portada.
 

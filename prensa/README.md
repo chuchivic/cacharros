@@ -1,6 +1,6 @@
 # La prensa
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/prensa/
+**Pruébalo:** https://cacharros.eu/prensa/
 
 Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
 

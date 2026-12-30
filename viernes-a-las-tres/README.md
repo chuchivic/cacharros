@@ -17,7 +17,7 @@ Web estática, sin compilación ni servidor propio. Three.js r188 va incluido en
 
 Los fps, el mareo, la vibración y el volumen **no están comprobados en el dispositivo**.
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/viernes-a-las-tres/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/viernes-a-las-tres/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Manejo
 

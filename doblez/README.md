@@ -2,7 +2,7 @@
 
 Una ciudad que se dobla como una hoja de papel. Ada quiere devolver un paraguas y nadie la mueve a ella: se dobla la ciudad hasta que dos azoteas se tocan, y cruza de un salto.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/doblez/
+**Pruébalo:** https://cacharros.eu/doblez/
 
 ## Cómo se juega
 

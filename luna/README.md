@@ -2,7 +2,7 @@
 
 A qué distancia está la Luna de verdad. Se coloca a ojo, se mide con Tierras en fila y se ve cómo sería la noche si estuviera donde la has puesto.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/luna/
+**Pruébalo:** https://cacharros.eu/luna/
 
 ## Cómo va
 

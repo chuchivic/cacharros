@@ -2,7 +2,7 @@
 
 El pragmatismo de Charles S. Peirce, explicado con dibujos a quien no sabe filosofía. Son las tres de la mañana, algo suena en casa y hay que averiguar qué es.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/ese-ruido/
+**Pruébalo:** https://cacharros.eu/ese-ruido/
 
 - **Catorce pantallas, de la noche al día**: la idea central, el ciclo de duda y creencia, qué quiere decir «duro», cuatro maneras de quitarse una duda, investigar, la verdad, lo que no es, la diferencia con William James, un mapa, tres casos nuevos y el final.
 - **Se hace, no solo se lee**: se raya con una llave, se prueban hipótesis hasta que el ruido calla y se arrastra el tiempo hasta que los caminos se juntan.

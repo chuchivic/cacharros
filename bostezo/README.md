@@ -2,7 +2,7 @@
 
 Un minuto delante de unos bichos con sueño. Bostezan, se lo van pegando, y tú tienes que aguantar.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/bostezo/
+**Pruébalo:** https://cacharros.eu/bostezo/
 
 ## Cómo va
 

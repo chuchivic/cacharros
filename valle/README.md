@@ -4,7 +4,7 @@ Un valle pintado a mano que se recorre con dos mandos: uno lleva el año y otro 
 
 ![Cuatro estaciones a cuatro horas](docs/laminas/hoja.jpg)
 
-**Verlo:** https://chuchivic.github.io/cacharros/valle/ (hace falta un navegador con WebGL2)
+**Verlo:** https://cacharros.eu/valle/ (hace falta un navegador con WebGL2)
 
 ## Manejarlo
 

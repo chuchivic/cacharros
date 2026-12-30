@@ -2,7 +2,7 @@
 
 Te ves en la cámara y te cae encima una sábana de verdad. Toma tu forma, se mueve contigo y eres un fantasma. Te la quitas y vuelve a caer.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/sabana/
+**Pruébalo:** https://cacharros.eu/sabana/
 
 ## Cómo se juega
 

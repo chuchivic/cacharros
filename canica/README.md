@@ -12,7 +12,7 @@ Web estática, sin compilación. Three.js va incluido en `vendor/three` (licenci
 
 Hecha y probada con emulador, con mandos y con manos. **Falta probarla en las gafas**: los fps, el mareo, sobre todo en los dos embudos y en el salto, la vibración, el volumen, cuánto hay que echarse y si la zarpa pasa demasiado cerca.
 
-**Abrirla:** https://chuchivic.github.io/cacharros/canica/
+**Abrirla:** https://cacharros.eu/canica/
 
 ## Manejo
 

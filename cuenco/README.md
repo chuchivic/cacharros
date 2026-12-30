@@ -2,7 +2,7 @@
 
 Pones la mano delante de la cámara y te cae agua encima. Se acumula en la palma, chorrea por los bordes y se escapa entre los dedos. Si los juntas, aguanta; si los abres, se va.
 
-https://chuchivic.github.io/cacharros/cuenco/
+https://cacharros.eu/cuenco/
 
 Eliges de dónde viene el agua (grifo, lluvia, jarra o una gota gigante) y con un toque cambias el caudal. Puedes verla realista o hecha de cubitos, retarte a aguantar diez segundos y guardar un vídeo corto. Con la cámara trasera, el móvil va en una mano y el agua cae en la otra; con la frontal y el aparato apoyado, puedes hacer cuenco con las dos.
 

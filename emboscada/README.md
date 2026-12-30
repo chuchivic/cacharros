@@ -2,7 +2,7 @@
 
 Capablanca contra Marshall, Nueva York, 1918, en 3D y movida con el scroll. Tú eres Capablanca: Marshall te sorprende con un ataque preparado y tienes que salir vivo. Son 36 jugadas.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/emboscada/
+**Pruébalo:** https://cacharros.eu/emboscada/
 
 - **Al rival no se le ve.** Solo están su silla vacía y su sombra, que entra en el tablero cuando ataca y se aparta cuando te defiendes bien.
 - **La luz cuenta la partida.** Empieza por la tarde. El sol baja mientras dura el ataque y las sombras de las piezas negras se alargan hacia tu rey. Cuando se acaban los jaques se hace de noche, se enciende tu lámpara y las sombras apuntan hacia él.

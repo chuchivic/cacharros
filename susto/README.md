@@ -17,7 +17,7 @@ Web estática, sin compilación ni servidor propio. Three.js r188 va incluido en
 
 Los fps, el mareo, la vibración, el volumen y la sensibilidad al inclinarse **no están comprobados en el dispositivo**. La música y los efectos sólo se han medido (niveles), no se han escuchado.
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/susto/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/susto/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Manejo
 

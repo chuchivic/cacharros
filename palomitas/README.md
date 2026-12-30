@@ -2,7 +2,7 @@
 
 Una cazuela, un puñado de maíz y fuego. El dedo es el fuego: se mantiene, revientan, y hay que soltar cuando dejan de sonar.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/palomitas/
+**Pruébalo:** https://cacharros.eu/palomitas/
 
 ## Cómo se juega
 

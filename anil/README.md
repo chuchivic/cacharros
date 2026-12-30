@@ -2,7 +2,7 @@
 
 Dobla un paño, átalo con gomas, pinzas y canicas, y húndelo en una tina de añil. Sale verde y se vuelve azul al aire. Lo que ates se queda blanco, y el dibujo no se conoce hasta abrirlo.
 
-https://chuchivic.github.io/cacharros/anil/
+https://cacharros.eu/anil/
 
 ## Cómo se toca
 

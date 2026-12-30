@@ -2,7 +2,7 @@
 
 Una marioneta que cuelga de tus dedos, vista por la cámara. Cada yema tira de un hilo: el corazón, de la cabeza; el pulgar y el meñique, de las manos; el índice y el anular, de las rodillas. La muñeca lleva e inclina el cuerpo entero.
 
-https://chuchivic.github.io/cacharros/hilos/
+https://cacharros.eu/hilos/
 
 **Versión de prueba (fases 1 y 2).** Hay mano con el ángulo de cada articulación, calibración, una marioneta de madera con hilos y física, ayuda al equilibrio y manejo sin cámara. Faltan el teatrillo, los tres personajes, la segunda mano, los objetos, el público, los retos, el sonido y el vídeo.
 

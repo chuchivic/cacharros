@@ -2,7 +2,7 @@
 
 Cómo funciona la eolípila (o eolípida) de Herón de Alejandría, explicado en 2D con un boceto a lápiz que se mueve.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/eolipila/
+**Pruébalo:** https://cacharros.eu/eolipila/
 
 - **Cuatro pasos**: calentar, subir, salir y girar. En cada uno se resalta su parte del dibujo y una frase la explica.
 - **Probar**: regula el fuego, pon las boquillas dobladas o rectas y activa la cámara lenta para ver hacia dónde sale el vapor y hacia dónde va cada boquilla.

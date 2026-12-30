@@ -57,7 +57,7 @@ nueva en cada partida**, mientras suena una **música ambiental relajante** de f
 
 El juego está publicado con **GitHub Pages**, sin build ni servidor:
 
-**<https://chuchivic.github.io/cacharros/juego-chapas-3d/>**
+**<https://cacharros.eu/juego-chapas-3d/>**
 
 * Repositorio: <https://github.com/chuchivic/cacharros/tree/main/juego-chapas-3d>
 * Se publica solo en cada `git push` a `main`.

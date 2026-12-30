@@ -18,7 +18,7 @@ Dos colores están reservados: el amarillo vivo, para las maletas que se apartan
 
 Los fps, el mareo, el volumen y la vibración **no están comprobados en el dispositivo**.
 
-**Abrirlo:** https://chuchivic.github.io/cacharros/ultimo-aviso/, en el navegador de las gafas o en cualquiera con WebGL2.
+**Abrirlo:** https://cacharros.eu/ultimo-aviso/, en el navegador de las gafas o en cualquiera con WebGL2.
 
 ## Modos
 

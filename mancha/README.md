@@ -2,7 +2,7 @@
 
 Un Coloroid (también conocido como Flood-It) pintado al óleo, en el que los colores se mezclan de verdad.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/mancha/
+**Pruébalo:** https://cacharros.eu/mancha/
 
 ## La mecánica
 

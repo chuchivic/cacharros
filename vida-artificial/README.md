@@ -2,7 +2,7 @@
 
 Una gota de agua al microscopio: miles de partículas teñidas, con reglas sencillas de atracción y rechazo entre especies, que juntas forman células que se dividen, gusanos y criaturas que se persiguen. Arrastrar las remueve; si el dedo se queda quieto, se apartan. Abajo, a la vista, las criaturas (Células, Serpientes, Caza, Galaxias, Simbiosis y Aleatorio) y «Que muten», que cambia un poco las reglas; en Ajustes se editan una a una.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/vida-artificial/
+**Pruébalo:** https://cacharros.eu/vida-artificial/
 
 ## Archivos
 

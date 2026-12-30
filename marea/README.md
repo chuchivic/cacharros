@@ -2,7 +2,7 @@
 
 Cómo funcionan las mareas. Parece que el mar sube y baja, pero el agua está quieta, estirada hacia la Luna, y es el puerto el que entra y sale de ella montado en la Tierra.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/marea/
+**Pruébalo:** https://cacharros.eu/marea/
 
 ## Cómo va
 

@@ -2,7 +2,7 @@
 
 Un reloj de pulsera mecánico en 3D que funciona de verdad. Cada pieza se mueve porque la empuja la anterior: el muelle tira del barrilete, el tren multiplica, el escape frena y suelta diente a diente, y el volante decide cuánto dura un segundo.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/tictac/
+**Pruébalo:** https://cacharros.eu/tictac/
 
 - **Dar cuerda**: arrastra la corona o mantén el botón. Si no se la das, el reloj acaba parándose.
 - **Un solo tic**: el escape cientos de veces más despacio, con cada fase explicada y una barra para ir adelante y atrás.

@@ -2,7 +2,7 @@
 
 La primera partida de ajedrez entre el espacio y la Tierra (Soyuz 9, junio de 1970), contada en 3D desde dentro de la nave y movida con el scroll. Andrián Nikoláyev y Vitali Sevastiánov juegan con blancas; abajo contestan el general Nikolái Kamanin y el cosmonauta Víktor Gorbatko. Son 35 jugadas y acaba en tablas.
 
-**Pruébalo:** https://chuchivic.github.io/cacharros/orbita/
+**Pruébalo:** https://cacharros.eu/orbita/
 
 - **Te sientas con los cosmonautas.** Detrás de las piezas rojas, que son las de la Tierra, está la ventanilla.
 - **El scroll mueve también la nave.** Lo que se ve fuera es la órbita calculada para ese minuto, con su Sol, su noche y sus ciudades.

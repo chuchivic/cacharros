@@ -2,7 +2,7 @@
 
 Dibujas un bicho en un papel, le haces una foto y el dibujo parpadea, se estira, tira del pie que se le ha quedado pegado y sale de la hoja. Luego vive en un cuaderno con los demás dibujos.
 
-https://chuchivic.github.io/cacharros/garabato/
+https://cacharros.eu/garabato/
 
 Sin cámara, o sin permiso, se dibuja en la pantalla con el dedo o el ratón. También trae cuatro fotos de ejemplo y se puede elegir una foto guardada.
 

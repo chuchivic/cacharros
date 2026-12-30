@@ -56,6 +56,6 @@ export async function imagen(rondas, r) {
     T(dice, X, 1048, '700 38px "Courier Prime"'); T(`de ${num(v.total)} piezas`, X, 1094, '400 32px "Courier Prime"');
   });
   T(r.efecto === 'si' ? 'La misma memoria, sin nada que reconocer.' : 'Con tan pocas rondas pesa mucho la suerte.', 90, 1184, '700 36px "Courier Prime"', C.cinta);
-  T('Hazlo tú: chuchivic.github.io/cacharros/cinco-segundos', 90, 1244, '400 27px "Courier Prime"');
+  T('Hazlo tú: cacharros.eu/cinco-segundos', 90, 1244, '400 27px "Courier Prime"');
   return new Promise((f) => l.toBlob(f, 'image/png'));
 }
