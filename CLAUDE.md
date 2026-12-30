@@ -9,6 +9,7 @@
 
 - Cada carpeta de cacharro tiene un `README.md` corto que explica cómo funciona: qué archivos hay, la mecánica y lo que no se ve a primera vista. Se escribe al crear el cacharro o se actualiza al tocarlo, en el mismo commit, y se lee antes que el código.
 - Los motores compartidos o complejos (tela, agua, física…) llevan también una explicación corta de cómo funcionan, junto a su código, y se actualiza al tocarlos.
+- Lo que entra en la lista de la portada lleva `<link rel="canonical">` y su línea en `sitemap.xml`.
 - El sonido viene activado: arranca con el primer toque o tecla y el botón sale marcado.
 - Compartir es un botón discreto al final, con `compartir.js`; en las de pantalla completa, un icono en una fila que ya exista. En realidad virtual no lleva botón dentro.
 - Los modelos, texturas, sonidos o bibliotecas de fuera se apuntan en «Licencia» del README.

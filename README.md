@@ -182,6 +182,7 @@ Al entrar en Cacharros no hay portada: se está ya dentro de un cacharro en marc
 
 - **Cuándo sale**: lo decide un trozo de código en la cabecera de `index.html`. Sale al entrar en la raíz. El montón de siempre sale con `?cajon=…` (`?cajon=todo` es el montón entero), al volver desde un cacharro y al entrar con gafas. `?n=oleaje` elige con cuál se llega. Sin JavaScript se ve la lista.
 - **Cómo va**: el cacharro va en un marco (`iframe`) de la misma web, sin cambiarle nada. Hay uno solo cada vez y el que sale se cierra del todo, sonido incluido. La escena acaba donde empieza el borde del cajón. Dentro se esconden su «volver» y los botones de cambiar de escena («Ahora, la vela»), que eran otro «siguiente».
+- **Título**: al entrar, la pestaña sigue llamándose «Cacharros», para que un buscador no guarde la portada con el nombre del que recibe. Cambia al sacar otro.
 - **Tirar del cajón**: un toque o un tirón corto trae otro; hasta arriba, o con «Todo el cajón», va al montón. Mientras carga, el propio cajón tapa la pantalla con la cosa y su frase. El siguiente se va descargando de antes, sin ponerlo en marcha. «Atrás» vuelve al anterior.
 - **Quién recibe**: el más nuevo sin abrir que sea de un minuto (`data-para`), sin cámara y sin `data-recibe="no"`, que es para los que empiezan con un botón o una explicación.
 - **Qué viene después**: lo publicado desde tu última visita (con la nota «Nuevo»), luego el paquete de hoy y, a partir de ahí, siempre uno distinto. Los de cámara pueden salir desde el tercero y nunca dos seguidos, sean nuevos o no, y la piden ellos con su propio botón. Los de gafas y los de Aprender a mirar no caben en el marco. Sin gafas tampoco vienen en el paquete.
@@ -232,7 +233,7 @@ Se llega con «Todo el cajón». De arriba abajo: **tu balda**, **el montón** (
    <li data-alta="2026-12-31T18:00" data-min="2" data-para="minuto" data-forma="canica" data-con="sonido"><a href="nombre/">Nombre</a> <span>Una frase corta que dé ganas de tocarlo.</span></li>
    ```
 
-   Pon también su fila en la tabla de ese cajón, en este README.
+   Pon también su fila en la tabla de ese cajón, en este README, y su dirección en `sitemap.xml`, para los buscadores (la plantilla ya trae el `canonical`).
 
    Con esa línea ya entra sola en todas partes, y con ventaja por ser nueva. Lo decide `data-alta`, la fecha y hora en que se publica: ponla bien o no saldrá de las primeras.
 

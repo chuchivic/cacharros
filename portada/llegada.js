@@ -85,7 +85,7 @@ const trae = async id => { if (traido.has(id) || navigator.connection?.saveData)
   for (const u of mios) { const t = await pide(u); if (/vendor|\.css/.test(u.pathname)) continue; for (const m of t.matchAll(/from\s*['"](\.[^'"]+)['"]/g)) pide(new URL(m[1], u)); } };
 
 // ── Con el cajón arriba del todo: se pone el cacharro detrás, la cosa crece y ya se está dentro ──
-const entra = async (id, contar) => { const t = performance.now(); aqui = id; titula(); const sorpresa = envuelto(id); await Promise.all([mete(id, contar), sorpresa ? rasga(id).then(() => espera(500)) : espera(calma ? 0 : novedades.has(id) ? 1300 : 900)]); apunta(id);
+const entra = async (id, contar) => { const t = performance.now(); aqui = id; if (contar) titula(); const sorpresa = envuelto(id); await Promise.all([mete(id, contar), sorpresa ? rasga(id).then(() => espera(500)) : espera(calma ? 0 : novedades.has(id) ? 1300 : 900)]); apunta(id);
   cajon.classList.add('entra'); await espera(calma ? 60 : 540);
   cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra', 'guarda', 'acaba'); dice.textContent = 'Otro';
   sigue = siguiente(aqui); $('#asoma').replaceChildren(await chica(sigue)); await pinta(sigue); cajon.getBoundingClientRect(); cajon.classList.remove('ya'); ocupado = false; marco.contentWindow?.focus(); descansa(); if (acabado) acaba(true);
