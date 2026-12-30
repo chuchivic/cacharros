@@ -2,7 +2,7 @@
 
 Dibujas una línea con el dedo y se llena de fichas de dominó. Un toque en la primera y caen todas, hasta una del tamaño de un armario.
 
-**Pruébalo:** https://cacharros.eu/domino/ (es una prueba: no está en la portada ni en la lista, y lleva `noindex`)
+**Pruébalo:** https://cacharros.eu/domino/
 
 ## Cómo se juega
 
