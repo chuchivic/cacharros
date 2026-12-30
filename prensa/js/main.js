@@ -13,7 +13,7 @@ const muestra = {}; function vitrina() { // las que quedan enteras se guardan en
 
 // ---------- lo que se dice y los botones ----------
 let dicho = ''; const frase = s => { if (s != dicho) $('#frase').textContent = dicho = s; };
-function botones() { const a = $('#apuesta'); a.hidden = libre || fase != 'mira' && fase != 'prensa'; a.classList.toggle('ya', !!apuesta); for (const b of a.children) b.setAttribute('aria-pressed', b.dataset.a == apuesta); const s = $('#sigue'); s.hidden = fase != 'hecho' && fase != 'fin'; s.textContent = fase == 'fin' ? 'Otra tanda' : n + 1 < tanda.length ? 'Siguiente' : 'A la vitrina'; }
+function botones() { const a = $('#apuesta'); a.hidden = libre || fase != 'mira' && fase != 'prensa'; a.classList.toggle('ya', !!apuesta); for (const b of a.children) b.setAttribute('aria-pressed', b.dataset.a == apuesta); const s = $('#sigue'); s.hidden = fase != 'hecho' && fase != 'fin'; $('#fin').hidden = fase != 'fin'; s.textContent = fase == 'fin' ? 'Otra tanda' : n + 1 < tanda.length ? 'Siguiente' : 'A la vitrina'; }
 function apuesto(a) { if (fase != 'mira' || libre) return; son.abre(); son.apuesta(); apuesta = a; frase(tactil ? 'Baja el dedo.' : 'Arrastra hacia abajo.'); botones(); }
 
 // ---------- la tanda ----------
@@ -82,8 +82,8 @@ let nC = 0; function cristal(k) { if (nC > 9 || calma) return; const i = documen
 // ---------- cada cuadro ----------
 let L = null, Lk = ''; function mide(dt) { const W = lienzo.clientWidth, H = lienzo.clientHeight, k = [W, H].join(); if (k != Lk) { const b = $('#barra').getBoundingClientRect(); L = { t: $('.dice').getBoundingClientRect().top + (H > 500 ? 66 : 42), b: b.bottom - (H > 500 ? 60 : 50) }; const giro = Lk && (W > H) != (esc.W > esc.H); Lk = k; esc.encuadra(W, H, L, dt, fase == 'fin' ? 1 : 0, cerca); if (giro && fase == 'fin') vitrina(); } else esc.encuadra(W, H, L, dt, fase == 'fin' ? 1 : 0, cerca); }
 let ta = 0, fps = 60, mal = 0, cuadros = 0; const dibuja = dt => esc.pon(c, tr, pl.y - (id == 'hierro' ? marca * .2 : 0), carga + (carga > .05 ? Math.sin(t * 60) * .006 : 0), cep, dt);
-function bucle(T) {
-  requestAnimationFrame(bucle); const d = (T - ta) / 1000; ta = T; if (d <= 0 || d > .5) return; if (fase == 'fin' && esc.va == 1 && tf > 2 && lienzo.clientWidth == esc.W && lienzo.clientHeight == esc.H) return; const dt = min(d, 1 / 30); vida(dt); mide(dt); dibuja(dt); esc.pinta(); fps += (1 / d - fps) * .05;
+let debe = 0; function bucle(T) {
+  requestAnimationFrame(bucle); const d = (T - ta) / 1000; ta = T; if (d <= 0 || d > .5) return; if (fase == 'fin' && esc.va == 1 && tf > 2 && lienzo.clientWidth == esc.W && lienzo.clientHeight == esc.H) return; const dt = min(d, 1 / 30); debe += dt; if (debe > 1 / 95) { vida(debe); debe = 0; } mide(dt); dibuja(dt); esc.pinta(); fps += (1 / d - fps) * .05;
   if (++cuadros > 60) { mal = fps < 42 ? mal + d : 0; if (mal > 1) { mal = 0; cuadros = 0; if (esc.escala > .55) esc.escala *= .82; else if (esc.r.shadowMap.type != 1) { esc.r.shadowMap.type = 1; esc.sol.shadow.mapSize.set(1024, 1024); esc.sol.shadow.map?.dispose(); esc.sol.shadow.map = null; esc.s.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } } } // si va justo, menos nitidez y luego sombras sencillas
   if (q.has('fps')) $('#fps').textContent = `${fps.toFixed(0)} fps · física ${msF.toFixed(1)} ms · ${tr.p.length} trozos · ${esc.r.domElement.width}×${esc.r.domElement.height}`;
 }

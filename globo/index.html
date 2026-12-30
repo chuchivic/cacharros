@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Globo de agua</title>
 <meta name="description" content="Llena un globo de agua, balancéalo y pínchalo en el momento justo. Hay que apagar todas las velas.">
-<meta name="robots" content="noindex">
+<meta property="og:title" content="Globo de agua">
+<meta property="og:description" content="Llena un globo de agua, balancéalo y pínchalo en el momento justo. Hay que apagar todas las velas.">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/globo.jpg">
 <meta name="theme-color" content="#0b0d13">
 <link rel="stylesheet" href="../volver.css">
 <script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
@@ -22,6 +24,7 @@ header p{margin:2px 0 0;min-height:1.4em;max-width:28ch}
 button{font:inherit;font-size:16px;color:#1b2229;min-height:44px;padding:8px 16px;border:0;border-radius:22px;background:rgba(247,241,228,.9);cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
 button:focus-visible{outline:3px solid #1f4f86;outline-offset:3px}
 #sigue{font-weight:600;font-size:17px;min-height:52px;padding:8px 26px;border-radius:26px;background:#ffcf5c;color:#1b2229}
+#fin{border-radius:12px;background:rgba(247,241,228,.9)}
 #ajustes{margin-left:auto}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(247,241,228,.98);display:grid;gap:12px;justify-items:start}
 #panel p{margin:0;font-size:16px}
@@ -44,7 +47,9 @@ button:focus-visible{outline:3px solid #1f4f86;outline-offset:3px}
   <button id="mesa" type="button">Mesa 1</button>
   <p id="teclas" hidden>Teclado: mantén espacio para llenarlo, las flechas lo balancean y espacio lo pincha. Intro sigue.</p>
 </div>
-<div id="barra"><button id="sigue" type="button" hidden>Siguiente mesa</button></div>
+<div id="barra"><button id="sigue" type="button" hidden>Siguiente mesa</button><span id="fin" hidden></span></div>
 <script type="module" src="./js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin.ya" data-en="#fin" data-icono></script>
 </body>
 </html>
