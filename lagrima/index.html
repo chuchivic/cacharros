@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La lágrima</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Una gota de vidrio que aguanta martillazos y revienta si le pellizcas la cola.">
+<meta property="og:title" content="La lágrima">
+<meta property="og:description" content="Una gota de vidrio que aguanta martillazos y revienta si le pellizcas la cola.">
+<meta name="theme-color" content="#0c0a0b">
+<link rel="stylesheet" href="../volver.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#0c0a0b;color:#f3ece2;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena,#corte{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#corte{opacity:0;transition:opacity .5s;pointer-events:none}
+.porque #corte{opacity:1;pointer-events:auto}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5;transition:opacity .4s}
+.dice{padding:7px 16px 9px 12px;border-radius:18px;background:rgba(20,17,16,.8)}
+h1{margin:0;font-size:22px;line-height:1.2;font-weight:600}
+header p{margin:2px 0 0;min-height:1.4em;max-width:34ch}
+.lento header{opacity:0}
+#barra{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-height:52px;display:flex;gap:10px;align-items:center;justify-content:center;pointer-events:none;z-index:5}
+button{font:inherit;font-size:16px;color:#f3ece2;min-height:44px;padding:8px 18px;border:0;border-radius:22px;background:rgba(34,30,28,.9);cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
+button:focus-visible{outline:3px solid #9cc8ff;outline-offset:3px}
+#barra button{min-height:52px;font-weight:600;font-size:17px;border-radius:26px;padding:8px 24px}
+#barra button.uno{background:#f3ece2;color:#1b1714}
+#ajustes{margin-left:auto}
+#panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(28,24,22,.97);display:grid;gap:12px;justify-items:start;z-index:6}
+#panel p{margin:0;font-size:16px}
+#panel button{background:#2c2724;border:1px solid #6d645c}
+#panel button[aria-pressed=true]{background:#f3ece2;border-color:#f3ece2;color:#1b1714}
+[hidden]{display:none!important}
+/* la cámara lenta: bandas de cine y el cronómetro */
+.banda{position:fixed;left:0;right:0;height:9vh;background:#000;z-index:4;transition:transform .55s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#arriba{top:0;transform:translateY(-101%)}#abajo{bottom:0;transform:translateY(101%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lento #arriba,.lento #abajo{transform:none}
+#crono{font:600 clamp(26px,6.4vw,44px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#eaf4ff;font-variant-numeric:tabular-nums}
+#veces{font-size:14px;color:#9fb0c0;letter-spacing:.08em;text-transform:uppercase}
+#negro{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
+#vineta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.7));opacity:0;transition:opacity .6s;z-index:2}
+.lento #vineta{opacity:1}
+#visor{position:fixed;left:0;top:0;border-radius:50%;border:7px solid #191a1d;box-shadow:0 0 0 2px #3b3d42,0 10px 30px rgba(0,0,0,.6);pointer-events:none;z-index:2}
+#visor::after{content:'';position:absolute;right:-30px;top:50%;width:30px;height:16px;margin-top:-8px;background:#191a1d;border-radius:0 8px 8px 0}
+.etiqueta{position:fixed;transform:translate(-50%,0);font-size:15px;color:#2b2824;background:rgba(255,252,245,.8);padding:2px 10px;border-radius:10px;pointer-events:none;white-space:nowrap;z-index:2}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+#fps{position:fixed;left:16px;bottom:76px;font-size:14px;pointer-events:none;z-index:7}
+@media (prefers-reduced-motion:reduce){.banda,#negro,#vineta{transition:none}}
+@media (max-height:460px){#barra{min-height:44px}#barra button{min-height:44px}.dice{display:flex;gap:14px;align-items:baseline}header p{margin:0}.banda{height:13vh}}
+</style>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="Una lágrima de vidrio sobre un taco de acero. Un toque en la cabeza la golpea con el martillo; en la cola, la pellizca con unos alicates. Con teclado: espacio o Intro golpea, la C pellizca la cola, la R repite la rotura y las flechas la rebobinan."></canvas>
+<canvas id="corte" aria-hidden="true"></canvas>
+<div id="vineta"></div><div id="negro"></div>
+<div id="visor" hidden></div><span class="etiqueta" id="et1" hidden>Enfriada en agua</span><span class="etiqueta" id="et2" hidden>Enfriada despacio</span>
+<div class="banda" id="arriba"></div><div class="banda" id="abajo"><div id="crono">0,000 000 s</div><div id="veces"></div></div>
+<header><div class="dice"><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>La lágrima</h1><p id="frase" aria-live="polite"></p></div><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></header>
+<div id="panel" hidden>
+  <button id="son" type="button" aria-pressed="true">Sonido</button>
+  <p id="teclas" hidden>Teclado: espacio o Intro hace lo que toca (dejar caer, sacar, golpear), la C pellizca la cola, la R repite la rotura y las flechas la rebobinan o mueven el filtro.</p>
+</div>
+<div id="barra"><button id="b1" type="button" class="uno" hidden></button><button id="b2" type="button" hidden></button></div>
+<div id="no" hidden></div><div id="fps"></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
