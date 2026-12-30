@@ -2,9 +2,9 @@
 // Con humor y algo de emoción. Cada una en el registro que le pida: un mensaje desde dentro, un anuncio, un aviso…
 window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
+  prensa: 'Tengo una prensa de treinta toneladas y un pato. He apostado por el pato.',
   palomitas: 'He echado un puñado de maíz de más y ya no veo la encimera. Trae un cubo.',
   globo: 'He apagado diez velas de un globazo. Soplar me parece ya de otra época.',
-  prensa: 'He metido un pato de goma en una prensa de treinta toneladas. Ha ganado el pato.',
   doblez: 'He doblado una ciudad entera para devolver un paraguas. Andando eran dos calles.',
   puas: 'He acercado el dedo y se me ha erizado todo el charco. No sé quién está más nervioso.',
   'humo-y-fuego': 'He soplado una hoguera y llevo diez minutos mirándola. Ven, que se está a gusto.',

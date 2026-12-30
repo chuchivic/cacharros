@@ -11,4 +11,6 @@ for (const [id, m] of Object.entries(VERSIONES)) {
   const fin = pum ? 'estalla' : queda > .7 ? 'aguanta' : queda < .5 ? 'aplasta' : '?', ok = fin == m.fin && !nan && reposo > h0 * .86 && xz < .5; if (!ok) mal++;
   console.log(ok ? 'bien' : 'MAL ', id.padEnd(11), `reposo ${(reposo / h0).toFixed(2)} · toque ${bote.toFixed(2)} (se va ${xz.toFixed(2)}) · queda ${queda.toFixed(2)} · ancho ${ancho.toFixed(2)} · fuerza ${F.toFixed(0)} · daño ${c.dano.toFixed(2)} · sopla ${flujo.toFixed(2)} · gira ${giro.toFixed(1)} · ${(ms / nm).toFixed(2)} ms ·`, fin, L.join(' '));
 }
+// A pocos cuadros por segundo tampoco se puede arrugar nada solo
+for (const [id, m] of Object.entries(VERSIONES)) { let peor = 9; for (let k = 0; k < 3; k++) { const c = new Cuerpo(forma(m.cosa), m); c.mueve(0, .3, 0); for (let i = 0; i < 60; i++) c.paso(1 / 30, { y: 6, vy: 0 }, null); peor = Math.min(peor, c.alto() / c.alto0); } if (peor < .75) { mal++; console.log('MAL  a 30 cuadros', id, peor.toFixed(2)); } }
 process.exit(mal ? 1 : 0);
