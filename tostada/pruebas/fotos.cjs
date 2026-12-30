@@ -1,0 +1,31 @@
+// node tostada/pruebas/fotos.cjs [carpeta] [escenas]: con la raíz del repo servida en el puerto 8000. Escenas: movil, estrecho, tumbado, pc, tacto y teclado.
+// Sin tarjeta gráfica la página real va a tirones: las fotos adelantan el reloj a mano (?para) y solo «tacto» y «teclado» dejan correr el bucle.
+const { chromium } = require('playwright'), fs = require('fs'), D = process.argv[2] || 'fotos-tostada', URL = 'http://localhost:8000/tostada/'; fs.mkdirSync(D, { recursive: true });
+let mal = 0; const pide = (q, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  ', q, d); if (!ok) mal++; };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const abre = async (width, height, hasTouch, q) => { const x = await b.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch, deviceScaleFactor: 1 }), p = await x.newPage(); p.setDefaultTimeout(90000); p.on('pageerror', e => pide('sin errores', false, e.message)); p.on('console', m => m.type() == 'error' && pide('consola limpia', false, m.text().slice(0, 300))); await p.goto(URL + q); await p.waitForFunction(() => window.tostada); return p; };
+  const partida = async (n, w, h, m) => {
+    const p = await abre(w, h, m, '?para'), foto = async (k, e) => { const r = await p.evaluate(e); await p.screenshot({ path: `${D}/${n}-${k}.png` }); return r; };
+    await p.evaluate(() => { window.tira = (r, giro) => { tostada.empuja(r); for (let i = 0; i < 1500 && !(giro && tostada.estado.g > giro) && tostada.estado.fase != 'suelo'; i++) tostada.haz(1 / 60, false); }; });
+    await foto('1mesa', () => tostada.haz(1.5)); await foto('2cae', () => { tira(0, 2.2); return tostada.haz(1 / 60); }); await foto('3plof', () => { tira(); return tostada.haz(.4); });
+    let r = await foto('4raton', () => tostada.haz(2.45)); pide(`${n}: desde la mesa normal, por la mantequilla`, r.ultima && !r.ultima.buena, r.frase);
+    r = await foto('5manotazo', () => { tostada.haz(2, false); tira(); tostada.haz(4, false); tira(1.7); return tostada.haz(1.5); }); pide(`${n}: de un manotazo, por el lado bueno`, r.ultima.buena, r.frase);
+    await foto('6alta', () => { tostada.haz(3, false); tostada.pideMesa(2.8); return tostada.haz(1); }); await foto('7arriba', () => tostada.haz(2)); r = await foto('8buena', () => { tira(); return tostada.haz(1.6); }); pide(`${n}: desde 2,8 m, por el lado bueno`, r.ultima.buena, r.frase);
+    await foto('9fin', () => tostada.haz(2.5)); pide(`${n}: sale la explicación`, await p.locator('#fin').isVisible()); const c = await p.locator('#fin').boundingBox(); pide(`${n}: y cabe`, c.x >= 0 && c.x + c.width <= w && c.y + c.height <= h, JSON.stringify(c)); await p.context().close();
+  };
+  const E = {
+    movil: () => partida('movil', 390, 760, true), estrecho: () => partida('estrecho', 320, 568, true), tumbado: () => partida('tumbado', 760, 360, true), pc: () => partida('pc', 1280, 760, false),
+    async tacto() {
+      const p = await abre(390, 760, true, '?fps'), s = await p.context().newCDPSession(p), T = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] }), que = f => p.evaluate(f), espera = f => p.waitForFunction(f, null, { timeout: 80000 }).then(() => true, () => false), arrastra = async (x, y, dx, dy, n = 12, ms = 30) => { await T('touchStart', x, y); for (let i = 1; i <= n; i++) { await T('touchMove', x + dx * i / n, y + dy * i / n); await p.waitForTimeout(ms); } await T('touchEnd'); };
+      const lista = () => espera(() => tostada.estado.fase == 'mesa'), pos = () => que(() => tostada.esc.enPantalla(tostada.estado.x, tostada.estado.h, 0));
+      pide('la primera tostada sale sola', await lista()); let a = await pos(); await arrastra(...a, 14, 0); await p.waitForTimeout(500); pide('un empujón corto la mueve sin tirarla', await que(() => tostada.estado.fase == 'mesa' && tostada.estado.x > -.145), await que(() => tostada.estado.x));
+      a = await pos(); await arrastra(...a, 130, 5); pide('un empujón largo la tira', await espera(() => tostada.estado.caidas == 1), await que(() => tostada.estado.frase)); pide('y sale otra', await lista()); await arrastra(200, 600, 120, 0); pide('también vale empujar desde cualquier sitio', await espera(() => tostada.estado.caidas == 2), await que(() => tostada.estado.frase)); await lista();
+      await arrastra(200, 560, 4, -290); pide('hacia arriba sube la mesa', await espera(() => tostada.estado.h > 2.2), await que(() => tostada.estado.h)); await p.waitForTimeout(2500); a = await pos(); await arrastra(...a, 150, 5); pide('desde ahí cae bien', await espera(() => tostada.estado.altas == 1), await que(() => tostada.estado.frase)); pide('y se explica', await espera(() => !document.querySelector('#fin').hidden));
+      const c = await p.locator('#fin button').boundingBox(); pide('compartir mide al menos 44', c && c.height >= 44 && c.width >= 44); await arrastra(200, 500, 0, 200); pide('hacia abajo la baja y la explicación se aparta', await que(() => tostada.estado.h < 1.6 && document.querySelector('#fin').hidden)); await lista(); await arrastra(120, 400, 240, 0, 4, 8); pide('un gesto rápido es un manotazo', await espera(() => tostada.estado.caidas == 4 && tostada.estado.ultima.mano), await que(() => tostada.estado.frase));
+      await p.locator('#ajustes').tap(); pide('el sonido sale marcado', await p.locator('#son').getAttribute('aria-pressed') == 'true' && await que(() => tostada.son.c?.state) == 'running'); console.log('      ', await p.locator('#fps').textContent());
+    },
+    async teclado() { const p = await abre(700, 500, false, ''), espera = f => p.waitForFunction(f, null, { timeout: 80000 }).then(() => true, () => false); await espera(() => tostada.estado.fase == 'mesa'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); pide('arriba sube la mesa', await espera(() => tostada.estado.h > .84)); await p.keyboard.press(' '); pide('espacio la empuja', await espera(() => tostada.estado.caidas == 1)); }
+  };
+  const cual = process.argv.slice(3); for (const [n, f] of Object.entries(E)) if (!cual.length || cual.includes(n)) await f().catch(e => pide(n, false, e.message.split('\n')[0])); await b.close(); process.exitCode = mal ? 1 : 0; console.log(mal ? `${mal} mal` : 'todo bien');
+})();
