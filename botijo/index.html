@@ -28,11 +28,13 @@ button[aria-pressed=true]{background:rgba(255,250,240,.94);color:#5a3220}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(60,36,22,.96);display:grid;gap:12px;justify-items:start}
 #panel p{margin:0;font-size:16px}
 #fin{display:flex;gap:10px;align-items:center;flex:0 1 600px;padding:12px 10px 12px 16px;border-radius:18px;background:#fff6e2;color:#3a2412;font-size:16px;line-height:1.35;pointer-events:auto}
-#fin p{margin:0}
+#fin p{margin:0;flex:1}
+#fin #mas{background:none;border:0;color:#7a3f1c;text-decoration:underline;padding:8px 6px}
+#fin.corto span,#fin:not(.corto) #mas{display:none}
 [hidden]{display:none!important}
 #barra{flex-wrap:wrap}
 @media (max-width:599px){#fin{flex-basis:100%}}
-@media (max-height:479px) and (min-width:560px){header::before{height:64px}#fin{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:300px;font-size:14px}header{right:auto;left:330px}}
+@media (max-height:479px) and (min-width:560px){header::before{height:64px}#fin{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:320px;font-size:14px}header{right:350px}header p{font-size:16px}}
 @media (max-height:620px) and (max-width:599px){#fin{font-size:14px;padding:8px 8px 8px 12px}}
 #no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
 #fps{position:fixed;left:16px;bottom:72px;font-size:14px;pointer-events:none}
@@ -46,10 +48,10 @@ button[aria-pressed=true]{background:rgba(255,250,240,.94);color:#5a3220}
   <button id="son" type="button" aria-pressed="true">Sonido</button>
   <p id="teclas" hidden>Teclado: Intro llena el botijo, la flecha derecha pasa un cuarto de hora, A y D lo mueven, 1, 2 y 3 eligen botijo, P abre la puerta, B bebe y C cambia de ciudad.</p>
 </div>
-<div id="barra"><div id="fin" hidden><p></p></div><button id="ciudad" type="button">A Bilbao</button><button id="beber" type="button">Beber</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
+<div id="barra"><div id="fin" data-aparta hidden><p></p><button id="mas" type="button">Leer más</button></div><button id="ciudad" type="button">A Bilbao</button><button id="beber" type="button">Beber</button><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></div>
 <script src="../amago.js"></script>
 <script type="module" src="./js/main.js"></script>
 <!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
-<script src="../cacharro.js" defer data-final="#fin" data-en="#fin" data-icono></script>
+<script src="../cacharro.js" defer data-final="#fin.corto" data-en="#fin" data-icono></script>
 </body>
 </html>
