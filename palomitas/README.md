@@ -41,6 +41,7 @@ Cada grano es una bola, hasta 1.300. Se resuelve por posiciones (PBD), seis paso
 ### Lo que no se ve a primera vista
 
 - Al volcar, lo que cae hacia el cubo se junta un poco (`guia`). Es ayuda, no física.
+- La cazuela vuelca siempre por encima del borde del cubo, asa incluida. Después el cubo se adelanta y ella baja recta al fogón: juntos no caben, porque se tocarían.
 - La sombra entre palomitas sale de los choques: cada una sabe por qué lado la tapan sus vecinas (`ox`, `oy`, `oz`, `oa`).
 - La sombra en la mesa la echan bolas sencillas en vez de la forma entera.
 - Las paredes de la mesa son los bordes de la pantalla. Por eso, en un móvil, el desbordamiento sube más.

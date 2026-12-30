@@ -6,7 +6,7 @@ export const PUNADO = 150, LLENO = 240, FRIA = 22, FUERTE = 262, QUEMADA = .75;
 export class Cocina {
   constructor() {
     const f = this.f = new Fisica; this.T = new Float32Array(MAX); this.umbral = new Float32Array(MAX); this.prisa = new Float32Array(MAX); this.tueste = new Float32Array(MAX); this.extra = [this.T, this.umbral, this.prisa, this.tueste];
-    this.sucesos = []; f.despierto = i => this.temp > 95 && this.enCaz(i); this.limpia();
+    this.sucesos = []; f.despierto = i => this.fase == 'sirve' || this.temp > 95 && this.enCaz(i); this.limpia();
   }
   limpia() {
     const f = this.f; f.n = 0; f.cubo = null; f.barre = null; Object.assign(f.caz, { x: 0, y: REPOSO, z: 0, a: 0, s: 0, c: 1 }); Object.assign(f.tapa, { puesta: false, y: 0, a: 0, b: 0, vy: 0, va: 0, vb: 0 });
@@ -39,6 +39,7 @@ export class Cocina {
   pasoTapa(dt) {
     const K = this.tapa, T = this.f.tapa, C = this.f.caz; K.t += dt;
     if (K.como == 'fuera' && this.punados == 1 && !this.perdida && this.fase == 'fuego' && !this.cae.length && this.f.n) { K.como = 'vuelve'; K.t = 0; }
+    if (K.como == 'quita' && K.t > 1.1) K.como = 'fuera';
     if (K.como == 'aparta' && !this.cae.length && K.t > .5) { K.como = 'vuelve'; K.t = 0; }
     if (K.como == 'vuelve' && K.t > .5) { K.como = 'puesta'; Object.assign(T, { puesta: true, y: .02, a: .012, b: -.01, vy: -2, va: 0, vb: 0 }); }
     if (K.como == 'puesta' && T.y > .62) { T.puesta = false; this.perdida = true; K.como = 'vuela'; K.t = 0; K.p = [C.x, C.y + CAZUELA.h + T.y, C.z]; const s = T.a > 0 ? -1 : 1; K.v = [s * 6.5, 15, -.5]; K.g = [T.b, 0, -T.a]; K.w = [2, 0, s * -4.5]; this.sucesos.push({ q: 'tapa' }); }
@@ -50,10 +51,11 @@ export class Cocina {
   mueve(h) {
     const f = this.f, C = f.caz;
     if (this.fase == 'fuego') { for (const [k, a] of [['x', 0], ['z', 1]]) { this.vCaz[a] += ((this.mano[a] - C[k]) * 260 - this.vCaz[a] * 26) * h; C[k] += this.vCaz[a] * h; } return; }
-    if (this.fase != 'sirve') return; const t = this.guion += h, B = this.sitio ?? [1.45, 1.55];
-    f.cubo ??= f.vaso(CUBO, 9, .07, B[1]); f.cubo.x = B[0] + (1 - suave(t / .8)) ** 1.5 * 6; f.cubo.z = B[1];
-    const vuelve = suave((t - 4.9) / .8), sube = suave(t / 1), a = (suave((t - .75) / 2.3) * 1.75 + suave((t - 2.6) / 1) * .55) * (1 - vuelve), S = sin(a), K = cos(a), r = CAZUELA.r1, H = CAZUELA.h, bx = B[0] - .75, by = CUBO.h + .55, golpe = t > 3.4 && t < 4.6 ? max(0, sin((t - 3.4) * 5 * PI)) * .14 : 0;
-    const X = bx - (r * K + H * S) * .97, Y = max(CUBO.h + .3, by - (-r * S + H * K)) + golpe, k = sube * (1 - vuelve); C.x = X * k; C.y = REPOSO + (Y - REPOSO) * k; C.z = B[1] * k; C.a = a;
+    if (this.fase != 'sirve') return; const t = this.guion += h, B = this.sitio ?? [1.45, 1.55], F = this.fin ?? [1.25, 3.45], ade = suave((t - 5.1) / 1.1);
+    f.cubo ??= f.vaso(CUBO, 9, .07, B[1]); f.cubo.x = B[0] + (F[0] - B[0]) * ade + (1 - suave((t - .3) / .9)) ** 1.5 * 6; f.cubo.z = B[1] + (F[1] - B[1]) * ade; // lleno, el cubo se adelanta y deja sitio
+    // sube, se vuelca, se endereza subiendo, vuelve por arriba y baja recta. «bajo» es lo que cuelga por debajo de su centro, asa incluida: así nunca roza el cubo
+    const vuelve = suave((t - 4.9) / .8), sube = suave(t / .8), baja = suave((t - 6) / .8), a = (suave((t - .85) / 2.3) * 1.75 + suave((t - 2.7) / 1) * .55) * (1 - vuelve), S = sin(a), K = cos(a), r = CAZUELA.r1, H = CAZUELA.h, golpe = t > 3.5 && t < 4.7 ? max(0, sin((t - 3.5) * 5 * PI)) * .14 : 0;
+    const bajo = min(-2.56 * S + min(.7 * K, .96 * K), -(r + CAZUELA.t) * S + H * K, -(CAZUELA.r0 + CAZUELA.t) * S - CAZUELA.t * K), Y = CUBO.h + .22 - bajo + golpe, X = B[0] - .75 - (r * K + H * S) * .97, k = sube * (1 - suave((t - 5.1) / .8)); C.x = X * k; C.z = B[1] * k; C.y = REPOSO + (Y - REPOSO) * sube * (1 - baja); C.a = a;
   }
   guia(dt) { // lo que cae hacia el cubo se junta un poco: es ayuda, no física
     const f = this.f, B = f.cubo; if (this.fase != 'sirve' || !B || this.guion < 1) return; for (let i = 0; i < f.n; i++) if (f.y[i] > 2.2 && this.van.has(f.id[i]) && f.x[i] > B.x - 1.7) { const k = f.y[i] > B.y + CUBO.h - .1 ? 1 : 0; if (!k) continue; const dx = f.x[i] - B.x, dz = f.z[i] - B.z, l = hypot(dx, dz); if (l > .75) { f.vx[i] -= dx / l * 34 * dt * (l - .5); f.vz[i] -= dz / l * 42 * dt * (l - .5); } }
@@ -67,7 +69,7 @@ export class Cocina {
     for (let k = 0; k < this.cae.length; k++) if ((this.cae[k] -= dt) <= 0) { this.cae.splice(k--, 1); const a = random() * 2 * PI, l = random() * .22; this.granea(-.35 + cos(a) * l, 3.3 + random() * .35, sin(a) * l, 1 + normal() * .7, -5, normal() * .8); }
     this.calor(dt); this.pasoTapa(dt); this.guia(dt); if (f.barre) { f.barre.x += f.barre.v * dt; if (f.cubo) f.cubo.x += 15 * dt; }
     f.paso(dt, h => this.mueve(h)); for (let i = f.n - 1; i >= 0; i--) if (f.y[i] < -2 || f.barre && f.x[i] > f.pared.x + 1.2) f.quita(i, this.extra);
-    if (this.fase == 'sirve' && this.guion > 6) { this.fase = 'fin'; this.cuenta = this.recuento(); this.sucesos.push({ q: 'fin' }); }
+    if (this.fase == 'sirve' && this.guion > 6.9) { this.fase = 'fin'; this.cuenta = this.recuento(); this.sucesos.push({ q: 'fin' }); }
     if (this.fase == 'recoge' && (this.guion += dt) > .95) { this.perdida = false; this.limpia(); this.sucesos.push({ q: 'limpia' }); }
   }
 }

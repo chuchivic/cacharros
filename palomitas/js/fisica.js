@@ -15,7 +15,7 @@ export class Fisica {
     this.q = new Float32Array(N * 4); this.abierta = new Uint8Array(N); this.duerme = new Uint8Array(N); this.fondo = new Uint8Array(N); this.toca = new Uint8Array(N); this.id = new Uint32Array(N); this.n = 0; this.serie = 0;
     this.par = new Uint16Array(N * 40); this.np = 0; this.cab = new Int32Array(NX * NY * NZ + 1); this.lista = new Uint16Array(N); this.celda = new Int32Array(N);
     this.caz = this.vaso(CAZUELA, 0, REPOSO, 0); this.cubo = null; this.fuego = true;
-    this.pared = { x: 3, z0: -2.55, z1: 3.3 }; this.barre = null; this.dedo = null;
+    this.pared = { x: 3, z0: -2.55, z1: 5.2 }; this.barre = null; this.dedo = null;
     this.tapa = { puesta: false, y: 0, a: 0, b: 0, vy: 0, va: 0, vb: 0, golpe: 0 };
     this.golpes = { metal: 0, blando: 0, tapa: 0, roce: 0 }; this.viva = 0;
   }

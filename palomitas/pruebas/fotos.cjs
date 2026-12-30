@@ -10,7 +10,7 @@ let mal = 0; const pide = (q, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  
     await p.evaluate(() => { const e = palomitas.esc, v = e.pinta; e.pinta = () => { }; window.foto = s => { e.pinta = () => v.call(e); const r = palomitas.haz(s); e.pinta = () => { }; return r; }; });
     await foto('1maiz', () => foto(1.2)); await foto('2primera', () => { const F = palomitas; F.haz(2); F.abajo(1, ...F.esc.enPantalla([0, 1, 0])); for (let i = 0; i < 500 && !F.c.reventadas; i++) F.haz(1 / 60); return foto(.45); }); await foto('3revienta', () => foto(3.5));
     const s = await foto('4sirve', () => { palomitas.mas(); palomitas.haz(8); palomitas.arriba(1); palomitas.haz(1); palomitas.alCubo(); return foto(2.5); }); pide(`${n}: revientan`, s.reventadas > 200, s.reventadas);
-    const r = await foto('5fin', () => foto(4)); pide(`${n}: acaba y cuenta`, r.fase == 'fin' && /palomitas/.test(r.frase), r.frase);
+    const r = await foto('5fin', () => foto(5.5)); pide(`${n}: acaba y cuenta`, r.fase == 'fin' && /palomitas/.test(r.frase), r.frase);
     const d = await foto('6inunda', () => { const F = palomitas; F.otra(); F.haz(3.5); F.abajo(1, ...F.esc.enPantalla([0, 1, 0])); for (let k = 0; k < 6; k++) { F.mas(); F.haz(2.2); } return foto(8); }); pide(`${n}: con seis más se inunda`, d.tapa == 'fuera' && d.n > 900, d.n); await p.context().close();
   };
   const E = {
