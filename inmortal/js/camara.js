@@ -1,7 +1,7 @@
 // Planos: punto de mira, azimut, elevación y ancho encuadrado. La distancia sale sola según la forma de la pantalla.
 // Los planos `todo` enseñan el tablero entero: se proyectan sus esquinas y se busca la distancia con la que caben en el hueco libre.
 const mez = (a, b, t) => a + (b - a) * t, RAD = Math.PI / 180;
-export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx ?? 0, b.cx ?? 0, k), cy: mez(a.cy ?? 0, b.cy ?? 0, k), sigue: mez(a.sigue || 0, b.sigue || 0, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: k >= 0.5 ? b : a });
+export const mezclaFoto = (a, b, k) => ({ mira: a.mira.map((v, i) => mez(v, b.mira[i], k)), az: mez(a.az, b.az, k), el: mez(a.el, b.el, k), ancho: mez(a.ancho, b.ancho, k), cx: mez(a.cx ?? 0, b.cx ?? 0, k), cy: mez(a.cy ?? 0, b.cy ?? 0, k), sigue: mez(a.sigue || 0, b.sigue || 0, k), todo: mez(a.todo || 0, b.todo || 0, k), fijo: a.todo && b.todo ? null : b.todo ? b : a });
 const lente = (W, H) => (W / H < 0.8 ? 54 : W / H < 1.25 ? 42 : 33);
 const PUNTOS = [[-4.55, 0, 4.55], [4.55, 0, 4.55], [-4.55, 0, -4.55], [4.55, 0, -4.55], [-3.5, 1.3, -3.6], [0.5, 1.85, -3.6], [3.5, 1.3, -3.6]];
 
