@@ -104,7 +104,7 @@ function arranca() {
   }
 
   // ---- sin gafas ----
-  const ficha = $('#ficha'); let ancho = 0, alto = 0, elegida = null, mx = 0, my = 0, gx = 0, gy = 0, hayVR = false, centrar = false, espera = 0;
+  const ficha = $('#ficha'); let ancho = 0, alto = 0, elegida = null, mx = 0, my = 0, gx = 0, gy = 0, hayVR = false, centrar = false, espera = 0, alColocar = 0, sentada = 0;
   function elige(id) { if (id === elegida) return; elegida = id; sig.mira = id; ficha.hidden = !id; lienzo.style.cursor = id ? 'pointer' : ''; if (!id) return; const d = DEMOS[id], [b, s, m] = ficha.children; ficha.href = `../${id}/`; b.textContent = d.nombre; s.textContent = d.frase; m.textContent = [d.min && `${d.min} min`, d.tranquila ? 'Tranquila' : 'En las gafas, puede marear'].filter(Boolean).join(' · '); }
   ficha.addEventListener('click', () => apunta(elegida));
   const bajo = (e) => { let mejor = null, q = 1; for (const c of sig.cosas) { c.G.getWorldPosition(uno); uno.y += c.alza; dos.copy(uno).project(camara); const x = (dos.x + 1) / 2 * ancho, y = (1 - dos.y) / 2 * alto; dos.copy(uno); dos.y += 0.13; const R = Math.abs((1 - dos.project(camara).y) / 2 * alto - y), d = Math.hypot(e.clientX - x, e.clientY - y) / Math.max(24, R); if (d < q) { q = d; mejor = c.id; } } return mejor; };
@@ -131,7 +131,8 @@ function arranca() {
     const dt = Math.min(0.05, reloj.getDelta()), vr = r.xr.isPresenting; if (!quieto) uT.value += dt; cartel.visible = vr; let mm = [];
     if (vr) {
       const c = r.xr.getCamera(); ojos.setFromMatrixPosition(c.matrixWorld); frente.set(0, 0, -1).transformDirection(c.matrixWorld); espera -= dt;
-      if (centrar && espera <= 0 && ojos.lengthSq() > 0.01) { centrar = false; mundo.position.set(ojos.x, 0, ojos.z); mundo.rotation.y = Math.atan2(-frente.x, -frente.z); mueble.position.y = lim(ojos.y - OJOS, -0.35, 0.55); } // la estantería, delante y a la altura de quien mira
+      if (centrar && espera <= 0 && ojos.lengthSq() > 0.01) { centrar = false; alColocar = ojos.y; sentada = 0; mundo.position.set(ojos.x, 0, ojos.z); mundo.rotation.y = Math.atan2(-frente.x, -frente.z); mueble.position.y = lim(ojos.y - OJOS, -0.35, 0.55); } // la estantería, delante y a la altura de quien mira
+      if (!centrar && alColocar > 1.42 && ojos.y < Math.min(1.42, alColocar - 0.2) && !sig.cosas.some((c) => c.mano !== null)) { sentada += dt; if (sentada > 0.8) centrar = true; } else sentada = 0; // entró de pie y se ha sentado
       mm = manos();
       velo.position.copy(ojos); velo.material.opacity = lim(velo.material.opacity + (cierra ? dt : -dt) / 0.45, 0, 1); velo.visible = velo.material.opacity > 0;
     } else { gx += (mx - gx) * Math.min(1, dt * 4); gy += (my - gy) * Math.min(1, dt * 4); if (quieto) gx = gy = 0; camara.position.set(gx * 0.1, 1.2 - gy * 0.05, 0.86); camara.lookAt(gx * 0.02, 0.98, -0.6); }
