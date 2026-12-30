@@ -2,7 +2,7 @@
 
 Un perro grande y peludo, lleno de barro. Lo mojas, lo frotas y, cuando menos conviene, se sacude y te pone perdida la pantalla.
 
-**Pruébalo:** https://cacharros.eu/perro/ (es una prueba: no está en la portada ni en la lista, y lleva `noindex`)
+**Pruébalo:** https://cacharros.eu/perro/ (en la portada, en «Para tocar»)
 
 ## Cómo se juega
 

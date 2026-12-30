@@ -10,6 +10,8 @@ Se publica con GitHub Pages en el dominio propio que dice `CNAME` (no lo borres)
 
 | Demo | Qué es |
 |---|---|
+| [Nevada](https://cacharros.eu/nevada/) ([código](nevada/)) | Un juego de diez segundos: bajas con esquís y un farol, tus huellas cortan la placa y el alud te persigue. Entre bajada y bajada, la nieve se toca con el dedo. |
+| [Perro mojado](https://cacharros.eu/perro/) ([código](perro/)) | Un perro grande y peludo, lleno de barro. Lo mojas, lo frotas y, cuando menos conviene, se sacude y te pone perdida la pantalla. |
 | [Globo de agua](https://cacharros.eu/globo/) ([código](globo/)) | Un globo cuelga de una manguera sobre una mesa con velas. Se llena, se balancea y se pincha a cámara lenta: el agua sigue hacia donde iba, y el dedo lleva el tiempo adelante y atrás. Seis mesas, en los menos globos posibles. |
 | [La prensa](https://cacharros.eu/prensa/) ([código](prensa/)) | Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta? Hay quince cosas que por fuera engañan, y solo un toque dice si el huevo está crudo o el yunque es de chocolate. |
 | [Dominó](https://cacharros.eu/domino/) ([código](domino/)) | Se dibuja una fila de fichas con el dedo y un toque las tira: se bifurcan, suben libros, hacen sonar campanas y la última es como un armario. Seis mesas, una libre con 600 fichas, y tu dibujo se comparte en el enlace. |
@@ -47,6 +49,7 @@ Se publica con GitHub Pages en el dominio propio que dice `CNAME` (no lo borres)
 
 | Demo | Qué es |
 |---|---|
+| [Los redondeles de luz](https://cacharros.eu/redondeles/) ([código](redondeles/)) | Debajo de un árbol las manchas de sol son redondas aunque los huecos no lo sean. Recortas un agujero, lo subes y lo ves. |
 | [El agua no sube](https://cacharros.eu/marea/) ([código](marea/)) | Cómo funcionan las mareas. En un puerto de maqueta pasan las horas con el dedo y el mar sube dos veces; luego la cámara se aleja y se ve que el agua está quieta y eres tú quien entra y sale. Después, por qué hay dos bultos y qué pinta el Sol. |
 | [No bosteces](https://cacharros.eu/bostezo/) ([código](bostezo/)) | Unos bichos con sueño bostezan en una cama y se lo van pegando, cada vez más seguido. Tienes que aguantar un minuto. Al final, lo que se sabe de por qué se contagia. |
 | [La ducha](https://cacharros.eu/ducha/) ([código](ducha/)) | ¿Por qué cuesta tanto acertar con la temperatura? Giras el grifo, no pasa nada, giras más y quema. Cuando se caen los azulejos, ves venir por la tubería lo que pediste hace cuatro segundos. |

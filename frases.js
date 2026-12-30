@@ -2,6 +2,9 @@
 // Con humor y algo de emoción. Cada una en el registro que le pida: un mensaje desde dentro, un anuncio, un aviso…
 window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
+  nevada: 'He bajado con un farol y medio monte detrás. Tardas diez segundos en entender por qué corro.',
+  perro: 'He lavado a un perro y ahora el mojado soy yo. Trae toalla.',
+  redondeles: 'He recortado un triángulo y me ha salido un redondel. Llevo un rato mirando al suelo.',
   prensa: 'Tengo una prensa de treinta toneladas y un pato. He apostado por el pato.',
   domino: 'He puesto una fila de fichas y me tiembla el dedo. Tócale tú a la primera.',
   palomitas: 'He echado un puñado de maíz de más y ya no veo la encimera. Trae un cubo.',

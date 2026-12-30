@@ -1,6 +1,6 @@
 # Nevada
 
-Un juego de diez segundos: bajas con esquís y un farol, tus huellas cortan la placa y el alud te persigue. Entre bajada y bajada, la nieve se toca con el dedo. Es una **prueba**: no sale en la portada ni en la lista, y lleva `noindex`.
+Un juego de diez segundos: bajas con esquís y un farol, tus huellas cortan la placa y el alud te persigue. Entre bajada y bajada, la nieve se toca con el dedo. Está en la portada, en «Para tocar».
 
 WebGL2 y módulos, sin bibliotecas ni nada de fuera: mallas, texturas y sonido se calculan al cargar.
 

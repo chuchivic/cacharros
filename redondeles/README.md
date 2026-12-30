@@ -2,7 +2,7 @@
 
 <https://cacharros.eu/redondeles/>. Debajo de un árbol, las manchas de sol son redondas aunque los huecos entre las hojas no lo sean. Cada una es una foto del Sol.
 
-Es una prueba: no está en la portada.
+Está en la portada, en «Para entender».
 
 ## Cómo va
 
