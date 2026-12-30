@@ -352,6 +352,13 @@ En las partidas que avanzan al deslizar hacia abajo, el control tiene que hacer 
 - **Fluidez**: cuando te pide mover, coges la pieza y la mueves, y se queda todo parado hasta que empieza la animación de la jugada. Se siente raro. Hay que hacerlo más fluido.
 - **Dónde**: las partidas de ajedrez de cacharros que se recorren con el scroll.
 
+### Dominó: más pantallas
+
+Apuntado el 30 de diciembre de 2026, para retomarlo en unos días. Los tiempos son a ojo.
+
+- **Mesas con lo que ya hay** (libros, tazas, campanas, fichas que crecen): 10 a 15 minutos cada una, con pruebas y capturas. Con Sonnet; si la física se resiste, Opus.
+- **Mesas con piezas nuevas** (rampa, bola que rueda, balancín): 1 a 2 horas para ampliar el motor y las primeras mesas. Con Opus.
+
 ## Licencia
 
 Lo propio de este repositorio se comparte con licencia [MIT](LICENSE): se puede usar, cambiar y redistribuir, también con fines comerciales, si se conserva el aviso de autoría.
