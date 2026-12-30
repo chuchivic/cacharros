@@ -16,7 +16,7 @@ export class Caja {
     this.R = new Float64Array(9); this.I = new Float64Array(6); this.duerme = true; this.quieta = 0; this.pares = []; this.marca = 0; this.celdas = null; this.c0 = this.c1 = this.d0 = this.d1 = 0; this.coloca(x, y, z, giro);
   }
   // De pie sobre y (la base), mirando hacia giro
-  coloca(x, y, z, giro) { this.x = this.ax = x; this.y = this.ay = y + this.hy; this.z = this.az = z; this.qx = this.qz = this.bx = this.bz = 0; this.qy = this.by = Math.sin(giro / 2); this.qw = this.bw = Math.cos(giro / 2); this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; this.gira(); this.ancla(); }
+  coloca(x, y, z, giro) { this.x = this.ax = x; this.y = this.ay = y + this.hy; this.z = this.az = z; this.qx = this.qz = this.bx = this.bz = 0; this.qy = this.by = Math.fround(Math.sin(giro / 2)); this.qw = this.bw = Math.fround(Math.cos(giro / 2)); /* redondeados: cada navegador calcula el seno a su manera y un dibujo compartido caería distinto */ this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; this.gira(); this.ancla(); }
   ancla() { this.ex = this.x; this.ey = this.y; this.ez = this.z; this.fx = this.qx; this.fy = this.qy; this.fz = this.qz; this.fw = this.qw; }
   corrida() { return abs(this.x - this.ex) + abs(this.y - this.ey) + abs(this.z - this.ez) + 2 * this.radio * sqrt(max(0, 1 - (this.qx * this.fx + this.qy * this.fy + this.qz * this.fz + this.qw * this.fw) ** 2)); }
   gira() {
