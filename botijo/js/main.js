@@ -1,0 +1,146 @@
+import { Patio, Botijo, LLENO, PARRA, lim, mediodia } from './fisica.js';
+import { Escena, grados } from './patio.js';
+import { Sonido } from './sonido.js';
+const $ = s => document.querySelector(s), { min, max, abs, hypot, round, exp } = Math, q = new URLSearchParams(location.search), nodo = $('#escena'), calma = matchMedia('(prefers-reduced-motion:reduce)').matches, tactil = matchMedia('(pointer:coarse)').matches;
+let esc; try { esc = new Escena(nodo); } catch (e) { console.error(e); $('#no').textContent = 'Este navegador no puede dibujar el patio. Prueba con otro más nuevo.'; $('#no').hidden = false; throw e; }
+const son = new Sonido, patio = new Patio('sevilla', 10), NOMBRE = ['barro', 'vidriado', 'pintado'];
+patio.botijos.push(new Botijo('barro', .28), new Botijo('vidriado', .68), new Botijo('pintado', 1));
+const RITMO = 150, PANTALLA = 4 * 3600, MUESTRA = 300, LLENA = .95; // segundos de reloj por segundo sin tocar; lo que vale una pantalla de arrastre; cada cuánto se apunta la gráfica; litros por segundo del cántaro
+let echaUlt = 0, t = 0, tiempo = 0, deuda = 0, tMuestra = 0, historia = [], elegido = 0, lleva = null, echa = null, echaK = 0, bebe = null, puertaA = 0, fin = false, tQuieto = 0, tFrase = -9, tHoras = null, horas = 0, vel = RITMO;
+const acum = patio.botijos.map(() => ({ fuera: 0, dentro: 0 })), visto = new Set(), una = k => !visto.has(k) && visto.add(k);
+
+let dicho = ''; const frase = s => { if (s != dicho) { $('#frase').textContent = dicho = s; tFrase = t; } };
+const b0 = () => patio.botijos[0], dif = b => patio.aire - b.T;
+const alSol = b => b.x >= PARRA && patio.alto >= .3;
+
+// ---------- el reloj ----------
+function apunta() { historia.push({ t: tiempo, aire: patio.aire, bulbo: patio.bulbo, b: patio.botijos.map(b => b.litros > 0 ? b.T : null) }); while (historia.length && historia[0].t < tiempo - 13 * 3600) historia.shift(); }
+// avanza s segundos de reloj; las gotas que se secan y el calor que entra se van soltando según la cuenta
+function avanza(s, suelta = true) {
+  while (s > 1e-6) { const d = min(s, MUESTRA - tMuestra); patio.pasa(d); tiempo += d; tMuestra += d; s -= d; patio.botijos.forEach((b, i) => { acum[i].fuera += b.sale * d; acum[i].dentro += b.entra * d; }); if (tMuestra >= MUESTRA - 1e-6) { tMuestra = 0; apunta(); } }
+  // cada voluta y cada mota son el mismo trozo de calor, más grande cuanto más deprisa va el reloj
+  const Q = 1100 * max(1, vel / RITMO);
+  patio.botijos.forEach((b, i) => { const a = acum[i], [cx, cy] = esc.centro(b), sol = alSol(b) ? min(1, b.deSol / max(1, b.entra)) : 0; let n = 0; while (a.fuera >= Q && n++ < 5) { a.fuera -= Q; if (suelta) { esc.seca(i, cx, cy, b.mojado); if (Math.random() < .25) son.gota(); } } n = 0; while (a.dentro >= Q && n++ < 5) { a.dentro -= Q; if (suelta) esc.entra(cx, cy, Math.random() < sol); } a.fuera = min(a.fuera, Q * 5); a.dentro = min(a.dentro, Q * 5); });
+}
+
+// ---------- llenar, beber, la puerta y la ciudad ----------
+function empiezaLlenar(i) { if (bebe) return; const b = patio.botijos[i]; if (b.litros >= LLENO - .01) { frase(i ? `El ${NOMBRE[i]} ya está lleno.` : 'Ya está lleno.'); return; } echa = echaUlt = i; elegido = i; frase('Glu, glu…'); navigator.vibrate?.(8); }
+function acabaLlenar() {
+  if (echa == null) return; const b = patio.botijos[echa], i = echa; echa = null; if (b.litros <= 0) return;
+  const lleno = b.litros >= LLENO - .01, quien = i ? `El ${NOMBRE[i]}, ` : '';
+  if (!visto.has('lleno')) { visto.add('lleno'); frase(`${lleno ? 'Lleno' : 'A medias'}. Ahora pasa las horas: arrastra de lado.`); } else frase(quien ? `${quien}${lleno ? 'lleno' : 'a medias'}.` : lleno ? 'Lleno.' : 'A medias.');
+}
+function beber() {
+  son.abre(); if (bebe || echa != null) return; const b = patio.botijos[elegido]; if (b.litros < .05) { frase(elegido ? `El ${NOMBRE[elegido]} está vacío.` : 'Está vacío. Llénalo primero.'); return; }
+  bebe = { i: elegido, t: 0, alza: 0, inclina: 0, chorro: 0, dicho: false }; lleva = null;
+}
+function trago() { // al salir el chorro: ¿está fresca?
+  const b = patio.botijos[bebe.i], d = dif(b), wb = patio.bulbo, fresca = d >= 4 || d >= 2 && d >= .6 * (patio.aire - wb);
+  if (fresca) { frase(`¡Fresquita! ${grados(b.T)}, con el aire a ${grados(patio.aire)}.`); son.bien(); if (!fin) bebe.fin = true; }
+  else if (d < -1) frase(`¡Está caliente! ${grados(b.T)}.`);
+  else frase(`Del tiempo: ${grados(b.T)}.${b.clase == 'barro' ? ' Dale unas horas.' : ''}`);
+}
+function explica(b) { // la explicación, una vez y con los números de ese momento
+  fin = true; const L = 2.501e6 - 2370 * b.T, veces = round(L / (4186 * 10));
+  $('#fin p').innerHTML = `<b>El barro suda, y cada gota que se seca se lleva calor.</b> Un gramo que se seca enfría ${veces} gramos de agua diez grados. Pero no bajará de ${grados(patio.bulbo)}, la temperatura de bulbo húmedo: la de un termómetro mojado al aire. Cuanto más seco el aire, más lejos queda.`;
+  $('#fin').hidden = false;
+}
+function puerta() { patio.puerta = !patio.puerta; son.puerta(patio.puerta); navigator.vibrate?.(10); frase(patio.puerta ? 'Corre el aire por el zaguán.' : 'Puerta cerrada.'); visto.add('puerta'); }
+function ciudad() { son.abre(); patio.ciudad = patio.ciudad == 'sevilla' ? 'bilbao' : 'sevilla'; son.ciudad(); $('#ciudad').textContent = patio.ciudad == 'sevilla' ? 'A Bilbao' : 'A Sevilla'; frase(`${patio.c.nombre}, a la misma hora. Lo de dentro sigue igual.`); visto.add('ciudad'); apunta(); }
+function posa(i) { const b = patio.botijos[i]; son.posa(); navigator.vibrate?.(6); frase(b.x < PARRA ? 'A la sombra de la parra.' : patio.alto >= .3 ? 'Al sol.' : 'Aquí aún no da el sol.'); visto.add('mueve'); }
+
+// ---------- el dedo: en un botijo, quieto lo llena y arrastrado lo mueve; en la puerta, la abre; en lo demás, de lado pasan las horas ----------
+let dedo = null, da = null; const xy = e => { const b = nodo.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+function abajo(id, x, y) {
+  if (dedo != null) return; dedo = id; tQuieto = 0; const i = bebe ? -1 : esc.enBotijo(x, y, patio.botijos);
+  da = { x, y, x0: x, y0: y, t0: t, que: i >= 0 ? i : esc.enPuerta(x, y) ? 'puerta' : 'horas', movido: false };
+  if (i >= 0) { elegido = i; da.dx = esc.X(patio.botijos[i].x) - x; }
+}
+function mueve(id, x, y) {
+  if (id != dedo || !da) return; const d = hypot(x - da.x0, y - da.y0);
+  if (typeof da.que == 'number') { if (echa == null && (da.movido || d > 8)) { if (!da.movido) { da.movido = true; lleva = da.que; son.coge(); } patio.botijos[da.que].x = lim(esc.x(x + da.dx), 0, 1); } }
+  else if (da.que == 'horas' || da.que == 'puerta' && d > 12) { da.que = 'horas'; const dx = x - da.x; if (dx > 0) { deuda += dx / esc.L.W * PANTALLA; if (!visto.has('horas') && deuda > 900) visto.add('horas'); } else if (dx < -40 && una('atras')) frase('Las horas solo van hacia delante.'); }
+  da.x = x; da.y = y;
+}
+function arriba(id) {
+  if (id != dedo) return; dedo = null; const a = da; da = null; if (!a) return;
+  if (echa != null) acabaLlenar(); else if (typeof a.que == 'number') { if (a.movido) { lleva = null; posa(a.que); } else if (t - a.t0 < .3) { const b = patio.botijos[a.que]; frase(b.litros < LLENO - .01 ? (tactil ? 'Deja el dedo encima para llenarlo.' : 'Mantén pulsado para llenarlo.') : 'Arrástralo para cambiarlo de sitio.'); } }
+  else if (a.que == 'puerta') puerta();
+}
+nodo.addEventListener('pointerdown', e => { if (e.button > 0) return; son.abre(); cierra(); try { nodo.setPointerCapture(e.pointerId); } catch { /* ya se ha ido */ } abajo(e.pointerId, ...xy(e)); });
+nodo.addEventListener('pointermove', e => { if (e.pointerId == dedo) mueve(e.pointerId, ...xy(e)); else if (e.pointerType == 'mouse') { const [x, y] = xy(e); nodo.style.cursor = esc.enBotijo(x, y, patio.botijos) >= 0 ? 'grab' : esc.enPuerta(x, y) ? 'pointer' : 'ew-resize'; } });
+for (const n of ['pointerup', 'pointercancel']) nodo.addEventListener(n, e => arriba(e.pointerId)); nodo.addEventListener('contextmenu', e => e.preventDefault());
+nodo.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY > 0 || e.deltaX > 0) { deuda += (abs(e.deltaY) + abs(e.deltaX)) * 8; visto.add('horas'); tQuieto = 0; } }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.target.closest?.('button,a') || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); let hecho = true; son.abre(); tQuieto = 0;
+  if (k == 'arrowright' || k == ' ') { deuda += 900; visto.add('horas'); } else if (k == 'enter') { if (echa == null) empiezaLlenar(elegido); } else if (k == 'b') beber(); else if (k == 'p') puerta(); else if (k == 'c') ciudad();
+  else if (k == 'a' || k == 'd') { const b = patio.botijos[elegido]; b.x = lim(b.x + (k == 'd' ? .05 : -.05), 0, 1); posa(elegido); } else if ('123'.includes(k)) { elegido = +k - 1; frase(`El ${NOMBRE[elegido]}.`); } else hecho = false;
+  if (hecho) e.preventDefault();
+});
+addEventListener('keyup', e => { if (e.key == 'Enter') acabaLlenar(); });
+const cierra = () => { $('#panel').hidden = true; $('#ajustes').setAttribute('aria-expanded', false); };
+$('#ajustes').onclick = () => { const a = $('#panel').hidden; $('#panel').hidden = !a; $('#ajustes').setAttribute('aria-expanded', a); }; $('#son').onclick = e => { son.abre(); e.currentTarget.setAttribute('aria-pressed', son.calla()); }; if (!tactil) $('#teclas').hidden = false;
+$('#beber').onclick = () => { cierra(); beber(); }; $('#ciudad').onclick = () => { cierra(); ciudad(); };
+
+// ---------- lo que se va diciendo: lo que se ve, nunca el porqué ----------
+function comenta() {
+  const B = patio.botijos, b = b0(), libre = t - tFrase > 5 && echa == null && !bebe && dedo == null; if (!libre) return;
+  if (b.litros > 0 && !visto.has('horas') && t - tFrase > 7) return frase('Arrastra de lado y pasan las horas.');
+  const lleno = B.filter(b => b.litros > 0);
+  for (const [k, ok, s] of [
+    ['separa', b.litros > 0 && dif(b) > 2.5, 'El aire se calienta y el agua no le sigue.'],
+    ['suda', b.litros > 0 && b.flujo > .008 && dif(b) > 3.5, 'Mira el barro: suda.'],
+    ['fresca', b.litros > 0 && dif(b) >= 4 && !fin, 'Ya está fresca. Bebe un trago.'],
+    ['vidriado', B[1].litros > 0 && horas - (B[1].desde ?? horas) > 1.5 && B[1].T > b.T + 2, 'El vidriado no suda.'],
+    ['pintado', B[2].litros > 0 && horas - (B[2].desde ?? horas) > 1.5 && B[2].T > b.T + 2, 'El pintado tampoco.'],
+    ['quema', lleno.some(x => x.T > patio.aire + 1.5), `Hay uno más caliente que el aire.`],
+    ['poca', b.litros > 0 && b.litros < 1.7 && b.subiendo > .6, 'Le queda poca agua y se calienta antes.'],
+    ['noche', patio.alto < -.08 && horas > 2, 'Anochece. El botijo sigue a lo suyo.'],
+  ]) if (ok && una(k)) return frase(s);
+  // las pistas, de una en una y sin explicar nada: solo lo que se puede tocar
+  if (tQuieto < 6 || !(fin || horas > 5)) return;
+  for (const [k, ok, s] of [
+    ['p-mueve', !visto.has('mueve'), b.x < PARRA ? '¿Y si lo sacas al sol?' : '¿Y a la sombra de la parra?'],
+    ['p-puerta', !visto.has('puerta'), '¿Y si abres la puerta del zaguán?'],
+    ['p-otros', B[1].litros == 0 && B[2].litros == 0, 'Hay otros dos botijos. Llénalos y ponlos al lado.'],
+    ['p-ciudad', !visto.has('ciudad'), '¿Y en Bilbao?'],
+    ['p-medias', b.litros > 2.4, '¿Y si bebes hasta dejarlo a medias?'],
+  ]) if (ok && una(k)) return frase(s);
+}
+
+// ---------- cada cuadro ----------
+let tEcha = 0;
+function vida(dt) {
+  t += dt; tQuieto += dt; const antes = tiempo, h0 = patio.h;
+  // el reloj: despacio solo, y lo que se arrastra se va pagando sin dar saltos
+  deuda += RITMO * dt; const paga = min(deuda, max(RITMO * dt, deuda * min(1, dt * 6)), 2400); deuda -= paga; vel = paga / dt; avanza(paga);
+  horas += (tiempo - antes) / 3600; patio.botijos.forEach(b => { if (b.litros > 0) { b.desde ??= horas; b.min = min(b.min ?? b.T, b.T); b.subiendo = b.T - b.min; if (b.T < b.min + .05) b.min = b.T; } else { b.desde = null; b.min = null; b.subiendo = 0; } });
+  // llenar: el cántaro se asoma y echa agua del grifo
+  echaK += ((echa != null ? 1 : 0) - echaK) * min(1, dt * 7); if (echa != null && echaK > .85) { const b = patio.botijos[echa]; b.echa(LLENA * dt, patio.c.grifo); if (b.litros >= LLENO - .01) { acabaLlenar(); dedo = null; da = null; } }
+  if (da && typeof da.que == 'number' && !da.movido && echa == null && t - da.t0 > .28 && hypot(da.x - da.x0, da.y - da.y0) < 8) empiezaLlenar(da.que);
+  // beber: se levanta, se inclina, sale el chorro y vuelve
+  if (bebe) { const B = bebe, b = patio.botijos[B.i]; B.t += dt; B.alza = min(1, B.t / .6) - max(0, (B.t - 2.7) / .6); B.inclina = lim((B.t - .45) / .45, 0, 1) - lim((B.t - 2.5) / .4, 0, 1); B.chorro = B.t > .9 && B.t < 2.6 && b.litros > 0 ? 1 : max(0, B.chorro - dt * 6);
+    if (B.chorro >= 1 && !B.dicho) { B.dicho = true; trago(); } if (B.chorro >= 1) b.bebe(.1 * dt); if (B.t > 3.3) { const f = B.fin; bebe = null; if (f) explica(b); } }
+  puertaA += ((patio.puerta ? 1 : 0) - puertaA) * min(1, dt * 3);
+  comenta();
+  son.sigue(dt, { calor: lim((patio.aire - 22) / 12, 0, 1), noche: lim(-(patio.alto + .02) / .12, 0, 1), corriente: puertaA, echa: echa != null && echaK > .85, lleno: echa != null ? patio.botijos[echa].lleno : 0, bebe: bebe?.chorro >= 1, sur: patio.ciudad == 'sevilla' });
+}
+const estado = () => ({ ciudad: patio.ciudad, nombre: patio.c.nombre, alto: patio.alto, diaFrac: lim(.5 + (patio.h - mediodia(patio.c)) / 14, 0, 1), hora: patio.h, tiempo, aire: patio.aire, humedad: patio.humedad, bulbo: patio.bulbo, botijos: patio.botijos, lleva, echa: echaK > .02 ? echa ?? echaUlt : null, echaK, bebe, puerta: puertaA, historia, fin, calma });
+let L = null;
+function mide(dt) {
+  const W = nodo.clientWidth, H = nodo.clientHeight, bajo = H < 480 && W > 560, f = !$('#fin').hidden, n = { t: $('header').getBoundingClientRect().bottom + 2, b: (f && !bajo ? $('#fin') : $('#ajustes')).getBoundingClientRect().top - 8 }, k = dt > .5 ? 1 : 1 - exp(-dt * 5);
+  L = L ? { t: L.t + (n.t - L.t) * k, b: L.b + (n.b - L.b) * k } : n; esc.mide(W, H, L);
+}
+let ta = 0, fps = 60, cuadros = 0;
+function bucle(T) {
+  requestAnimationFrame(bucle); const d = (T - ta) / 1000; ta = T; if (d <= 0 || d > .5) return; const dt = min(d, 1 / 20); vida(dt); mide(dt); esc.pinta(estado(), dt);
+  fps += (1 / d - fps) * .05; if (q.has('fps') && ++cuadros % 10 == 0) $('#fps').textContent = `${fps.toFixed(0)} fps · ${nodo.width}×${nodo.height}`;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { dedo = da = null; acabaLlenar(); son.c?.suspend(); } else son.c?.resume(); });
+// el amago: el botijo de barro cede un poco hacia un lado, para que se vea que se puede llevar
+if (window.Amago) Amago(nodo, g => { esc.amago = g; }, { puede: () => b0().litros > 0 && visto.has('horas') && !visto.has('mueve') && lleva == null && echa == null && !bebe });
+// Para las pruebas: ?para no arranca el bucle; botijo.haz(segundos) adelanta los cuadros y botijo.pasa(segundos) el reloj de golpe
+window.botijo = { patio, esc, son, beber, puerta, ciudad, empieza: empiezaLlenar, suelta: acabaLlenar, llena(i = 0, l = LLENO) { patio.botijos[i].echa(l, patio.c.grifo); visto.add('lleno'); }, mueve(i, x) { patio.botijos[i].x = x; visto.add('mueve'); }, pasa(s) { avanza(s, false); horas += s / 3600; visto.add('horas'); },
+  get estado() { const b = b0(); return { hora: patio.h, horas: patio.dia * 24 + patio.h, ciudad: patio.ciudad, aire: patio.aire, bulbo: patio.bulbo, T: patio.botijos.map(b => b.T), litros: patio.botijos.map(b => b.litros), gramos: b.gramos, fin, frase: dicho, bebiendo: !!bebe }; },
+  haz(s, pinta = true) { for (let i = 0; i < s * 60; i++) { vida(1 / 60); if (pinta || i == s * 60 - 1) { mide(1 / 60); esc.pinta(estado(), 1 / 60); } } return this.estado; } };
+frase(tactil ? 'Llénalo: deja el dedo encima del botijo.' : 'Llénalo: mantén pulsado el botijo.'); apunta(); mide(1); esc.pinta(estado(), 0); if (!q.has('para')) requestAnimationFrame(bucle); document.body.classList.add('lista');

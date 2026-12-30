@@ -49,6 +49,7 @@ Se publica con GitHub Pages en el dominio propio que dice `CNAME` (no lo borres)
 
 | Demo | Qué es |
 |---|---|
+| [El botijo](https://cacharros.eu/botijo/) ([código](botijo/)) | ¿Por qué sale fresca el agua del botijo en pleno agosto, sin nevera? En un patio de Sevilla pasas las horas con el dedo y el termómetro del aire y el del agua se separan: el barro suda y cada gota se lleva calor. Luego, a la sombra, con corriente, vidriado, a medias o en Bilbao. |
 | [Los redondeles de luz](https://cacharros.eu/redondeles/) ([código](redondeles/)) | Debajo de un árbol las manchas de sol son redondas aunque los huecos no lo sean. Recortas un agujero, lo subes y lo ves. |
 | [El agua no sube](https://cacharros.eu/marea/) ([código](marea/)) | Cómo funcionan las mareas. En un puerto de maqueta pasan las horas con el dedo y el mar sube dos veces; luego la cámara se aleja y se ve que el agua está quieta y eres tú quien entra y sale. Después, por qué hay dos bultos y qué pinta el Sol. |
 | [No bosteces](https://cacharros.eu/bostezo/) ([código](bostezo/)) | Unos bichos con sueño bostezan en una cama y se lo van pegando, cada vez más seguido. Tienes que aguantar un minuto. Al final, lo que se sabe de por qué se contagia. |
