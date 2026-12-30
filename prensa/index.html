@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La prensa</title>
+<meta name="description" content="Una prensa de treinta toneladas y tu dedo. ¿Se aplasta, estalla o aguanta?">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e4dccb">
+<link rel="stylesheet" href="../volver.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#d9d2c2;color:#1b2229;font:400 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .35s}
+.lista #escena{opacity:1}
+header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.dice{padding:7px 16px 9px 12px;border-radius:18px;background:rgba(247,241,228,.94)}
+h1{margin:0;font-size:22px;line-height:1.2;font-weight:600}
+header p{margin:2px 0 0;min-height:1.4em;max-width:30ch}
+#barra{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-height:52px;display:flex;gap:8px;align-items:center;justify-content:center;pointer-events:none}
+button{font:inherit;font-size:16px;color:#1b2229;min-height:44px;padding:8px 16px;border:0;border-radius:22px;background:rgba(247,241,228,.94);cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
+button:focus-visible{outline:3px solid #1f4f86;outline-offset:3px}
+#apuesta{display:flex;gap:8px;width:100%;max-width:460px}
+#apuesta button{flex:1;min-height:52px;padding:8px 4px;font-weight:600;font-size:17px;border-radius:16px}
+#apuesta button[aria-pressed=true]{background:#1f4f86;color:#fff}
+#apuesta.ya button:not([aria-pressed=true]){opacity:.55}
+#apuesta.pide{animation:pide .5s}
+@keyframes pide{25%{transform:translateY(-9px)}60%{transform:translateY(3px)}}
+#sigue{font-weight:600;font-size:17px;min-height:52px;padding:8px 26px;border-radius:26px;background:#1f4f86;color:#fff}
+#ajustes{margin-left:auto}
+#panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(247,241,228,.98);display:grid;gap:12px;justify-items:start}
+#panel p{margin:0;font-size:16px}
+#panel button{background:#fff;border:1px solid #8b8574}
+#panel button[aria-pressed=true]{background:#1f4f86;border-color:#1f4f86;color:#fff}
+[hidden]{display:none!important}
+#cristal{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#cristal i{position:absolute;border-radius:38% 62% 55% 45%/52% 38% 62% 48%;opacity:.8;filter:blur(1.2px);box-shadow:inset -1px -3px 5px rgba(0,0,0,.2),inset 1px 2px 3px rgba(255,255,255,.25);animation:cae 2.6s cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes cae{0%{transform:scale(.2)}4%{transform:scale(1.15,.95)}8%,20%{transform:none;opacity:.8}100%{transform:translateY(34vh) scale(.62,1.7);opacity:0}}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+#fps{position:fixed;left:16px;bottom:76px;font-size:14px;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#apuesta.pide{animation:none}#cristal{display:none}}
+@media (max-height:460px){#barra{min-height:44px}#apuesta button,#sigue{min-height:44px}.dice{display:flex;gap:14px;align-items:baseline}header p{margin:0}}
+</style>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="Una prensa hidráulica con algo debajo. Se arrastra hacia abajo, o se mantiene pulsado, y aplasta. Con teclado: flecha abajo o espacio bajan la prensa, la T toca lo que hay, 1, 2 y 3 apuestan e Intro sigue."></canvas>
+<div id="cristal" aria-hidden="true"></div>
+<header><div class="dice"><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>La prensa</h1><p id="frase" aria-live="polite"></p></div><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></header>
+<div id="no" hidden></div><div id="fps"></div>
+<div id="panel" hidden>
+  <button id="son" type="button" aria-pressed="true">Sonido</button>
+  <p id="teclas" hidden>Teclado: flecha abajo o espacio bajan la prensa, la T toca lo que hay debajo, 1, 2 y 3 apuestan e Intro sigue.</p>
+</div>
+<div id="barra"><div id="apuesta" role="group" aria-label="¿Qué va a pasar?" hidden><button type="button" data-a="aplasta" aria-pressed="false">Se aplasta</button><button type="button" data-a="estalla" aria-pressed="false">Estalla</button><button type="button" data-a="aguanta" aria-pressed="false">Aguanta</button></div><button id="sigue" type="button" hidden>Siguiente</button></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
