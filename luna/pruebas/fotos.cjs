@@ -1,0 +1,30 @@
+// node luna/pruebas/fotos.cjs [carpeta] [escenas]: con la raíz del repo servida en el puerto 8000. Escenas: movil, estrecho, tumbado, pc, anillos, lejos, clavada, tacto y teclado.
+// Sin tarjeta gráfica la página real va a tirones: las fotos adelantan el reloj a mano (?para) y solo «tacto» y «teclado» dejan correr el bucle.
+const { chromium } = require('playwright'), fs = require('fs'), D = process.argv[2] || 'fotos-luna', URL = 'http://localhost:8000/luna/'; fs.mkdirSync(D, { recursive: true });
+let mal = 0; const pide = (q, ok, d = '') => { console.log(ok ? 'bien ' : 'MAL  ', q, d); if (!ok) mal++; };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const abre = async (width, height, hasTouch, q) => { const x = await b.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch, deviceScaleFactor: 1 }), p = await x.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => pide('sin errores', false, e.message)); p.on('console', m => m.type() == 'error' && pide('consola limpia', false, m.text().slice(0, 300))); await p.goto(URL + q); await p.waitForFunction(() => window.luna); return p; };
+  const partida = async (n, w, h, m, v, mira) => {
+    const p = await abre(w, h, m, '?para'), foto = async (k, e) => { const r = await p.evaluate(e, v); await p.waitForTimeout(300); await p.screenshot({ path: `${D}/${n}-${k}.png` }); return r; };
+    await p.evaluate(() => { window.hasta = (f, s = 40) => { for (let i = 0; i < s * 10 && !f(luna.estado); i++) luna.haz(.1); return luna.estado; }; });
+    await foto('1pon', () => luna.haz(.5)); await foto('2cuenta', v => { luna.ponA(v); luna.haz(.1); luna.sigue(); hasta(e => e.vagones > 7); return luna.estado; });
+    let r = await foto('3medida', () => { hasta(e => e.fase == 'luz'); return luna.haz(2.2); }); pide(`${n}: se cuentan hasta la de verdad`, r.fase == 'luz' && /29 y media/.test(r.frase), r.frase);
+    if (mira != 'clavada') { r = await foto('4suya', () => { luna.sigue(); hasta(e => e.fase == 'suya'); return luna.haz(2); }); pide(`${n}: la noche con la suya`, mira ? mira.test(r.frase) : /veces/.test(r.frase), r.frase); }
+    r = await foto('5fin', () => { luna.sigue(); hasta(e => e.fase == 'fin'); return luna.haz(3); }); pide(`${n}: vuelve a su sitio y el mar también`, r.fase == 'fin' && r.dN > 30 && r.nivel < .4); const c = await p.locator('#fin').boundingBox(); pide(`${n}: la explicación cabe`, c.x >= 0 && c.x + c.width <= w && c.y + c.height <= h); await p.context().close();
+  };
+  const E = {
+    movil: () => partida('movil', 390, 760, true, 4), estrecho: () => partida('estrecho', 320, 568, true, 8), tumbado: () => partida('tumbado', 760, 360, true, 3), pc: () => partida('pc', 1280, 760, false, 2.2),
+    anillos: () => partida('anillos', 390, 760, true, 1.05, /anillos/), lejos: () => partida('lejos', 390, 760, true, 48, /veces menos/), clavada: () => partida('clavada', 390, 760, true, 30, 'clavada'),
+    async tacto() {
+      const p = await abre(390, 760, true, '?fps'), s = await p.context().newCDPSession(p), T = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] }), que = f => p.evaluate(f), espera = f => p.waitForFunction(f, null, { timeout: 60000 }).then(() => true, () => false);
+      await p.waitForTimeout(500); const a = await que(() => luna.sitio()), px = await que(() => luna.estado.px); await T('touchStart', ...a); for (let i = 1; i <= 8; i++) await T('touchMove', a[0] - 6 * i, a[1] - 25 * i); await p.waitForTimeout(200); const c = await que(() => luna.sitio()); pide('la Luna va con el dedo', Math.hypot(c[0] - a[0] + 48, c[1] - a[1] + 200) < 12, c.map(Math.round).join());
+      await T('touchMove', 200, 110); pide('en el borde, el espacio se agranda', await espera(`luna.estado.px<${px * .5}`)); await T('touchMove', 200, 330); await p.waitForTimeout(300); await T('touchEnd'); const d = await que(() => luna.estado.d); await p.waitForTimeout(400); pide('al soltar se queda', Math.abs(await que(() => luna.estado.d) - d) < .01, d.toFixed(1));
+      for (const q of ['#sigue', '#ajustes']) { const c = await p.locator(q).boundingBox(); pide(`${q} mide al menos 44`, c && c.height >= 44 && c.width >= 44); } await p.locator('#ajustes').tap(); pide('el sonido sale marcado', await p.locator('#son').getAttribute('aria-pressed') == 'true' && await que(() => luna.son.c?.state) == 'running'); await p.locator('#sigue').tap(); await p.waitForTimeout(300); await p.touchscreen.tap(200, 300);
+      pide('se cuenta', await espera(() => luna.estado.fase == 'luz'), await que(() => luna.estado.frase)); await p.locator('#sigue').tap(); pide('la noche', await espera(() => luna.estado.fase == 'suya'), await que(() => luna.estado.frase)); await p.locator('#sigue').tap(); pide('y vuelve', await espera(() => luna.estado.fase == 'fin'));
+      await T('touchStart', 230, 230); for (let i = 1; i <= 8; i++) await T('touchMove', 230, 230 + 30 * i); await T('touchEnd'); pide('tirando hacia abajo, viene', await espera(() => luna.estado.dN < 12)); const o = await p.locator('#fin .comparte-fin button').boundingBox(); pide('compartir mide al menos 44', o && o.height >= 44); await p.locator('#otra').tap(); pide('otra vez', await espera(() => luna.estado.fase == 'pon')); console.log('      ', await p.locator('#fps').textContent());
+    },
+    async teclado() { const p = await abre(700, 500, false, ''), espera = f => p.waitForFunction(f, null, { timeout: 60000 }).then(() => true, () => false); for (let i = 0; i < 9; i++) await p.keyboard.press('ArrowUp'); pide('las flechas la alejan', await espera(() => luna.estado.d > 1.5)); await p.keyboard.press('Enter'); pide('Intro mide', await espera(() => luna.estado.vagones > 2)); }
+  };
+  const cual = process.argv.slice(3); for (const [n, f] of Object.entries(E)) if (!cual.length || cual.includes(n)) await f().catch(e => pide(n, false, e.message.split('\n')[0])); await b.close(); process.exitCode = mal ? 1 : 0; console.log(mal ? `${mal} mal` : 'todo bien');
+})();
