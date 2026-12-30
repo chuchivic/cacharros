@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>La vuelta: la física sola</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui}canvas{display:block;width:100vw;height:100vh;touch-action:none}#i{position:fixed;left:8px;top:6px;white-space:pre;pointer-events:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="i"></div>
+<script type="module">
+// La física sola, de lado. ?mesa=1&T=.3 (segundos del tirón) &a=.32 (lo que sube el dedo) &zoom=1. ver.foto(t) adelanta hasta t segundos.
+import { Vuelta, NC, NR, RP } from '../js/fisica.js';
+const q = new URLSearchParams(location.search), n = +q.get('mesa') || 0, T = +(q.get('T') || .25), alto = +(q.get('a') || .32), zoom = +(q.get('zoom') || 1), c = document.querySelector('#c'), g = c.getContext('2d');
+let s = 3; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const v = new Vuelta(n, { azar }); v.tapaYa(); v.sujeta(); let t = 0, suelto = false;
+function paso(dt) { t += dt; if (t > .3 && !suelto) { const k = Math.min(1, (t - .3) / T); v.tira(alto * k); if (k >= 1 || v.fase == 'vuela') { v.suelta(); suelto = true; } } v.paso(dt); }
+function pinta() {
+  const W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, k = Math.min(W, H) / .9 * zoom, [cx, cy] = q.has('sigue') ? v.tor.centro([...Array(NC).keys()]) : [0, 1.05], X = x => W / 2 + (x - cx) * k, Y = y => H / 2 - (y - cy) * k;
+  g.fillStyle = '#222'; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round';
+  for (const B of v.solidos) { if (!B.activo) continue; g.strokeStyle = B.nombre == 'plato' ? '#cfd8e0' : B.nombre == 'sarten' ? '#888' : '#5a5'; g.lineWidth = Math.max(1, B.g * k); g.beginPath(); for (let i = 0; i < B.P.length; i += 2) { const [x, y] = B.mundo(B.P[i], B.P[i + 1]); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); }
+  const R = v.tor, x = R.x; for (let e = 0; e < R.nt; e++) { if (!R.vivo[e]) continue; const [a, b, d] = R.t.slice(e * 3, e * 3 + 3), K = R.k[e], st = R.ten[e] > 0; g.fillStyle = st ? '#f33' : `hsl(${40 + 10 * K} 80% ${45 + 20 * K}%)`; g.beginPath(); g.moveTo(X(x[a * 2]), Y(x[a * 2 + 1])); g.lineTo(X(x[b * 2]), Y(x[b * 2 + 1])); g.lineTo(X(x[d * 2]), Y(x[d * 2 + 1])); g.fill(); }
+  for (let i = 0; i < R.n; i++) { g.fillStyle = R.en[i] ? '#f0f' : '#000'; g.beginPath(); g.arc(X(x[i * 2]), Y(x[i * 2 + 1]), Math.max(1.5, RP * k * .5), 0, 7); g.fill(); }
+  g.fillStyle = '#fd4'; for (const d of v.gotas) { const [gx, gy] = d.en ? d.en.mundo(d.lx, d.ly) : [d.x, d.y]; g.beginPath(); g.arc(X(gx), Y(gy), 3, 0, 7); g.fill(); }
+  document.querySelector('#i').textContent = `t ${t.toFixed(2)}  ${v.fase}  ${v.resultado || ''}  rotos ${R.rotos}  piezas ${R.np}  θ ${(v.mano.th * 180 / Math.PI).toFixed(0)}°  esfuerzo ${(v.esfuerzo || 0).toFixed(2)}  carga ${v.carga.toFixed(3)}  pegados ${R.en.filter(Boolean).length}`;
+}
+window.ver = { v, foto(hasta) { while (t < hasta) paso(1 / 60); pinta(); return { t, fase: v.fase, r: v.resultado }; } };
+if (q.has('para')) pinta(); else (function bucle() { paso(1 / 60 * (+q.get('lento') || 1)); pinta(); requestAnimationFrame(bucle); })();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 // La frase que acompaña al enlace cuando alguien comparte algo, por carpeta. La usan compartir.js y la portada.
 // Con humor y algo de emoción. Cada una en el registro que le pida: un mensaje desde dentro, un anuncio, un aviso…
 window.FRASES = {
+  vuelta: 'He dado la vuelta a la tortilla de un golpe. El perro no se queja.',
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
   nevada: 'He bajado con un farol y medio monte detrás. Tardas diez segundos en entender por qué corro.',
   perro: 'He lavado a un perro y ahora el mojado soy yo. Trae toalla.',
