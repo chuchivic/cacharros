@@ -25,9 +25,11 @@ export class Cuerpo {
     } return V;
   }
   // plancha: { y, vy } la prensa; barre: x por la que va el cepillo, o null
+  // En cuadros largos da más pasos, no más grandes: con pasos grandes la lata vacía se arrugaba sola al caer
   paso(dt, plancha, barre) {
-    const { x, p, v, m, n, ar, L, dob, D, g, r, c, R } = this, h = dt / PASOS, h2 = h * h, N = n * 3, roce = this.w ? .03 : m.roce ?? .6, freno = Math.exp(-(m.freno ?? 1) * h); let F = 0, plast = 0, sopla = 0; this.toca = false; this.suelo = false;
-    for (let s = 0; s < PASOS; s++) {
+    const S = max(PASOS, Math.ceil(dt * 60 * PASOS - .5));
+    const { x, p, v, m, n, ar, L, dob, D, g, r, c, R } = this, h = dt / S, h2 = h * h, N = n * 3, roce = this.w ? .03 : m.roce ?? .6, freno = Math.exp(-(m.freno ?? 1) * h); let F = 0, plast = 0, sopla = 0; this.toca = false; this.suelo = false;
+    for (let s = 0; s < S; s++) {
       const Y = plancha.y + plancha.vy * h * (s + 1);
       for (let i = 0; i < N; i += 3) { v[i + 1] -= G * h; p[i] = x[i]; p[i + 1] = x[i + 1]; p[i + 2] = x[i + 2]; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h; }
       // la piel: largos de las aristas y de lo que hay a cada lado de ellas (doblarse)
@@ -62,7 +64,7 @@ export class Cuerpo {
     // el baile: tras un toque gira como una peonza hasta que se cansa; con líquido dentro, dando tumbos
     if (this.w) { this.w *= Math.exp(-m.baila * dt); this.tw += dt; if (abs(this.w) < .5 || this.toca || barre != null) this.w = 0; else { const w = this.w * (1 + m.tumbo * Math.sin(this.tw * 13)), b = m.tumbo * this.w * .22 * Math.sin(this.tw * 9), ax = R[0], az = R[6]; for (let i = 0; i < N; i += 3) { const a = x[i] - c[0], e = x[i + 2] - c[2]; v[i] = w * e; v[i + 1] += (a * ax + e * az) * b; v[i + 2] = -w * a; } } }
     if (m.centra && barre == null) for (let i = 0; i < N; i += 3) { v[i] -= c[0] * m.centra * dt; v[i + 2] -= c[2] * m.centra * dt; }
-    this.fuerza += (F / PASOS / h2 / n * m.peso - this.fuerza) * min(1, dt * 18); this.flujo += (sopla / dt - this.flujo) * min(1, dt * 40); this.arruga += (plast / dt / dob.length - this.arruga) * min(1, dt * 30); this.dano = min(1, this.dano + plast / dob.length * 40);
+    this.fuerza += (F / S / h2 / n * m.peso - this.fuerza) * min(1, dt * 18); this.flujo += (sopla / dt - this.flujo) * min(1, dt * 40); this.arruga += (plast / dt / dob.length - this.arruga) * min(1, dt * 30); this.dano = min(1, this.dano + plast / dob.length * 40);
   }
   // Un golpecito en un punto: lo ligero sale dando botes, lo pesado ni se entera, y la plastilina se queda con el dedo marcado
   toque(P, d, f = 1) {

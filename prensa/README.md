@@ -1,6 +1,8 @@
 # La prensa
 
-Prueba, fuera de la portada y de las listas: <https://chuchivic.github.io/cacharros/prensa/>. Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
+**Pruébalo:** https://chuchivic.github.io/cacharros/prensa/
+
+Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
 
 ## Cómo se juega
 
@@ -31,7 +33,7 @@ La primera visita va siempre en el mismo orden: lata vacía, sandía, pato de go
 
 ## Cómo funciona el motor
 
-Cada cosa es una cáscara cerrada de puntos unidos por aristas (XPBD, diez pasos por cuadro). Tres reglas la distinguen:
+Cada cosa es una cáscara cerrada de puntos unidos por aristas (XPBD, diez pasos por cuadro; más si el cuadro es largo). Tres reglas la distinguen:
 
 - **Lo que lleva dentro.** El agua no se comprime y empuja las paredes; el aire sí, y puede escaparse por el pito.
 - **La memoria.** Tira de los puntos hacia la forma de reposo. La goma vuelve; la plastilina la va olvidando.

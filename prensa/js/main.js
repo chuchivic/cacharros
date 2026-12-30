@@ -13,7 +13,7 @@ const muestra = {}; function vitrina() { // las que quedan enteras se guardan en
 
 // ---------- lo que se dice y los botones ----------
 let dicho = ''; const frase = s => { if (s != dicho) $('#frase').textContent = dicho = s; };
-function botones() { const a = $('#apuesta'); a.hidden = libre || fase != 'mira' && fase != 'prensa'; a.classList.toggle('ya', !!apuesta); for (const b of a.children) b.setAttribute('aria-pressed', b.dataset.a == apuesta); const s = $('#sigue'); s.hidden = fase != 'hecho' && fase != 'fin'; s.textContent = fase == 'fin' ? 'Otra tanda' : n + 1 < tanda.length ? 'Siguiente' : 'A la vitrina'; }
+function botones() { const a = $('#apuesta'); a.hidden = libre || fase != 'mira' && fase != 'prensa'; a.classList.toggle('ya', !!apuesta); for (const b of a.children) b.setAttribute('aria-pressed', b.dataset.a == apuesta); const s = $('#sigue'); s.hidden = fase != 'hecho' && fase != 'fin'; $('#fin').hidden = fase != 'fin'; s.textContent = fase == 'fin' ? 'Otra tanda' : n + 1 < tanda.length ? 'Siguiente' : 'A la vitrina'; }
 function apuesto(a) { if (fase != 'mira' || libre) return; son.abre(); son.apuesta(); apuesta = a; frase(tactil ? 'Baja el dedo.' : 'Arrastra hacia abajo.'); botones(); }
 
 // ---------- la tanda ----------
