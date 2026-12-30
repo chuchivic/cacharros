@@ -1,6 +1,6 @@
 # Globo de agua
 
-Prueba, fuera de la portada y de las listas: <https://chuchivic.github.io/cacharros/globo/>. Llenas un globo, lo balanceas y lo pinchas a cámara lenta para apagar las velas de la mesa. El agua sigue hacia donde iba, así que importa cuándo lo pinchas.
+<https://chuchivic.github.io/cacharros/globo/>. Llenas un globo, lo balanceas y lo pinchas a cámara lenta para apagar las velas de la mesa. El agua sigue hacia donde iba, así que importa cuándo lo pinchas.
 
 ## Cómo se juega
 
@@ -33,6 +33,8 @@ Prueba, fuera de la portada y de las listas: <https://chuchivic.github.io/cachar
 **El dibujo** se hace en la pantalla, no con una malla: bolitas, su profundidad alisada sin pasar de un borde a otro y, de ahí, reflejos y refracción. En los primeros instantes se añade la forma lisa del globo. El charco se suma visto desde arriba en una textura, y la mesa lo usa para brillar.
 
 No usa WebGPU, para que funcione en cualquier móvil.
+
+**Pasos cortos.** La goma no aguanta pasos de más de 1/60 de segundo: saca picos. Si el aparato va más lento, se dan varios por imagen.
 
 ## Pruebas
 

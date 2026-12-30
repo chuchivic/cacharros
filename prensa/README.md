@@ -55,6 +55,8 @@ El desenlace no está escrito. Estalla si se comprime más de `revienta`; si no,
 - Con movimiento reducido no hay cámara lenta, ni sacudida, ni gotas en el cristal.
 - Si va por debajo de 42 cuadros por segundo, baja la nitidez y luego simplifica las sombras.
 
+**La lata se duerme.** La chapa fina tiembla y se va arrugando sola, sobre todo a 120 imágenes por segundo. Quieta un momento, deja de calcularse (`vela`, en `fisica.js`) hasta que la toca la prensa, el dedo o el cepillo; y en pantallas de 120 la física va una imagen sí y otra no.
+
 ## Pruebas
 
 - `node prensa/pruebas/fisica.mjs`: las quince versiones, sin pantalla.

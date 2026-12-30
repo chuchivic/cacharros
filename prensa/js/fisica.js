@@ -27,6 +27,8 @@ export class Cuerpo {
   // plancha: { y, vy } la prensa; barre: x por la que va el cepillo, o null
   // En cuadros largos da más pasos, no más grandes: con pasos grandes la lata vacía se arrugaba sola al caer
   paso(dt, plancha, barre) {
+    // la chapa fina no para de temblar y se arruga sola: quieta un momento, se duerme hasta que algo la toca
+    if (this.m.chapa) { if (!this.suelo || this.toca || this.sale || barre != null || plancha.y < this.cima() + .15) this.vela = .7; else if ((this.vela -= dt) < 0) { this.v.fill(0); this.toca = false; const k = 1 - min(1, dt * 18); this.fuerza *= k; this.flujo *= k; this.arruga *= k; return; } }
     const S = max(PASOS, Math.ceil(dt * 60 * PASOS - .5));
     const { x, p, v, m, n, ar, L, dob, D, g, r, c, R } = this, h = dt / S, h2 = h * h, N = n * 3, roce = this.w ? .03 : m.roce ?? .6, freno = Math.exp(-(m.freno ?? 1) * h); let F = 0, plast = 0, sopla = 0; this.toca = false; this.suelo = false;
     for (let s = 0; s < S; s++) {
@@ -68,7 +70,7 @@ export class Cuerpo {
   }
   // Un golpecito en un punto: lo ligero sale dando botes, lo pesado ni se entera, y la plastilina se queda con el dedo marcado
   toque(P, d, f = 1) {
-    const { x, v, m, n } = this; for (let i = 0; i < n * 3; i += 3) { const l = hypot(x[i] - P[0], x[i + 1] - P[1], x[i + 2] - P[2]), k = Math.exp(-l * l / .12), a = k * f * 9 / m.peso + f * .55 / m.peso; v[i] += d[0] * a; v[i + 1] += (d[1] * .3 + .25 / max(1, m.peso)) * a; v[i + 2] += d[2] * a; if (m.blanda) for (let j = 0; j < 3; j++) x[i + j] += d[j] * k * .13; }
+    this.vela = 1.2; const { x, v, m, n } = this; for (let i = 0; i < n * 3; i += 3) { const l = hypot(x[i] - P[0], x[i + 1] - P[1], x[i + 2] - P[2]), k = Math.exp(-l * l / .12), a = k * f * 9 / m.peso + f * .55 / m.peso; v[i] += d[0] * a; v[i + 1] += (d[1] * .3 + .25 / max(1, m.peso)) * a; v[i + 2] += d[2] * a; if (m.blanda) for (let j = 0; j < 3; j++) x[i + j] += d[j] * k * .13; }
     if (m.baila && !this.toca) { this.w = (P[2] * d[0] - (P[0] - this.c[0]) * d[2] < 0 ? -1 : 1) * 15; this.tw = 0; }
     if (m.blanda) { this.centro(); this.gira(); const { r, c, R } = this; for (let i = 0; i < n * 3; i += 3) { const a = x[i] - c[0], b = x[i + 1] - c[1], e = x[i + 2] - c[2]; for (let j = 0; j < 3; j++) r[i + j] = R[j] * a + R[3 + j] * b + R[6 + j] * e; } this.L = largos(x, this.ar); this.D = largos(x, this.dob); this.aire = this.volumen(); this.p.set(x); }
   }

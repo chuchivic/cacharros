@@ -8,6 +8,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Globo de agua](https://chuchivic.github.io/cacharros/globo/) ([código](globo/)) | Un globo cuelga de una manguera sobre una mesa con velas. Se llena, se balancea y se pincha a cámara lenta: el agua sigue hacia donde iba, y el dedo lleva el tiempo adelante y atrás. Seis mesas, en los menos globos posibles. |
 | [La prensa](https://chuchivic.github.io/cacharros/prensa/) ([código](prensa/)) | Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta? Hay quince cosas que por fuera engañan, y solo un toque dice si el huevo está crudo o el yunque es de chocolate. |
 | [Palomitas](https://chuchivic.github.io/cacharros/palomitas/) ([código](palomitas/)) | Una cazuela con maíz y el dedo de fuego. Revientan, se empujan y levantan la tapa: se suelta cuando dejan de sonar y se vuelcan en el cubo. Con demasiado maíz, se inunda la cocina. |
 | [Lo que nada debajo](https://chuchivic.github.io/cacharros/lo-que-nada/) ([código](lo-que-nada/)) | Un valle tapado por la niebla y algo enorme nadando dentro. Se aparta con el dedo: te esquiva, se acerca si te estás quieto y se hunde si das manotazos, hasta que salta junto al campanario. |
@@ -44,6 +45,8 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 | Demo | Qué es |
 |---|---|
 | [No bosteces](https://chuchivic.github.io/cacharros/bostezo/) ([código](bostezo/)) | Unos bichos con sueño bostezan en una cama y se lo van pegando, cada vez más seguido. Tienes que aguantar un minuto. Al final, lo que se sabe de por qué se contagia. |
+| [La ducha](https://chuchivic.github.io/cacharros/ducha/) ([código](ducha/)) | ¿Por qué cuesta tanto acertar con la temperatura? Giras el grifo, no pasa nada, giras más y quema. Cuando se caen los azulejos, ves venir por la tubería lo que pediste hace cuatro segundos. |
+| [El atasco fantasma](https://chuchivic.github.io/cacharros/atasco/) ([código](atasco/)) | Una rotonda llena donde todo fluye. Se frena un coche un segundo y sale un atasco que ya no se va, sin nada delante. Luego hay que deshacerlo con un solo coche. |
 | [Pon la Luna en su sitio](https://chuchivic.github.io/cacharros/luna/) ([código](luna/)) | Arrastras la Luna a la distancia que crees, y unas Tierras en fila la miden. Luego ves la noche de un pueblo de costa con tu Luna en el cielo, con su tamaño y su marea. |
 | [La tostada](https://chuchivic.github.io/cacharros/tostada/) ([código](tostada/)) | ¿Por qué cae siempre por la mantequilla? La empujas, cae y su vuelta se queda dibujada en el aire. Luego subes la mesa y lo entiendes. Un ratón se encarga de recoger. |
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
@@ -345,7 +348,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Pon la Luna en su sitio: `luna/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |
