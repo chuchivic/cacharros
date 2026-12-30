@@ -108,6 +108,8 @@ Viven en [su propio repositorio](https://github.com/chuchivic/aprender-a-mirar).
 
 Para gafas de realidad virtual (hechas para Meta Quest 2, desde su navegador, sin instalar nada). También se ven en una pantalla normal.
 
+Se puede entrar a todas por [El cuarto](https://chuchivic.github.io/cacharros/virtual/) ([código](virtual/)): una habitación de noche con una estantería y un objeto por experiencia; coges uno y te lleva.
+
 | Demo | Qué es |
 |---|---|
 | [Viernes, 15:00](https://chuchivic.github.io/cacharros/viernes-a-las-tres/) ([código](viernes-a-las-tres/)) | Sales de trabajar un viernes por la fachada del rascacielos, sentado en tu silla de oficina, a casi 300 km/h. |
@@ -290,6 +292,8 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 - **Paseo por los anillos de Saturno.** Realidad virtual: flotas entre rocas de hielo y las apartas con la mano.
 
 ### Cajón virtual
+
+Hecha la primera versión: [El cuarto](https://chuchivic.github.io/cacharros/virtual/), con entrada propia y un toque. Falta probarla en las gafas y poder volver a él desde cada experiencia. Lo que sigue es la idea completa:
 
 Que al abrir la portada con las gafas puestas se entre ya en realidad virtual y se elija la experiencia desde ahí; sin gafas, la portada de siempre. El navegador suele exigir un toque o gesto para entrar en la primera página (viniendo de otra experiencia sí llega `sessiongranted`, ver [`virtual/README.md`](virtual/README.md)).
 
