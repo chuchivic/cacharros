@@ -1,0 +1,15 @@
+/* El cuarto: la página y lo que va encima de la escena */
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1420;color:#fff6e6;font:17px/1.4 system-ui,sans-serif}
+#vista{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .6s;-webkit-user-select:none;user-select:none}.listo #vista{opacity:1}
+header{position:fixed;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+h1{margin:0;font-size:28px;line-height:1.15}p{margin:0;max-width:30em;text-shadow:0 1px 4px #000}
+@media (min-aspect-ratio:1/1){header p{max-width:20em}}
+#entrar{pointer-events:auto;font:700 19px/1.2 system-ui,sans-serif;min-height:52px;padding:10px 24px;border:0;border-radius:12px;background:#ffb02e;color:#14242f;cursor:pointer}#entrar:disabled{opacity:.6}
+#entrar[hidden],.en-gafas,#aviso:empty{display:none}[data-vr=si] .en-gafas{display:block}
+:is(#entrar,#ficha):focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* Para el teclado y los lectores: los enlaces están, y el que tiene el foco se ve en la estantería y en la ficha */
+#lista{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ficha{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(440px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:#fff6e6;color:#14242f;text-decoration:none;display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center}
+#ficha[hidden]{display:none}#ficha b{font-size:20px;line-height:1.2}#ficha span,#ficha small{grid-column:1;font-size:16px;line-height:1.35}#ficha i{grid-column:2;grid-row:1/4;font-style:normal;font-weight:700;background:#14242f;color:#fff6e6;border-radius:10px;padding:12px 16px}
+@media (min-aspect-ratio:1/1){#ficha{left:auto;right:max(16px,env(safe-area-inset-right));transform:none;width:min(300px,25vw);min-width:190px;grid-template-columns:1fr;row-gap:2px}#ficha i{grid-column:1;grid-row:auto;margin-top:8px;text-align:center}} /* apaisado: al lado, sin tapar la estantería */
+@media (prefers-reduced-motion:reduce){#vista{transition:none}}
