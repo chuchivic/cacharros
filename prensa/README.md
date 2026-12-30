@@ -1,6 +1,6 @@
 # La prensa
 
-Prueba, fuera de la portada y de las listas: <https://chuchivic.github.io/cacharros/prensa/>. Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
+<https://chuchivic.github.io/cacharros/prensa/>. Una prensa hidráulica, un dedo que baja y una apuesta: ¿se aplasta, estalla o aguanta?
 
 ## Cómo se juega
 
@@ -52,6 +52,8 @@ El desenlace no está escrito. Estalla si se comprime más de `revienta`; si no,
 - El zumo es rosa claro a propósito. En rojo oscuro, la pared parecía otra cosa.
 - Con movimiento reducido no hay cámara lenta, ni sacudida, ni gotas en el cristal.
 - Si va por debajo de 42 cuadros por segundo, baja la nitidez y luego simplifica las sombras.
+
+**Siempre al mismo paso.** Con pasos de más de 1/60 de segundo la lata vacía se arruga sola, y con pasos muy cortos vibra. Si el aparato va lento, el bucle da varios por imagen; en pantallas de 120, uno cada dos. Además, una lata quieta se duerme (`vela`, en `fisica.js`) hasta que la toca la prensa, el dedo o el cepillo.
 
 ## Pruebas
 

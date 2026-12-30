@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La prensa</title>
 <meta name="description" content="Una prensa de treinta toneladas y tu dedo. ¿Se aplasta, estalla o aguanta?">
-<meta name="robots" content="noindex">
+<meta property="og:title" content="La prensa">
+<meta property="og:description" content="Una prensa de treinta toneladas y tu dedo. ¿Se aplasta, estalla o aguanta?">
+<meta property="og:image" content="https://chuchivic.github.io/cacharros/portada/prensa.jpg">
 <meta name="theme-color" content="#e4dccb">
 <link rel="stylesheet" href="../volver.css">
 <script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
@@ -28,6 +30,7 @@ button:focus-visible{outline:3px solid #1f4f86;outline-offset:3px}
 #apuesta.pide{animation:pide .5s}
 @keyframes pide{25%{transform:translateY(-9px)}60%{transform:translateY(3px)}}
 #sigue{font-weight:600;font-size:17px;min-height:52px;padding:8px 26px;border-radius:26px;background:#1f4f86;color:#fff}
+#fin{border-radius:12px;background:rgba(247,241,228,.94)}
 #ajustes{margin-left:auto}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;background:rgba(247,241,228,.98);display:grid;gap:12px;justify-items:start}
 #panel p{margin:0;font-size:16px}
@@ -52,7 +55,9 @@ button:focus-visible{outline:3px solid #1f4f86;outline-offset:3px}
   <button id="son" type="button" aria-pressed="true">Sonido</button>
   <p id="teclas" hidden>Teclado: flecha abajo o espacio bajan la prensa, la T toca lo que hay debajo, 1, 2 y 3 apuestan e Intro sigue.</p>
 </div>
-<div id="barra"><div id="apuesta" role="group" aria-label="¿Qué va a pasar?" hidden><button type="button" data-a="aplasta" aria-pressed="false">Se aplasta</button><button type="button" data-a="estalla" aria-pressed="false">Estalla</button><button type="button" data-a="aguanta" aria-pressed="false">Aguanta</button></div><button id="sigue" type="button" hidden>Siguiente</button></div>
+<div id="barra"><div id="apuesta" role="group" aria-label="¿Qué va a pasar?" hidden><button type="button" data-a="aplasta" aria-pressed="false">Se aplasta</button><button type="button" data-a="estalla" aria-pressed="false">Estalla</button><button type="button" data-a="aguanta" aria-pressed="false">Aguanta</button></div><button id="sigue" type="button" hidden>Siguiente</button><span id="fin" hidden></span></div>
 <script type="module" src="./js/main.js"></script>
+<!-- Volver, compartir, el siguiente al acabar y las visitas. Las opciones, en cacharro.js -->
+<script src="../cacharro.js" defer data-final="#fin" data-en="#fin" data-icono></script>
 </body>
 </html>

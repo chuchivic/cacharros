@@ -8,6 +8,8 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [Globo de agua](https://chuchivic.github.io/cacharros/globo/) ([código](globo/)) | Un globo cuelga de una manguera sobre una mesa con velas. Se llena, se balancea y se pincha a cámara lenta: el agua sigue hacia donde iba, y el dedo lleva el tiempo adelante y atrás. Seis mesas, en los menos globos posibles. |
+| [La prensa](https://chuchivic.github.io/cacharros/prensa/) ([código](prensa/)) | Una prensa hidráulica que baja con el dedo y una apuesta: ¿se aplasta, estalla o aguanta? Latas, sandías, patos, huevos y yunques que no siempre son lo que parecen, y una vitrina para lo que queda. |
 | [Palomitas](https://chuchivic.github.io/cacharros/palomitas/) ([código](palomitas/)) | Una cazuela con maíz y el dedo de fuego. Revientan, se empujan y levantan la tapa: se suelta cuando dejan de sonar y se vuelcan en el cubo. Con demasiado maíz, se inunda la cocina. |
 | [Lo que nada debajo](https://chuchivic.github.io/cacharros/lo-que-nada/) ([código](lo-que-nada/)) | Un valle tapado por la niebla y algo enorme nadando dentro. Se aparta con el dedo: te esquiva, se acerca si te estás quieto y se hunde si das manotazos, hasta que salta junto al campanario. |
 | [Doblez](https://chuchivic.github.io/cacharros/doblez/) ([código](doblez/)) | Una ciudad entera que se dobla como una hoja de papel, con su tráfico y sus ríos, hasta que dos azoteas se tocan y Ada cruza de un salto para devolver un paraguas. Luego hay que hacer sombra, perseguir a un gato, rodar una pelota y cerrar la ciudad en anillo. |
@@ -42,6 +44,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [El atasco fantasma](https://chuchivic.github.io/cacharros/atasco/) ([código](atasco/)) | Una rotonda llena donde todo fluye. Se frena un coche un segundo y sale un atasco que ya no se va, sin nada delante. Luego hay que deshacerlo con un solo coche. |
 | [Pon la Luna en su sitio](https://chuchivic.github.io/cacharros/luna/) ([código](luna/)) | Arrastras la Luna a la distancia que crees, y unas Tierras en fila la miden. Luego ves la noche de un pueblo de costa con tu Luna en el cielo, con su tamaño y su marea. |
 | [La tostada](https://chuchivic.github.io/cacharros/tostada/) ([código](tostada/)) | ¿Por qué cae siempre por la mantequilla? La empujas, cae y su vuelta se queda dibujada en el aire. Luego subes la mesa y lo entiendes. Un ratón se encarga de recoger. |
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |

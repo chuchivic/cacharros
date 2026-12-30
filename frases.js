@@ -3,6 +3,8 @@
 window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
   palomitas: 'He echado un puñado de maíz de más y ya no veo la encimera. Trae un cubo.',
+  globo: 'He apagado diez velas de un globazo. Soplar me parece ya de otra época.',
+  prensa: 'He metido un pato de goma en una prensa de treinta toneladas. Ha ganado el pato.',
   doblez: 'He doblado una ciudad entera para devolver un paraguas. Andando eran dos calles.',
   puas: 'He acercado el dedo y se me ha erizado todo el charco. No sé quién está más nervioso.',
   'humo-y-fuego': 'He soplado una hoguera y llevo diez minutos mirándola. Ven, que se está a gusto.',
@@ -31,6 +33,7 @@ window.FRASES = {
   barrio: 'Llevo un rato siguiendo a un vecino que no me conoce. Se le hace tarde y sufro.',
   'gioconda-ascii': 'He visto a la Gioconda perder las formas. Yo no digo nada, pero mira.',
   luna: 'He puesto la Luna donde yo creía y se ha inundado un pueblo. Prueba tú, listillo.',
+  atasco: 'He frenado un segundo y he parado media rotonda. Nadie sabe que he sido yo.',
   tostada: 'Llevo la vida entera echándole la culpa a la suerte. Y era la mesa.',
   tictac: 'He desmontado un reloj pieza a pieza. Si llego tarde, ya sabes por qué.',
   'mecanismo-maleta': 'Confidencial: así es por dentro el candado de tu maleta. La clave es 7-0-7.',
