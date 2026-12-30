@@ -4,7 +4,7 @@ Vas sentado dentro de una canica de cristal, en lo alto de una estantería, y a 
 
 ![La escalera](docs/escalera.jpg)
 
-La casa está cien veces más grande que tú: un metro de aquí es un centímetro de la casa. Son 2,3 km de canal y 430 metros de bajada, hasta 40 m/s: dos minutos a tope y casi cuatro con calma.
+La casa está cien veces más grande que tú: un metro de aquí es un centímetro de la casa. Son 2,5 km de canal y 430 metros de bajada, hasta 40 m/s: dos minutos a tope y casi cuatro con calma.
 
 Web estática, sin compilación. Three.js va incluido en `vendor/three` (licencia MIT). Las letras son Bagel Fat One y Nunito Sans (SIL OFL 1.1, en `vendor/fuentes`). Lo demás, la casa, el gato, las texturas y el sonido, se genera en el momento: no hay modelos ni grabaciones de fuera.
 
@@ -33,11 +33,13 @@ Parámetros: `?fps` medidor · `?modo=tope` o `calma` entra directamente en pant
 
 - `js/ruta.js`: la curva (una B-spline cúbica, sin tirones), de qué es cada pieza, los embudos, el peralte y dónde está cada canica y cada lámina. `js/viaje.js`: la física y el guion. Ninguno de los dos usa gráficos, así que el viaje se mide desde Node.
 - **La física**: hacia delante, la gravedad en la cuesta menos el rozamiento, que crece con el cuadrado de la velocidad. Hacia los lados, un péndulo dentro del canal: en las curvas la canica se sube sola por fuera, y tú empujas. **Lo que no es cierto:** en los embudos hay un freno de más para que no apriete la curva, y nadie se queda parado aunque le falte cuesta.
+- **Los embudos**: se entra por la izquierda y se gira siempre a la derecha. El canal pasa por encima del borde (`embudo()` en `js/ruta.js` pone la altura y `CUELGA` en `js/riel.js` hasta dónde asoma) y la canica cae a la pared ya de lado. La boca es un círculo que se va volviendo tubo (`#garganta`), oscuro por dentro, y se cae casi de cabeza.
+- `js/vuelo.js`: **la cámara en pantalla**. La cabina entera va con la canica: rumbo, cuesta, ladeo y, en los embudos, la peonza, una o dos vueltas de más sobre sí misma para que el agujero cruce por delante, se vaya por detrás y vuelva. Al caer mira al agujero y se abre el ángulo; la cabeza flota en las bajadas y se hunde en los golpes. Con «reducir movimiento» no hay peonza, traqueteo ni cambio de ángulo. A los 2,5 segundos de soltar el ratón, la vista vuelve al frente. En las gafas no se usa.
 - `js/mundo.js`: la luz. No hay mapas de sombras: cada punto mira si su rayo hacia el sol sale por el hueco de una de las cuatro ventanas. Las sombras de los suelos y las mesas se pintan una vez al cargar en una sola lámina (`Sombras`, en `js/casa.js`). También están ahí las materias: madera, cartón, tela, metal, baldosa…
 - `js/sirena.js`: la sirena de debajo del sofá, copiada a ojo de fotos de un juguete de verdad.
 - `js/riel.js` (canal, embudos, xilófono y postes), `js/casa.js` (las habitaciones), `js/canica.js` (la tuya, las otras y el dominó), `js/gato.js` y `esculpe`, en `js/obra.js`, que lo modela fundiendo bultos.
 - `js/jugador.js`, `js/manos.js`, `js/sonido.js`, `js/fps.js`: lo que dicen sus nombres.
 
-**Contra el mareo:** la vista no gira ni se inclina nunca sola; en los embudos das vueltas mirando siempre al mismo lado, como en una noria. El cojín y la barandilla no se mueven. Se avanza siempre hacia delante, con curvas de hasta 16 m/s² a tope y 5 con calma. La vista se cierra con la velocidad, y más en los embudos. Las hebras de color del cristal se borran al correr, para que no parpadeen. La física de «Con calma» es la misma, a poco más de la mitad de velocidad.
+**Contra el mareo, en las gafas:** la vista no gira ni se inclina nunca sola; en los embudos das vueltas mirando siempre al mismo lado, como en una noria. El cojín y la barandilla no se mueven. Se avanza siempre hacia delante, con curvas de hasta 20 m/s² a tope y 6 con calma. La vista se cierra con la velocidad, y más en los embudos. Las hebras de color del cristal se borran al correr, para que no parpadeen. La física de «Con calma» es la misma, a poco más de la mitad de velocidad.
 
 **Contra los parpadeos:** nada comparte plano con nada: lo que se apoya se hunde un poco y los tramos del canal no se tocan. Se comprueba pintando la misma vista con el plano cercano un poco movido y comparando.

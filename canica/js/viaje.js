@@ -1,5 +1,5 @@
 // El viaje: el gato, el empujón, cómo rueda la canica y con qué choca. Sin three ni DOM.
-// Avisa con this.al(que, dato): 'gato', 'toque', 'zarpa', 'zona', 'nota', 'suelta', 'junta', 'salta', 'cae', 'sofa', 'llega', 'una', 'ojos'.
+// Avisa con this.al(que, dato): 'gato', 'toque', 'zarpa', 'zona', 'nota', 'suelta', 'junta', 'entra', 'traga', 'salta', 'cae', 'sofa', 'llega', 'una', 'ojos'.
 import { G, BRAZO, META, LUGARES, LAMINAS, CANICAS, punto, pieza, empuje, llegando, en, acota } from './ruta.js';
 
 export const MODO = { tope: { ritmo: 1, cuerpo: 6.2, vineta: 0.35 }, calma: { ritmo: 0.55, cuerpo: 6.2, vineta: 1 } }; // con calma pasa todo igual, a la mitad de velocidad y con la tercera parte de fuerza
@@ -35,7 +35,7 @@ export class Viaje {
   }
   #rueda(h, quiere, M) {
     const s0 = this.s, q = pieza(s0), aire = q.tipo === 'aire', embudo = q.tipo === 'embudo' || q.tipo === 'cano', suelo = q.tipo === 'alfombra';
-    if (q.tipo !== this.tipo) { if (aire) this.al('salta', this.v); else if (this.tipo === 'aire') { this.al('cae', this.v); this.golpe += 0.1 * Math.sign(this.psi || 1); } this.tipo = q.tipo; }
+    if (q.tipo !== this.tipo) { if (aire) this.al('salta', this.v); else if (q.tipo === 'embudo') this.al('entra', this.v); else if (q.tipo === 'cano') this.al('traga', this.v); else if (this.tipo === 'aire') { this.al('cae', this.v); this.golpe += 0.1 * Math.sign(this.psi || 1); } this.tipo = q.tipo; }
     // hacia los lados: un péndulo dentro del canal, que en las curvas se va hacia fuera
     const ah = this.v * this.v * en('kh', s0), av = this.v * this.v * en('kv', s0), sn = Math.sin(this.psi), cs = Math.cos(this.psi); this.fuerza = ah;
     if (aire || embudo || suelo) { const c = suelo ? quiere * 0.12 : embudo ? quiere * 0.10 * (q.tipo === 'cano' ? 0 : acota((q.s1 - 30 - s0) / 30)) : 0; this.w += ((c - this.psi) * 4 - this.w * 3.6) * h; }

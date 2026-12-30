@@ -6,29 +6,30 @@ export const ARRIBA = 280, MESA = 355, BALDA = 428, ENCIMERA = 86; // alturas: e
 
 /** Embudos: centro, radio por el que se entra, altura de ahí y de la boca, vueltas. */
 export const EMBUDOS = [
-  { x: -54, z: -376, R: 18, y: 358, boca: 347, vueltas: 2, a: 5 },
-  { x: -14, z: -1340, R: 37, y: 121, boca: 98, vueltas: 2, a: 5.4 },
+  { x: -30, z: -376, R: 18, y: 356, boca: 343, vueltas: 2, a: 5 },
+  { x: 36, z: -1340, R: 37, y: 121, boca: 95, vueltas: 3, a: 5.4 },
 ];
 export const hondo = (E, r) => E.boca + (E.y - E.boca) * acota((r - E.a) / (E.R - E.a), 0, 1.3) ** 0.72;
 
 // ---- puntos de control: x, y, z y, si cambia, de qué es la pieza ----
 const P = []; const va = (x, y, z, tipo) => P.push([x, y, z, tipo]);
-function embudo(E) { // se entra por la derecha, hacia -Z, y se gira hacia dentro
-  const n = Math.round(E.vueltas * 16), k = 3 / (2 + Math.cos(Math.PI / 8)); P.at(-1)[3] ??= 'embudo';
-  for (let i = 0; i <= n; i++) { const f = i / n, r = E.R + (E.a - E.R) * f ** 0.85, a = -i * Math.PI / 8; va(E.x + r * k * Math.cos(a), hondo(E, r), E.z + r * k * Math.sin(a)); }
-  va(E.x + 5, E.boca - 1.4, E.z - 3.2, 'cano'); va(E.x + 3.4, E.boca - 3.6, E.z - 8); va(E.x + 1.4, E.boca - 6.6, E.z - 14); va(E.x, E.boca - 10, E.z - 22);
+function embudo(E) { // se entra por la izquierda, hacia -Z, por encima del borde, y se cae a la pared ya girando a la derecha
+  const n = Math.round(E.vueltas * 16), k = 3 / (2 + Math.cos(Math.PI / 8)), paso = E.R * Math.PI / 8, x = E.x - E.R * k;
+  va(x, E.y + 5.0, E.z + paso + 32); va(x, E.y + 4.7, E.z + paso + 22); va(x, E.y + 4.3, E.z + paso + 12, 'embudo'); va(x, E.y + 2.9, E.z + paso);
+  for (let i = 0; i <= n; i++) { const f = i / n, r = E.R + (E.a - E.R) * f ** 0.85, a = i * Math.PI / 8; va(E.x - r * k * Math.cos(a), hondo(E, r) + ([0.9, 0.15][i] ?? 0), E.z - r * k * Math.sin(a)); }
+  va(E.x - 4.6, E.boca - 2.2, E.z - 3.6, 'cano'); va(E.x - 3, E.boca - 5.8, E.z - 7.8); va(E.x - 1.2, E.boca - 9.6, E.z - 13); va(E.x, E.boca - 12, E.z - 20);
 }
 // el dormitorio
 va(0, 430.2, 32); va(0, 430.2, 24, 'madera'); va(0, 430.2, 16); va(0, 430.1, 8); va(0, 429.8, 0); va(0, 427.5, -10); va(1, 420, -26); va(3, 409, -46); va(7, 396, -70); va(12, 384, -94); va(17, 375, -120); va(20, 369.5, -148);
-va(17, 367.6, -174, 'carton'); va(10, 366.6, -200); va(1, 365.8, -226, 'plastico'); va(-5, 364.8, -252); va(-9, 363.4, -278); va(-14, 361.6, -304); va(-22, 360, -328); va(-31, 358.8, -350); va(-36, 358.2, -368);
+va(17, 367.6, -174, 'carton'); va(10, 366.6, -200); va(1, 365.8, -226, 'plastico'); va(-5, 364.6, -250); va(-17, 363.4, -274); va(-31, 362.4, -298); va(-43, 361.6, -320);
 embudo(EMBUDOS[0]);
-va(-54, 331.5, -422, 'plastico'); va(-50, 325, -446); va(-40, 317.8, -470); va(-26, 310.6, -496); va(-12, 304.2, -522); va(-3, 299, -548); va(0, 295.4, -574); va(0, 292.8, -600); va(0, 290.4, -626);
+va(-31, 328.6, -412, 'plastico'); va(-34, 323.6, -432); va(-34, 318, -452); va(-29, 312.6, -474); va(-20, 307.6, -498); va(-10, 303, -523); va(-3, 299, -548); va(0, 295.4, -574); va(0, 292.8, -600); va(0, 290.4, -626);
 // la escalera, que es un xilófono
 va(0, 287, -650, 'xilofono'); va(0, 280, -674); va(1, 270, -700); va(5, 257, -728); va(11, 243, -757); va(15, 229, -786); va(14, 214.5, -815); va(8, 200.5, -844); va(0, 187, -873); va(-7, 174, -902); va(-9, 162, -931); va(-6, 151.5, -960); va(-2, 143.6, -988); va(0, 139.5, -1014); va(0, 138.6, -1034);
 // el salto, por el pasaplatos
-va(0, 137, -1052, 'aire'); va(0, 133.4, -1070); va(0, 128.4, -1088); va(0, 122.8, -1108); va(0, 118.6, -1130, 'metal'); va(1, 116.6, -1152); va(4, 116.4, -1175); va(9, 117.2, -1200); va(15, 118.4, -1226); va(20, 119.6, -1252); va(23, 120.6, -1278); va(23.4, 121.1, -1304); va(23, 121.2, -1326);
+va(0, 137, -1052, 'aire'); va(0, 133.4, -1070); va(0, 128.4, -1088); va(0, 122.8, -1108); va(0, 118.6, -1130, 'metal'); va(3, 116.8, -1152); va(8, 117.4, -1175); va(11, 119, -1200); va(9, 121, -1224); va(4, 123, -1248); va(0, 125, -1270);
 embudo(EMBUDOS[1]);
-va(-14, 81, -1388, 'manguera'); va(-11, 72, -1408); va(-3, 61.5, -1430); va(7, 50, -1454); va(11, 38.4, -1478); va(9, 28.8, -1502); va(3, 20.4, -1527); va(-4, 14.2, -1552); va(-8, 10, -1577); va(-5, 7.2, -1604, 'madera'); va(0, 5, -1632); va(2, 3.4, -1660); va(1, 2.4, -1686);
+va(35, 77, -1378, 'manguera'); va(32, 70, -1396); va(28, 61, -1418); va(23, 50.6, -1442); va(18, 40, -1466); va(11, 29.6, -1496); va(3, 20.4, -1527); va(-4, 14.2, -1552); va(-8, 10, -1577); va(-5, 7.2, -1604, 'madera'); va(0, 5, -1632); va(2, 3.4, -1660); va(1, 2.4, -1686);
 // la alfombra y debajo del sofá
 for (let z = -1710; z > -1880; z -= 24) va(0, 1.9, z, z === -1710 ? 'alfombra' : undefined);
 
@@ -57,7 +58,7 @@ export const G = 9.8, FRENA = 0.0021; // gravedad; rozamiento con el cuadrado de
 const RUEDA = { madera: 0.05, carton: 0.12, plastico: 0.03, embudo: 0, cano: 0, xilofono: 0.05, aire: 0, metal: 0.02, manguera: 0.03, alfombra: 0.35 };
 export function empuje(s, v) {
   const q = pieza(s); let a = -G * en('ty', s) - RUEDA[q.tipo] - (q.tipo === 'aire' ? 0 : FRENA * v * v);
-  if (q.tipo === 'embudo' || q.tipo === 'cano') { const t = q.tipo === 'cano' ? 9 : acota(Math.sqrt(9.5 / Math.max(0.02, Math.hypot(en('kh', s), en('kv', s)))), 5.5, 17); if (v > t) a -= (v * v - t * t) * 0.075; }
+  if (q.tipo === 'embudo' || q.tipo === 'cano') { const t = q.tipo === 'cano' ? 13 : acota(Math.sqrt(13 / Math.max(0.02, Math.hypot(en('kh', s), en('kv', s)))), 5.5, 17); if (v > t) a -= (v * v - t * t) * 0.075; }
   if (v < 5 && s < META.llega - 12) a = Math.max(a, 2.4); // nadie se queda parado
   return a;
 }
@@ -71,6 +72,9 @@ for (let i = 1; i < M; i++) if (T.ref[i] === 3 && i > SALE / PASO + 3) T.ref[i] 
 export function lugar(e, s) { const f = acota(s / PASO, 0, M - 1.001), i = Math.floor(f), t = f - i, a = T[e], b = T['t' + e], u = t * t, w = u * t; return a[i] * (2 * w - 3 * u + 1) + b[i] * PASO * (w - 2 * u + t) + a[i + 1] * (3 * u - 2 * w) + b[i + 1] * PASO * (w - u); }
 /** Dónde está el centro de la canica en el metro s, subida a psi radianes por el lado. */
 export function punto(s, psi = 0, o = {}) { const r = en('rumbo', s), k = BRAZO * Math.sin(psi); o.x = lugar('x', s) + Math.cos(r) * k; o.y = lugar('y', s) + BRAZO * (1 - Math.cos(psi)); o.z = lugar('z', s) + Math.sin(r) * k; o.rumbo = r; return o; }
+
+/** De 0 a 1: cuánto se ha bajado del embudo en el que se está. */
+export const hondura = (s) => { const q = pieza(s); return q.tipo === 'embudo' ? acota((s - q.s0) / (q.s1 - q.s0)) : q.tipo === 'cano' ? 1 : 0; };
 
 // ---- lo que hay por el camino ----
 const de = (t, n = 0) => PIEZAS.filter((p) => p.tipo === t)[n].s0;

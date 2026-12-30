@@ -26,7 +26,7 @@ export class Canica {
     this.q = new THREE.Quaternion(); this.eje = new THREE.Vector3();
   }
   /** v: velocidad; rumbo: hacia dónde rueda. */
-  actualiza(dt, v, rumbo, fuera) { const w = Math.min(v, 7) / RADIO; this.eje.set(-Math.cos(rumbo), 0, -Math.sin(rumbo)); this.q.setFromAxisAngle(this.eje, w * dt); this.hebras.quaternion.premultiply(this.q); this.uHebra.value = fuera ? 1 : 1 - 0.9 * Math.min(1, Math.max(0, (v - 5) / 10)); this.uCorta.value = fuera ? 0 : 1; this.cristal.visible = fuera; this.brillos.visible = !fuera; this.grupo.updateWorldMatrix(true, false); this.hebras.getWorldPosition(this.uCentro.value); }
+  actualiza(dt, v, rumbo, fuera) { const w = Math.min(v, 7) / RADIO; this.eje.set(-Math.cos(rumbo), 0, -Math.sin(rumbo)).applyQuaternion(this.q.copy(this.grupo.parent.quaternion).invert()); /* la cabina puede ir girada */ this.q.setFromAxisAngle(this.eje, w * dt); this.hebras.quaternion.premultiply(this.q); this.uHebra.value = fuera ? 1 : 1 - 0.9 * Math.min(1, Math.max(0, (v - 5) / 10)); this.uCorta.value = fuera ? 0 : 1; this.cristal.visible = fuera; this.brillos.visible = !fuera; this.grupo.updateWorldMatrix(true, false); this.hebras.getWorldPosition(this.uCentro.value); }
   /** Dónde empuja cada mano: dir, desde el centro de la canica, o null. */
   huella(i, dir, dt) { const m = this.huellas[i], u = m.material.uniforms.uA; u.value += ((dir ? 1 : 0) - u.value) * Math.min(1, dt * 9); if (dir) { m.position.copy(dir).normalize().multiplyScalar(RADIO - 0.05); m.position.y += CENTRO; m.lookAt(m.parent.localToWorld(new THREE.Vector3(0, CENTRO, 0))); } m.visible = u.value > 0.02; }
 }

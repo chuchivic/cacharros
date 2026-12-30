@@ -1,10 +1,10 @@
 // Quien va en la canica. `montura` es el puesto y viaja con ella, siempre derecho; dentro va `rig`, que lleva la cabeza real al sitio.
-// Regla: la vista no gira ni se inclina jamás por su cuenta.
+// Regla: en las gafas la vista no gira ni se inclina jamás por su cuenta. En una pantalla la cabina va con la canica (vuelo.js).
 import * as THREE from 'three';
 import { acota } from './ruta.js';
 import { CENTRO } from './canica.js';
 
-const ALTURA = [0.95, 1.42], NORMAL = 1.2;
+export const NORMAL = 1.2; const ALTURA = [0.95, 1.42];
 
 class Velo { // fundido a negro y viñeta de comodidad
   constructor() {
@@ -35,7 +35,8 @@ export class Jugador {
     } else { this.cabeza.copy(this.camara.position); this.camara.getWorldDirection(this.frente); }
     this.velo.actualiza(dt, viñeta);
   }
-  situa(p) { this.montura.position.set(p.px, p.py, p.pz); this.montura.updateMatrixWorld(true); this.ojo.copy(this.cabeza).add(this.montura.position); }
+  /** p: el centro de la canica. q: el giro de la cabina, que gira alrededor de ese centro. */
+  situa(p, q = null) { const m = this.montura; if (q) m.quaternion.copy(q); else m.quaternion.identity(); m.position.set(0, -CENTRO, 0).applyQuaternion(m.quaternion); m.position.x += p.x; m.position.y += p.y; m.position.z += p.z; m.updateMatrixWorld(true); this.ojo.copy(this.cabeza).applyMatrix4(m.matrixWorld); }
 }
 
 /** Hacia dónde se lleva la canica, de -1 a 1: echando el cuerpo, con la palanca o empujando el cristal con la mano (con mando o sin él). */
@@ -51,9 +52,9 @@ export class Timon {
 /** Sin gafas: el ratón mira y A y D, o las flechas, echan el cuerpo. Con el dedo, arrastrar a un lado lleva la canica hacia él. */
 export class Escritorio {
   constructor(lienzo, j) {
-    this.teclas = new Set(); this.activo = false; this.x = this.dedo = 0; this.arrastro = false; let ult = null, de = 0; const C = j.camara;
-    lienzo.addEventListener('pointerdown', (e) => { if (this.activo) { ult = [e.clientX, e.clientY]; de = e.clientX; this.arrastro = false; lienzo.setPointerCapture(e.pointerId); } }); lienzo.addEventListener('pointermove', (e) => { if (!ult || !this.activo || j.enVR) return; if (Math.hypot(e.clientX - ult[0], e.clientY - ult[1]) > 2) this.arrastro = true; if (e.pointerType !== 'mouse') { this.dedo = acota((e.clientX - de) / (innerWidth * 0.22), -1, 1); ult = [e.clientX, e.clientY]; return; } C.rotation.order = 'YXZ'; C.rotation.y += (e.clientX - ult[0]) * 0.0032; C.rotation.x = acota(C.rotation.x + (e.clientY - ult[1]) * 0.0032, -1.45, 1.45); ult = [e.clientX, e.clientY]; }); for (const n of ['pointerup', 'pointercancel']) lienzo.addEventListener(n, () => { ult = null; this.dedo = 0; });
+    this.teclas = new Set(); this.activo = false; this.x = this.dedo = 0; this.arrastro = false; this.quieto = 0; let ult = null, de = 0; const C = j.camara;
+    lienzo.addEventListener('pointerdown', (e) => { if (this.activo) { ult = [e.clientX, e.clientY]; de = e.clientX; this.arrastro = false; lienzo.setPointerCapture(e.pointerId); } }); lienzo.addEventListener('pointermove', (e) => { if (!ult || !this.activo || j.enVR) return; if (Math.hypot(e.clientX - ult[0], e.clientY - ult[1]) > 2) this.arrastro = true; if (e.pointerType !== 'mouse') { this.dedo = acota((e.clientX - de) / (innerWidth * 0.22), -1, 1); ult = [e.clientX, e.clientY]; return; } this.quieto = 0; C.rotation.order = 'YXZ'; C.rotation.y += (e.clientX - ult[0]) * 0.0032; C.rotation.x = acota(C.rotation.x + (e.clientY - ult[1]) * 0.0032, -1.45, 1.45); ult = [e.clientX, e.clientY]; }); for (const n of ['pointerup', 'pointercancel']) lienzo.addEventListener(n, () => { ult = null; this.dedo = 0; });
     addEventListener('keydown', (e) => { if (!this.activo || e.ctrlKey || e.metaKey) return; if (/^(Key[AD]|Arrow|Space)/.test(e.code)) { if (e.code !== 'Space') this.teclas.add(e.code); e.preventDefault(); } }); addEventListener('keyup', (e) => this.teclas.delete(e.code)); addEventListener('blur', () => this.teclas.clear());
   }
-  lado(dt) { const T = this.teclas, q = (T.has('KeyD') || T.has('ArrowRight') ? 1 : 0) - (T.has('KeyA') || T.has('ArrowLeft') ? 1 : 0); return (this.x += (acota(q + this.dedo, -1, 1) - this.x) * Math.min(1, dt * 7)); }
+  lado(dt) { this.quieto += dt; const T = this.teclas, q = (T.has('KeyD') || T.has('ArrowRight') ? 1 : 0) - (T.has('KeyA') || T.has('ArrowLeft') ? 1 : 0); return (this.x += (acota(q + this.dedo, -1, 1) - this.x) * Math.min(1, dt * 7)); }
 }
