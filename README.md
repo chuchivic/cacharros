@@ -42,6 +42,7 @@ Demos interactivas para el navegador, cada una en su carpeta. Sin compilación.
 
 | Demo | Qué es |
 |---|---|
+| [La tostada](https://chuchivic.github.io/cacharros/tostada/) ([código](tostada/)) | ¿Por qué cae siempre por la mantequilla? La empujas, cae y su vuelta se queda dibujada en el aire. Luego subes la mesa y lo entiendes. Un ratón se encarga de recoger. |
 | [Tictac](https://chuchivic.github.io/cacharros/tictac/) ([código](tictac/)) | Un reloj mecánico que funciona de verdad. Dale cuerda, desmóntalo y mira cómo un muelle sabe qué hora es. |
 | [Cierre TSA007](https://chuchivic.github.io/cacharros/mecanismo-maleta/) ([código](mecanismo-maleta/)) | Ábrelo, cámbiale la clave y mira por dentro por qué funciona. Empieza con 7-0-7. |
 | [¿Qué ha sido eso?](https://chuchivic.github.io/cacharros/ese-ruido/) ([código](ese-ruido/)) | Algo suena en casa a las tres de la mañana. Al averiguarlo entiendes el pragmatismo de Charles S. Peirce, sin saber filosofía. |

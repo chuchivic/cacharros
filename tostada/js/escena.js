@@ -1,0 +1,120 @@
+// La cocina: mesa de patas que crecen, tostadora, la vara de medir, el ratón y la cámara. En metros.
+import * as T from 'three';
+import { LARGO, GRUESO, MESA } from './fisica.js';
+const { sin, cos, PI, min, max, random, tan, exp, hypot, atan2 } = Math, V = (...a) => new T.Vector3(...a);
+export const suave = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
+const lienzo = (w, h, f, color = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+const torno = (p, n = 48) => new T.LatheGeometry(p.map(a => new T.Vector2(max(1e-5, a[0]), a[1])), n);
+// azar con semilla: la cocina es siempre la misma
+let semilla = 7; const az = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+export const GIRO = .66, FANTASMAS = 30, PARED = -.95, AGUJERO = [-.35, PARED + .02]; const PITCH = .3;
+
+// La rebanada, tumbada: la mantequilla mira hacia arriba (+y) y el largo va en x
+const silueta = (k, ruido = 0) => { const a = LARGO / 2 * k, s = new T.Shape(), n = 96, p = [];
+  for (let i = 0; i < n; i++) { const t = i / n * 2 * PI, c = cos(t), q = sin(t), e = 5.5, r = (Math.abs(c) ** e + Math.abs(q) ** e) ** (-1 / e), arriba = max(0, q); let R = r * (1 + .035 * arriba * Math.abs(c) * 2 - .05 * exp(-((t - PI / 2) ** 2) * 14) - .03 * max(0, -q) * Math.abs(c)); R *= 1 + ruido * (sin(t * 5 + 1) * .5 + sin(t * 9 + 2) * .35 + sin(t * 3) * .6); p.push(new T.Vector2(c * R * a * .985, q * R * a * .965)); }
+  s.setFromPoints(p); return s; };
+const tumba = (g, y) => { const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / LARGO + .5, P.getY(i) / LARGO + .5); g.rotateX(-PI / 2); g.rotateY(PI / 2); g.translate(0, y, 0); return g; };
+
+export class Escena {
+  constructor(canvas) {
+    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.05;
+    this.s = new T.Scene(); this.s.background = new T.Color('#2d5468'); this.cam = new T.PerspectiveCamera(24, 1, .1, 40); this.escala = 1; this.mira = V(.06, .5, 0); this.alto = 1.3;
+    const s = this.sol = new T.DirectionalLight('#ffe4bd', 3.3); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0004; s.shadow.normalBias = .003; s.shadow.radius = 3; this.s.add(s, s.target);
+    this.ambiente(); this.cuarto(); this.mesa(); this.pan(); this.tostadora(); this.vara(); this.raton(); this.migas();
+  }
+  malla(g, m, P = this.s, x = 0, y = 0, z = 0) { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; P.add(o); return o; }
+  ambiente() {
+    const s = new T.Scene(), M = (g, c, k, p, q) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(...p); if (q) m.lookAt(...q); s.add(m); };
+    M(new T.BoxGeometry(24, 14, 24), '#6f8f9c', .55, [0, 5, 0]); M(new T.PlaneGeometry(24, 24), '#b9b29f', .55, [0, -1, 0], [0, 9, 0]); M(new T.PlaneGeometry(24, 24), '#fff3df', .95, [0, 11.5, 0], [0, 0, 0]); for (const x of [-7.6, -4.4]) M(new T.PlaneGeometry(2.7, 6), '#ffe9c6', 8, [x, 6, 8], [0, 1, 0]); M(new T.PlaneGeometry(5, 7), '#cfe3ff', 1.6, [10, 5, 5], [0, 1, 0]);
+    const p = new T.PMREMGenerator(this.r); this.s.environment = p.fromScene(s, .02, .1, 40, { position: V(0, 1.5, 0) }).texture; this.s.environmentIntensity = .78; p.dispose();
+  }
+  cuarto() {
+    // suelo de baldosa hidráulica: dos tonos y una flor sencilla
+    const N = 1024, L = N / 4, suelo = lienzo(N, N, g => { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const o = (i + j) % 2, x = i * L, y = j * L, t = az(); g.fillStyle = o ? `hsl(200 ${20 + t * 6}% ${40 + t * 4}%)` : `hsl(42 ${32 + t * 8}% ${80 + t * 4}%)`; g.fillRect(x, y, L, L); g.save(); g.translate(x + L / 2, y + L / 2); g.fillStyle = o ? 'hsl(42 34% 76% / .5)' : 'hsl(200 24% 50% / .42)'; for (let k = 0; k < 4; k++) { g.rotate(PI / 2); g.beginPath(); g.ellipse(0, -L * .21, L * .075, L * .15, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(L * .5, -L * .5); g.arc(L * .5, -L * .5, L * .17, 0, 7); g.fill(); } g.restore(); for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(${az() < .5 ? '20,20,20' : '255,255,255'},.035)`; g.beginPath(); g.arc(x + az() * L, y + az() * L, 1 + az() * 9, 0, 7); g.fill(); } g.strokeStyle = 'rgba(50,48,44,.55)'; g.lineWidth = 3; g.strokeRect(x, y, L, L); } }); suelo.wrapS = suelo.wrapT = T.RepeatWrapping; suelo.repeat.set(30, 8);
+    const s = this.malla(new T.PlaneGeometry(24, 6.4), new T.MeshStandardMaterial({ map: suelo, roughness: .42, envMapIntensity: .8 })); s.rotation.x = -PI / 2; s.position.set(0, 0, PARED + 3.2); s.castShadow = false;
+    const cal = lienzo(512, 512, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${az() < .5 ? '0,0,0' : '255,255,255'},.05)`; g.beginPath(); g.ellipse(az() * 512, az() * 512, 3 + az() * 26, 2 + az() * 8, az() * 3, 0, 7); g.fill(); } }, false); cal.wrapS = cal.wrapT = T.RepeatWrapping; cal.repeat.set(22, 5);
+    const azul = new T.MeshStandardMaterial({ color: '#4d8199', roughness: .88, bumpMap: cal, bumpScale: 1.2 }), blanco = new T.MeshStandardMaterial({ color: '#efe9dc', roughness: .55 });
+    this.malla(new T.PlaneGeometry(24, 5.4), azul, this.s, 0, 2.7, PARED).castShadow = false;
+    // rodapié con su agujero de ratón
+    const [hx] = AGUJERO, R = .072, zoc = new T.Shape(); zoc.moveTo(-12, 0); zoc.lineTo(hx - R, 0); zoc.lineTo(hx - R, .055); zoc.absarc(hx, .055, R, PI, 0, true); zoc.lineTo(hx + R, 0); zoc.lineTo(12, 0); zoc.lineTo(12, .17); zoc.lineTo(-12, .17);
+    this.malla(new T.ExtrudeGeometry(zoc, { depth: .014, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 24 }), blanco, this.s, 0, 0, PARED); const negro = this.malla(new T.PlaneGeometry(.16, .14), new T.MeshBasicMaterial({ color: '#120c0a' }), this.s, hx, .065, PARED + .004); negro.castShadow = false;
+    // cosas a su altura de verdad, para que se note cuánto sube la mesa: interruptor, balda, reloj y puerta
+    const int = new T.Group; int.position.set(.86, 1.08, PARED); this.s.add(int); this.malla(new T.BoxGeometry(.084, .084, .012), blanco, int); this.malla(new T.BoxGeometry(.05, .056, .014), blanco, int, 0, 0, .006).rotation.x = .1;
+    const mad = new T.MeshStandardMaterial({ color: '#b3793f', roughness: .6 }), b = new T.Group; b.position.set(-.72, 1.62, PARED + .11); this.s.add(b); this.malla(new T.BoxGeometry(.86, .024, .22), mad, b); for (const x of [-.32, .32]) this.malla(new T.BoxGeometry(.02, .12, .16), mad, b, x, -.07, -.02);
+    [['#d9583b', .15, .05], ['#e8c46a', .12, .045], ['#6b9a5e', .19, .042], ['#e9e2d2', .1, .055], ['#c98a4b', .16, .048]].forEach(([c, a, q], i) => { const x = -.32 + i * .155; this.malla(torno([[0, 0], [q, 0], [q, a * .8], [q * .8, a * .9], [q * .8, a]]), new T.MeshPhysicalMaterial({ color: c, roughness: .35, clearcoat: .6 }), b, x, .012, 0); this.malla(torno([[0, a + .022], [q * .8, a + .02], [q * .86, a + .014], [q * .86, a]]), i % 2 ? mad : blanco, b, x, .012, 0); });
+    const esf = lienzo(512, 512, g => { g.fillStyle = '#f6f0e2'; g.fillRect(0, 0, 512, 512); g.translate(256, 256); g.fillStyle = '#2a3034'; g.font = '700 54px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let h = 1; h <= 12; h++) { const a = h * PI / 6; g.fillText(h, sin(a) * 190, -cos(a) * 190); } g.strokeStyle = '#2a3034'; g.lineCap = 'round'; for (const [a, l, w] of [[8.2 * PI / 6, 105, 16], [12 * PI / 30, 160, 10]]) { g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(sin(a) * l, -cos(a) * l); g.stroke(); } g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); });
+    const rel = new T.Group; rel.position.set(.52, 2.3, PARED); this.s.add(rel); this.malla(new T.CylinderGeometry(.155, .16, .04, 48), new T.MeshPhysicalMaterial({ color: '#c8402c', roughness: .3, clearcoat: 1 }), rel, 0, 0, .02).rotation.x = PI / 2; this.malla(new T.CircleGeometry(.135, 48), new T.MeshStandardMaterial({ map: esf, roughness: .5 }), rel, 0, 0, .042).castShadow = false;
+    const p = new T.Group; p.position.set(1.72, 0, PARED); this.s.add(p); const pin = new T.MeshStandardMaterial({ color: '#e4dcc8', roughness: .5 }); this.malla(new T.BoxGeometry(.82, 2.03, .03), pin, p, 0, 1.015, .01); for (const [x, y, w, h] of [[-.45, 1.05, .08, 2.1], [.45, 1.05, .08, 2.1], [0, 2.08, .98, .09]]) this.malla(new T.BoxGeometry(w, h, .05), blanco, p, x, y, .02); for (const [y, h] of [[.5, .62], [1.4, .9]]) this.malla(new T.BoxGeometry(.56, h, .02), pin, p, 0, y, .026); this.malla(new T.SphereGeometry(.028, 20, 14), new T.MeshStandardMaterial({ color: '#c79a4a', metalness: .9, roughness: .3 }), p, -.34, 1, .07);
+    // la ventana no se ve: solo su sombra, partida en cuatro
+    this.marcos = [[-3.1, 0, 3, 9], [3.3, 0, 3, 9], [.62, 0, .07, 9], [0, 3.9, 9, 3], [0, 1.15, 9, .07]].map(([x, y, w, h]) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide })); o.castShadow = true; o.userData = { x, y }; this.s.add(o); return o; });
+  }
+  mesa() {
+    // hule de cuadros, que cuelga un dedo por el borde
+    const M = this.tabla = new T.Group; this.s.add(M); const hule = lienzo(256, 256, g => { g.fillStyle = '#f5ecdc'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(200,44,34,.55)'; g.fillRect(0, 0, 128, 256); g.fillRect(0, 0, 256, 128); g.globalAlpha = .12; g.fillStyle = '#fff'; for (let k = 0; k < 256; k += 4) { g.fillRect(k, 0, 1, 256); g.fillRect(0, k, 256, 1); } }); hule.wrapS = hule.wrapT = T.RepeatWrapping;
+    const W = 1.2, P = .78, g = new T.BoxGeometry(W, .036, P, 1, 1, 1), po = g.attributes.position, uv = g.attributes.uv, no = g.attributes.normal; for (let i = 0; i < po.count; i++) { const x = po.getX(i), y = po.getY(i), z = po.getZ(i); if (Math.abs(no.getY(i)) > .5) uv.setXY(i, x / .09, z / .09); else if (Math.abs(no.getX(i)) > .5) uv.setXY(i, W / 2 / .09 + (y - .018) / .09, z / .09); else uv.setXY(i, x / .09, P / 2 / .09 + (y - .018) / .09); }
+    this.malla(g, new T.MeshPhysicalMaterial({ map: hule, roughness: .4, clearcoat: .35, clearcoatRoughness: .3 }), M, -W / 2, -.018, 0);
+    const pin = this.pata = new T.MeshStandardMaterial({ color: '#f1eadb', roughness: .5 }); this.malla(new T.BoxGeometry(W - .12, .07, P - .12), pin, M, -W / 2, -.07, 0); this.patas = []; for (const x of [-.34, -W + .09]) for (const z of [-P / 2 + .09, P / 2 - .09]) { const o = this.malla(new T.CylinderGeometry(.03, .021, 1, 24).translate(0, .5, 0), pin, this.s, x, 0, z); this.patas.push(o); }
+  }
+  pan() {
+    const N = 512, cara = relieve => (g, w) => { const s = semilla; semilla = 99; g.fillStyle = relieve ? '#999' : '#7a431a'; g.fillRect(0, 0, w, w); const d = g.createRadialGradient(w / 2, w / 2, w * .1, w / 2, w / 2, w * .6); if (!relieve) { d.addColorStop(0, '#d79a4e'); d.addColorStop(.55, '#c98740'); d.addColorStop(.78, '#a9652a'); d.addColorStop(1, '#6b3813'); g.fillStyle = d; g.fillRect(w * .045, w * .045, w * .91, w * .91); }
+      for (let k = 0; k < 2600; k++) { const x = w * (.05 + .9 * az()), y = w * (.05 + .9 * az()), r = 1 + az() ** 3 * 8, o = az() < .55; g.fillStyle = relieve ? (o ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.22)') : o ? `rgba(92,44,12,${.1 + az() * .2})` : `rgba(246,205,140,${.08 + az() * .2})`; g.beginPath(); g.ellipse(x, y, r, r * (.4 + az() * .6), az() * 3, 0, 7); g.fill(); } semilla = s; };
+    const mapa = lienzo(N, N, cara(false)), rel = lienzo(N, N, cara(true), false), b = .0028;
+    this.gPan = tumba(new T.ExtrudeGeometry(silueta(1 - b * 1.6 / LARGO), { depth: GRUESO - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 1 }), -GRUESO / 2 + b); this.mPan = new T.MeshStandardMaterial({ map: mapa, bumpMap: rel, bumpScale: 2.6, roughness: .86, envMapIntensity: .8 });
+    // la mantequilla: mal extendida, con los surcos del cuchillo
+    const surcos = lienzo(256, 256, g => { g.fillStyle = '#777'; g.fillRect(0, 0, 256, 256); g.lineCap = 'round'; for (let k = 0; k < 46; k++) { const y = k * 6 - 10; g.strokeStyle = k % 2 ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.36)'; g.lineWidth = 2 + az() * 6; g.beginPath(); g.moveTo(-10, y); g.bezierCurveTo(70, y - 46 + az() * 14, 180, y + 50 - az() * 14, 266, y - 4); g.stroke(); } }, false);
+    this.gUnta = tumba(new T.ExtrudeGeometry(silueta(.86, .035), { depth: .0012, bevelSize: .003, bevelThickness: .0016, bevelSegments: 4, curveSegments: 1 }), GRUESO / 2 + .0004); this.mUnta = new T.MeshPhysicalMaterial({ color: '#ffd23d', roughness: .34, clearcoat: .7, clearcoatRoughness: .25, bumpMap: surcos, bumpScale: 1.3, emissive: '#8a5a00', emissiveIntensity: .3 });
+    this.tostada = this.haz(); this.vieja = this.haz(); this.vieja.visible = false; this.espera = this.haz(true);
+    // la estela: cada posición de la caída se queda colgada en el aire
+    const est = (g, m, o) => { const k = m.clone(); k.transparent = true; k.opacity = o; const i = new T.InstancedMesh(g, k, FANTASMAS); i.count = 0; i.frustumCulled = false; this.s.add(i); return i; }; this.fPan = est(this.gPan, this.mPan, .62); this.fUnta = est(this.gUnta, this.mUnta, .85); this.fPan.renderOrder = 1; this.fUnta.renderOrder = 2; this.fuerza = 0;
+    // manchas en el suelo
+    this.manchas = []; this.mMancha = new T.MeshPhysicalMaterial({ color: '#ffcb3c', roughness: .18, clearcoat: 1, transparent: true, opacity: .82, polygonOffset: true, polygonOffsetFactor: -2 });
+  }
+  haz(sola) { const G = new T.Group; this.malla(this.gPan, this.mPan, G); if (!sola) { G.unta = this.malla(this.gUnta, this.mUnta, G); G.unta.castShadow = false; } this.s.add(G); return G; }
+  mancha(x, z, fuerza) {
+    const s = new T.Shape, n = 60, f = Array.from({ length: 4 }, () => random() * 7), p = []; for (let i = 0; i < n; i++) { const t = i / n * 2 * PI, r = LARGO * (.5 + .05 * sin(3 * t + f[0]) + .05 * sin(5 * t + f[1]) + .035 * sin(9 * t + f[2]) + (sin(4 * t + f[3]) > .82 ? .1 * min(1, fuerza / 5) : 0)); p.push(new T.Vector2(cos(t) * r, sin(t) * r)); } s.setFromPoints(p);
+    const o = this.malla(new T.ShapeGeometry(s).rotateX(-PI / 2), this.mMancha); o.castShadow = false; o.position.set(x, .0008 + this.manchas.length * .00005, z); o.scale.setScalar(.85); this.manchas.push(o); if (this.manchas.length > 9) { const v = this.manchas.shift(); this.s.remove(v); v.geometry.dispose(); }
+  }
+  tostadora() {
+    const G = this.tosta = new T.Group; G.position.set(-.4, 0, -.13); this.tabla.add(G); const cromo = new T.MeshStandardMaterial({ color: '#dfe3e4', metalness: .95, roughness: .14 }), negro = new T.MeshStandardMaterial({ color: '#23211f', roughness: .45 });
+    const s = new T.Shape, a = .13, h = .165; s.moveTo(-a, 0); s.lineTo(-a, h * .52); s.bezierCurveTo(-a, h * .95, -a * .8, h, -a * .45, h); s.lineTo(a * .45, h); s.bezierCurveTo(a * .8, h, a, h * .95, a, h * .52); s.lineTo(a, 0);
+    this.malla(new T.ExtrudeGeometry(s, { depth: .11, bevelSize: .014, bevelThickness: .018, bevelSegments: 8, curveSegments: 20 }), cromo, G, 0, .022, -.055); this.malla(new T.BoxGeometry(.275, .02, .15), negro, G, 0, .012, 0);
+    this.brasa = new T.MeshStandardMaterial({ color: '#1a0b06', emissive: '#ff4a12', emissiveIntensity: 0, roughness: .9 }); for (const z of [-.028, .028]) this.malla(new T.BoxGeometry(.135, .004, .026), this.brasa, G, 0, .2, z).castShadow = false;
+    this.palanca = this.malla(new T.BoxGeometry(.022, .014, .05), negro, G, .158, .12, 0); const m = this.malla(new T.CylinderGeometry(.015, .015, .012, 24), negro, G, .153, .06, 0); m.rotation.z = PI / 2;
+  }
+  vara() {
+    // la vara de medir, y al lado una rebanadita por cada caída, a la altura de la mesa
+    const H = 3.4, t = lienzo(128, 4096, (g, w, h) => { g.fillStyle = '#e9c987'; g.fillRect(0, 0, w, h); for (let k = 0; k < 60; k++) { g.strokeStyle = `rgba(140,86,30,${.05 + az() * .1})`; g.lineWidth = 1 + az() * 3; const x = az() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 8, h * .3, x - 8, h * .6, x, h); g.stroke(); } g.fillStyle = '#3a2412'; g.textAlign = 'center'; for (let c = 5; c < H * 100; c += 5) { const y = h - c / 100 / H * h, d = c % 50 == 0, m = c % 10 == 0; g.fillRect(0, y - (d ? 5 : 2.5), d ? w : m ? 52 : 30, d ? 10 : 5); if (d) { g.font = '800 62px system-ui,sans-serif'; g.fillText(c < 100 ? c : c % 100 ? `${c / 100 | 0},5` : `${c / 100} m`, w / 2, y - 16, w - 8); } } });
+    const G = this.regla = new T.Group; G.position.set(.075, 0, -.47); G.rotation.y = GIRO * .8; this.s.add(G); const lisa = new T.MeshStandardMaterial({ color: '#d9b56e', roughness: .6 }), cara = new T.MeshStandardMaterial({ map: t, roughness: .55 }); this.malla(new T.BoxGeometry(.075, H, .014), [lisa, lisa, lisa, lisa, cara, lisa], G, 0, H / 2, 0); this.marcas = [];
+  }
+  marca(h, buena) { const n = this.marcas.filter(m => Math.abs(m.h - h) < .05).length, G = new T.Group, a = this.malla(this.gPan, this.mPan, G); a.castShadow = false; if (buena) this.malla(this.gUnta, this.mUnta, G).castShadow = false; G.rotation.x = PI / 2; const o = new T.Group; o.add(G); o.h = h; o.t = 0; o.rotation.z = -PI / 2; o.position.set(.078 + (n % 6) * .02, h, .009 * (n % 6)); this.regla.add(o); this.marcas.push(o); if (this.marcas.length > 24) this.regla.remove(this.marcas.shift()); }
+  raton() {
+    // cuerpo de gota tumbada, morro hacia +x
+    const G = this.bicho = new T.Group, pelo = new T.MeshStandardMaterial({ color: '#8b7a6c', roughness: .95 }), rosa = new T.MeshStandardMaterial({ color: '#e6a79b', roughness: .7 }), ojo = new T.MeshPhysicalMaterial({ color: '#0d0a09', roughness: .1, clearcoat: 1 }), B = this.cuerpo = new T.Group; G.add(B);
+    const g = torno([[0, -.047], [.013, -.045], [.022, -.036], [.027, -.02], [.0265, -.004], [.022, .012], [.0165, .026], [.012, .036], [.007, .046], [.003, .0515], [0, .053]], 32); g.rotateZ(-PI / 2); this.malla(g, pelo, B, 0, .025, 0); this.malla(new T.SphereGeometry(.0045, 14, 10), rosa, B, .053, .0255, 0);
+    for (const s of [-1, 1]) { const o = this.malla(new T.SphereGeometry(.0165, 24, 16), pelo, B, .013, .049, s * .0185); o.scale.set(.3, 1, 1); o.rotation.y = -s * .5; const d = this.malla(new T.SphereGeometry(.0125, 20, 14), rosa, B, .0165, .049, s * .0185); d.scale.set(.24, 1, 1); d.rotation.y = -s * .5; this.malla(new T.SphereGeometry(.0042, 14, 10), ojo, B, .032, .0335, s * .0115); }
+    const cola = new T.CatmullRomCurve3([V(-.044, .014, 0), V(-.07, .008, .008), V(-.095, .008, -.008), V(-.12, .013, .004)]); this.malla(new T.TubeGeometry(cola, 24, .0022, 8), rosa, B); this.pies = []; for (const x of [-.02, .02]) for (const z of [-.015, .015]) { const o = this.malla(new T.SphereGeometry(.0065, 12, 8), rosa, G, x, .004, z); o.scale.set(1.5, .7, .9); this.pies.push(o); } G.visible = false; this.s.add(G);
+  }
+  corre(x, z, rumbo, paso, anda) { const G = this.bicho; G.visible = true; G.position.set(x, 0, z); G.rotation.y = rumbo; this.cuerpo.position.y = anda ? Math.abs(sin(paso)) * .006 : 0; this.cuerpo.rotation.z = anda ? sin(paso) * .07 : sin(paso * .3) * .03; this.pies.forEach((p, i) => { const f = paso + (i % 3 ? PI : 0); p.position.x = (i < 2 ? -.02 : .02) + (anda ? sin(f) * .012 : 0); p.position.y = .004 + (anda ? max(0, cos(f)) * .008 : 0); }); }
+  migas() { const N = this.NM = 90; this.mig = Array.from({ length: N }, () => ({ t: 9 })); this.cual = 0; const m = this.iMig = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ roughness: .8 }), N); m.castShadow = true; m.frustumCulled = false; this.s.add(m); this.cPan = new T.Color('#a5662b'); this.cUnta = new T.Color('#ffc21f'); for (let i = 0; i < N; i++) { m.setColorAt(i, this.cPan); m.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); } }
+  salta(x, z, n, fuerza, unta) { for (let k = 0; k < n; k++) { const i = this.cual = (this.cual + 1) % this.NM, a = random() * 6.28, v = fuerza * (.08 + random() * .2); this.mig[i] = { x: x + cos(a) * LARGO * .5, y: .006, z: z + sin(a) * LARGO * .5, vx: cos(a) * v, vy: fuerza * (.1 + random() * .22), vz: sin(a) * v, r: unta ? .0016 + random() * .002 : .001 + random() * .0022, t: 0 }; this.iMig.setColorAt(i, unta ? this.cUnta : this.cPan); } this.iMig.instanceColor.needsUpdate = true; }
+  mueveMigas(dt) { const M = new T.Matrix4; this.mig.forEach((p, i) => { if (p.t > 8) return; p.t += dt; if (p.y > p.r * .6 || p.vy > 0) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.r * .6) { p.y = p.r * .6; if (p.vy < -.3) { p.vy *= -.3; p.vx *= .5; p.vz *= .5; } else p.vy = 0; } } const r = p.r * suave((8 - p.t) / 1); M.makeScale(r * 1.3, r, r); M.setPosition(p.x, p.y, p.z); this.iMig.setMatrixAt(i, M); }); this.iMig.instanceMatrix.needsUpdate = true; }
+
+  // Coloca una tostada: x, y y giro vienen de la física; z y el sesgo son de adorno
+  pon(o, x, y, g, z = 0, sesgo = 0) { o.position.set(x, y, z); o.rotation.set(0, sesgo, -g, 'YZX'); }
+  estela(lista, k) { const m = this._m ??= new T.Object3D; this.fPan.count = this.fUnta.count = lista.length; lista.forEach((e, i) => { this.pon(m, e.x, e.y, e.g, e.z, e.s); m.updateMatrix(); this.fPan.setMatrixAt(i, m.matrix); this.fUnta.setMatrixAt(i, m.matrix); }); this.fPan.instanceMatrix.needsUpdate = this.fUnta.instanceMatrix.needsUpdate = true; this.fPan.material.opacity = .62 * k; this.fUnta.material.opacity = .92 * k; this.fPan.visible = this.fUnta.visible = k > .01 && lista.length > 0; }
+  sube(h) { this.tabla.position.y = h; for (const p of this.patas) p.scale.set(1 + max(0, h - 1) * .18, h - .08, 1 + max(0, h - 1) * .18); }
+
+  // La cámara: `mira` es el punto, `alto` los metros que caben en lo que dejan libre la cabecera y los botones
+  encuadra(W, H, libre, mira, alto, dt, prisa = 3.4) {
+    const q = min(2, devicePixelRatio || 1) * this.escala; if (W != this.W || H != this.H || q != this.q) { this.r.setPixelRatio(q); this.r.setSize(W, H, false); this.W = W; this.H = H; this.q = q; }
+    const e = dt > .5 ? 1 : 1 - exp(-dt * prisa); this.mira.lerp(mira, e); this.alto *= (alto / this.alto) ** e; const h = max(120, libre.b - libre.t), c = this.cam, D = this.alto * H / h / 2 / tan(c.fov * PI / 360), m = this.mira;
+    c.aspect = W / H; c.position.set(m.x + D * cos(PITCH) * sin(GIRO), m.y + D * sin(PITCH), D * cos(PITCH) * cos(GIRO)).setZ(m.z + D * cos(PITCH) * cos(GIRO)); c.lookAt(m); c.setViewOffset(W, H, 0, H / 2 - (libre.t + libre.b) / 2, W, H); c.near = max(.05, D - 4); c.far = D + 9; c.updateProjectionMatrix(); c.updateMatrixWorld(); this.pxm = H / 2 / tan(c.fov * PI / 360) / D;
+    // la luz sigue a lo que se mira, para que la sombra de la tostada salga siempre nítida
+    const s = this.sol, R = max(.55, min(3.2, max(this.alto, W / this.pxm) * .8)), d = V(-.62, .78, .92).normalize(); s.target.position.copy(m); s.position.copy(m).addScaledVector(d, 8); const k = s.shadow.camera; if (Math.abs(k.right - R) > R * .04) { k.left = k.bottom = -R; k.right = k.top = R; k.near = .5; k.far = 16; k.updateProjectionMatrix(); } s.target.updateMatrixWorld();
+    const u = V(0, 1, 0).cross(d).normalize(), v = d.clone().cross(u); for (const o of this.marcos) { const { x, y } = o.userData; o.position.set(.25, 1.35, PARED).addScaledVector(d, 4.2).addScaledVector(u, x * 1).addScaledVector(v, y); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, d)); }
+  }
+  rayo(x, y) { const o = this.cam.position, d = V(x / this.W * 2 - 1, 1 - y / this.H * 2, .5).unproject(this.cam).sub(o).normalize(); return { o, d }; }
+  enMesa(x, y, h) { const { o, d } = this.rayo(x, y); if (d.y > -.02) return null; const k = (h - o.y) / d.y; return [o.x + d.x * k, o.z + d.z * k]; }
+  enPantalla(x, y, z) { const v = V(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H]; }
+  pinta() { this.r.render(this.s, this.cam); }
+}
