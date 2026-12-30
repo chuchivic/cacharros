@@ -10,7 +10,7 @@ export class Cuerpo {
     this.x = Float64Array.from(forma.x); this.p = Float64Array.from(forma.x); this.v = new Float64Array(n * 3); this.g = new Float64Array(n * 3);
     const { ar, do: dob } = aristas(this.tri); this.ar = ar; this.dob = dob; this.L = largos(this.x, ar); this.D = largos(this.x, dob); this.D0 = this.D.slice();
     this.c = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.centro(); this.r = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) this.r[i * 3 + k] = this.x[i * 3 + k] - this.c[k];
-    this.V0 = this.V = this.volumen(); this.aire = this.V0 * (m.hincha || 1); this.alto0 = this.alto(); this.fuerza = 0; this.flujo = 0; this.arruga = 0; this.dano = 0; this.roto = false; this.sale = 0; this.presion = 0; this.toca = false; this.suelo = false;
+    this.V0 = this.V = this.volumen(); this.aire = this.V0 * (m.hincha || 1); this.alto0 = this.alto(); this.fuerza = 0; this.flujo = 0; this.arruga = 0; this.dano = 0; this.roto = false; this.sale = 0; this.presion = 0; this.toca = false; this.suelo = false; this.w = 0; this.tw = 0;
   }
   alto() { let a = -1e9, b = 1e9; for (let i = 1; i < this.x.length; i += 3) { a = max(a, this.x[i]); b = min(b, this.x[i]); } return a - b; }
   cima() { let a = -1e9; for (let i = 1; i < this.x.length; i += 3) a = max(a, this.x[i]); return a; }
@@ -26,7 +26,7 @@ export class Cuerpo {
   }
   // plancha: { y, vy } la prensa; barre: x por la que va el cepillo, o null
   paso(dt, plancha, barre) {
-    const { x, p, v, m, n, ar, L, dob, D, g, r, c, R } = this, h = dt / PASOS, h2 = h * h, N = n * 3, roce = m.roce ?? .6, freno = Math.exp(-(m.freno ?? 1) * h); let F = 0, plast = 0, sopla = 0; this.toca = false; this.suelo = false;
+    const { x, p, v, m, n, ar, L, dob, D, g, r, c, R } = this, h = dt / PASOS, h2 = h * h, N = n * 3, roce = this.w ? .03 : m.roce ?? .6, freno = Math.exp(-(m.freno ?? 1) * h); let F = 0, plast = 0, sopla = 0; this.toca = false; this.suelo = false;
     for (let s = 0; s < PASOS; s++) {
       const Y = plancha.y + plancha.vy * h * (s + 1);
       for (let i = 0; i < N; i += 3) { v[i + 1] -= G * h; p[i] = x[i]; p[i + 1] = x[i + 1]; p[i + 2] = x[i + 2]; x[i] += v[i] * h; x[i + 1] += v[i + 1] * h; x[i + 2] += v[i + 2] * h; }
@@ -55,15 +55,20 @@ export class Cuerpo {
       }
       for (let i = 0; i < N; i++) v[i] = (x[i] - p[i]) / h * freno;
     }
+    // al olvidar, el centro de la memoria se corre y tiraría de todo hacia un lado (o hacia arriba): se devuelve a su sitio
+    if (m.olvida) { let a = 0, b = 0, d = 0; for (let i = 0; i < N; i += 3) { a += r[i]; b += r[i + 1]; d += r[i + 2]; } a /= n; b /= n; d /= n; for (let i = 0; i < N; i += 3) { r[i] -= a; r[i + 1] -= b; r[i + 2] -= d; } }
     // el tentetieso: suelto, el pato de goma se pone de pie y mira a donde miraba
     if (m.tieso && barre == null && !this.toca && this.suelo) { const R = this.R, k = m.tieso * dt, wx = -R[7] * k, wz = R[1] * k, wy = R[6] * k * .6; for (let i = 0; i < N; i += 3) { const a = x[i] - c[0], b = x[i + 1] - c[1], e = x[i + 2] - c[2]; v[i] += wy * e - wz * b; v[i + 1] += wz * a - wx * e; v[i + 2] += wx * b - wy * a; } }
+    // el baile: tras un toque gira como una peonza hasta que se cansa; con líquido dentro, dando tumbos
+    if (this.w) { this.w *= Math.exp(-m.baila * dt); this.tw += dt; if (abs(this.w) < .5 || this.toca || barre != null) this.w = 0; else { const w = this.w * (1 + m.tumbo * Math.sin(this.tw * 13)), b = m.tumbo * this.w * .22 * Math.sin(this.tw * 9), ax = R[0], az = R[6]; for (let i = 0; i < N; i += 3) { const a = x[i] - c[0], e = x[i + 2] - c[2]; v[i] = w * e; v[i + 1] += (a * ax + e * az) * b; v[i + 2] = -w * a; } } }
     if (m.centra && barre == null) for (let i = 0; i < N; i += 3) { v[i] -= c[0] * m.centra * dt; v[i + 2] -= c[2] * m.centra * dt; }
     this.fuerza += (F / PASOS / h2 / n * m.peso - this.fuerza) * min(1, dt * 18); this.flujo += (sopla / dt - this.flujo) * min(1, dt * 40); this.arruga += (plast / dt / dob.length - this.arruga) * min(1, dt * 30); this.dano = min(1, this.dano + plast / dob.length * 40);
   }
   // Un golpecito en un punto: lo ligero sale dando botes, lo pesado ni se entera, y la plastilina se queda con el dedo marcado
   toque(P, d, f = 1) {
-    const { x, v, m, n } = this; for (let i = 0; i < n * 3; i += 3) { const l = hypot(x[i] - P[0], x[i + 1] - P[1], x[i + 2] - P[2]), k = Math.exp(-l * l / .12), a = k * f * 9 / m.peso + f * .55 / m.peso; v[i] += d[0] * a; v[i + 1] += (d[1] * .3 + .25 / max(1, m.peso)) * a; v[i + 2] += d[2] * a; if (m.olvida > 20) for (let j = 0; j < 3; j++) x[i + j] += d[j] * k * .13; }
-    if (m.olvida > 20) { this.centro(); this.gira(); const { r, c, R } = this; for (let i = 0; i < n * 3; i += 3) { const a = x[i] - c[0], b = x[i + 1] - c[1], e = x[i + 2] - c[2]; for (let j = 0; j < 3; j++) r[i + j] = R[j] * a + R[3 + j] * b + R[6 + j] * e; } this.L = largos(x, this.ar); this.D = largos(x, this.dob); this.aire = this.volumen(); this.p.set(x); }
+    const { x, v, m, n } = this; for (let i = 0; i < n * 3; i += 3) { const l = hypot(x[i] - P[0], x[i + 1] - P[1], x[i + 2] - P[2]), k = Math.exp(-l * l / .12), a = k * f * 9 / m.peso + f * .55 / m.peso; v[i] += d[0] * a; v[i + 1] += (d[1] * .3 + .25 / max(1, m.peso)) * a; v[i + 2] += d[2] * a; if (m.blanda) for (let j = 0; j < 3; j++) x[i + j] += d[j] * k * .13; }
+    if (m.baila && !this.toca) { this.w = (P[2] * d[0] - (P[0] - this.c[0]) * d[2] < 0 ? -1 : 1) * 15; this.tw = 0; }
+    if (m.blanda) { this.centro(); this.gira(); const { r, c, R } = this; for (let i = 0; i < n * 3; i += 3) { const a = x[i] - c[0], b = x[i + 1] - c[1], e = x[i + 2] - c[2]; for (let j = 0; j < 3; j++) r[i + j] = R[j] * a + R[3 + j] * b + R[6 + j] * e; } this.L = largos(x, this.ar); this.D = largos(x, this.dob); this.aire = this.volumen(); this.p.set(x); }
   }
   // Cuánto ha girado la forma: la rotación que mejor lleva r a x (Müller, 2016), partiendo de la del paso anterior
   gira() {
