@@ -3,6 +3,7 @@
 window.FRASES = {
   cacharros: 'He abierto un cajón lleno de cosas inútiles y ya no sé salir. Te paso la dirección.',
   prensa: 'Tengo una prensa de treinta toneladas y un pato. He apostado por el pato.',
+  domino: 'He puesto una fila de fichas y me tiembla el dedo. Tócale tú a la primera.',
   palomitas: 'He echado un puñado de maíz de más y ya no veo la encimera. Trae un cubo.',
   globo: 'He apagado diez velas de un globazo. Soplar me parece ya de otra época.',
   doblez: 'He doblado una ciudad entera para devolver un paraguas. Andando eran dos calles.',
