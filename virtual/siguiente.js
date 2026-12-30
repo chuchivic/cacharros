@@ -23,6 +23,7 @@ export const FORMAS = {
   vinilo: () => [pieza(tubo(0.075, 0.075, 0.006, 48), 0x222226, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.052, 0.0015, 6, 48), 0x55555c, [0, 0, 0.004]), pieza(tubo(0.028, 0.028, 0.008, 32), 0xf2502e, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(caja(0.014, 0.014, 0.011), 0xfff6e6, [0.012, 0.008, 0])],
   canica: () => { const l = [pieza(new THREE.SphereGeometry(0.056, 32, 24), 0x2f7f8f)]; for (const [c, g] of [[0xf0b428, 0], [0xe8772a, 1], [0xfff6e6, 2]]) for (let i = 0; i < 25; i++) { const f = i / 24 - 0.5, a = g * Math.PI * 2 / 3 + f * 3.4, y = f * 1.9, k = Math.cos(y) * 0.050; l.push(pieza(new THREE.SphereGeometry(0.0105 * (1.15 - Math.abs(f)), 8, 6), c, [Math.sin(a) * k, Math.sin(y) * 0.050, Math.cos(a) * k])); } return l; },
   oleo: () => { const l = [pieza(tubo(0.024, 0.024, 0.085, 28), 0xd3d6da, [0, 0.012, 0]), pieza(tubo(0.0245, 0.0245, 0.03, 28), 0x1c4fa3, [0, 0.022, 0]), pieza(tubo(0.024, 0.009, 0.012, 28), 0xb8bcc2, [0, -0.036, 0]), pieza(tubo(0.009, 0.009, 0.014, 20), 0xb8bcc2, [0, -0.048, 0]), pieza(caja(0.066, 0.012, 0.006), 0xb8bcc2, [0, 0.074, 0]), pieza(tubo(0.026, 0.024, 0.018, 28).scale(1.18, 1, 0.55), 0xd3d6da, [0, 0.062, 0])]; for (let i = 0; i < 9; i++) l.push(pieza(new THREE.SphereGeometry(0.0085, 12, 8), 0x1c4fa3, [Math.sin(i * 0.9) * 0.005, -0.058 - i * 0.0028, Math.cos(i * 0.9) * 0.005])); return l; }, // un tubo de ultramar que asoma
+  perseida: () => [pieza(new THREE.IcosahedronGeometry(0.042, 1).scale(1, 0.8, 1.1), 0x4a423c), pieza(new THREE.SphereGeometry(0.03, 16, 12).scale(1.1, 0.8, 0.9), 0xffb060, [0, -0.014, -0.022], [0, 0, 0], 1), pieza(tubo(0.026, 0.003, 0.13, 16), 0x7ff0a8, [0, 0.035, 0.055], [1.0, 0, 0], 1)], // una piedrecita al rojo con su estela
 };
 const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
 export const DEMOS = {
@@ -37,6 +38,7 @@ export const DEMOS = {
   remolino: { nombre: 'Remolino', forma: 'oleo', min: 6, frase: 'Óleo, una espátula y ninguna prisa.', tranquila: true, three: '../vendor/three-0.180.0/three.module.min.js', tambien: ['js/obrero.js'] },
   canica: { nombre: 'Canica', forma: 'canica', min: 3, frase: 'Vas dentro, en lo alto de la estantería. Y hay gato.' },
   surco: { nombre: 'Surco', forma: 'vinilo', min: 3, frase: 'Móntate en la aguja de un tocadiscos.', tambien: ['js/obrero.js', 'js/plato.js'] },
+  perseida: { nombre: 'Perseida', forma: 'perseida', min: 2, frase: 'Arde a 59 km/s. Abajo, alguien pide un deseo.' },
 };
 
 export function junta(piezas) { // todo en una malla: una sola llamada de dibujo por objeto

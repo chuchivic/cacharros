@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Vas sentado en una piedrecita del cometa Swift-Tuttle que entra en la atmósfera a 59 km/s. Abajo, alguien pide un deseo. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#060a1c">
+<title>Perseida</title>
+<link rel="canonical" href="https://cacharros.eu/perseida/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a1c'/%3E%3Cpath d='M5 7L22 21' stroke='%2378f0a8' stroke-width='3' stroke-linecap='round' opacity='.55'/%3E%3Ccircle cx='23' cy='22' r='4' fill='%23ffc06a'/%3E%3C/svg%3E">
+<meta property="og:title" content="Perseida">
+<meta property="og:description" content="Vas sentado en una piedrecita del cometa Swift-Tuttle. Entra en la atmósfera a 59 km/s y, abajo, alguien pide un deseo.">
+<meta property="og:image" content="https://cacharros.eu/portada/perseida.jpg">
+<link rel="stylesheet" href="../volver.css?v=3">
+<link rel="stylesheet" href="estilo.css">
+<style>main#portada{padding-top:max(4.5rem,calc(env(safe-area-inset-top) + 4rem))}#portada .volver.suelto{position:absolute}#portada>.volver+*{margin-top:auto}</style>
+<script data-goatcounter="https://cacharros.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+<script src="../virtual/llega.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Una piedrecita al rojo que entra en la atmósfera, con una estela larga detrás y la Tierra de noche debajo"></canvas>
+<main id="portada">
+  <a class="volver suelto" href="../">Cacharros</a>
+  <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
+  <h1>Perse<b>ida</b></h1>
+  <p class="lema">Vas sentado en una piedrecita que soltó el cometa Swift-Tuttle en 1479. Entra en la atmósfera a 59 km/s. Abajo, en una era, alguien pide un deseo.</p>
+  <div class="modos">
+    <button type="button" data-modo="tope" disabled><b>A tope</b><span>Un minuto hasta arder, y luego la noche en la era.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>Más despacio y con la vista más cerrada al arder. Para la primera vez.</span></button>
+  </div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. No hay que hacer nada hasta el final: mira alrededor, también atrás. En la era, señala con el mando las estrellas fugaces mientras duran. A o X te centra. Si te mareas, cierra los ojos o quítate las gafas. Para ir a otra experiencia, mantén B o Y.</p>
+  <p class="ayuda en-pantalla">Arrastra para mirar. En la era, toca las estrellas fugaces mientras duran. R empieza otra vez, M quita el sonido y Esc sale.</p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

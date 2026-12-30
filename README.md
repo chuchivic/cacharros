@@ -129,6 +129,7 @@ Se puede entrar a todas por [El cuarto](https://cacharros.eu/virtual/) ([código
 | [Remolino](https://cacharros.eu/remolino/) ([código](remolino/)) | Óleo sobre una losa de mármol: se carga con la espátula, se mezcla y se estira, y al despegar hace hilos y picos. Luego levantas la losa, corre el brillo y la cuelgas en la pared, donde sigue cuando vuelves. |
 | [Faro](https://cacharros.eu/faro/) ([código](faro/)) | La sala alta de un faro en mitad del mar, con temporal, mientras cae la noche. Se abre la ventana, se busca voz en la radio y se lee el cuaderno, sentado o de pie. |
 | [Surco](https://cacharros.eu/surco/) ([código](surco/)) | Vas sentado en la aguja de un tocadiscos y el cañón que recorres es la canción que suena. Trae una, o pon la tuya, que no sale del navegador. |
+| [Perseida](https://cacharros.eu/perseida/) ([código](perseida/)) | Vas sentado en una piedrecita que soltó el cometa Swift-Tuttle en 1479. Los años pasan, la Tierra se cruza en tu camino y entras en la atmósfera a 59 km/s, a cámara lenta, entre otras Perseidas. Te apagas, y en una era sobre un pueblo una niña pide un deseo. Luego caen más, y se señalan con la mano. |
 
 ## Versiones de Oleaje
 
