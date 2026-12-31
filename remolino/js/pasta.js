@@ -4,7 +4,7 @@
 // carga un poco en el filo y empuja el resto por delante; la cantidad total no cambia. Sin three ni DOM: corre en un obrero y en las pruebas de Node.
 import './ventana.js';
 import '../../mancha/js/pintura.js';
-import { W, H, COL, FIL } from './pasta-medidas.js';
+import { W, H, MM, COL, FIL } from './pasta-medidas.js';
 const { PIG, Superficie, azar, lim } = globalThis.Pintura, C = 9, B = 8;
 
 const LX = W / 32, LY = H / 32, FINA = 1e-4, AREA = 2.7; // puntos de losa que ocupa cada casilla de la hoja
@@ -65,7 +65,7 @@ export class Pasta {
   }
 
   azar() { this.sem = Math.imul(this.sem, 1664525) + 1013904223 | 0; return (this.sem >>> 8) / 16777216; }
-  /** De (ax, ay) a (bx, by). o: ancho y largo del filo (en puntos, la mitad), giro del filo y aprieta (0..1). */
+  /** De (ax, ay) a (bx, by). o: ancho y largo del filo (en puntos, la mitad), giro del filo, aprieta (0..1) y, si es una hoja, `alza` y `sube` (ver `postura`). */
   arrastra(ax, ay, bx, by, o) {
     const l = Math.hypot(bx - ax, by - ay); if (l < 0.05) return;
     // despacio, pasos cortos y finos; deprisa, o si el obrero va apurado (`prisa`), más largos: así un gesto rápido no cuesta mucho más que uno lento
@@ -73,11 +73,18 @@ export class Pasta {
     for (let i = 0; i < n; i++) this.paso(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, (bx - ax) / n, (by - ay) / n, o, m);
   }
   paso(x, y, dx, dy, o, m = 3) {
-    const { ancho, largo } = o, { h } = this.S, fluido = this.flujo > 0.01, C1 = Math.abs(Math.cos(o.giro)), S1 = Math.abs(Math.sin(o.giro)), E = Math.max(ancho, largo) * 2.1 + 3, Ex = fluido ? E : C1 * ancho + S1 * largo + 10, Ey = fluido ? E : S1 * ancho + C1 * largo + 10, x0 = Math.max(0, Math.floor(x - Ex)), y0 = Math.max(0, Math.floor(y - Ey)), x1 = Math.min(W - 1, Math.ceil(x + Ex)), y1 = Math.min(H - 1, Math.ceil(y + Ey)), w = x1 - x0 + 1, a = y1 - y0 + 1, n = w * a;
+    o = this.postura(o, dx, dy); const { ancho, largo } = o, { h } = this.S, fluido = this.flujo > 0.01, C1 = Math.abs(Math.cos(o.giro)), S1 = Math.abs(Math.sin(o.giro)), E = Math.max(ancho, largo) * 2.1 + 3, Ex = fluido ? E : C1 * ancho + S1 * largo + 10, Ey = fluido ? E : S1 * ancho + C1 * largo + 10, x0 = Math.max(0, Math.floor(x - Ex)), y0 = Math.max(0, Math.floor(y - Ey)), x1 = Math.min(W - 1, Math.ceil(x + Ex)), y1 = Math.min(H - 1, Math.ceil(y + Ey)), w = x1 - x0 + 1, a = y1 - y0 + 1, n = w * a;
     if (w < 3 || a < 3) return; if (this.nh.length < n) { this.psi = new Float32Array(n * 2); this.nh = new Float32Array(n * 2); this.nk = new Float32Array(n * 2 * C); }
     let hay = 0; for (let j = y0; j <= y1; j++) for (let i = x0, p = j * W + x0; i <= x1; i++, p++) if (h[p] > hay) hay = h[p]; if (hay < 0.004 && !this.utiles[o.id ?? 0]) return;
     if (fluido) this.fluye(x, y, dx, dy, o, x0, y0, w, a);
-    for (let t = 1; t <= m; t++) this.raspa(x + dx * t / m, y + dy * t / m, dx / m, dy / m, o); { const U = this.utiles[o.id ?? 0]; this.acomoda(U, Math.min(1, Math.hypot(dx, dy) / largo), o.plano ?? 0.4, o.cabe ?? 11); U.nuevo = true; } this.cede(x0, y0, x1, y1, 1); this.sinGrano(x0, y0, x1, y1); this.toca(x0, y0, x1 + 1, y1 + 1);
+    for (let t = 1; t <= m; t++) this.raspa(x + dx * t / m, y + dy * t / m, dx / m, dy / m, o); { const U = this.utiles[o.id ?? 0]; this.acomoda(U, Math.min(1, Math.hypot(dx, dy) / largo), o.plano, o.cabe ?? 11); U.nuevo = true; } this.cede(x0, y0, x1, y1, 1); this.sinGrano(x0, y0, x1, y1); this.toca(x0, y0, x1 + 1, y1 + 1);
+  }
+  /** Cómo trabaja la hoja en este paso. `alza`: lo que se levanta de la losa, en radianes; `sube`: hacia dónde sube, en ángulo.
+      Contra la cuesta es una pala: el filo entra por debajo y carga. A favor pisa la pasta: apenas carga, y extiende. Sin `alza` (el dedo) da igual hacia dónde se vaya. */
+  postura(o, dx, dy) {
+    const { alza, sube } = o; if (alza == null) return { ...o, plano: o.plano ?? 0.4, carga: 1 - 0.5 * (o.plano ?? 0.4), cuna: 0 };
+    const s = (a, b, v) => { const t = lim((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, gx = Math.cos(sube), gy = Math.sin(sube), favor = (dx * gx + dy * gy) / Math.hypot(dx, dy), tumbada = 1 - s(0.1, 0.35, alza);
+    return { ...o, gx, gy, plano: Math.max(tumbada, 0.85 * s(-0.1, 0.8, favor) * (1 - 0.6 * s(0.8, 1.4, alza))), carga: 1.25 * s(0.05, 0.35, alza) * (1 - 0.5 * s(0.9, 1.45, alza)) * lim(0.4 - 0.6 * favor, 0.04, 1), cuna: Math.max(0, favor) * Math.tan(Math.min(alza, 0.9)) * MM };
   }
   fluye(x, y, dx, dy, { ancho, largo, giro }, x0, y0, w, a) {
     const { h, k } = this.S, c = Math.cos(giro), s = Math.sin(giro), { psi, nh, nk } = this;
@@ -97,11 +104,11 @@ export class Pasta {
       `plano`: 1 apoyada plana, que extiende; 0 de canto, que rasca y carga. Debajo del filo cabe una capa: lo que sobra sube a la hoja hasta llenarla
       y el resto se empuja por delante; donde falta, la hoja lo pone. El filo tiene mellas, que dejan surcos. */
   raspa(x, y, dx, dy, o) {
-    const { h, k } = this.S, { ancho, largo, giro, aprieta, plano = 0.4, cabe = 11 } = o, c = Math.cos(giro), s = Math.sin(giro), U = this.utiles[o.id ?? 0] ??= { v: new Float32Array(COL * FIL), q: new Float32Array(COL * FIL * C) }, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, f = Math.min(1, d / largo), dur = this.dur, Ex = Math.abs(c) * ancho + Math.abs(s) * largo, Ey = Math.abs(s) * ancho + Math.abs(c) * largo, T = U.total ?? 0, lleno = Math.min(1, T / (COL * FIL * cabe * 0.42));
-    const hueco = (5 * (1 - aprieta) ** 2 + 0.22) * (0.55 + 1.5 * plano), sube = (1 - 0.5 * plano) * 0.45 * (1 - lleno), pone = 0.1 + 0.9 * plano, poco = 0.12 + 0.88 * plano, ul = (ux * c + uy * s) / ancho, vl = (-ux * s + uy * c) / largo, A = ul * ul + vl * vl;
+    const { h, k } = this.S, { ancho, largo, giro, aprieta, plano, carga, cuna, gx, gy, cabe = 11 } = o, c = Math.cos(giro), s = Math.sin(giro), U = this.utiles[o.id ?? 0] ??= { v: new Float32Array(COL * FIL), q: new Float32Array(COL * FIL * C) }, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, f = Math.min(1, d / largo), dur = this.dur, Ex = Math.abs(c) * ancho + Math.abs(s) * largo, Ey = Math.abs(s) * ancho + Math.abs(c) * largo, T = U.total ?? 0, lleno = Math.min(1, T / (COL * FIL * cabe * 0.42));
+    const hueco = (5 * (1 - aprieta) ** 2 + 0.22) * (0.55 + 1.5 * plano), sube = carga * 0.45 * (1 - lleno), pone = 0.1 + 0.9 * plano, poco = 0.12 + 0.88 * plano, ul = (ux * c + uy * s) / ancho, vl = (-ux * s + uy * c) / largo, A = ul * ul + vl * vl;
     for (let j = Math.max(1, Math.floor(y - Ey)); j <= Math.min(H - 2, y + Ey); j++) for (let i = Math.max(1, Math.floor(x - Ex)); i <= Math.min(W - 2, x + Ex); i++) {
       const u = i - x, v = j - y, p = (u * c + v * s) / ancho, q = (-u * s + v * c) / largo, z = p * p + q * q; if (z >= 1) continue;
-      const n = j * W + i, K = n * C, m = Math.min(COL - 1, (p * 0.5 + 0.5) * COL | 0), M = Math.min(2, (q * 0.5 + 0.5) * 3 | 0) * COL + m, surco = RAYAS(p * ancho * 0.36 + 60), tope = hueco * (0.35 + 1.3 * surco * (0.6 + 0.6 * dur)) * (1 + 0.5 * z), g = f * (1 - z * z);
+      const n = j * W + i, K = n * C, m = Math.min(COL - 1, (p * 0.5 + 0.5) * COL | 0), M = Math.min(2, (q * 0.5 + 0.5) * 3 | 0) * COL + m, surco = RAYAS(p * ancho * 0.36 + 60), tope = hueco * (0.35 + 1.3 * surco * (0.6 + 0.6 * dur)) * (1 + 0.5 * z) + (cuna && Math.max(0, u * gx + v * gy) * cuna), g = f * (1 - z * z);
       if (h[n] > tope) {
         let sobra = (h[n] - tope) * Math.min(0.85, 2.4 * g); const coge = Math.min(sobra * sube, Math.max(0, cabe * 0.42 * (1 - p ** 4) - U.v[M]) * 0.5 * AREA);
         if (coge > 1e-5) { this.sumaHoja(U, M, coge / AREA, k, K); h[n] -= coge; sobra -= coge; }

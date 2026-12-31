@@ -5,11 +5,22 @@ La losa es una rejilla de 1024 × 768 puntos (0,6 mm cada uno). Cada punto guard
 `dureza` va de 0 (cremoso) a 1 (espeso). Cada paso de la espátula hace cuatro cosas:
 
 1. **Arrastra**, solo por debajo de 0,5. La pasta de alrededor se mueve con un flujo sin divergencia (sale de una función de corriente), que no crea ni gasta pintura. Es lo que la hace parecer líquida, y alisa los surcos; el óleo espeso solo se mueve donde se toca.
-2. **Raspa**, Debajo del filo cabe una capa fina, menos cuanto más se aprieta. Lo que sobra sube a la hoja o se empuja por delante; donde falta, la hoja lo pone. `plano` reparte: de canto (0) carga, plana (1) extiende. Además cambia un poco de color con lo que pisa: de ahí salen las vetas y los verdes.
+2. **Raspa**, Debajo del filo cabe una capa fina, menos cuanto más se aprieta. Lo que sobra sube a la hoja o se empuja por delante; donde falta, la hoja lo pone. Cuánto carga y cuánto extiende lo dice `postura` (abajo). Además cambia un poco de color con lo que pisa: de ahí salen las vetas y los verdes.
 3. **Acomoda** lo que lleva la hoja, una rejilla de 48 × 32 casillas con altura y color. Lo que entra por la punta empuja hacia el mango hasta llenar cada casilla (`lleno`); al extender, el montón baja hacia la punta. Llena del todo, ya no carga más.
 4. **Cede.** Si una cuesta pasa de `CEDE`, cae al punto de al lado: unos 38 grados en cremoso y 71 en espeso.
 
 Después, `sinGrano` quita los puntos sueltos que quedan más altos o más bajos que sus cuatro vecinos; surcos y crestas, que son líneas, no los toca.
+
+## La inclinación de la hoja
+
+`arrastra` recibe `alza` (cuánto se levanta la hoja de la losa) y `sube` (hacia dónde sube), y `postura` lo compara en cada paso con la dirección del movimiento:
+
+- **Contra la cuesta**, la hoja es una pala: el filo entra por debajo y la pasta sube.
+- **A favor**, la pisa: casi no carga, y debajo queda una cuña (`cuna`), más alta cuanto más lejos del filo.
+- **De lado**, algo menos que empujando.
+- Casi tumbada extiende vaya hacia donde vaya; muy de pie, empuja más de lo que carga.
+
+El dedo no manda `alza` y trabaja igual en todas las direcciones.
 
 ## Al despegar
 

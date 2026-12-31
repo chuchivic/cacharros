@@ -5,7 +5,7 @@ Remover óleo con una espátula sobre una losa de mármol, en realidad virtual, 
 **Pruébala:** https://cacharros.eu/remolino/
 
 - **Remover**: la espátula va en el mando; sin mandos, el índice. Cuanto más bajas la mano, más aprieta.
-- **Cargar y extender**: el óleo se acumula en la hoja y se queda al levantarla. De canto rasca y carga; plana, lo extiende. El dedo carga mucho menos.
+- **Cargar y extender**: el óleo se acumula en la hoja y se queda al levantarla. Es como una pala: inclinada y empujando, el filo entra por debajo y carga; tirando hacia el mango, o casi tumbada, extiende. El dedo carga mucho menos. En pantalla el mango cae abajo a la derecha: hacia arriba o a la izquierda carga; hacia abajo o a la derecha, extiende.
 - **Despegar**: al levantar la espátula o el dedo, el óleo se estira en hilos que se afinan, se rompen y dejan picos en la losa y un resto en la hoja. Cremoso, hilos largos que caen en curva; espeso, cortos y con picos altos.
 - **Dureza**: el tirador de la izquierda, de cremoso a espeso. Se coge con el gatillo o pellizcando.
 - **Echar más**: coge un tubo (amarillo, rojo, carmín, ultramar o blanco) con el gatillo, o pellizcando, y aprieta sobre la losa. El rojo es bermellón: con amarillo da naranja; con ultramar, un gris pardo. Para violetas está el carmín (la laca del motor), mejor con más carmín que ultramar.
