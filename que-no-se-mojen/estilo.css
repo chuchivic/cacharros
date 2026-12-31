@@ -1,0 +1,26 @@
+@font-face { font-family: "Averia Serif Libre"; font-weight: 700; src: url(vendor/fuentes/averia-serif-libre-latin-700-normal.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Averia Serif Libre"; font-weight: 400; src: url(vendor/fuentes/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root { --nublado: #39505c; --hondo: #22323b; --lona: #f4b41f; --crema: #fff4de; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--nublado); color: var(--crema); font: 400 1.12rem/1.45 "Averia Serif Libre", Georgia, serif; }
+#vista { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; outline: none; touch-action: none; }
+.listo #vista { opacity: 1; } .dentro #vista { cursor: none; }
+#portada { position: fixed; inset: 0; z-index: 1; overflow: hidden auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; padding: max(4.5rem, calc(env(safe-area-inset-top) + 4rem)) clamp(1.25rem, 4.5vw, 4rem) clamp(1.25rem, 4.5vw, 3.5rem); background: linear-gradient(90deg, #22323bf2, #22323bc4 32%, #22323b00 62%); }
+#portada .volver.suelto { position: absolute; } #portada > .volver + * { margin-top: auto; }
+h1 { max-width: 6ch; font-size: clamp(3.6rem, 9.5vw, 7.6rem); font-weight: 700; line-height: .9; letter-spacing: -.02em; text-wrap: balance; }
+.lema { max-width: 22ch; font-size: 1.55rem; line-height: 1.25; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#entrar { min-height: 60px; padding: .5rem 2.2rem .6rem; border-radius: 30px; background: var(--lona); color: #33230a; font-size: 1.6rem; font-weight: 700; transition: transform .15s; } #entrar:hover:not(:disabled) { transform: translateY(-3px); }
+#seguir { display: block; margin-bottom: .8rem; padding: .8rem 1.6rem; border-radius: 26px; background: var(--crema); color: #33230a; text-align: left; } #seguir b, #seguir span { display: block; } #seguir b { font-size: 1.6rem; }
+button:disabled { opacity: .5; cursor: default; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#sin-gafas { min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: .22em; }
+.ayuda { max-width: 46ch; display: none; } .con-dedo { display: none; } [data-vr=si] .en-gafas, [data-vr=no] .en-pantalla, [data-vr=inseguro] :is(.en-pantalla, .inseguro) { display: block; }
+#aviso:empty { display: none; } #aviso { padding: .5rem .9rem; background: var(--hondo); border-radius: 12px; }
+#mandos { position: fixed; z-index: 2; inset: max(.8rem, env(safe-area-inset-top)) max(.8rem, env(safe-area-inset-right)) auto max(.8rem, env(safe-area-inset-left)); display: none; justify-content: space-between; pointer-events: none; } .dentro #mandos { display: flex; } #fila { display: flex; gap: .5rem; }
+#mandos button { pointer-events: auto; min-width: 44px; min-height: 44px; padding: .4rem 1.1rem; border-radius: 22px; background: #22323bcc; white-space: nowrap; } #suena[aria-pressed=false] { text-decoration: line-through; opacity: .75; }
+#fps { position: fixed; top: 4.2rem; right: .6rem; z-index: 5; padding: .5rem .7rem; background: #0f181dd9; font: 13px/1.45 ui-monospace, Consolas, monospace; } #aviso-js { position: fixed; inset: auto 1rem 1rem; }
+@media (hover: none) and (pointer: coarse) { .con-teclas { display: none; } .con-dedo { display: inline; } }
+@media (max-width: 640px) { #mandos button { padding: .4rem .8rem; font-size: 1rem; } #portada { background: linear-gradient(0deg, #22323bf5, #22323bd9 48%, #22323b00 82%); } .lema { font-size: 1.35rem; } }
+@media (max-height: 520px) { h1 { max-width: none; font-size: 2.8rem; } .lema { max-width: none; font-size: 1.2rem; } #portada { gap: .6rem; padding-top: 3.4rem; padding-bottom: .8rem; } #entrar { min-height: 48px; font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

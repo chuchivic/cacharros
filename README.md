@@ -135,6 +135,7 @@ Se puede entrar a todas por [El cuarto](https://cacharros.eu/virtual/) ([código
 | [Surco](https://cacharros.eu/surco/) ([código](surco/)) | Vas sentado en la aguja de un tocadiscos y el cañón que recorres es la canción que suena. Trae una, o pon la tuya, que no sale del navegador. |
 | [Perseida](https://cacharros.eu/perseida/) ([código](perseida/)) | Vas sentado en una piedrecita que soltó el cometa Swift-Tuttle en 1479. Los años pasan, la Tierra se cruza en tu camino y entras en la atmósfera a 59 km/s, a cámara lenta, entre otras Perseidas. Te apagas, y en una era sobre un pueblo una niña pide un deseo. Luego caen más, y se señalan con la mano. |
 | [Totalidad](https://cacharros.eu/totalidad/) ([código](totalidad/)) | El eclipse total del 2 de agosto de 2027, desde un cerro sobre Tarifa, con África enfrente. Con las gafas de cartón miras cómo la Luna muerde el sol, y bajo el olivo salen lunitas. La luz se vuelve de plata, refresca, callan los pájaros, y la sombra llega por el oeste a 4.600 km/h. Entonces hay que quitarse las gafas: corona, Venus, Júpiter y un atardecer alrededor. |
+| [Que no se mojen](https://cacharros.eu/que-no-se-mojen/) ([código](que-no-se-mojen/)) | Eres un gigante delante de un pueblo diminuto y se pone a llover: tu mano es el techo. Los vecinos corren debajo y, si la bajas despacio, se suben a un dedo para que los lleves a casa. Con las manos, los mandos, el ratón o el dedo. |
 | [A toda plancha](https://cacharros.eu/a-toda-plancha/) ([código](a-toda-plancha/)) | Vas sentado en una tabla de planchar por una sábana gigante, y la plancha de tu mano es el acelerador: seda, lana, algodón y lino, a 1.235 km/h por un túnel de tela que se tuesta. Con el vapor sales volando sobre una colcha de retales, en silencio, y caes en un montón de ropa limpia. |
 
 ## Versiones de Oleaje
@@ -377,7 +378,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta, Muac, Clic, A toda plancha) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta, Muac, Clic, A toda plancha, Que no se mojen) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Pon la Luna en su sitio y El agua no sube: `luna/mapas/` y `marea/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |

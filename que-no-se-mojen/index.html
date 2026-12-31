@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Eres un gigante, llueve sobre un pueblo diminuto y tu mano es el techo. Los vecinos corren a refugiarse debajo y alguno se te sube a los dedos. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#39505c">
+<title>Que no se mojen</title>
+<link rel="canonical" href="https://cacharros.eu/que-no-se-mojen/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2339505c'/%3E%3Cpath d='M5 13c0-3 3-4 6-4h13a3 3 0 0 1 0 6h-3l-2 1H8c-2 0-3-1-3-3z' fill='%23e2a27c'/%3E%3Cpath d='M12 28v-6l4-4 4 4v6z' fill='%23fff4de'/%3E%3Cpath d='M4 20v4M8 24v4M24 20v4M28 24v4M27 3v4M5 3v3' stroke='%23bfe0ee' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="Que no se mojen">
+<meta property="og:description" content="Llueve sobre un pueblo diminuto. Pon la mano encima.">
+<meta property="og:image" content="https://cacharros.eu/portada/que-no-se-mojen.jpg">
+<link rel="stylesheet" href="../volver.css?v=3">
+<link rel="stylesheet" href="estilo.css">
+<script defer src="../visitas.js"></script>
+<script src="../virtual/llega.js"></script>
+<script type="importmap">{ "imports": { "three": "../vendor/three-0.180.0/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Un pueblo diminuto bajo la lluvia y una mano enorme que le hace de techo a unos cuantos vecinos"></canvas>
+<main id="portada">
+  <a class="volver suelto" href="../">Cacharros</a>
+  <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
+  <h1>Que no se mojen</h1>
+  <p class="lema">Llueve sobre un pueblo diminuto. Pon la mano encima.</p>
+  <div class="entrar"><button type="button" id="entrar" disabled>Empezar</button></div>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate, sin mandos si puedes, y deja la palma abierta sobre la plaza. Si la bajas despacio y la dejas quieta, alguien se te sube: llévalo a la puerta de su color. Con mandos, el gatillo pone la palma hacia arriba. A o X te pone el pueblo delante. Para ir a otra experiencia, mantén B o Y (sin mandos, un dedo en la otra muñeca).</p>
+  <p class="ayuda en-pantalla"><span class="con-teclas">Mueve la mano con el ratón y mantén pulsado para bajarla. Si alguien se te sube, llévalo a la puerta de su color.</span><span class="con-dedo">Lleva la mano con el dedo y déjalo quieto para bajarla. Si alguien se te sube, llévalo a la puerta de su color.</span></p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <p id="aviso" role="status"></p>
+</main>
+<nav id="mandos"><button type="button" id="salir">Salir</button><span id="fila"><button type="button" id="gira">Girar la mano</button><button type="button" id="suena" aria-pressed="true">Sonido</button></span></nav>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+<script src="../compartir.js?v=2" defer data-en="#fila" data-icono></script>
+</body>
+</html>

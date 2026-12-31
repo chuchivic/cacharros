@@ -5,11 +5,11 @@ import { DEMOS, Siguiente, junta, letrero, letreroCambio, deMano, abiertas, apun
 
 const $ = (s) => document.querySelector(s), lim = (x, a, b) => Math.min(b, Math.max(a, x)), V = (...a) => new THREE.Vector3(...a);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, aviso = (t) => { $('#aviso').textContent = t; };
-const OJOS = 1.2, POR_BALDA = 4, ALTURAS = [1.13, 0.86, 0.59, 0.32], RADIO = 0.6; // m, con los ojos a 1,20; la estantería sube y baja con quien se sienta
+const OJOS = 1.2, POR_BALDA = 5, ALTURAS = [1.13, 0.86, 0.59, 0.32], RADIO = 0.6; // m, con los ojos a 1,20; la estantería sube y baja con quien se sienta
 
-// ---- dónde va cada objeto: arriba las tranquilas y debajo las rápidas, de cuatro en cuatro ----
+// ---- dónde va cada objeto: arriba las tranquilas y debajo las rápidas, de cinco en cinco ----
 const filas = []; for (const t of [true, false]) { const l = Object.keys(DEMOS).filter((id) => !!DEMOS[id].tranquila === t); for (let i = 0; i < l.length; i += POR_BALDA) filas.push(l.slice(i, i + POR_BALDA)); }
-const sitios = {}; filas.forEach((f, j) => f.forEach((id, i) => { const a = (i - (f.length - 1) / 2) * 0.42; sitios[id] = { en: [Math.sin(a) * RADIO, ALTURAS[j], -Math.cos(a) * RADIO], giro: -a }; }));
+const sitios = {}; filas.forEach((f, j) => f.forEach((id, i) => { const a = (i - (f.length - 1) / 2) * 0.4; sitios[id] = { en: [Math.sin(a) * RADIO, ALTURAS[j], -Math.cos(a) * RADIO], giro: -a }; }));
 
 // ---- la escena: dos mallas con la luz calculada en el sombreador, sin luces de three ----
 const LAMPARA = V(1.18, 1.22, -1.35), P = (g, color, en = [0, 0, 0], giro = [0, 0, 0], luce = 0) => ({ g, color, en, giro, luce }), caja = (x, y, z) => new THREE.BoxGeometry(x, y, z), tubo = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
@@ -46,8 +46,8 @@ function cuarto() {
 }
 function estante() {
   const l = [], arco = (r0, r1, a, h) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, Math.PI / 2 - a, Math.PI / 2 + a, false); s.absarc(0, 0, r0, Math.PI / 2 + a, Math.PI / 2 - a, true); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 40 }).rotateX(Math.PI / 2 * -1); }; // tumbado: lo de delante es -z
-  filas.forEach((_, j) => l.push(P(arco(0.505, 0.705, 0.86, 0.022), 0x9c6538, [0, ALTURAS[j] - 0.022, 0], [0, 0, 0], MADERA)));
-  const alto = ALTURAS[0] + 1; for (const a of [-0.83, -0.28, 0.28, 0.83]) l.push(P(tubo(0.011, 0.011, alto, 12), 0x2b2320, [Math.sin(a) * 0.69, ALTURAS[0] + 0.012 - alto / 2, -Math.cos(a) * 0.69])); // las patas se hunden en el suelo: así vale para cualquier altura
+  filas.forEach((_, j) => l.push(P(arco(0.505, 0.705, 0.98, 0.022), 0x9c6538, [0, ALTURAS[j] - 0.022, 0], [0, 0, 0], MADERA)));
+  const alto = ALTURAS[0] + 1; for (const a of [-0.95, -0.32, 0.32, 0.95]) l.push(P(tubo(0.011, 0.011, alto, 12), 0x2b2320, [Math.sin(a) * 0.69, ALTURAS[0] + 0.012 - alto / 2, -Math.cos(a) * 0.69])); // las patas se hunden en el suelo: así vale para cualquier altura
   return new THREE.Mesh(junta(l), materia);
 }
 // lo de fuera, en un solo plano lejano: luna, estrellas y un pueblo dormido
@@ -112,8 +112,8 @@ function arranca() {
   lienzo.addEventListener('click', (e) => { const id = bajo(e); if (id && e.pointerType === 'mouse') { apunta(id); location.href = `../${id}/`; } else elige(id); });
   lista.addEventListener('focusin', (e) => elige(e.target.dataset.id)); addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // al volver atrás, lo recién abierto ya no brilla
   function encaja() {
-    if (r.xr.isPresenting) return; ancho = innerWidth; alto = innerHeight; r.setSize(ancho, alto, false); const a = ancho / alto; camara.aspect = a; // que quepa el mueble entero: 1,2 m de ancho y 1,1 de alto, a metro y medio
-    const v = Math.max(Math.atan(0.56 / 1.42), Math.atan(0.56 / 1.42 / a)); camara.fov = Math.min(88, 2 * v * 180 / Math.PI * (a < 1 ? 1 : 1.12)); camara.updateProjectionMatrix();
+    if (r.xr.isPresenting) return; ancho = innerWidth; alto = innerHeight; r.setSize(ancho, alto, false); const a = ancho / alto; camara.aspect = a; // que quepa el mueble entero: 1,3 m de ancho y 1,1 de alto, a metro y medio
+    const v = Math.max(Math.atan(0.56 / 1.42), Math.atan(0.64 / 1.42 / a)); camara.fov = Math.min(88, 2 * v * 180 / Math.PI * (a < 1 ? 1 : 1.12)); camara.updateProjectionMatrix();
   }
   addEventListener('resize', encaja); encaja();
 
