@@ -8,10 +8,10 @@ Remover óleo con una espátula sobre una losa de mármol, en realidad virtual, 
 - **Cargar y extender**: el óleo se acumula en la hoja y se queda al levantarla. De canto rasca y carga; plana, lo extiende. El dedo carga mucho menos.
 - **Despegar**: al levantar la espátula o el dedo, el óleo se estira en hilos que se afinan, se rompen y dejan picos en la losa y un resto en la hoja. Cremoso, hilos largos que caen en curva; espeso, cortos y con picos altos.
 - **Dureza**: el tirador de la izquierda, de cremoso a espeso. Se coge con el gatillo o pellizcando.
-- **Echar más**: coge un tubo con el gatillo (o pellizcando) y aprieta sobre la losa.
+- **Echar más**: coge un tubo (amarillo, rojo, carmín, ultramar o blanco) con el gatillo, o pellizcando, y aprieta sobre la losa. El rojo es bermellón: con amarillo da naranja; con ultramar, un gris pardo. Para violetas está el carmín (la laca del motor), mejor con más carmín que ultramar.
 - **Limpiar**: la espátula en el trapo un momento, y queda limpia. Si frotas segundo y medio se limpia la losa; con la mano quieta encima, no. En pantalla, un toque para cada cosa. Si ha sido sin querer, el trapo otra vez la devuelve, hasta que vuelvas a pintar.
 - **Levantar la losa**: se coge por el borde con el gatillo, con el agarre o pellizcando, con una mano o con las dos. Al inclinarla, la lámpara no se mueve y el brillo corre por el relieve. Si se suelta baja, vuelve a la mesa como estaba.
-- **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus tres chorros. En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Cuadros» se descargan o se quitan.
+- **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus cuatro chorros (el rojo, el más gordo). En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Cuadros» se descargan o se quitan.
 - **A o X** coloca la mesa delante, igual que al centrar con el botón Meta. Es para estar sentado: la mesa nunca pasa de 76 cm, y si entras de pie se recoloca al sentarte.
 - **B o Y mantenido** (sin mandos, un dedo en la otra muñeca) saca las otras experiencias: [virtual/README.md](../virtual/README.md). Mientras se elige, las manos no pintan ni cogen nada.
 - **La primera vez**: una espátula de luz (o un dedo, si vas sin mandos) da una pasada hasta que pintas. En las gafas, cuando llevas un rato, una losa de luz sube y se cuelga, dos veces como mucho.

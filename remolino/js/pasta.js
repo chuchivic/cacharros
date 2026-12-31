@@ -155,10 +155,10 @@ export class Pasta {
     const a = Math.min(x, x2) - 8, b = Math.min(y, y2) - 8, c = Math.max(x, x2) + 8, d = Math.max(y, y2) + 8; this.cede(a, b, c, d, 1); this.toca(a, b, c, d);
   }
   disco(x, y, r, f) { for (let j = Math.max(1, Math.ceil(y - r)); j <= Math.min(H - 2, y + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(W - 2, x + r); i++) { const d = Math.hypot(i - x, j - y) / r; if (d < 1) f(j * W + i, d); } }
-  /** Con lo que se empieza: tres chorros en zigzag que se cruzan en el centro. */
+  /** Con lo que se empieza: cuatro chorros en zigzag alrededor del centro; el rojo, más largo y más gordo. */
   empieza() {
-    const L = [['ultramar', 330, 300, -0.5], ['amarillo', 512, 440, 0.15], ['blanco', 690, 300, 0.5]];
-    for (const [q, x, y, g] of L) for (let t = 0; t <= 1; t += 0.003) { const u = (t - 0.5) * 210, v = Math.sin(t * 21) * 62 * (1 - 0.25 * t); this.chorro(x + u * Math.cos(g) - v * Math.sin(g), y + u * Math.sin(g) + v * Math.cos(g), 15, q, 0.53); }
+    const L = [['ultramar', 330, 300, -0.5], ['amarillo', 512, 440, 0.15], ['blanco', 690, 300, 0.5], ['bermellon', 512, 140, 0, 300, 22]];
+    for (const [q, x, y, g, largo = 210, r = 15] of L) for (let t = 0; t <= 1; t += 0.003) { const u = (t - 0.5) * largo, v = Math.sin(t * 21) * 62 * (1 - 0.25 * t); this.chorro(x + u * Math.cos(g) - v * Math.sin(g), y + u * Math.sin(g) + v * Math.cos(g), r, q, 0.53); }
   }
   get cantidad() { let s = 0; for (const v of this.S.h) s += v; for (const i in this.utiles) for (const v of this.utiles[i].v) s += v * AREA; for (const i in this.aire) s += this.aire[i].v; return s; }
 }
