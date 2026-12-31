@@ -376,7 +376,7 @@ Lo ajeno conserva la suya, y la MIT no lo cubre. Las bibliotecas, los modelos y 
 | Qué | De quién | Licencia |
 |---|---|---|
 | Pim, pam: `js/punto.js`, `taller/cuerpo.npz` y `datos/jugadores.*` | [TT4D](https://github.com/Nimsi123/tt4d), modificado | CC BY-NC-SA 4.0: **sin uso comercial** |
-| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta, Muac, Clic) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
+| `vendor/`: three.js (Oleaje, Galaxias, Disipador, Cierre TSA007, Más allá de tu ventana, Remolino, Qué hay debajo, El mago, Doblez, Palomitas, La ducha, El agua no sube, Dominó, Perro mojado, La vuelta, Muac, Clic, A toda plancha) | [Autores de three.js](https://github.com/mrdoob/three.js) | MIT, en cada carpeta |
 | Pon la Luna en su sitio y El agua no sube: `luna/mapas/` y `marea/mapas/` | Imágenes de la NASA, tomadas de [three-globe y globe.gl](https://github.com/vasturiano/globe.gl) y retocadas | MIT los paquetes |
 | Sábana fantasma: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su modelo de pose, de Google | Apache 2.0 |
 | Mojado: `vendor/mediapipe/` y `vendor/modelo/` | MediaPipe y su segmentador de personas, de Google | Apache 2.0 |

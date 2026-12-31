@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Sentado en una tabla de planchar, por una sábana gigante, hasta pasar la barrera del sonido. Para Meta Quest 2, en el navegador.">
+<meta name="theme-color" content="#17337e">
+<title>A toda plancha</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317337e'/%3E%3Cpath d='M4 23h24c0-7-4-11-11-11h-6v3h6c2 0 3 1 4 3H9c-3 0-5 2-5 5z' fill='%23fff3dc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../volver.css?v=3">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three-0.180.0/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="vista" tabindex="0" role="img" aria-label="Una tabla de planchar lanzada por un cañón de tela a rayas"></canvas>
+<main id="portada">
+  <a class="volver suelto" href="../">Cacharros</a>
+  <p class="aviso-vr">Experiencia VR. Aquí la ves en esta pantalla, sin gafas.</p>
+  <h1>A toda plancha</h1>
+  <p class="lema">Vas sentado en una tabla de planchar, por una sábana gigante. Tu plancha es el acelerador. No la pongas en lino.</p>
+  <p class="cuidado">Todo son rayas que pasan muy deprisa: no entres si tienes epilepsia fotosensible.</p>
+  <div class="modos">
+    <button type="button" data-modo="tope" disabled><b>A tope</b><span>Hasta pasar el sonido. Puede marear.</span></button>
+    <button type="button" data-modo="calma" disabled><b>Con calma</b><span>La mitad, con la vista más cerrada. Para la primera vez.</span></button>
+  </div>
+  <fieldset class="en-gafas"><legend>Imágenes por segundo</legend>
+    <label><input type="radio" name="hz" value="72"><span>72</span></label><label><input type="radio" name="hz" value="90" checked><span>90</span></label><label><input type="radio" name="hz" value="120"><span>120</span></label>
+  </fieldset>
+  <button type="button" id="sin-gafas" hidden>Verlo en esta pantalla, sin gafas</button>
+  <p class="ayuda en-gafas">Siéntate en una silla sin nada alrededor. El gatillo sube el calor y el agarre lo baja; sin mandos, pellizca con la derecha o con la izquierda. A o X te centra. Alarga la mano para rozar la tela. Si te mareas, baja el calor, cierra los ojos o quítate las gafas.</p>
+  <p class="ayuda en-pantalla"><span class="con-teclas">Espacio sube el calor y S lo baja. Arrastra para mirar. R empieza otra vez, M quita el sonido y Esc sale.</span><span class="con-dedo">Toca para subir el calor y arrastra para mirar.</span></p>
+  <p class="ayuda inseguro">Esta dirección no es segura (HTTPS), así que el navegador no deja usar las gafas.</p>
+  <section id="medidas" hidden></section>
+  <p id="aviso" role="status"></p>
+</main>
+<noscript><p id="aviso-js">Hace falta JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
