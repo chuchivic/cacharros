@@ -51,11 +51,11 @@ export function peine({ ancho, puas, diente }) {
   pon(new THREE.ExtrudeGeometry(f, { depth: 0.0026, bevelThickness: 0.0009, bevelSize: 0.0009, bevelSegments: 3, curveSegments: 14 }).rotateX(Math.PI / 2).translate(0, 0.0013, 0), M({ color: 0xd8c194, roughness: 0.42 })); return g;
 }
 export const PEINE_ALZA = 0.62;
-/** El mando de la dureza: un riel de latón con un tirador, de cremoso a espeso. */
-export function mando() {
+/** Un mando: un riel de latón con un tirador, de `izq` a `der`. */
+export function mando(titulo, izq, der) {
   const g = new THREE.Group(), laton = M({ color: 0xc79a4a, metalness: 0.65, roughness: 0.35 }), L = 0.14;
   const riel = new THREE.Mesh(new THREE.BoxGeometry(L + 0.02, 0.005, 0.008), laton); riel.position.y = 0.001; const tira = g.tira = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 0.026], [0.009, 0.025], [0.0125, 0.02], [0.0125, 0.015], [0.007, 0.009], [0.009, 0]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 28), M({ color: 0x7a2f22, roughness: 0.35 }));
-  const t = lienzo(768, 230, (x, w, h) => { x.fillStyle = '#efe7d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2018'; x.textAlign = 'center'; x.font = '700 80px Georgia, serif'; x.fillText('Dureza', w / 2, 92); x.font = '66px Georgia, serif'; x.textAlign = 'left'; x.fillText('cremoso', 24, 188); x.textAlign = 'right'; x.fillText('espeso', w - 24, 188); });
+  const t = lienzo(768, 230, (x, w, h) => { x.fillStyle = '#efe7d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2018'; x.textAlign = 'center'; x.font = '700 80px Georgia, serif'; x.fillText(titulo, w / 2, 92); x.font = '66px Georgia, serif'; x.textAlign = 'left'; x.fillText(izq, 24, 188); x.textAlign = 'right'; x.fillText(der, w - 24, 188); });
   const c = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.057).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t })); c.position.set(0, -0.002, 0.045); g.add(riel, tira, c); g.pon = (v) => { tira.position.x = (v - 0.5) * L; }; g.lee = (x) => Math.min(1, Math.max(0, x / L + 0.5)); return g;
 }
 export function mesa() {

@@ -47,7 +47,7 @@ export class Losa {
     this.u = { tColor: { value: this.tC }, tAlto: { value: this.tA }, uLuz: { value: new THREE.Vector3(-0.28, 0.62, -0.2) }, uInv: { value: new THREE.Matrix4() }, uCuerpo: { value: new THREE.Matrix4() }, uA: { value: [0, 1].map(() => new THREE.Vector4()) }, uB: { value: [0, 1].map(() => new THREE.Vector4()) }, uSombra: { value: sombra ? 1 : 0 } };
     const g = new THREE.PlaneGeometry(ANCHO, FONDO, 256, 192).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); // la fila 0 de la pintura es el fondo de la losa
     this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS })); this.malla.frustumCulled = false;
-    this.grupo = new THREE.Group(); this.cuerpo = new THREE.Group(); this.fuera = false; this.grupo.add(this.cuerpo); this.cuerpo.add(this.malla); // el cuerpo es lo que se levanta; el grupo, la mesa
+    this.grupo = new THREE.Group(); this.cuerpo = new THREE.Group(); this.fuera = false; this.giro = 0; this.grupo.add(this.cuerpo); this.cuerpo.add(this.malla); // el cuerpo es lo que se levanta; el grupo, la mesa
     const canto = new THREE.Mesh(new THREE.BoxGeometry(ANCHO + 0.004, 0.024, FONDO + 0.004).translate(0, -0.0125, 0), new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.35 })); this.cuerpo.add(canto);
   }
   /** Sube solo los trozos que han cambiado, sin pasar por three: con él habría que subir la losa entera. */
@@ -61,6 +61,8 @@ export class Losa {
   }
   /** Altura de la pintura (mm) en un punto de la losa, en sus coordenadas. */
   altura(x, z) { const [i, j] = this.punto(x, z); return i < 0 || j < 0 || i >= W || j >= H ? 0 : this.alto[(j | 0) * W + (i | 0)]; }
-  punto(x, z) { return [(x / ANCHO + 0.5) * W, (z / FONDO + 0.5) * H]; }
-  dentro(x, z, m = 0) { return !this.fuera && Math.abs(x) < ANCHO / 2 - m && Math.abs(z) < FONDO / 2 - m; }
+  /** De la mesa a la pintura, que puede estar girada, y al revés. `giro` va en radianes; quien la gira es main.js. */
+  punto(x, z) { const c = Math.cos(this.giro), s = Math.sin(this.giro); return [((x * c - z * s) / ANCHO + 0.5) * W, ((x * s + z * c) / FONDO + 0.5) * H]; }
+  sitio(i, j) { const c = Math.cos(this.giro), s = Math.sin(this.giro), x = (i / W - 0.5) * ANCHO, z = (j / H - 0.5) * FONDO; return [x * c + z * s, z * c - x * s]; }
+  dentro(x, z, m = 0) { const c = Math.cos(this.giro), s = Math.sin(this.giro); return !this.fuera && Math.abs(x * c - z * s) < ANCHO / 2 - m && Math.abs(x * s + z * c) < FONDO / 2 - m; }
 }

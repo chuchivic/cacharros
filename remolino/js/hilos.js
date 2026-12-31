@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MM } from './pasta-medidas.js'; import { oleo } from './cosas.js';
 const N = 48, AROS = 12, LADOS = 7, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mez = (a, b, t) => a + (b - a) * t;
 export class Hilos {
-  /** manda: encargos al obrero · altura(x, z) en mm · punto(x, z) en la rejilla · ancla(u, local, sale): dónde está ahora ese punto del utensilio · alRomper(u) */
+  /** manda: encargos al obrero · altura(x, z) en mm · punto(x, z) en la rejilla, y sitio(i, j) al revés · ancla(u, local, sale): dónde está ahora ese punto del utensilio · alRomper(u) */
   constructor(o) {
     Object.assign(this, o); this.L = []; this.id = 0; const n = N * AROS * LADOS, id = []; this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.c = new Float32Array(n * 3);
     for (let h = 0; h < N; h++) for (let j = 0; j < AROS - 1; j++) for (let i = 0; i < LADOS; i++) { const a = (h * AROS + j) * LADOS + i, b = (h * AROS + j) * LADOS + (i + 1) % LADOS; id.push(a, b, a + LADOS, b, b + LADOS, a + LADOS); }
@@ -29,7 +29,7 @@ export class Hilos {
   cae(h, x2, y2, parte) { this.manda({ que: 'cae', id: h.id, x: h.px, y: h.py, x2, y2, parte, util: h.u.id, col: h.col }); }
   actualiza(dt) {
     let k = 0; this.L = this.L.filter((h) => {
-      h.t += dt; const A = this.t1.set(h.x, this.altura(h.x, h.z) / 1000 - 0.0006, h.z), B = this.ancla(h.u, h.local, this.t2), d = A.distanceTo(B); h.max = Math.max(h.max, d);
+      [h.x, h.z] = this.sitio(h.px, h.py); /* la losa puede estar girando */ h.t += dt; const A = this.t1.set(h.x, this.altura(h.x, h.z) / 1000 - 0.0006, h.z), B = this.ancla(h.u, h.local, this.t2), d = A.distanceTo(B); h.max = Math.max(h.max, d);
       if (!h.rota) {
         // la base sube con el tirón, hasta donde aguante
         const va = h.pico * Math.min(1, d * 1000 / (h.pico * 1.5 + 0.1)); if (va - h.hecho > 0.2) { this.manda({ que: 'tira', x: h.px, y: h.py, mm: va - h.hecho, r: mez(10, 5.5, h.dur) }); h.hecho = va; }

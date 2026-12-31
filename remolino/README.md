@@ -10,6 +10,7 @@ Remover óleo con una espátula sobre una losa de mármol, en realidad virtual, 
 - **Dureza**: el tirador de la izquierda, de cremoso a espeso. Se coge con el gatillo o pellizcando.
 - **Echar más**: coge un tubo (amarillo, rojo, carmín, ultramar o blanco) con el gatillo, o pellizcando, y aprieta sobre la losa. El rojo es bermellón: con amarillo da naranja; con ultramar, un gris pardo. Para violetas está el carmín (la laca del motor), mejor con más carmín que ultramar.
 - **Peinar**: dos peines, uno fino y otro ancho, abren surcos y estiran los colores en rayas. Se cogen como los tubos y al soltarlos vuelven a su sitio. En pantalla se pueden arrastrar hasta la losa, o tocarlos: el tocado se queda levantado y es el que se usa hasta tocarlo otra vez. Con el dedo, el ratón o la mano se ponen solos de través; con el mando, mandas tú.
+- **Girar**: el tirador «Giro» hace dar vueltas a la losa, de parada a rápida. Con la mano quieta salen anillos, y moviéndola despacio, espirales. Al ponerlo en «parada», la losa se frena y se pone recta. Si se coge por el borde o se da a «Colgar» mientras gira, primero hace eso y luego se levanta.
 - **Limpiar**: la espátula en el trapo un momento, y queda limpia. Si frotas segundo y medio se limpia la losa; con la mano quieta encima, no. En pantalla, un toque para cada cosa. Si ha sido sin querer, el trapo otra vez la devuelve, hasta que vuelvas a pintar.
 - **Levantar la losa**: se coge por el borde con el gatillo, con el agarre o pellizcando, con una mano o con las dos. Al inclinarla, la lámpara no se mueve y el brillo corre por el relieve. Si se suelta baja, vuelve a la mesa como estaba.
 - **Colgar el cuadro**: alta y de cara, se enciende un marco en la pared; al soltarla se cuelga ahí y baja una losa nueva con sus cuatro chorros (el rojo, el más gordo). En pantalla, un botón. Los cuadros siguen al volver, solo en ese navegador; en «Cuadros» se descargan o se quitan.
@@ -33,6 +34,8 @@ Con `?fps`, la tarjeta de la mesa enseña los fps, lo que tarda la pintura (medi
 
 ## Lo que no se ve a primera vista
 
+- Girando, la mano está en la mesa y la pintura no: `losa.punto` pasa de una a otra y `losa.sitio` hace lo contrario. Lo que va al obrero (posición, giro del filo y hacia dónde sube la hoja) va siempre en coordenadas de la pintura.
+- `plato`, en `main.js`, lleva el giro. Antes de arrancar aparta los tubos, el trapo y, en vertical, lo de abajo, para que pasen las esquinas (`sitios`). Si la pintura no da abasto, gira más despacio.
 - La losa tiene dos partes: `losa.grupo` es la mesa y no se mueve; `losa.cuerpo` es lo que se levanta. Mientras está en el aire, `losa.fuera` hace que nada pueda pintarla.
 - En la mesa, con una sola mano la losa no se despega hasta que la subes 3 cm, para no levantarla sin querer. Si se pierde de vista la mano más de un segundo, vuelve a la mesa.
 - El cuadro colgado es una foto de la losa vista desde arriba, no la pintura: ya no se puede seguir removiendo. Se guarda en JPEG de 1024 × 768.
