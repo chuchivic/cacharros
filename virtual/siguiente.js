@@ -27,6 +27,7 @@ export const FORMAS = {
   perseida: () => [pieza(new THREE.IcosahedronGeometry(0.042, 1).scale(1, 0.8, 1.1), 0x4a423c), pieza(new THREE.SphereGeometry(0.03, 16, 12).scale(1.1, 0.8, 0.9), 0xffb060, [0, -0.014, -0.022], [0, 0, 0], 1), pieza(tubo(0.026, 0.003, 0.13, 16), 0x7ff0a8, [0, 0.035, 0.055], [1.0, 0, 0], 1)], // una piedrecita al rojo con su estela
   totalidad: () => [pieza(tubo(0.04, 0.04, 0.008, 40), 0x0c0c10, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.042, 0.0045, 10, 48), 0xf6f2ea, [0, 0, -0.001], [0, 0, 0], 1), ...Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, l = i % 2 ? 0.02 : 0.034, r = 0.046 + l / 2; return pieza(caja(0.0035, l, 0.003), 0xdcdcf0, [Math.sin(a) * r, Math.cos(a) * r, -0.002], [0, 0, -a], 1); }), pieza(new THREE.SphereGeometry(0.006, 10, 8).scale(1, 1.6, 0.6), 0xff5a8a, [-0.032, -0.029, 0.001], [0, 0, 0.75], 1)], // el sol negro con su corona y una protuberancia
   plancha: () => { const l = [pieza(caja(0.080, 0.007, 0.070), 0xc9d2d8, [0.016, -0.040, 0]), pieza(tubo(0.035, 0.035, 0.007, 32).scale(1.5, 1, 1), 0xc9d2d8, [-0.024, -0.040, 0]), pieza(caja(0.076, 0.026, 0.060), 0xe8452c, [0.016, -0.023, 0]), pieza(tubo(0.024, 0.030, 0.026, 32).scale(1.5, 1, 1), 0xe8452c, [-0.022, -0.023, 0]), pieza(caja(0.092, 0.013, 0.017), 0x23262b, [0.004, 0.032, 0]), pieza(tubo(0.012, 0.012, 0.006, 20), 0xfff3dc, [-0.020, -0.007, 0])]; for (const x of [-0.034, 0.044]) l.push(pieza(caja(0.013, 0.044, 0.015), 0x23262b, [x, 0.010, 0])); return l; },
+  paraguas: () => [pieza(new THREE.SphereGeometry(0.078, 16, 8, 0, Math.PI * 2, 0, 1.25).scale(1, 0.72, 1), 0xd8392b, [0, 0.012, 0]), pieza(new THREE.CircleGeometry(0.0735, 32).rotateX(Math.PI / 2), 0x6cb8ee, [0, 0.0305, 0], [0, 0, 0], 0.7), pieza(tubo(0.0025, 0.0025, 0.142, 10), 0xe8dcc0, [0, 0.004, 0]), pieza(tubo(0.0005, 0.003, 0.012, 8), 0xe8c06a, [0, 0.074, 0]), pieza(new THREE.TorusGeometry(0.012, 0.0042, 10, 20, Math.PI), 0x7a3b1a, [0.012, -0.066, 0], [0, 0, Math.PI])], // rojo por fuera; por dentro, cielo
 };
 const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
 export const DEMOS = {
@@ -44,6 +45,7 @@ export const DEMOS = {
   perseida: { nombre: 'Perseida', forma: 'perseida', min: 2, frase: 'Arde a 59 km/s. Abajo, alguien pide un deseo.' },
   'a-toda-plancha': { nombre: 'A toda plancha', forma: 'plancha', min: 2, frase: 'Una tabla de planchar a 1.235 km/h. No la pongas en lino.', three: '../vendor/three-0.180.0/three.module.min.js' },
   'que-no-se-mojen': { nombre: 'Que no se mojen', forma: 'casita', min: 3, frase: 'Llueve sobre un pueblo diminuto. Tu mano es el techo.', tranquila: true, three: '../vendor/three-0.180.0/three.module.min.js' },
+  'objetos-perdidos': { nombre: 'Objetos perdidos', forma: 'paraguas', min: 7, frase: 'Nadie habla. Adivina qué ha perdido y dáselo.', tranquila: true, three: '../vendor/three-0.180.0/three.module.min.js', tambien: ['datos/modelos.bin'] },
   totalidad: { nombre: 'Totalidad', forma: 'totalidad', min: 4, frase: 'Eclipse total sobre Tarifa. Ahora sí, quítate las gafas.', tranquila: true },
 };
 
@@ -74,8 +76,9 @@ const CERCA = 0.15, LLENA = 1.3, PIDE = 1, SOLO = 14; // m a los que se llega; s
 export const apunta = (id) => { const l = lee(ABIERTOS, []); if (Array.isArray(l) && !l.includes(id)) guarda(ABIERTOS, [...l, id]); }, abiertas = () => new Set(lee(ABIERTOS, []));
 export class Siguiente {
   /** sitios: { id: { en, giro } } los deja fijos, todos a la vista y siempre abiertos (el cuarto). pista: false si la experiencia ya dice cómo se cambia.
+   *  otraConManos: cómo se repite sin mandos, si se puede; sale al acabar.
    *  yo: la carpeta. padre: de dónde cuelgan. alIr(): funde la vista; al acabar se cambia de página. lleva(): el ritmo elegido. vibra(id, f, ms). cabe(p): mete el sitio dentro de la sala. */
-  constructor({ yo, padre, renderer = null, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1, sonido = null, sitios = null, pista = true }) {
+  constructor({ yo, padre, renderer = null, alIr, lleva = () => null, vibra = () => {}, cabe = null, luz = 1, sonido = null, sitios = null, pista = true, otraConManos = '' }) {
     this.sitios = sitios; this.conPista = pista && !sitios; this.pistaT = 0; this.queda = 0; this.pa = 0; this.mira = null;
     this.son = sonido; this.marcha = 1;
     Object.assign(this, { yo, padre, renderer, alIr, lleva, vibra, cabe }); uLuz.value = luz; this.abierto = false; this.a = 0; this.yendo = false; this.manos = new Map(); this.solo = 0; this.t = 0; this.v = new THREE.Vector3(); this.w = new THREE.Vector3();
@@ -85,7 +88,7 @@ export class Siguiente {
     const crea = (id, d, forma, lineas, ancho) => { const G = new THREE.Group(), m = new THREE.Mesh(junta(forma()), mat), n = letrero(ancho, lineas), aro = new THREE.Mesh(new THREE.RingGeometry(0.108, 0.119, 60, 1), new THREE.MeshBasicMaterial({ color: 0xffb02e, toneMapped: false, side: THREE.DoubleSide })); n.position.set(0, d ? -0.14 : -0.048, 0.02); let alza = 0; if (sitios) { m.geometry.computeBoundingBox(); alza = -m.geometry.boundingBox.min.y; n.position.set(0, -0.012 - n.geometry.parameters.height / 2, 0.112); n.rotation.x = -0.25; } aro.visible = false; if (!d) aro.scale.setScalar(0.6); G.add(m, n, aro); G.visible = false; this.grupo.add(G); m.name = id; return { id, d, G, m, aro, alza, gira: new THREE.Quaternion(), hacia: 1, llena: 0, mano: null }; };
     this.todas = van.map(([id, d]) => crea(id, d, FORMAS[d.forma], [[d.nombre, 150, 700], [d.tranquila ? 'Tranquila' : 'Rápida: puede marear', 92, 500]], sitios ? 0.175 : 0.21));
     this.mas = van.length > 3 && !sitios ? crea('mas', null, puntos3, [['Más', 300, 700]], 0.1) : null; this.pagina = 0; this.#pon();
-    this.pies = sitios ? {} : { medio: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Un toque a B o Y para seguir aquí', 66, 500]]), manos: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Si no lo tocas, sigues aquí', 66, 500]]), fin: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Gatillo: otra vez', 66, 500]]) }; for (const p of Object.values(this.pies)) { p.position.set(0, 0.19, -0.02); p.visible = false; this.grupo.add(p); } this.grupo.traverse((o) => { o.renderOrder = 2; }); // el mar y el cielo de algunas se pintan sin mirar la profundidad
+    this.pies = sitios ? {} : { medio: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Un toque a B o Y para seguir aquí', 66, 500]]), manos: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Si no lo tocas, sigues aquí', 66, 500]]), fin: letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], ['Gatillo: otra vez', 66, 500]]) }; if (otraConManos) this.pies.finManos = letrero(0.34, [['Cógelo y no lo sueltes para ir', 74, 700], [otraConManos, 66, 500]]); for (const p of Object.values(this.pies)) { p.position.set(0, 0.19, -0.02); p.visible = false; this.grupo.add(p); } this.grupo.traverse((o) => { o.renderOrder = 2; }); // el mar y el cielo de algunas se pintan sin mirar la profundidad
   }
   /** En el cuarto: todos, en su sitio, y ahí se quedan. */
   abre() { this.abierto = this.fin = true; }
@@ -93,7 +96,7 @@ export class Siguiente {
   saca({ cabeza, frente, fin = false, sinMandos = false }) {
     if (this.abierto || this.yendo || !this.cosas.length) return; this.abierto = true; this.fin = fin; this.solo = 0; const f = this.v.set(frente.x, 0, frente.z); if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
     this.grupo.position.copy(cabeza).addScaledVector(f, 0.48); this.grupo.position.y -= 0.17; this.cabe?.(this.grupo.position); this.grupo.rotation.set(0, Math.atan2(cabeza.x - this.grupo.position.x, cabeza.z - this.grupo.position.z), 0);
-    for (const [k, p] of Object.entries(this.pies)) p.visible = k === (fin ? 'fin' : sinMandos ? 'manos' : 'medio'); this.pagina = 0; this.#pon();
+    for (const [k, p] of Object.entries(this.pies)) p.visible = k === (fin ? (sinMandos && this.pies.finManos ? 'finManos' : 'fin') : sinMandos ? 'manos' : 'medio'); this.pagina = 0; this.#pon();
   }
   /** Los tres de esta página, y «Más». */
   #pon() {

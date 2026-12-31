@@ -7,9 +7,11 @@ const $ = (s) => document.querySelector(s), lim = (x, a, b) => Math.min(b, Math.
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, aviso = (t) => { $('#aviso').textContent = t; };
 const OJOS = 1.2, POR_BALDA = 5, ALTURAS = [1.13, 0.86, 0.59, 0.32], RADIO = 0.6; // m, con los ojos a 1,20; la estantería sube y baja con quien se sienta
 
-// ---- dónde va cada objeto: arriba las tranquilas y debajo las rápidas, de cinco en cinco ----
-const filas = []; for (const t of [true, false]) { const l = Object.keys(DEMOS).filter((id) => !!DEMOS[id].tranquila === t); for (let i = 0; i < l.length; i += POR_BALDA) filas.push(l.slice(i, i + POR_BALDA)); }
+// ---- dónde va cada objeto: arriba las tranquilas y debajo las rápidas, hasta cinco por balda y repartidas ----
+const filas = []; for (const t of [true, false]) { const l = Object.keys(DEMOS).filter((id) => !!DEMOS[id].tranquila === t), n = Math.ceil(l.length / Math.ceil(l.length / POR_BALDA)); for (let i = 0; i < l.length; i += n) filas.push(l.slice(i, i + n)); }
 const sitios = {}; filas.forEach((f, j) => f.forEach((id, i) => { const a = (i - (f.length - 1) / 2) * 0.4; sitios[id] = { en: [Math.sin(a) * RADIO, ALTURAS[j], -Math.cos(a) * RADIO], giro: -a }; }));
+
+const MIRA = filas.length > 3 ? 0.82 : 0.98, MEDIO = filas.length > 3 ? 0.63 : 0.56; // sin gafas: a qué altura se mira y cuánto se ve hacia cada lado
 
 // ---- la escena: dos mallas con la luz calculada en el sombreador, sin luces de three ----
 const LAMPARA = V(1.18, 1.22, -1.35), P = (g, color, en = [0, 0, 0], giro = [0, 0, 0], luce = 0) => ({ g, color, en, giro, luce }), caja = (x, y, z) => new THREE.BoxGeometry(x, y, z), tubo = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
@@ -112,8 +114,8 @@ function arranca() {
   lienzo.addEventListener('click', (e) => { const id = bajo(e); if (id && e.pointerType === 'mouse') { apunta(id); location.href = `../${id}/`; } else elige(id); });
   lista.addEventListener('focusin', (e) => elige(e.target.dataset.id)); addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // al volver atrás, lo recién abierto ya no brilla
   function encaja() {
-    if (r.xr.isPresenting) return; ancho = innerWidth; alto = innerHeight; r.setSize(ancho, alto, false); const a = ancho / alto; camara.aspect = a; // que quepa el mueble entero: 1,3 m de ancho y 1,1 de alto, a metro y medio
-    const v = Math.max(Math.atan(0.56 / 1.42), Math.atan(0.64 / 1.42 / a)); camara.fov = Math.min(88, 2 * v * 180 / Math.PI * (a < 1 ? 1 : 1.12)); camara.updateProjectionMatrix();
+    if (r.xr.isPresenting) return; ancho = innerWidth; alto = innerHeight; r.setSize(ancho, alto, false); const a = ancho / alto; camara.aspect = a; // que quepa el mueble entero: 1,3 m de ancho y lo que pidan las baldas, a metro y medio
+    const v = Math.max(Math.atan(MEDIO / 1.42), Math.atan(0.64 / 1.42 / a)); camara.fov = Math.min(88, 2 * v * 180 / Math.PI * (a < 1 ? 1 : 1.12)); camara.updateProjectionMatrix();
   }
   addEventListener('resize', encaja); encaja();
 
@@ -135,7 +137,7 @@ function arranca() {
       if (!centrar && alColocar > 1.42 && ojos.y < Math.min(1.42, alColocar - 0.2) && !sig.cosas.some((c) => c.mano !== null)) { sentada += dt; if (sentada > 0.8) centrar = true; } else sentada = 0; // entró de pie y se ha sentado
       mm = manos();
       velo.position.copy(ojos); velo.material.opacity = lim(velo.material.opacity + (cierra ? dt : -dt) / 0.45, 0, 1); velo.visible = velo.material.opacity > 0;
-    } else { gx += (mx - gx) * Math.min(1, dt * 4); gy += (my - gy) * Math.min(1, dt * 4); if (quieto) gx = gy = 0; camara.position.set(gx * 0.1, 1.2 - gy * 0.05, 0.86); camara.lookAt(gx * 0.02, 0.98, -0.6); }
+    } else { gx += (mx - gx) * Math.min(1, dt * 4); gy += (my - gy) * Math.min(1, dt * 4); if (quieto) gx = gy = 0; camara.position.set(gx * 0.1, 1.2 - gy * 0.05, 0.86); camara.lookAt(gx * 0.02, MIRA, -0.6); }
     if (!sig.tapada) sig.actualiza(dt, mm, ojos, frente); 
     if (vr) { const c = sig.cosas.find((x) => x.mano !== null) ?? sig.cosas.filter((x) => mm.some((m) => m.p?.distanceTo(x.G.position) < 0.15)).sort((x, y) => Math.min(...mm.map((m) => m.p.distanceTo(x.G.position))) - Math.min(...mm.map((m) => m.p.distanceTo(y.G.position))))[0]; pon(c?.id ?? null, mm.length > 0 && mm.every((m) => m.sinMandos)); }
     halo.quaternion.copy(camara.quaternion); if (vr) halo.lookAt(ojos); r.render(escena, camara);

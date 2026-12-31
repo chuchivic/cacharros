@@ -79,6 +79,7 @@ window.FRASES = {
   enviado: 'Soy un «ok» y me acaban de mandar. Si me dejan en visto, ven a buscarme.',
   canica: 'Voy dentro de una canica y el gato me ha visto. Si no vuelvo, mirad debajo del sofá.',
   'que-no-se-mojen': 'Se me ha subido un señor a un dedo y lo he llevado a su casa. Llovía.',
+  'objetos-perdidos': 'Le he devuelto la dentadura a una señora. Primero le di un pato.',
   remolino: 'He colgado un cuadro mío en la pared. No sé lo que es, pero el azul me ha quedado precioso.',
   parquesol: 'Me he vuelto gigante en un barrio de verdad. Voy con cuidado de no pisar la panadería.',
   faro: 'Aviso a navegantes: temporal toda la noche. No vendrá nadie, y se está de maravilla.',
