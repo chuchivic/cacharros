@@ -14,10 +14,10 @@ main,footer,body>dialog{display:none}
 #cajon #otro{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:4px;padding:5px 0 2px;font:inherit;font-size:19px;touch-action:none;cursor:grab}
 #otro i{width:104px;height:13px;border-radius:3px 3px 10px 10px;background:#fff;box-shadow:0 4px 0 var(--sombra)}
 #cajon #todos{position:relative;z-index:2;grid-column:3;justify-self:end;height:var(--borde);padding:9px 16px 0;display:grid;place-content:center;text-align:right;font-size:15px}
-#cajon #asoma{z-index:-1;position:absolute;left:18px;bottom:calc(100% - 26px);height:66px;display:grid;place-content:end start;transform:rotate(-7deg);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+/* La cosa que viene, siempre dentro del borde: por encima tapaba la escena */
+#cajon #asoma{position:absolute;left:14px;top:10px;height:42px;display:grid;place-content:center start;transform:rotate(-4deg);transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .2s;pointer-events:none}
 #asoma canvas{display:block}
-.guarda #asoma{z-index:1!important;transform-origin:0 100%;transform:translateY(28px) scale(.66)!important}
-.hunde #asoma{transform:translateY(56px) rotate(0)!important}
+#cajon.hunde #asoma{transform:translateY(16px);opacity:0}
 /* Al acabar un cacharro: un papel que sale del cajón, por encima de los botones que haya */
 #cajon #papel{position:absolute;display:block;right:12px;bottom:calc(100% + var(--alza,0px) - 5px);padding:9px 4px 3px;text-align:center;color:#3a1310;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px #0006;font:600 15px/1.15 Figtree,system-ui,sans-serif;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.3,1.1),visibility 0s .5s;z-index:-1}
 #papel p{margin:0;white-space:nowrap}#papel button{min-height:44px;padding:0 10px;font-size:16px;text-decoration:underline;text-underline-offset:4px}

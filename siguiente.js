@@ -1,5 +1,6 @@
 // El cajón que asoma: al acabar, o tras un rato, saca una cosa que no has abierto, con su frase. Un toque y vas.
 // Primero, una del mismo rollo; «Otro» la cambia por una bien distinta.
+// La cosa va dentro de la franja roja, sin asomar por encima: tapaba la experiencia.
 // Encima, un papel sobre la experiencia en la que estás: «Quédatelo» la pone en tu balda y «Pásalo» la comparte. No se envía nada.
 // <script src="../siguiente.js" defer></script>
 // Sale a los dos tercios de lo que dura (data-min, en la lista), entre 45 segundos y dos minutos y medio de uso, con las manos quietas y por encima de los botones que haya abajo, sin taparlos.
@@ -27,30 +28,29 @@ const hoja = new CSSStyleSheet(); hoja.replaceSync(`
 :host(.quieto){position:static;display:block;height:auto;width:100%;flex:0 0 100%;grid-column:1/-1;margin:26px 0 0;pointer-events:auto}
 .recorta{position:absolute;left:0;right:0;bottom:0;height:160px;overflow:hidden}
 .quieto .recorta{position:relative;height:auto;padding-top:4px}
-.cajon{position:absolute;left:50%;bottom:0;width:min(430px,100%);height:142px;transform:translate(-50%,115%);transition:transform .7s cubic-bezier(.2,.9,.3,1.06);visibility:hidden;font:600 14px/1.15 system-ui,sans-serif;color:#fff}
+.cajon{position:absolute;left:50%;bottom:0;width:min(430px,100%);height:148px;transform:translate(-50%,115%);transition:transform .7s cubic-bezier(.2,.9,.3,1.06);visibility:hidden;font:600 14px/1.15 system-ui,sans-serif;color:#fff}
 .fuera .cajon{transform:translate(-50%,0);visibility:visible;pointer-events:auto}
 .quieto .cajon{position:relative;left:0;transform:none;visibility:visible;margin:0 auto}
-.frente{position:absolute;inset:auto 0 0;height:66px;background:#d5342a;border-top:7px solid #ee5a4f;box-shadow:inset 0 4px 0 #86150f;border-radius:5px 5px 0 0;box-sizing:border-box}
+.frente{position:absolute;inset:auto 0 0;height:72px;background:#d5342a;border-top:7px solid #ee5a4f;box-shadow:inset 0 4px 0 #86150f;border-radius:5px 5px 0 0;box-sizing:border-box}
 .quieto .frente{border-radius:5px}
-.ir{position:absolute;inset:0 104px 0 0;display:block;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.asoma{position:absolute;left:10px;bottom:59px;width:112px;height:67px;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
-img{display:block;max-width:92%;height:92px;object-fit:contain;object-position:50% 0;transform:translateY(8px) rotate(-6deg);transition:transform .3s cubic-bezier(.2,.9,.3,1.3);-webkit-user-drag:none}
-.cambia img{transform:translateY(80px) rotate(0);transition:transform .16s ease-in}
-.ir:hover img,.ir:focus-visible img,.ir:active img{transform:translateY(0) rotate(0)}
-.letras{position:absolute;inset:auto 0 0;height:59px;display:grid;align-content:center;padding:4px 0 0 14px;box-sizing:border-box}
-b{font-size:15px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-small{font:500 12px/1.2 system-ui,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir{position:absolute;inset:auto 82px 0 0;height:72px;display:block;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.asoma{position:absolute;left:8px;bottom:5px;width:60px;height:52px;overflow:hidden;display:grid;place-items:center}
+img{display:block;max-width:54px;max-height:44px;transform:rotate(-4deg);transition:transform .3s cubic-bezier(.2,.9,.3,1.3);-webkit-user-drag:none}
+.cambia img{transform:translateY(56px) rotate(0);transition:transform .16s ease-in}
+.ir:hover img,.ir:focus-visible img,.ir:active img{transform:scale(1.08) rotate(0)}
+.letras{position:absolute;inset:auto 0 0;height:65px;display:grid;align-content:center;padding:4px 0 0 76px;box-sizing:border-box}
+b{font-size:14px;line-height:1.12;padding-bottom:2px;margin-bottom:-2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+small{font:500 12px/1.15 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{position:absolute;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.otro{right:0;bottom:0;width:104px;height:59px;display:grid;place-content:center;justify-items:center;gap:6px;font-size:16px;padding-top:3px}
-.otro i{width:66px;height:11px;border-radius:3px 3px 9px 9px;background:#fff;box-shadow:0 3px 0 #86150f}
-.papel{position:absolute;left:132px;bottom:64px;padding:8px 4px 0;text-align:center;color:#3a1310;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:rotate(-1.5deg)}
+.otro{right:0;bottom:0;width:82px;height:65px;display:grid;place-content:center;justify-items:center;gap:6px;font-size:16px;padding-top:3px}
+.otro i{width:56px;height:11px;border-radius:3px 3px 9px 9px;background:#fff;box-shadow:0 3px 0 #86150f}
+.papel{position:absolute;left:12px;bottom:70px;padding:8px 4px 0;text-align:center;color:#3a1310;background:#fff6e6;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:rotate(-1.5deg)}
 .papel p{margin:0;white-space:nowrap}
 .papel button{position:static;min-height:44px;padding:0 9px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
-.cierra{right:2px;bottom:66px;width:44px;height:44px;display:grid;place-items:center}
+.cierra{right:2px;bottom:72px;width:44px;height:44px;display:grid;place-items:center}
 svg{width:28px;height:28px;background:#86150f;border-radius:50%;padding:7px;box-sizing:border-box}
 a:focus-visible,button:focus-visible{outline:3px solid #ffc42e;outline-offset:-3px;border-radius:6px}
 .quieto .cierra,[hidden]{display:none}
-@media(max-width:359px){.papel{left:112px}.papel button{padding:0 6px}}
 @media(prefers-reduced-motion:reduce){.cajon,img,.cambia img{transition:none}}`);
 let casa, marco, puesto = false, cerrado = false, orden = [], cual = 0;
 const $ = s => marco.querySelector(s);
@@ -79,7 +79,7 @@ const seVe = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r
 const coloca = () => { if (!casa || dentro) return; const H = innerHeight, c = casa.getBoundingClientRect(), medio = c.left + c.width / 2, ancho = Math.min(430, c.width) / 2;
   const l = [...document.querySelectorAll('button,input,select,summary,a,[role=slider],[data-aparta]')].filter(seVe).map(e => e.getBoundingClientRect()).filter(r => r.top > H * .4 && r.top < H && r.right > medio - ancho && r.left < medio + ancho).sort((a, b) => b.bottom - a.bottom);
   const sube = hueco => { let b = 0; for (const r of l) if (r.bottom >= H - b - hueco) b = Math.max(b, H - r.top + 12); return b; };
-  const b = sube(142);   // 142: lo que mide. Si así se sube demasiado, basta con respetar lo pegado al borde
+  const b = sube(148);   // 148: lo que mide. Si así se sube demasiado, basta con respetar lo pegado al borde
   casa.style.setProperty('--b', Math.min(b > H * .55 ? sube(40) : b, H * .55) + 'px'); };
 
 // ── Quieto, al final de la página ──

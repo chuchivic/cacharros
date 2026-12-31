@@ -109,7 +109,7 @@ footer a{text-underline-offset:4px}
   window.CON_GAFAS = /OculusBrowser|Quest|Pico|Wolvic|VisionOS/i.test(navigator.userAgent);   // no vale preguntar por WebXR: muchos Android dicen que sí sin tenerlas
   h.classList.add('js');
   if (self === top && !p.has('cajon') && !p.has('giro') && !u.hash && 'adoptedStyleSheets' in document && (p.has('n') || history.state?.n || !viene && !CON_GAFAS)) {
-    h.classList.add('llega'); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'portada/llegada.css?v=3', blocking: 'render' })); } }
+    h.classList.add('llega'); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'portada/llegada.css?v=4', blocking: 'render' })); } }
 </script>
 <style>.llega main,.llega footer{display:none}.llega body{background:var(--pared)}</style>
 <script src="visitas.js"></script>
@@ -259,6 +259,6 @@ footer a{text-underline-offset:4px}
 </main>
 <footer><p class="pie"><button id="sonido" type="button"></button><button id="compartir" type="button">Compartir</button></p>El código está en <a href="https://github.com/chuchivic/cacharros">GitHub</a>.</footer>
 <script src="portada/formas.js"></script>
-<script>for (const u of document.documentElement.classList.contains('llega') ? ['amago.js', 'portada/llegada.js?v=7'] : ['portada/lib/matter.min.js', 'frases.js', 'portada/portada.js?v=11']) document.body.append(Object.assign(document.createElement('script'), { src: u, async: false }));</script>
+<script>for (const u of document.documentElement.classList.contains('llega') ? ['amago.js', 'portada/llegada.js?v=8'] : ['portada/lib/matter.min.js', 'frases.js', 'portada/portada.js?v=11']) document.body.append(Object.assign(document.createElement('script'), { src: u, async: false }));</script>
 </body>
 </html>

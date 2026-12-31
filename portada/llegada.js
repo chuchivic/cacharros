@@ -34,7 +34,7 @@ const objeto = async (id, alto, ancho, como) => { const i = await imagen(id, com
 const papelRegalo = (alto, ancho) => { let [w, h] = Formas.mide('paquete', 100); const q = Math.min(alto / h, ancho / w), l = Formas.pinta('paquete', hoy().etiqueta, w *= q, h *= q, 2); l.style.width = w + 2 + 'px'; return l; };
 const pinta = async id => { const d = de(id), alto = Math.min(250, innerHeight * .3), ancho = innerWidth * .74, sorpresa = envuelto(id); $('#dice').textContent = d.frase; $('#nombre').textContent = d.nombre;
   $('#nota').hidden = !(sorpresa || novedades.has(id)); $('#nota').textContent = sorpresa ? 'El paquete de hoy' : 'Nuevo'; cajon.classList.toggle('envuelto', sorpresa); $('#cosa').replaceChildren(sorpresa ? papelRegalo(alto, ancho) : await objeto(id, alto, ancho)); };
-const chica = id => envuelto(id) ? papelRegalo(58, 84) : objeto(id, 62, 84, '-p');
+const chica = id => envuelto(id) ? papelRegalo(34, 58) : objeto(id, 34, 58, '-p');
 // El paquete se rasga solo: las dos mitades se van y queda la cosa
 const rasga = async id => { const papel = $('#cosa').firstElementChild; desenvuelto(regalo); await espera(calma ? 300 : 750); const cosa = await objeto(id, Math.min(250, innerHeight * .3), innerWidth * .74), mitades = [0, 1].map(n => { const m = document.createElement('canvas'); m.width = papel.width; m.height = papel.height; m.getContext('2d').drawImage(papel, 0, 0); m.style.width = papel.style.width;
     m.style.clipPath = `polygon(${n ? '100% 0' : '0 0'},${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(z => `${50 + (z % 2 ? 3.5 : -3.5) + (z * 7 % 5 - 2)}% ${z * 12.5}%`).join(',')},${n ? '100% 100%' : '0 100%'})`; return m; });
@@ -47,8 +47,8 @@ let ocupado = true, aqui = null, sigue = null, marco = null, reloj = 0, jugando 
 // ¿Hay mandos del cacharro donde va a salir algo del cajón? Devuelve cuánto hay que subir para no taparlos
 const estorba = (x0, x1, alto) => { try { const H = marco.clientHeight;
   return [...marco.contentDocument.querySelectorAll('button,input,select,summary,a,[role=slider],[data-aparta]')].reduce((m, e) => { if (!e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return m; const r = e.getBoundingClientRect(); return r.width && r.bottom > H - alto && r.top < H && r.top > H * .4 && r.right > x0 && r.left < x1 ? Math.max(m, H - r.top) : m; }, 0); } catch { return 0; } };
-// El borde está siempre: esconderlo al jugar parecía un fallo. La cosa asoma por encima o, si ahí hay mandos, va dentro del borde
-const descansa = () => { if (ocupado) return; jugando = false; cajon.classList.remove('hunde'); cajon.classList.toggle('guarda', estorba(0, 120, 44) > 0); sube(borde()); };
+// El borde está siempre: esconderlo al jugar parecía un fallo. La cosa va dentro del borde y no asoma: tapaba la escena
+const descansa = () => { if (ocupado) return; jugando = false; cajon.classList.remove('hunde'); sube(borde()); };
 const juega = () => { clearTimeout(reloj); jugando = true; }, para = () => { clearTimeout(reloj); reloj = setTimeout(descansa, QUIETO); };
 
 // ── Visitas: no se cuentan dentro de un marco, así que se cuentan desde aquí, con visitas.js. Solo si la página del cacharro lleva contador: la que promete no enviar nada, no envía nada ──
@@ -87,7 +87,7 @@ const trae = async id => { if (traido.has(id) || navigator.connection?.saveData)
 // ── Con el cajón arriba del todo: se pone el cacharro detrás, la cosa crece y ya se está dentro ──
 const entra = async (id, contar) => { const t = performance.now(); aqui = id; if (contar) titula(); const sorpresa = envuelto(id); await Promise.all([mete(id, contar), sorpresa ? rasga(id).then(() => espera(500)) : espera(calma ? 0 : novedades.has(id) ? 1300 : 900)]); apunta(id);
   cajon.classList.add('entra'); await espera(calma ? 60 : 540);
-  cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra', 'guarda', 'acaba'); dice.textContent = 'Otro';
+  cajon.classList.add('ya', 'hunde'); sube(0); cajon.classList.remove('entra', 'acaba'); dice.textContent = 'Otro';
   sigue = siguiente(aqui); $('#asoma').replaceChildren(await chica(sigue)); await pinta(sigue); cajon.getBoundingClientRect(); cajon.classList.remove('ya'); ocupado = false; marco.contentWindow?.focus(); descansa(); if (acabado) acaba(true);
   Llegada.tardo = Math.round(performance.now() - t); setTimeout(() => { if (!ocupado && cabe(sigue)) trae(sigue); }, 2500);
   if (quiere) { const q = quiere; quiere = null; if (q !== aqui) va(q); } };
@@ -98,11 +98,11 @@ const cambia = () => { if (ocupado) return; const id = sigue; sacados++; if (cab
 // «Atrás» vuelve al cacharro anterior
 addEventListener('popstate', e => { const id = de(e.state?.n) && e.state.n; if (!id) return; if (ocupado) quiere = id; else if (id !== aqui) va(id); });
 
-// ── Al acabar un cacharro (lo dice siguiente.js), el cajón da un saltito y deja compartir ese ──
+// ── Al acabar un cacharro (lo dice siguiente.js), la cosa late dentro del borde y sale un papel para compartir ese ──
 let acabado = false;   // si avisa mientras el cajón aún se coloca, se guarda para después
 const acaba = si => { acabado = si; if (!si || ocupado) return void cajon.classList.remove('acaba');
   papel(); $('#pasa').hidden = !marco.contentWindow.Comparte; cajon.style.setProperty('--alza', estorba(innerWidth - 210, innerWidth, 76) + 'px'); cajon.classList.add('acaba');
-  if (!calma) $('#asoma').animate([{}, { translate: '0 -16px', offset: .3 }, { translate: '0 0', offset: .55 }, { translate: '0 -8px', offset: .75 }, {}], 900); };
+  if (!calma) $('#asoma').animate([{}, { scale: .78, offset: .25 }, { scale: 1.08, offset: .5 }, { scale: .94, offset: .75 }, {}], 900); };
 $('#pasa').addEventListener('click', e => { const v = marco.contentWindow; v.focus(); v.Comparte?.(e.currentTarget); });
 // «Quédatelo»: cae al cajón y espera en tu balda, en «Todo el cajón». Si ya es tuyo, se puede soltar
 const papel = () => { const mio = mios().includes(aqui); $('#papel p').textContent = mio ? 'Está en tu balda' : '¿Te ha molado?'; $('#mio').textContent = mio ? 'Soltarlo' : 'Quédatelo'; };
