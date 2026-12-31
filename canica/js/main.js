@@ -63,7 +63,7 @@ async function arranca() {
     const mm = enVR ? aMano() : []; if (enVR && jugando && jugador.pendiente <= 0) { if (viaje.listo) sig.saca({ cabeza: jugador.cabeza, frente: jugador.frente, fin: true, sinMandos: manos.lados.some((L) => L.fuente?.hand) }); sig.actualiza(real, mm, jugador.cabeza, jugador.frente); }
     dt = sig.frena(real, enVR); const elige = sig.abierto && !sig.fin; if (elige) { pide = 0; timon.empujan.fill(null); } // echarse a coger un objeto no lleva la canica
     const g = manos.aprieta(); if (g && !gat && enVR && !elige && !mm.some((m) => m.aprieta && sig.ocupa(m.id, 0.12))) accion(); gat = g; if (jugador.pendiente > 0) { pinta(); return; } if (vista.portada) { t += dt; U.uT.value = t; } else mundo(dt);
-    suena((s) => s.actualiza(dt, viaje.v, viaje.fase === 'rueda' ? viaje.tipo : 'madera', enVR ? -Math.cos(viaje.p.rumbo) : -0.6 * Math.cos(vuelo.gira), hondura(viaje.s), gato.grupo.visible ? (gato.bajo ? 0.5 * gato.asoma : 0.75 * (1 - suave(0, 70, viaje.s - META.sale))) : 0, gato.bajo ? 0 : -0.6, viaje.lugar === 'bajo el sofá')); pinta(); medidor?.cuadro(ms, performance.now() - c0);
+    suena((s) => s.actualiza(dt, viaje.v, viaje.fase === 'rueda' ? viaje.tipo : 'madera', enVR ? Math.cos(viaje.p.rumbo) : 0.6 * Math.cos(vuelo.gira), hondura(viaje.s), gato.grupo.visible ? (gato.bajo ? 0.5 * gato.asoma : 0.75 * (1 - suave(0, 70, viaje.s - META.sale))) : 0, gato.bajo ? 0 : -0.6, viaje.lugar === 'bajo el sofá')); pinta(); medidor?.cuadro(ms, performance.now() - c0);
   };
 
   // ---- entrar, repetir y salir ----

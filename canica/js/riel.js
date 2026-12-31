@@ -70,7 +70,7 @@ export class Riel {
     o.torno(fuera, { en: [E.x, 0, E.z], color, de }, 72); // por fuera
     { const L = new THREE.LatheGeometry(f.map((p) => new THREE.Vector2(...p)), 96), q = L.index.array, nn = L.attributes.normal; for (let k = 0; k < q.length; k += 3) { const t = q[k]; q[k] = q[k + 1]; q[k + 1] = t; } for (let k = 0; k < nn.count; k++) nn.setXYZ(k, -nn.getX(k), -nn.getY(k), -nn.getZ(k)); o.pon(L, { en: [E.x, 0, E.z], color, de: i ? DE.gajosB : DE.gajosA }); } // por dentro
     o.aro(R + 0.15, 0.7, { en: [E.x, Y - 0.1, E.z], giro: [Math.PI / 2, 0, 0], color: i ? 0xdfe2e6 : AMAR, de }, 8, 72);
-    const suelo = i ? 0 : 280, pata = i ? 0xb98a52 : AZUL, dm = i ? DE.maderaY : DE.plastico; for (const a of [2.14, 0.14, -1.86]) { const x = Math.cos(a), z = Math.sin(a); o.barra([E.x + x * (R + 1.2), Y - 0.3, E.z + z * (R + 1.2)], [E.x + x * (R + 7), suelo - 0.5, E.z + z * (R + 7)], i ? 1.5 : 1.1, { color: pata, de: dm }, 14); o.bola(i ? 2.6 : 2, { en: [E.x + x * (R + 1.2), Y + 0.2, E.z + z * (R + 1.2)], color: pata, de: dm }); }
+    const suelo = i ? 0 : 280, pata = i ? 0xb98a52 : AZUL, dm = i ? DE.maderaY : DE.plastico; for (const a of [1.0, 3.0, 5.0]) { const x = Math.cos(a), z = Math.sin(a); o.barra([E.x + x * (R + 1.2), Y - 0.3, E.z + z * (R + 1.2)], [E.x + x * (R + 7), suelo - 0.5, E.z + z * (R + 7)], i ? 1.5 : 1.1, { color: pata, de: dm }, 14); o.bola(i ? 2.6 : 2, { en: [E.x + x * (R + 1.2), Y + 0.2, E.z + z * (R + 1.2)], color: pata, de: dm }); }
     this.grupo.add(o.malla(mat, 'embudo'));
   }
   /** Los postes: varillas de madera hasta lo que haya debajo. */

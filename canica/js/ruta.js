@@ -6,30 +6,30 @@ export const ARRIBA = 280, MESA = 355, BALDA = 428, ENCIMERA = 86; // alturas: e
 
 /** Embudos: centro, radio por el que se entra, altura de ahí y de la boca, vueltas. */
 export const EMBUDOS = [
-  { x: -30, z: -376, R: 18, y: 356, boca: 343, vueltas: 2, a: 5 },
-  { x: 36, z: -1340, R: 37, y: 121, boca: 95, vueltas: 3, a: 5.4 },
+  { x: -54, z: -376, R: 18, y: 356, boca: 343, vueltas: 2, a: 5 },
+  { x: -14, z: -1340, R: 37, y: 121, boca: 95, vueltas: 3, a: 5.4 },
 ];
 export const hondo = (E, r) => E.boca + (E.y - E.boca) * acota((r - E.a) / (E.R - E.a), 0, 1.3) ** 0.72;
 
 // ---- puntos de control: x, y, z y, si cambia, de qué es la pieza ----
 const P = []; const va = (x, y, z, tipo) => P.push([x, y, z, tipo]);
-function embudo(E) { // se entra por la izquierda, hacia -Z, por encima del borde, y se cae a la pared ya girando a la derecha
-  const n = Math.round(E.vueltas * 16), k = 3 / (2 + Math.cos(Math.PI / 8)), paso = E.R * Math.PI / 8, x = E.x - E.R * k;
+function embudo(E) { // se entra por la derecha, hacia -Z, por encima del borde, y se cae a la pared ya girando
+  const n = Math.round(E.vueltas * 16), k = 3 / (2 + Math.cos(Math.PI / 8)), paso = E.R * Math.PI / 8, x = E.x + E.R * k;
   va(x, E.y + 5.0, E.z + paso + 32); va(x, E.y + 4.7, E.z + paso + 22); va(x, E.y + 4.3, E.z + paso + 12, 'embudo'); va(x, E.y + 2.9, E.z + paso);
-  for (let i = 0; i <= n; i++) { const f = i / n, r = E.R + (E.a - E.R) * f ** 0.85, a = i * Math.PI / 8; va(E.x - r * k * Math.cos(a), hondo(E, r) + ([0.9, 0.15][i] ?? 0), E.z - r * k * Math.sin(a)); }
-  va(E.x - 4.6, E.boca - 2.2, E.z - 3.6, 'cano'); va(E.x - 3, E.boca - 5.8, E.z - 7.8); va(E.x - 1.2, E.boca - 9.6, E.z - 13); va(E.x, E.boca - 12, E.z - 20);
+  for (let i = 0; i <= n; i++) { const f = i / n, r = E.R + (E.a - E.R) * f ** 0.85, a = i * Math.PI / 8; va(E.x + r * k * Math.cos(a), hondo(E, r) + ([0.9, 0.15][i] ?? 0), E.z - r * k * Math.sin(a)); }
+  va(E.x + 4.6, E.boca - 2.2, E.z - 3.6, 'cano'); va(E.x + 3, E.boca - 5.8, E.z - 7.8); va(E.x + 1.2, E.boca - 9.6, E.z - 13); va(E.x, E.boca - 12, E.z - 20);
 }
 // el dormitorio
 va(0, 430.2, 32); va(0, 430.2, 24, 'madera'); va(0, 430.2, 16); va(0, 430.1, 8); va(0, 429.8, 0); va(0, 427.5, -10); va(1, 420, -26); va(3, 409, -46); va(7, 396, -70); va(12, 384, -94); va(17, 375, -120); va(20, 369.5, -148);
-va(17, 367.6, -174, 'carton'); va(10, 366.6, -200); va(1, 365.8, -226, 'plastico'); va(-5, 364.6, -250); va(-17, 363.4, -274); va(-31, 362.4, -298); va(-43, 361.6, -320);
+va(17, 367.6, -174, 'carton'); va(10, 366.6, -200); va(1, 365.8, -226, 'plastico'); va(-5, 364.6, -250); va(-14, 363.4, -274); va(-24, 362.4, -298); va(-32, 361.6, -319);
 embudo(EMBUDOS[0]);
-va(-31, 328.6, -412, 'plastico'); va(-34, 323.6, -432); va(-34, 318, -452); va(-29, 312.6, -474); va(-20, 307.6, -498); va(-10, 303, -523); va(-3, 299, -548); va(0, 295.4, -574); va(0, 292.8, -600); va(0, 290.4, -626);
+va(-54, 328.6, -412, 'plastico'); va(-52, 323.6, -432); va(-46, 318, -452); va(-36, 312.6, -474); va(-23, 307.6, -498); va(-11, 303, -523); va(-3, 299, -548); va(0, 295.4, -574); va(0, 292.8, -600); va(0, 290.4, -626);
 // la escalera, que es un xilófono
 va(0, 287, -650, 'xilofono'); va(0, 280, -674); va(1, 270, -700); va(5, 257, -728); va(11, 243, -757); va(15, 229, -786); va(14, 214.5, -815); va(8, 200.5, -844); va(0, 187, -873); va(-7, 174, -902); va(-9, 162, -931); va(-6, 151.5, -960); va(-2, 143.6, -988); va(0, 139.5, -1014); va(0, 138.6, -1034);
 // el salto, por el pasaplatos
-va(0, 137, -1052, 'aire'); va(0, 133.4, -1070); va(0, 128.4, -1088); va(0, 122.8, -1108); va(0, 118.6, -1130, 'metal'); va(3, 116.8, -1152); va(8, 117.4, -1175); va(11, 119, -1200); va(9, 121, -1224); va(4, 123, -1248); va(0, 125, -1270);
+va(0, 137, -1052, 'aire'); va(0, 133.4, -1070); va(0, 128.4, -1088); va(0, 122.8, -1108); va(0, 118.6, -1130, 'metal'); va(1, 116.8, -1152); va(4, 117.4, -1175); va(9, 119, -1200); va(15, 121, -1224); va(20, 123, -1248); va(23, 125, -1270);
 embudo(EMBUDOS[1]);
-va(35, 77, -1378, 'manguera'); va(32, 70, -1396); va(28, 61, -1418); va(23, 50.6, -1442); va(18, 40, -1466); va(11, 29.6, -1496); va(3, 20.4, -1527); va(-4, 14.2, -1552); va(-8, 10, -1577); va(-5, 7.2, -1604, 'madera'); va(0, 5, -1632); va(2, 3.4, -1660); va(1, 2.4, -1686);
+va(-14, 77, -1378, 'manguera'); va(-13, 70, -1396); va(-8, 61, -1418); va(0, 50.6, -1442); va(6, 40, -1466); va(7, 29.6, -1496); va(3, 20.4, -1527); va(-4, 14.2, -1552); va(-8, 10, -1577); va(-5, 7.2, -1604, 'madera'); va(0, 5, -1632); va(2, 3.4, -1660); va(1, 2.4, -1686);
 // la alfombra y debajo del sofá
 for (let z = -1710; z > -1880; z -= 24) va(0, 1.9, z, z === -1710 ? 'alfombra' : undefined);
 
