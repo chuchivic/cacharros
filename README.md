@@ -135,6 +135,7 @@ Se puede entrar a todas por [El cuarto](https://cacharros.eu/virtual/) ([código
 | [Surco](https://cacharros.eu/surco/) ([código](surco/)) | Vas sentado en la aguja de un tocadiscos y el cañón que recorres es la canción que suena. Trae una, o pon la tuya, que no sale del navegador. |
 | [Perseida](https://cacharros.eu/perseida/) ([código](perseida/)) | Vas sentado en una piedrecita que soltó el cometa Swift-Tuttle en 1479. Los años pasan, la Tierra se cruza en tu camino y entras en la atmósfera a 59 km/s, a cámara lenta, entre otras Perseidas. Te apagas, y en una era sobre un pueblo una niña pide un deseo. Luego caen más, y se señalan con la mano. |
 | [Totalidad](https://cacharros.eu/totalidad/) ([código](totalidad/)) | El eclipse total del 2 de agosto de 2027, desde un cerro sobre Tarifa, con África enfrente. Con las gafas de cartón miras cómo la Luna muerde el sol, y bajo el olivo salen lunitas. La luz se vuelve de plata, refresca, callan los pájaros, y la sombra llega por el oeste a 4.600 km/h. Entonces hay que quitarse las gafas: corona, Venus, Júpiter y un atardecer alrededor. |
+| [A toda plancha](https://cacharros.eu/a-toda-plancha/) ([código](a-toda-plancha/)) | Vas sentado en una tabla de planchar por una sábana gigante, y la plancha de tu mano es el acelerador: seda, lana, algodón y lino, a 1.235 km/h por un túnel de tela que se tuesta. Con el vapor sales volando sobre una colcha de retales, en silencio, y caes en un montón de ropa limpia. |
 
 ## Versiones de Oleaje
 
@@ -325,7 +326,7 @@ En realidad virtual quedan además rayas finas que parpadean a lo lejos.
 
 ### Por probar en aparatos de verdad
 
-- En las gafas: las experiencias de realidad virtual tras el último repaso, y Canica (fps, mareo en los embudos y en el salto, distancias, volumen y vibración; ver `?fps` y `?escala=0.8`).
+- En las gafas: las experiencias de realidad virtual tras el último repaso, A toda plancha (abrirla con `?fps`: si aguanta 90 y cuánto marea) y Canica (fps, mareo en los embudos y en el salto, distancias, volumen y vibración; ver `?fps` y `?escala=0.8`).
 - En el móvil: Catapulta de sábana (fluidez, tirón, sonido y dificultad), los cacharros sin panel, Oleaje Realista con WebGPU y la palma en Ajena.
 - [`oleaje/prueba-trago/`](oleaje/prueba-trago/), el agua de Trago en la piscina: decidir si se queda, se mejora o se borra.
 

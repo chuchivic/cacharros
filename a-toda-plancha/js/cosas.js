@@ -22,10 +22,10 @@ export class Cuadro {
     this.c = Object.assign(document.createElement('canvas'), { width: 768, height: 400 }); this.x = this.c.getContext('2d'); this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.NoColorSpace; this.tex.anisotropy = 4; this.k = '';
     this.malla = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.198), material({ propios: { tImg: { value: this.tex } }, vert: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', frag: 'uniform sampler2D tImg; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(tImg, vU).rgb, 1.0); }' })); this.malla.position.set(0, 0.6398, -0.9743); this.malla.rotation.x = -0.42; this.malla.name = 'cuadro';
   }
-  pon({ marcha, kmh, pie, fps = '' }) {
-    const k = [marcha, kmh, pie, fps].join('|'); if (k === this.k) return; this.k = k; const x = this.x, F = '"Barlow Condensed", "Arial Narrow", sans-serif'; x.fillStyle = '#14181d'; x.fillRect(0, 0, 768, 400);
+  pon({ marcha, kmh, pie, fps = '', unidad = 'km/h' }) {
+    const k = [marcha, kmh, pie, fps, unidad].join('|'); if (k === this.k) return; this.k = k; const x = this.x, F = '"Barlow Condensed", "Arial Narrow", sans-serif'; x.fillStyle = '#14181d'; x.fillRect(0, 0, 768, 400);
     const col = ['#7fb8ff', '#ffe08a', '#ffb14a', '#ff7a35', '#ffffff']; MARCHAS.forEach((m, i) => { x.fillStyle = i <= marcha ? col[i] : '#39424c'; x.fillRect(28 + i * 144, 24, 136, 20); x.font = `500 34px ${F}`; x.textAlign = 'center'; x.fillStyle = i === marcha ? '#fff' : '#a9b4be'; x.fillText(m.n, 96 + i * 144, 82); });
-    x.fillStyle = marcha < 0 ? '#fff' : col[marcha]; x.textAlign = 'left'; x.font = `700 220px ${F}`; x.fillText(kmh, 28, 286); const a = x.measureText(kmh).width; x.fillStyle = '#d5dde4'; x.font = `500 52px ${F}`; x.fillText(/\d/.test(kmh) ? 'km/h' : '', 46 + a, 286);
+    x.fillStyle = marcha < 0 ? '#fff' : col[marcha]; x.textAlign = 'left'; x.font = `700 220px ${F}`; x.fillText(kmh, 28, 286); const a = x.measureText(kmh).width; x.fillStyle = '#d5dde4'; x.font = `500 52px ${F}`; x.fillText(/\d/.test(kmh) ? unidad : '', 46 + a, 286);
     x.font = `500 46px ${F}`; x.fillStyle = '#fff'; x.fillText(pie, 28, 366, fps ? 520 : 712); x.textAlign = 'right'; x.fillStyle = '#a9b4be'; x.fillText(fps, 740, 366); this.tex.needsUpdate = true;
   }
 }
@@ -57,4 +57,4 @@ export function pelusas(n = 170) {
 }
 
 /** El cono de vapor al pasar la barrera del sonido: sale una vez, en algo más de medio segundo. */
-export function cono() { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.80, 1.8, 48, 6, true).rotateX(-Math.PI / 2), material({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vert: 'uniform float uBoom; varying float vK; void main(){ vK = uv.y; vec3 p = position; p.xy *= 0.55 + uBoom * 0.45; p.z = p.z - 3.2 + uBoom * 4.4; p.y += 1.02; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', frag: 'uniform float uBoom; varying float vK; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, 4.0 * vK * (1.0 - vK) * sin(3.1416 * clamp(uBoom, 0.0, 1.0)) * 0.55); }' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 96; m.name = 'cono'; return m; }
+export function cono() {  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.80, 1.8, 48, 6, true).rotateX(-Math.PI / 2), material({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vert: 'uniform float uBoom; varying float vK; void main(){ vK = uv.y; vec3 p = position; p.xy *= 0.55 + uBoom * 0.45; p.z = p.z - 3.2 + uBoom * 4.4; p.y += 1.02; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', frag: 'uniform float uBoom; varying float vK; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, 4.0 * vK * (1.0 - vK) * sin(3.1416 * clamp(uBoom, 0.0, 1.0)) * 0.55); }' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 96; m.name = 'cono'; return m; }

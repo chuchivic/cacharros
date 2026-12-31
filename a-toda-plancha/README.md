@@ -1,18 +1,16 @@
 # A toda plancha
 
-Vas sentado en una tabla de planchar por una sábana gigante, y la plancha que llevas en la mano es el acelerador: seda, lana, algodón, lino y vapor. En lino se pasa la barrera del sonido, dentro de un túnel de tela que se va tostando. Con el vapor, la sábana te lanza: trece segundos de silencio sobre una colcha de retales. Realidad virtual para Meta Quest 2 en el navegador de las gafas (WebXR), sentado. También se ve en una pantalla normal.
+Vas sentado en una tabla de planchar por una sábana gigante, y la plancha que llevas en la mano es el acelerador: seda, lana, algodón, lino y vapor. En lino se pasa la barrera del sonido, dentro de un túnel de tela que se va tostando. Con el vapor, la sábana te lanza: trece segundos de silencio sobre una colcha de retales, y a un montón de ropa limpia. Realidad virtual para Meta Quest 2 en el navegador de las gafas (WebXR), sentado. También se ve en una pantalla normal.
 
 ![En lino, a 1.235 km/h](docs/lino.jpg)
 
 **Abrirla:** https://cacharros.eu/a-toda-plancha/
 
-**Versión de prueba.** Sirve para saber cuánta velocidad aguantan las gafas y quien las lleva. No sale en la portada, ni en el sitemap, ni en El cuarto, y no cuenta visitas.
-
 ## Estado
 
-Hecha y probada en pantalla y con emulador de Quest 2, con mandos y con manos. **Falta probarla en las gafas**: los fps a 90 y a 120, el mareo, la vibración, y el sonido, que no se ha escuchado. Al salir, la portada enseña los fps de cada posición.
+Hecha y probada en pantalla y con emulador de Quest 2, con mandos y con manos. **Falta probarla en las gafas**: los fps a 90 y a 120, el mareo, la vibración, y el sonido, que no se ha escuchado.
 
-Si sigue adelante: caer en un montón de ropa caliente, un final con frase, el paso a otras experiencias ([virtual/README.md](../virtual/README.md)) y una quinta balda en El cuarto.
+Para medir: `?fps` deja elegir 72, 90 o 120 imágenes por segundo en la portada, las enseña en el cuadro y, al salir, da una tabla con las de cada posición. Sin `?fps` pide 90 y, si las gafas no llegan durante dos segundos y medio, baja sola a 72.
 
 ## Manejo
 
@@ -22,6 +20,7 @@ Si sigue adelante: caer en un montón de ropa caliente, un final con frase, el p
 | Menos calor | Agarre, o pellizco con la izquierda | S |
 | Rozar la tela | Alargar la mano a la pared: sisea y vibra | |
 | Centrarse | A o X | |
+| Ir a otra experiencia | Mantener B o Y, o un dedo en la muñeca izquierda | |
 | Empezar otra vez / sonido / salir | | R / M / Esc |
 
 | | Velocidad | La tela |
@@ -34,7 +33,7 @@ Si sigue adelante: caer en un montón de ropa caliente, un final con frase, el p
 
 «Con calma» va a la mitad, con más sitio, menos contraste y la vista cerrada.
 
-Parámetros: `?modo=tope` o `calma` entra en pantalla · `?marcha=3` empieza en esa posición (0 a 4) · `?hz=120` · `?escala=0.8` resolución en las gafas.
+Parámetros: `?fps` medidor · `?modo=tope` o `calma` entra en pantalla · `?marcha=3` empieza en esa posición (0 a 4) · `?hz=120` · `?escala=0.8` resolución en las gafas.
 
 ## Cómo está hecho
 
@@ -42,7 +41,8 @@ Parámetros: `?modo=tope` o `calma` entra en pantalla · `?marcha=3` empieza en 
 - **La tela depende de la velocidad**, no del sitio: `perfil(v)` da el ancho, las paredes, el techo y el tueste. Lo que se nota no son los km/h, sino lo cerca que pasan las cosas.
 - **Las estelas se alargan solas.** A 1.235 km/h y 90 Hz se avanzan 3,8 m por imagen, y un dibujo que se repita a menos del doble parece parado o va hacia atrás. `pasa()`, en `mundo.js`, elige el tamaño según lo que se avanza y pasa de uno a otro sin que se note.
 - **A lo constante uno se acostumbra**: desde algodón, el túnel se abre un momento cada ocho segundos.
-- `cosas.js`: la tabla, el cuadro, la plancha, las pinzas y las pelusas. `jugador.js`: la cabeza, la viñeta y las manos. `sonido.js`: todo sintetizado. `medidas.js`: los fps de cada posición. `obra.js` viene de Viernes, 15:00.
+- `cosas.js`: la tabla, el cuadro, la plancha, las pinzas y las pelusas. `jugador.js`: la cabeza, la viñeta y las manos. `sonido.js`: todo sintetizado. `medidas.js`: los fps de cada posición. `ropa.js`: el montón del final, en herradura para no atravesar a quien llega, y los calcetines. `obra.js` viene de Viernes, 15:00.
+- **La parada** no depende de la suerte: al posarse se fija dónde está la ropa, a 55 m, y se frena siempre igual hasta quedar dentro.
 
 **Contra el mareo:** la vista no gira ni se inclina nunca, la tabla se ve siempre (tiembla ella, no la cabeza) y las curvas son desplazamientos de menos de 14 m/s² de lado. Hacia delante empuja hasta 55 m/s², más que ninguna otra: es a propósito.
 

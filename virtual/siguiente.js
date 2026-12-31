@@ -25,6 +25,7 @@ export const FORMAS = {
   oleo: () => { const l = [pieza(tubo(0.024, 0.024, 0.085, 28), 0xd3d6da, [0, 0.012, 0]), pieza(tubo(0.0245, 0.0245, 0.03, 28), 0x1c4fa3, [0, 0.022, 0]), pieza(tubo(0.024, 0.009, 0.012, 28), 0xb8bcc2, [0, -0.036, 0]), pieza(tubo(0.009, 0.009, 0.014, 20), 0xb8bcc2, [0, -0.048, 0]), pieza(caja(0.066, 0.012, 0.006), 0xb8bcc2, [0, 0.074, 0]), pieza(tubo(0.026, 0.024, 0.018, 28).scale(1.18, 1, 0.55), 0xd3d6da, [0, 0.062, 0])]; for (let i = 0; i < 9; i++) l.push(pieza(new THREE.SphereGeometry(0.0085, 12, 8), 0x1c4fa3, [Math.sin(i * 0.9) * 0.005, -0.058 - i * 0.0028, Math.cos(i * 0.9) * 0.005])); return l; }, // un tubo de ultramar que asoma
   perseida: () => [pieza(new THREE.IcosahedronGeometry(0.042, 1).scale(1, 0.8, 1.1), 0x4a423c), pieza(new THREE.SphereGeometry(0.03, 16, 12).scale(1.1, 0.8, 0.9), 0xffb060, [0, -0.014, -0.022], [0, 0, 0], 1), pieza(tubo(0.026, 0.003, 0.13, 16), 0x7ff0a8, [0, 0.035, 0.055], [1.0, 0, 0], 1)], // una piedrecita al rojo con su estela
   totalidad: () => [pieza(tubo(0.04, 0.04, 0.008, 40), 0x0c0c10, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(new THREE.TorusGeometry(0.042, 0.0045, 10, 48), 0xf6f2ea, [0, 0, -0.001], [0, 0, 0], 1), ...Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, l = i % 2 ? 0.02 : 0.034, r = 0.046 + l / 2; return pieza(caja(0.0035, l, 0.003), 0xdcdcf0, [Math.sin(a) * r, Math.cos(a) * r, -0.002], [0, 0, -a], 1); }), pieza(new THREE.SphereGeometry(0.006, 10, 8).scale(1, 1.6, 0.6), 0xff5a8a, [-0.032, -0.029, 0.001], [0, 0, 0.75], 1)], // el sol negro con su corona y una protuberancia
+  plancha: () => { const l = [pieza(caja(0.080, 0.007, 0.070), 0xc9d2d8, [0.016, -0.040, 0]), pieza(tubo(0.035, 0.035, 0.007, 32).scale(1.5, 1, 1), 0xc9d2d8, [-0.024, -0.040, 0]), pieza(caja(0.076, 0.026, 0.060), 0xe8452c, [0.016, -0.023, 0]), pieza(tubo(0.024, 0.030, 0.026, 32).scale(1.5, 1, 1), 0xe8452c, [-0.022, -0.023, 0]), pieza(caja(0.092, 0.013, 0.017), 0x23262b, [0.004, 0.032, 0]), pieza(tubo(0.012, 0.012, 0.006, 20), 0xfff3dc, [-0.020, -0.007, 0])]; for (const x of [-0.034, 0.044]) l.push(pieza(caja(0.013, 0.044, 0.015), 0x23262b, [x, 0.010, 0])); return l; },
 };
 const puntos3 = () => [-1, 0, 1].map((i) => pieza(new THREE.SphereGeometry(0.014, 14, 10), 0xfff6e6, [i * 0.038, 0, 0]));
 export const DEMOS = {
@@ -40,6 +41,7 @@ export const DEMOS = {
   canica: { nombre: 'Canica', forma: 'canica', min: 3, frase: 'Vas dentro, en lo alto de la estantería. Y hay gato.' },
   surco: { nombre: 'Surco', forma: 'vinilo', min: 3, frase: 'Móntate en la aguja de un tocadiscos.', tambien: ['js/obrero.js', 'js/plato.js'] },
   perseida: { nombre: 'Perseida', forma: 'perseida', min: 2, frase: 'Arde a 59 km/s. Abajo, alguien pide un deseo.' },
+  'a-toda-plancha': { nombre: 'A toda plancha', forma: 'plancha', min: 2, frase: 'Una tabla de planchar a 1.235 km/h. No la pongas en lino.', three: '../vendor/three-0.180.0/three.module.min.js' },
   totalidad: { nombre: 'Totalidad', forma: 'totalidad', min: 4, frase: 'Eclipse total sobre Tarifa. Ahora sí, quítate las gafas.', tranquila: true },
 };
 
