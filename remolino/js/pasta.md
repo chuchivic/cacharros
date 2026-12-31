@@ -22,6 +22,10 @@ Después, `sinGrano` quita los puntos sueltos que quedan más altos o más bajos
 
 El dedo no manda `alza` y trabaja igual en todas las direcciones.
 
+## Los peines
+
+Con `puas` y `diente`, `arrastra` usa `peina` en vez de `raspa`. Cada púa baja la pintura hasta el fondo del surco y aparta lo que sobra a los huecos de los lados, un poco hacia delante. Un peine ni carga ni suelta, y no mueve la pasta de alrededor.
+
 ## Al despegar
 
 `hilos.js` decide y dibuja; aquí están las tres operaciones que mueven la pintura. `saca` se la lleva al aire desde la losa y la hoja, `tira` levanta el pico con la pasta del anillo de alrededor y `cae` la devuelve: una parte a la losa, tendida hacia donde cayó el hilo, y otra a la punta de la hoja.

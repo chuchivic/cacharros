@@ -1,6 +1,6 @@
 // Lo que hay en la mesa: tubos, espátula, trapo, lámpara, manos y la tarjeta con las cuentas.
 import * as THREE from 'three';
-import { COL, FIL } from './pasta-medidas.js';
+import { COL, FIL, MM } from './pasta-medidas.js';
 const M = (o) => new THREE.MeshStandardMaterial(o), V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Óleo fuera de la losa: con la misma luz de relleno que el sombreador de losa.js, o por detrás se vería negro. */
@@ -43,6 +43,14 @@ class Pegote {
     for (const k of ['position', 'normal', 'color']) this.g.attributes[k].needsUpdate = true;
   }
 }
+/** Peine: las puntas de las púas en el origen, de lado a lado (x), y el mango hacia +z y arriba. `forma` va en puntos de la losa, como la usa pasta.js. */
+export function peine({ ancho, puas, diente }) {
+  const g = new THREE.Group(), m = MM / 1000, a = ancho * m, asta = M({ color: 0xead9b4, roughness: 0.38 }), pon = (G, mat) => { G.rotateX(-PEINE_ALZA); g.add(new THREE.Mesh(G, mat)); };
+  for (let x = puas / 2; x < ancho * 2; x += puas) { const d = diente * m / 2; pon(new THREE.CylinderGeometry(d, d * 0.45, 0.017, 10).scale(1, 1, Math.min(1, 0.0016 / d)).rotateX(Math.PI / 2).translate(x * m - a, 0, 0.0085), asta); }
+  const f = new THREE.Shape(); f.moveTo(-a, 0.015); f.lineTo(a, 0.015); f.lineTo(a, 0.026); f.quadraticCurveTo(a, 0.036, a * 0.5, 0.04); f.quadraticCurveTo(0.009, 0.046, 0.009, 0.062); f.lineTo(0.0105, 0.108); f.quadraticCurveTo(0.0105, 0.119, 0, 0.119); f.quadraticCurveTo(-0.0105, 0.119, -0.0105, 0.108); f.lineTo(-0.009, 0.062); f.quadraticCurveTo(-0.009, 0.046, -a * 0.5, 0.04); f.quadraticCurveTo(-a, 0.036, -a, 0.026); f.closePath();
+  pon(new THREE.ExtrudeGeometry(f, { depth: 0.0026, bevelThickness: 0.0009, bevelSize: 0.0009, bevelSegments: 3, curveSegments: 14 }).rotateX(Math.PI / 2).translate(0, 0.0013, 0), M({ color: 0xd8c194, roughness: 0.42 })); return g;
+}
+export const PEINE_ALZA = 0.62;
 /** El mando de la dureza: un riel de latón con un tirador, de cremoso a espeso. */
 export function mando() {
   const g = new THREE.Group(), laton = M({ color: 0xc79a4a, metalness: 0.65, roughness: 0.35 }), L = 0.14;

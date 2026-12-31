@@ -76,6 +76,7 @@ export class Pasta {
     o = this.postura(o, dx, dy); const { ancho, largo } = o, { h } = this.S, fluido = this.flujo > 0.01, C1 = Math.abs(Math.cos(o.giro)), S1 = Math.abs(Math.sin(o.giro)), E = Math.max(ancho, largo) * 2.1 + 3, Ex = fluido ? E : C1 * ancho + S1 * largo + 10, Ey = fluido ? E : S1 * ancho + C1 * largo + 10, x0 = Math.max(0, Math.floor(x - Ex)), y0 = Math.max(0, Math.floor(y - Ey)), x1 = Math.min(W - 1, Math.ceil(x + Ex)), y1 = Math.min(H - 1, Math.ceil(y + Ey)), w = x1 - x0 + 1, a = y1 - y0 + 1, n = w * a;
     if (w < 3 || a < 3) return; if (this.nh.length < n) { this.psi = new Float32Array(n * 2); this.nh = new Float32Array(n * 2); this.nk = new Float32Array(n * 2 * C); }
     let hay = 0; for (let j = y0; j <= y1; j++) for (let i = x0, p = j * W + x0; i <= x1; i++, p++) if (h[p] > hay) hay = h[p]; if (hay < 0.004 && !this.utiles[o.id ?? 0]) return;
+    if (o.puas) { if (hay < 0.004) return; for (let t = 1; t <= m; t++) this.peina(x + dx * t / m, y + dy * t / m, dx / m, dy / m, o); this.cede(x0, y0, x1, y1, 1); this.sinGrano(x0, y0, x1, y1); this.toca(x0, y0, x1 + 1, y1 + 1); return; }
     if (fluido) this.fluye(x, y, dx, dy, o, x0, y0, w, a);
     for (let t = 1; t <= m; t++) this.raspa(x + dx * t / m, y + dy * t / m, dx / m, dy / m, o); { const U = this.utiles[o.id ?? 0]; this.acomoda(U, Math.min(1, Math.hypot(dx, dy) / largo), o.plano, o.cabe ?? 11); U.nuevo = true; } this.cede(x0, y0, x1, y1, 1); this.sinGrano(x0, y0, x1, y1); this.toca(x0, y0, x1 + 1, y1 + 1);
   }
@@ -118,6 +119,17 @@ export class Pasta {
         }
       } else if (U.v[M] > 0.03 && h[n] < tope * poco) { const deja = Math.min((tope * poco - h[n]) * Math.min(0.85, 2 * g), (U.v[M] - 0.03) * AREA * pone * 0.3); if (deja > 1e-5) { const t = deja / (h[n] + deja); for (let b = 0; b < C; b++) k[K + b] += (U.q[M * C + b] - k[K + b]) * t; h[n] += deja; U.v[M] -= deja / AREA; } }
       const lleva = U.v[M] * AREA, e = Math.min(h[n] * 0.3, lleva * 0.12) * g; if (e > 1e-5) { const t1 = e / h[n], t2 = e / lleva; for (let b = 0; b < C; b++) { const D = U.q[M * C + b] - k[K + b]; k[K + b] += D * t1; U.q[M * C + b] -= D * t2; } }
+    }
+  }
+  /** Un peine: `puas` es lo que hay de una púa a otra y `diente` lo que mide cada una, en puntos. Ni carga ni pone: cada púa abre un surco y lo que sobra
+      se aparta a los huecos de los lados, un poco hacia delante. Por eso los colores se estiran en rayas sin mezclarse del todo. */
+  peina(x, y, dx, dy, { ancho, largo, giro, aprieta, puas, diente }) {
+    const { h, k } = this.S, c = Math.cos(giro), s = Math.sin(giro), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, f = Math.min(0.85, 2.4 * d / largo), fondo = 0.1 + 1.2 * (1 - aprieta) ** 2, med = diente / 2, Ex = Math.abs(c) * ancho + Math.abs(s) * largo, Ey = Math.abs(s) * ancho + Math.abs(c) * largo;
+    for (let j = Math.max(1, Math.floor(y - Ey)); j <= Math.min(H - 2, y + Ey); j++) for (let i = Math.max(1, Math.floor(x - Ex)); i <= Math.min(W - 2, x + Ex); i++) {
+      const u = i - x, v = j - y, a = u * c + v * s; if (Math.abs(a) >= ancho || Math.abs(-u * s + v * c) >= largo) continue; const t = (a + ancho) % puas - puas / 2; if (Math.abs(t) >= med) continue;
+      const n = j * W + i, tope = fondo + 0.5 * (t / med) ** 2; if (h[n] <= tope) continue;
+      const a2 = (t + (this.azar() - 0.5) < 0 ? -1 : 1) * (med + 0.5 + this.azar() * (puas / 2 - med)) - t, va = 1 + 3 * this.azar(), X = Math.round(i + c * a2 + ux * va), Y = Math.round(j + s * a2 + uy * va); if (X < 1 || Y < 1 || X > W - 2 || Y > H - 2) continue;
+      const q = (h[n] - tope) * f; h[n] -= q; this.suma(Y * W + X, q, n, h, k);
     }
   }
   sumaHoja(U, m, v, k, K) { const t = v / (U.v[m] + v), M = m * C; for (let b = 0; b < C; b++) U.q[M + b] += (k[K + b] - U.q[M + b]) * t; U.v[m] += v; }
