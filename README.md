@@ -309,6 +309,15 @@ En local: `python3 -m http.server 8000` y abre `http://localhost:8000/`.
 - **Mármol.** Idea sin decidir.
 - **Paseo por los anillos de Saturno.** Realidad virtual: flotas entre rocas de hielo y las apartas con la mano.
 
+De qué están hechas las cosas, como [Crac](crac/). Ideas sin decidir:
+
+- **La fragua.** Hierro al rojo que se martillea con el dedo. Si se enfría de golpe queda duro, pero salta como el vidrio; si se recalienta un poco, aguanta. Haría pareja con [Vidrio](vidrio/).
+- **Está helado.** Una cuchara de metal y otra de madera, las dos a 20 °C. ¿Cuál está más fría? Se pone un hielo encima de cada una y el del metal se derrite mucho antes. Iría en «Para entender», junto al botijo. Es la más barata de hacer.
+- **Xilófono de materiales.** Barras iguales de acero, aluminio, latón, madera y metacrilato que se golpean: el metal canta y el plástico hace «toc». El acero y el aluminio dan casi la misma nota, porque el acero es tres veces más rígido y también tres veces más pesado.
+- **Freno magnético.** Un imán que se deja caer por tubos de cobre, aluminio y plástico. En los de metal baja a cámara lenta, sin que lo toquen.
+- **Luz polarizada.** Un plástico transparente entre dos polarizadores: al apretarlo con el dedo salen en colores las tensiones de dentro.
+- **Músculo de nitinol.** El metal de la cuchara de Crac, hecho alambre: se calienta, se encoge y levanta un peso.
+
 ### Cajón virtual
 
 Hecha la primera versión: [El cuarto](https://cacharros.eu/virtual/), con entrada propia y un toque. Falta probarla en las gafas y poder volver a él desde cada experiencia. Lo que sigue es la idea completa:
