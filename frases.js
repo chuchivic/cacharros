@@ -7,6 +7,7 @@ window.FRASES = {
   perro: 'He lavado a un perro y ahora el mojado soy yo. Trae toalla.',
   botijo: 'Se me ha ido la tarde mirando sudar un botijo. Luego he bebido a chorro.',
   redondeles: 'He recortado un triángulo y me ha salido un redondel. Llevo un rato mirando al suelo.',
+  crac: 'He destrozado una cuchara y se ha arreglado sola. El espagueti no ha tenido tanta suerte.',
   prensa: 'Tengo una prensa de treinta toneladas y un pato. He apostado por el pato.',
   domino: 'He puesto una fila de fichas y me tiembla el dedo. Tócale tú a la primera.',
   palomitas: 'He echado un puñado de maíz de más y ya no veo la encimera. Trae un cubo.',
