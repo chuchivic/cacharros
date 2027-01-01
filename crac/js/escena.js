@@ -1,0 +1,41 @@
+// El tornillo de banco, la mesa, la luz y la cámara. Un color liso para cada material, como un cartel.
+import * as T from 'three';
+import { SUELO } from './varilla.js';
+const { PI, max, min, sin, exp, random, tan } = Math;
+export const ASPECTO = {
+  espagueti: { color: '#eebb55', roughness: .62, sheen: .5, sheenColor: '#ffe9b0', emissive: '#7a4a08', emissiveIntensity: .25, tono: '#ffffff', fondo: ['#cf452c', '#a32c1b'], tinta: '#ffffff', torno: '#2b5478' },
+  clip: { color: '#d9dee4', roughness: .2, metalness: 1, tono: '#ff4a1c', fondo: ['#2c8190', '#185763'], tinta: '#ffffff', torno: '#8c2f26' },
+  plastilina: { color: '#ff5d8f', roughness: .42, clearcoat: .35, clearcoatRoughness: .35, sheen: .6, sheenColor: '#ffd0e0', tono: '#ffffff', fondo: ['#f6c945', '#dd9d1e'], tinta: '#33200a', torno: '#356250' },
+};
+const caja = (w, h, d, r, m) => { const s = new T.Shape, x = w / 2 - r, y = h / 2 - r, g = new T.ExtrudeGeometry((s.absarc(x, y, r * .6, 0, PI / 2), s.absarc(-x, y, r * .6, PI / 2, PI), s.absarc(-x, -y, r * .6, PI, 1.5 * PI), s.absarc(x, -y, r * .6, 1.5 * PI, 2 * PI), s), { depth: d - 2 * r, bevelSize: r * .4, bevelThickness: r, bevelSegments: 4, curveSegments: 6 }); g.translate(0, 0, -d / 2 + r); const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+const cil = (r, l, m, n = 28) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, l, n), m); o.castShadow = o.receiveShadow = true; return o; };
+
+export class Escena {
+  constructor(lienzo) { const r = this.r = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; this.calidad = min(2, devicePixelRatio || 1);
+    const e = this.e = new T.Scene; this.cam = new T.PerspectiveCamera(20, 1, .1, 60); this.mira = new T.Vector3; this.temblor = 0; this.cerca = 0; this.foco = [0, .3]; this.caja();
+    const s = this.sol = new T.DirectionalLight('#fff3e0', 2.6); s.position.set(-2.2, 4.2, 3.4); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); const c = s.shadow.camera; c.left = -2.4; c.right = 2.4; c.top = 2.4; c.bottom = -2; c.near = 1; c.far = 12; s.shadow.radius = 5; s.shadow.bias = -.0004; s.shadow.normalBias = .006; e.add(s, new T.HemisphereLight('#ffffff', '#9a8578', 1));
+    const mesa = new T.Mesh(new T.PlaneGeometry(40, 16), new T.ShadowMaterial({ color: '#2a0f08', opacity: .34 })); mesa.rotation.x = -PI / 2; mesa.position.y = SUELO; mesa.receiveShadow = true; e.add(mesa);
+    // el hueco oscuro donde el tornillo toca la mesa
+    const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), g = x.createRadialGradient(64, 64, 20, 64, 64, 64); g.addColorStop(0, 'rgba(20,6,4,.75)'); g.addColorStop(.6, 'rgba(20,6,4,.25)'); g.addColorStop(1, 'rgba(20,6,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const ao = new T.Mesh(new T.PlaneGeometry(1.5, 1.25), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false })); ao.rotation.x = -PI / 2; ao.position.set(0, SUELO + .002, .02); e.add(ao);
+    this.torno(); this.mano = null; }
+  // una sala blanca con tres ventanas de luz: lo que se refleja en el metal
+  caja() { const s = new T.Scene, m = (c, i) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide }), p = (w, h, x, y, z, c, i) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), m(c, i)); o.position.set(x, y, z); o.lookAt(0, 0, 0); s.add(o); }; s.add(new T.Mesh(new T.BoxGeometry(12, 12, 12), m('#8a8580', .55))); p(4, 4, -3, 4.5, 2, '#fff6e8', 7); p(1.2, 7, 5, 1, 2, '#e8f2ff', 5); p(1, 6, -5, 0, 1, '#ffffff', 4); p(9, 2, 0, -5, 0, '#40302a', .4); const g = new T.PMREMGenerator(this.r); this.e.environment = g.fromScene(s, .03).texture; this.e.environmentIntensity = 1.05; g.dispose(); }
+  torno() { const g = this.t = new T.Group, esm = this.esmalte = new T.MeshPhysicalMaterial({ color: '#22405c', roughness: .38, clearcoat: .6, clearcoatRoughness: .3 }), ac = new T.MeshStandardMaterial({ color: '#d5d3cf', metalness: .75, roughness: .42 }), osc = new T.MeshStandardMaterial({ color: '#8b8c8e', metalness: .8, roughness: .45 });
+    const H = -SUELO, d = this.del = new T.Group, a = this.atras = new T.Group, pon = (gr, o, x, y, z) => (o.position.set(x, y, z), gr.add(o), o);
+    pon(d, caja(.6, .36, .2, .035, esm), 0, -.25, .1); pon(d, caja(.64, .085, .1, .008, ac), 0, -.0425, .05); pon(a, caja(.6, .4, .22, .035, esm), 0, -.27, -.11); pon(a, caja(.64, .085, .1, .008, ac), 0, -.0425, -.05);
+    pon(a, caja(.34, .3, .3, .04, esm), 0, -H + .17, -.06); pon(a, caja(.78, .07, .56, .025, esm), 0, -H + .035, -.04); for (const x of [-.31, .31]) { const t = pon(a, cil(.036, .03, osc, 6), x, -H + .08, .1); t.castShadow = true; }
+    const h = this.husillo = new T.Group; const ej = cil(.062, .12, osc); ej.rotation.x = PI / 2; h.add(ej); const bo = cil(.042, .1, ac); bo.rotation.x = PI / 2; bo.position.z = .09; h.add(bo); const pal = cil(.014, .5, ac); pal.rotation.z = PI / 2; pal.position.set(.03, 0, .1); h.add(pal); for (const x of [-.22, .28]) { const b = new T.Mesh(new T.SphereGeometry(.026, 20, 14), ac); b.position.set(x, 0, .1); b.castShadow = true; h.add(b); } h.position.set(0, -.345, .24); h.rotation.z = -.5; d.add(h);
+    // el nombre, pintado en la mordaza de delante
+    const k = document.createElement('canvas'); k.width = 512; k.height = 128; const x = k.getContext('2d'); x.font = '900 108px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff4e0'; x.letterSpacing = '14px'; x.fillText('CRAC', 263, 68); const tx = new T.CanvasTexture(k); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; const l = new T.Mesh(new T.PlaneGeometry(.4, .1), new T.MeshStandardMaterial({ map: tx, transparent: true, roughness: .5 })); l.position.set(0, -.175, .2015); d.add(l);
+    g.add(d, a); this.e.add(g);
+    // lo que queda del clip por encima de la mordaza: sus dos vueltas
+    const P = (...q) => new T.CatmullRomCurve3(q.map(([x, y]) => new T.Vector3(x, y, 0)), false, 'centripetal'), cu = this.vueltas = new T.Group; this.acero = new T.MeshPhysicalMaterial({ color: '#d9dee4', roughness: .2, metalness: 1 }); const c1 = new T.Mesh(new T.TubeGeometry(P([-.16, -.1], [-.16, .1], [-.145, .15], [-.1, .17], [-.055, .15], [-.04, .1], [-.04, -.1]), 60, .0135, 10), this.acero), c2 = new T.Mesh(new T.TubeGeometry(P([-.125, -.1], [-.125, .03], [-.115, .07], [-.08, .085], [-.045, .07], [-.035, .03], [-.035, -.1]), 50, .0135, 10), this.acero); c1.position.z = -.012; c2.position.set(-.004, 0, .014); for (const c of [c1, c2]) c.castShadow = c.receiveShadow = true; cu.add(c1, c2); this.e.add(cu); }
+  viste(cual) { const a = ASPECTO[cual]; this.esmalte.color.set(a.torno); this.vueltas.visible = cual == 'clip'; document.body.style.setProperty('--luz', a.fondo[0]); document.body.style.setProperty('--sombra', a.fondo[1]); document.body.style.setProperty('--tinta', a.tinta); }
+  // abre: cuánto hay entre las mordazas, a cada lado
+  mordazas(a) { this.del.position.z = a; this.atras.position.z = -a; }
+  mide() { const c = this.r.domElement, W = c.clientWidth, H = c.clientHeight; this.W = W; this.H = H; this.r.setPixelRatio(this.calidad); this.r.setSize(W, H, false); const a = W / H; this.cam.aspect = a; this.hh = max(1.02, .76 / a); this.cy = (.5 - (a < .8 ? .4 : .41)) * 2 * this.hh; this.coloca(0); }
+  coloca(t) { const c = this.cam, z = 1 - .3 * this.cerca, hh = this.hh * z, D = hh / tan(c.fov * PI / 360), al = .13, tb = this.temblor; this.temblor *= exp(-t * 9); const x = this.foco[0] * this.cerca, y = this.cy + (this.foco[1] - this.cy) * this.cerca * .6; c.position.set(x + (random() - .5) * tb, y + D * sin(al) + (random() - .5) * tb, D * Math.cos(al)); c.lookAt(x, y, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); }
+  // de la pantalla al plano donde se dobla todo
+  punto(px, py) { const v = new T.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(this.cam).sub(this.cam.position), k = -this.cam.position.z / v.z; return [this.cam.position.x + v.x * k, this.cam.position.y + v.y * k]; }
+  pinta() { this.r.render(this.e, this.cam); }
+}

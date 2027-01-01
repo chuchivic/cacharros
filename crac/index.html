@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crac</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Dobla un espagueti, un clip y una plastilina hasta que se partan. Cada uno lo hace a su manera.">
+<meta property="og:title" content="Crac">
+<meta property="og:description" content="Dobla un espagueti, un clip y una plastilina hasta que se partan. Cada uno lo hace a su manera.">
+<meta name="theme-color" content="#cf452c">
+<link rel="stylesheet" href="../volver.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.180.0/three.module.min.js"}}</script>
+<style>
+@property --luz{syntax:'<color>';inherits:true;initial-value:#cf452c}
+@property --sombra{syntax:'<color>';inherits:true;initial-value:#a32c1b}
+@property --tinta{syntax:'<color>';inherits:true;initial-value:#fff}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;overscroll-behavior:none;background:radial-gradient(ellipse 90% 70% at 50% 42%,var(--luz) 30%,var(--sombra) 130%);color:var(--tinta);transition:--luz .5s,--sombra .5s,--tinta .5s;font:500 18px/1.35 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-6px}
+header{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
+h1{margin:0;font-size:34px;line-height:1.1;font-weight:900;letter-spacing:-.02em}
+header p{margin:6px 0 0;max-width:30ch;min-height:2.7em;text-wrap:balance}
+#cuenta{margin:4px 0 0;font-size:clamp(40px,11vw,64px);font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .25s}
+#cuenta.si{opacity:1}#cuenta small{font-size:.42em;font-weight:700;letter-spacing:0;margin-left:.3em}
+button{font:inherit;font-size:17px;font-weight:600;color:var(--tinta);min-height:44px;padding:8px 16px;border:0;border-radius:24px;background:transparent;cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
+button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+#ajustes{margin-right:-8px}
+#barra{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:4px;padding:0 10px;z-index:3;pointer-events:none}
+#barra div{display:flex;gap:2px;padding:4px;border-radius:30px;background:#1d1411;pointer-events:auto}
+#barra button{color:#fff3e4;min-height:48px;padding:8px 15px}
+#barra button[aria-pressed=true]{background:#fff3e4;color:#1d1411}
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 50px);width:min(300px,calc(100vw - 28px));padding:16px;border-radius:20px;background:#1d1411;color:#fff3e4;display:grid;gap:12px;justify-items:start;z-index:4}
+#panel p{margin:0;font-size:16px;font-weight:400}
+#panel button{color:#fff3e4;border:1.5px solid #8d7a6d}
+#panel button[aria-pressed=true]{background:#fff3e4;color:#1d1411;border-color:#fff3e4}
+[hidden]{display:none!important}
+#no{position:fixed;inset:0;display:grid;place-content:center;padding:32px;text-align:center}
+@media (max-width:360px){#barra button{padding:8px 11px;font-size:16px}}
+@media (max-height:460px){h1{font-size:26px}header p{min-height:0}#cuenta{font-size:36px}}
+@media (prefers-reduced-motion:reduce){body,#cuenta{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="escena" tabindex="0" role="application" aria-label="Un tornillo de banco sujeta una varilla por abajo. Arrástrala para doblarla o estirarla. Con teclado: las flechas mueven la punta, con Mayúsculas más deprisa; espacio la suelta; Intro pone otra."></canvas>
+<header><div><h1><a class="volver" href="../" aria-label="Volver a Cacharros" title="Volver a Cacharros">←</a>Crac</h1><p id="frase" aria-live="polite"></p><div id="cuenta"></div></div><button id="ajustes" type="button" aria-expanded="false" aria-controls="panel">Ajustes</button></header>
+<div id="panel" hidden>
+  <button id="son" type="button" aria-pressed="true">Sonido</button>
+  <p id="teclas" hidden>Teclado: las flechas mueven la punta (con Mayúsculas, de un tirón), espacio la suelta e Intro pone otra. Después de partir el espagueti, las flechas rebobinan.</p>
+</div>
+<div id="barra"><div><button type="button" data-cual="espagueti">Espagueti</button><button type="button" data-cual="clip">Clip</button><button type="button" data-cual="plastilina">Plastilina</button></div></div>
+<div id="no" hidden></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
